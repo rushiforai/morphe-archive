@@ -15,15 +15,15 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.gnav.*
 import me.toidicakhia.patches.gnav.requireMinMatches
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
 val gnavBypassIntegrityPatch = patch(
     name = "Disable signature & license verification",
-    description = "Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
+    description = "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
     default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
+    dependsOn(gnavBypassPairIpPatch)
 
     val xiaomiDirectBleOption by booleanOption(
         key = "xiaomiDirectBle",
@@ -38,13 +38,6 @@ val gnavBypassIntegrityPatch = patch(
             true
         } == true
         requireMinMatches("App signature check", if (sigCheckMatched) 1 else 0, minRequired = 1)
-        val invalidInstallMatched = InvalidInstallGateFingerprint.methodOrNull?.let {
-            it.returnEarly(false)
-            true
-        } == true
-        requireMinMatches("Invalid install gate", if (invalidInstallMatched) 1 else 0, minRequired = 1)
-
-        bypassPairIpLicenseClient(includeLocalChecks = true, minRequired = 2)
 
         val certProviderMatched = PhoneSigningCertDerFingerprint.methodOrNull
             ?.let { patchReleaseCertDer(it) } == true

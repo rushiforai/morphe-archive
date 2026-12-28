@@ -66,7 +66,12 @@ public final class PosterLoader {
     private static final int STILL_MAX_BYTES = 3 * 1024 * 1024;
     private static final int ANIM_MAX_BYTES = 10 * 1024 * 1024;
     private static final Map<String, List<WeakReference<ImageView>>> IN_FLIGHT = new HashMap<>();
+    private static final Map<String, List<WeakReference<ImageView>>> IN_FLIGHT_ANIM = new HashMap<>();
+    private static final java.util.Set<Object> ACTIVE_ANIM =
+        java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private static final List<PendingItem> PENDING = new ArrayList<>();
+    private static final java.util.concurrent.atomic.AtomicInteger CACHE_GEN =
+        new java.util.concurrent.atomic.AtomicInteger(0);
     private static volatile boolean checkScheduled = false;
     private static int writesSinceTrim = 0;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -159,19 +164,35 @@ public final class PosterLoader {
     }
 
     private static void fetchAnimated(ImageView target, String url, String key, int reqW) {
+        synchronized (IN_FLIGHT_ANIM) {
+            List<WeakReference<ImageView>> waiting = IN_FLIGHT_ANIM.get(key);
+            if (waiting != null) {
+                waiting.add(new WeakReference<>(target));
+                return;
+            }
+            waiting = new ArrayList<>();
+            waiting.add(new WeakReference<>(target));
+            IN_FLIGHT_ANIM.put(key, waiting);
+        }
+        final int gen = CACHE_GEN.get();
         final Context appCtx = target.getContext().getApplicationContext();
-        final WeakReference<ImageView> ref = new WeakReference<>(target);
         ANIM_POOL.execute(() -> {
-            if (Build.VERSION.SDK_INT < 28) return;
-            ImageView view = ref.get();
-            if (view == null || !key.equals(view.getTag())) return;
+            Drawable decoded = null;
             try {
+                if (Build.VERSION.SDK_INT < 28 || gen != CACHE_GEN.get()) return;
                 File f = diskFile(appCtx, url);
-                byte[] raw = f != null && f.exists() ? Files.readAllBytes(f.toPath()) : null;
+                byte[] raw = null;
+                if (f != null && f.exists()) {
+                    if (System.currentTimeMillis() - f.lastModified() > DISK_TTL_MS) {
+                        f.delete();
+                    } else {
+                        raw = Files.readAllBytes(f.toPath());
+                    }
+                }
                 if (raw == null) {
                     raw = downloadBytes(url, ANIM_MAX_BYTES);
-                    if (raw == null) return;
-                    writeToDisk(appCtx, url, raw);
+                    if (raw == null || gen != CACHE_GEN.get()) return;
+                    writeToDisk(appCtx, url, raw, gen);
                 }
                 Drawable d = ImageDecoder.decodeDrawable(
                     ImageDecoder.createSource(ByteBuffer.wrap(raw)),
@@ -181,15 +202,52 @@ public final class PosterLoader {
                             decoder.setTargetSize(reqW, Math.max(1, info.getSize().getHeight() * reqW / w));
                         }
                     });
-                if (!(d instanceof AnimatedImageDrawable)) return;
-                MAIN.post(() -> {
-                    ImageView v = ref.get();
-                    if (v == null || !key.equals(v.getTag())) return;
-                    v.setImageDrawable(d);
-                    ((AnimatedImageDrawable) d).start();
-                });
+                if (d instanceof AnimatedImageDrawable) decoded = d;
             } catch (Throwable ignored) {
                 // the still cover stays visible
+            } finally {
+                final List<WeakReference<ImageView>> waiting;
+                synchronized (IN_FLIGHT_ANIM) {
+                    waiting = IN_FLIGHT_ANIM.remove(key);
+                }
+                final Drawable finalDrawable = decoded;
+                if (finalDrawable != null && waiting != null) {
+                    MAIN.post(() -> {
+                        if (Build.VERSION.SDK_INT < 28) return;
+                        boolean attachedAny = false;
+                        for (WeakReference<ImageView> ref : waiting) {
+                            ImageView v = ref.get();
+                            if (v != null && key.equals(v.getTag())) {
+                                v.setImageDrawable(finalDrawable);
+                                attachedAny = true;
+                            }
+                        }
+                        if (attachedAny && finalDrawable instanceof AnimatedImageDrawable) {
+                            synchronized (ACTIVE_ANIM) {
+                                ACTIVE_ANIM.add(finalDrawable);
+                            }
+                            ((AnimatedImageDrawable) finalDrawable).start();
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    /** Stops any playing animated cover drawables when leaving the screen or switching tabs. */
+    public static void stopAllAnimated() {
+        if (Build.VERSION.SDK_INT < 28) return;
+        MAIN.post(() -> {
+            List<Object> snapshot;
+            synchronized (ACTIVE_ANIM) {
+                if (ACTIVE_ANIM.isEmpty()) return;
+                snapshot = new ArrayList<>(ACTIVE_ANIM);
+                ACTIVE_ANIM.clear();
+            }
+            for (Object o : snapshot) {
+                if (o instanceof AnimatedImageDrawable) {
+                    try { ((AnimatedImageDrawable) o).stop(); } catch (Throwable ignored) {}
+                }
             }
         });
     }
@@ -206,6 +264,7 @@ public final class PosterLoader {
         synchronized (PENDING) {
             PENDING.clear();
         }
+        stopAllAnimated();
     }
 
     private static void runVisibilitySweep() {
@@ -265,27 +324,33 @@ public final class PosterLoader {
             waiting.add(new WeakReference<>(target));
             IN_FLIGHT.put(key, waiting);
         }
+        final int gen = CACHE_GEN.get();
         final Context appCtx = target.getContext().getApplicationContext();
         DISK_POOL.execute(() -> {
+            if (gen != CACHE_GEN.get()) {
+                deliver(key, null, gen);
+                return;
+            }
             Bitmap saved = readFromDisk(appCtx, url, reqW);
             if (saved != null) {
                 Bitmap finalBmp = cornerRadiusPx > 0 ? roundCorners(saved, cornerRadiusPx) : saved;
-                deliver(key, finalBmp);
+                deliver(key, finalBmp, gen);
                 return;
             }
             NET_POOL.execute(() -> {
                 Bitmap bmp = null;
                 try {
+                    if (gen != CACHE_GEN.get()) return;
                     byte[] raw = downloadBytes(url, STILL_MAX_BYTES);
-                    if (raw != null) {
+                    if (raw != null && gen == CACHE_GEN.get()) {
                         Bitmap decoded = decodeSampled(raw, reqW);
-                        if (decoded != null) {
-                            writeToDisk(appCtx, url, raw);
+                        if (decoded != null && gen == CACHE_GEN.get()) {
+                            writeToDisk(appCtx, url, raw, gen);
                             bmp = cornerRadiusPx > 0 ? roundCorners(decoded, cornerRadiusPx) : decoded;
                         }
                     }
                 } finally {
-                    deliver(key, bmp);
+                    deliver(key, bmp, gen);
                 }
             });
         });
@@ -311,13 +376,13 @@ public final class PosterLoader {
         }
     }
 
-    private static void deliver(String key, Bitmap bmp) {
-        if (bmp != null) CACHE.put(key, bmp);
+    private static void deliver(String key, Bitmap bmp, int gen) {
+        if (gen == CACHE_GEN.get() && bmp != null) CACHE.put(key, bmp);
         final List<WeakReference<ImageView>> waiting;
         synchronized (IN_FLIGHT) {
             waiting = IN_FLIGHT.remove(key);
         }
-        if (bmp == null || waiting == null) return;
+        if (gen != CACHE_GEN.get() || bmp == null || waiting == null) return;
         MAIN.post(() -> {
             for (WeakReference<ImageView> ref : waiting) {
                 ImageView view = ref.get();
@@ -327,6 +392,17 @@ public final class PosterLoader {
     }
 
     public static void clearCache(Context context) {
+        CACHE_GEN.incrementAndGet();
+        synchronized (PENDING) {
+            PENDING.clear();
+        }
+        synchronized (IN_FLIGHT) {
+            IN_FLIGHT.clear();
+        }
+        synchronized (IN_FLIGHT_ANIM) {
+            IN_FLIGHT_ANIM.clear();
+        }
+        stopAllAnimated();
         CACHE.evictAll();
         try {
             File dir = new File(context.getCacheDir(), DISK_DIR);
@@ -412,7 +488,8 @@ public final class PosterLoader {
         }
     }
 
-    private static void writeToDisk(Context ctx, String url, byte[] data) {
+    private static void writeToDisk(Context ctx, String url, byte[] data, int gen) {
+        if (gen != CACHE_GEN.get()) return;
         File f = diskFile(ctx, url);
         if (f == null) return;
         File tmp = new File(f.getPath() + "." + Thread.currentThread().getId() + ".tmp");
@@ -435,7 +512,7 @@ public final class PosterLoader {
         try {
             File dir = getDiskDir(ctx);
             File[] files = dir.listFiles();
-            if (files == null || files.length < 40) return;
+            if (files == null || files.length == 0) return;
             long total = 0L;
             for (File f : files) total += f.length();
             if (total <= DISK_MAX_BYTES) return;
@@ -464,16 +541,22 @@ public final class PosterLoader {
                     || address.isMulticastAddress()) return false;
                 byte[] b = address.getAddress();
                 if (b.length == 4) {
-                    int a = b[0] & 255, x = b[1] & 255, z = b[2] & 255;
-                    if (a == 0 || a == 10 || a == 127 || (a == 100 && x >= 64 && x <= 127)
-                        || (a == 169 && x == 254) || (a == 172 && x >= 16 && x <= 31)
-                        || (a == 192 && (x == 0 || x == 168))
-                        || (a == 198 && (x == 18 || x == 19 || (x == 51 && z == 100)))
-                        || (a == 203 && x == 0 && z == 113) || a >= 224) return false;
+                    if (isRestrictedIpv4(b[0] & 255, b[1] & 255, b[2] & 255)) return false;
                 } else if (b.length == 16) {
-                    int first = ((b[0] & 255) << 8) | (b[1] & 255);
-                    if ((first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80
-                        || (first & 0xff00) == 0xff00 || first < 0x2000 || first > 0x3fff) return false;
+                    boolean isNat64 = (b[0] & 255) == 0x00 && (b[1] & 255) == 0x64
+                        && (b[2] & 255) == 0xff && (b[3] & 255) == 0x9b
+                        && b[4] == 0 && b[5] == 0 && b[6] == 0 && b[7] == 0
+                        && b[8] == 0 && b[9] == 0 && b[10] == 0 && b[11] == 0;
+                    boolean isMappedV4 = b[0] == 0 && b[1] == 0 && b[2] == 0 && b[3] == 0
+                        && b[4] == 0 && b[5] == 0 && b[6] == 0 && b[7] == 0
+                        && b[8] == 0 && b[9] == 0 && (b[10] & 255) == 0xff && (b[11] & 255) == 0xff;
+                    if (isNat64 || isMappedV4) {
+                        if (isRestrictedIpv4(b[12] & 255, b[13] & 255, b[14] & 255)) return false;
+                    } else {
+                        int first = ((b[0] & 255) << 8) | (b[1] & 255);
+                        if ((first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80
+                            || (first & 0xff00) == 0xff00 || first < 0x2000 || first > 0x3fff) return false;
+                    }
                 } else return false;
             }
             return true;
@@ -482,13 +565,26 @@ public final class PosterLoader {
         }
     }
 
+    private static boolean isRestrictedIpv4(int a, int x, int z) {
+        return a == 0 || a == 10 || a == 127 || (a == 100 && x >= 64 && x <= 127)
+            || (a == 169 && x == 254) || (a == 172 && x >= 16 && x <= 31)
+            || (a == 192 && (x == 0 || x == 168))
+            || (a == 198 && (x == 18 || x == 19 || (x == 51 && z == 100)))
+            || (a == 203 && x == 0 && z == 113) || a >= 224;
+    }
+
     private static byte[] downloadBytes(String urlString, int maxBytes) {
+        if (urlString == null || (!urlString.startsWith("https://") && !urlString.startsWith("http://"))) {
+            return null;
+        }
         HttpURLConnection conn = null;
         boolean reusable = false;
         String current = urlString;
         try {
             for (int hop = 0; hop <= 5; hop++) {
-                conn = (HttpURLConnection) new URL(current).openConnection();
+                URL parsed = new URL(current);
+                if (!isSafeRedirectTarget(parsed)) return null;
+                conn = (HttpURLConnection) parsed.openConnection();
                 conn.setConnectTimeout(TIMEOUT_MS);
                 conn.setReadTimeout(TIMEOUT_MS);
                 conn.setInstanceFollowRedirects(false);

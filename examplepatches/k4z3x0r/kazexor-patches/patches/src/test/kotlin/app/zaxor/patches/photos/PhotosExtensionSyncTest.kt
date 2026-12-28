@@ -38,6 +38,7 @@ import app.zaxor.patches.photos.system.photosCustomAppNameAndIconsPatch
 import app.zaxor.patches.photos.system.photosDeviceProfileSpoofPatch
 import app.zaxor.patches.photos.system.photosDisablePlayAutoUpdatesPatch
 import app.zaxor.patches.photos.system.photosGmsCoreSupportPatch
+import app.zaxor.patches.photos.system.photosStabilityFixesPatch
 import app.zaxor.patches.photos.viewer.photosAmoledDarkThemePatch
 import app.zaxor.patches.photos.viewer.photosHideConfirmCastButtonPatch
 import app.zaxor.patches.photos.viewer.photosHighRefreshKeepAwakePatch
@@ -94,6 +95,7 @@ class PhotosExtensionSyncTest {
         // MicroG & System (7)
         photosDeviceProfileSpoofPatch,
         photosGmsCoreSupportPatch,
+        photosStabilityFixesPatch,
         photosProactiveAiModelPrefetchPatch,
         photosImmichWebdavNasBridgePatch,
         photosChangePackageNamePatch,
@@ -128,8 +130,8 @@ class PhotosExtensionSyncTest {
             PhotosConstants.CATEGORY_PRIVACY,
             PhotosConstants.CATEGORY_SYSTEM,
         )
-        assertEquals(35, allPatches.size, "Expected 35 consolidated Google Photos Studio & Feature patches (32 default ON + 3 opt-in OFF).")
-        assertEquals(35, allPatches.mapNotNull { it.name }.toSet().size, "All Photos patch names must be unique.")
+        assertEquals(36, allPatches.size, "Expected 36 consolidated Google Photos Studio & Feature patches (33 default ON + 3 opt-in OFF).")
+        assertEquals(36, allPatches.mapNotNull { it.name }.toSet().size, "All Photos patch names must be unique.")
 
         for (patch in allPatches) {
             assertFalse(patch.name.isNullOrBlank(), "Patch name must not be blank.")
@@ -155,6 +157,14 @@ class PhotosExtensionSyncTest {
     }
 
     @Test
+    fun `Zoom Enhance flag is never forced because the editor closes itself on other phones`() {
+        val patchesRoot = File(checkNotNull(locateRepoRoot()), "patches/src/main/kotlin/app/zaxor/patches/photos")
+        val forced = patchesRoot.walkTopDown().filter { it.extension == "kt" }
+            .filter { "\"debug.photos.kepler" in it.readText() }.map { it.name }.toList()
+        assertEquals(emptyList(), forced)
+    }
+
+    @Test
     fun `Kotlin PhotosFeatureId stays 1-to-1 with Java PhotosPatchFeature across all 44 features`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val patchesRoot = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/photos")
@@ -166,7 +176,7 @@ class PhotosExtensionSyncTest {
             RegexOption.DOT_MATCHES_ALL,
         )
         val javaFeatureIds = enumEntryRegex.findAll(featureJava).map { it.groupValues[1] }.toSet()
-        assertEquals(56, javaFeatureIds.size, "Expected 56 enum entries in PhotosPatchFeature.java.")
+        assertEquals(60, javaFeatureIds.size, "Expected 60 enum entries in PhotosPatchFeature.java.")
 
         val kotlinFeatureIds = setOf(
             // Clean, AI, Promos & Navigation (7)
@@ -214,6 +224,9 @@ class PhotosExtensionSyncTest {
             PhotosFeatureId.DEVICE_PROFILE_SPOOF,
             PhotosFeatureId.GMSCORE_SUPPORT,
             PhotosFeatureId.FIX_SELECTED_ACCOUNT,
+            PhotosFeatureId.FIX_SET_WALLPAPER_CRASH,
+            PhotosFeatureId.FIX_PERMISSION_OVERLAP_CRASH,
+            PhotosFeatureId.FIX_BACKUP_NOTIFICATION_CRASH,
             PhotosFeatureId.CHANGE_PACKAGE_NAME,
             PhotosFeatureId.CUSTOM_APP_NAME,
             PhotosFeatureId.DISABLE_PLAY_AUTO_UPDATES,
@@ -226,6 +239,7 @@ class PhotosExtensionSyncTest {
             PhotosFeatureId.LOCAL_FACE_CLUSTERING_FILTERS,
             PhotosFeatureId.RAW_RETENTION_LOCKED_FOLDER_GUARD,
             PhotosFeatureId.SMART_BACKUP_GRACE_WINDOW,
+            PhotosFeatureId.PRIORITY_BACKUP_JOB,
             PhotosFeatureId.QUICK_SHARE_PROFILES,
             PhotosFeatureId.FILENAME_EXIF_DATE_GPS_RESTORER,
             PhotosFeatureId.IMMICH_WEBDAV_NAS_BRIDGE,
@@ -238,7 +252,7 @@ class PhotosExtensionSyncTest {
             .joinToString("\n") { it.readText() }
         val markRegex = Regex("""markPhotosFeatureApplied\(PhotosFeatureId\.([A-Z0-9_]+)\)""")
         val markedConsts = markRegex.findAll(combinedKotlin).map { it.groupValues[1] }.toSet()
-        assertEquals(56, markedConsts.size, "All 56 feature IDs must be marked via markPhotosFeatureApplied(...).")
+        assertEquals(60, markedConsts.size, "All 60 feature IDs must be marked via markPhotosFeatureApplied(...).")
     }
 
     @Test
@@ -250,41 +264,43 @@ class PhotosExtensionSyncTest {
         assertFalse(PhotosPatchKernel.isAmoledEligibleSurfaceColor("gm3_sys_color_dark_primary", "#ffa8c7fa", false))
 
         assertEquals(
-            "app.revanced.android.gms",
+            "app.morphe.android.gms",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms"),
         )
         assertEquals(
-            "content://app.revanced.android.gms.phenotype/photos",
+            "content://app.morphe.android.gms.phenotype/photos",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("content://com.google.android.gms.phenotype/photos"),
         )
         assertEquals(
-            "app.revanced.android.gms.phenotype.service.START",
+            "app.morphe.android.gms.phenotype.service.START",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.phenotype.service.START"),
         )
         assertEquals(
-            "app.revanced.android.mdd.service.START",
+            "app.morphe.android.mdd.service.START",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.mdd.service.START"),
         )
         assertEquals(
-            "app.revanced.android.gms.auth.service.START",
+            "app.morphe.android.gms.auth.service.START",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.auth.service.START"),
         )
         assertEquals(
-            "app.revanced.android.gms.accounts.ACCOUNT_SERVICE",
+            "app.morphe.android.gms.accounts.ACCOUNT_SERVICE",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.accounts.ACCOUNT_SERVICE"),
         )
         assertEquals(
-            "app.revanced.android.gms.auth.account.authapi.START",
+            "app.morphe.android.gms.auth.account.authapi.START",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gms.auth.account.authapi.START"),
         )
         assertEquals(
-            "app.revanced.android.gsf",
+            "app.morphe.android.gsf",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("com.google.android.gsf"),
         )
         assertEquals(
-            "content://app.revanced.android.gms.common.appdoctor/fixes",
+            "content://app.morphe.android.gms.common.appdoctor/fixes",
             PhotosPatchKernel.MicroGRouteTable.mapDexString("content://com.google.android.gms.common.appdoctor/fixes"),
         )
+        val legacy = PhotosPatchKernel.MicroGRouteTable(PhotosPatchKernel.MicroGRouteTable.LEGACY_VENDOR_NAMESPACE)
+        assertEquals("app.revanced.android.gms", legacy.mapDexString("com.google.android.gms"))
         val morpheTable = PhotosPatchKernel.MicroGRouteTable(PhotosPatchKernel.MicroGRouteTable.MORPHE_VENDOR_NAMESPACE)
         assertEquals("app.morphe", morpheTable.mapDexString("com.google"))
         assertEquals("app.morphe.android.gms", morpheTable.mapDexString("com.google.android.gms"))
@@ -297,7 +313,7 @@ class PhotosExtensionSyncTest {
 
         // Non-root Photos default: GmsCore / MicroG-RE support must default ON & Clone must depend on it (#120)
         assertTrue(photosGmsCoreSupportPatch.default, "GmsCore / MicroG-RE support must default ON for non-root Photos sign-in (#120).")
-        assertEquals("microg_re", photosGmsCoreSupportPatch.options["microgVariant"].default)
+        assertEquals("morphe_gms", photosGmsCoreSupportPatch.options["microgVariant"].default)
         assertTrue(
             photosChangePackageNamePatch.dependencies.contains(photosGmsCoreSupportPatch),
             "Install beside stock Photos (Clone) must depend on GmsCore / MicroG-RE support (#120).",

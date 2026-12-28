@@ -43,7 +43,9 @@ public class LocketVideoTrimTest {
         assertThrows(IOException.class, () -> missing.timestamp(10, true, false));
         LocketVideoTrim.Window reordered = new LocketVideoTrim.Window(10, 20, 10);
         assertEquals(0, reordered.timestamp(10, true, true));
+        assertEquals(5, reordered.timestamp(15, true, false));
+        assertEquals(2, reordered.timestamp(12, true, false));
         assertEquals(-1, reordered.timestamp(23, true, false));
-        assertThrows(IOException.class, () -> reordered.timestamp(19, true, false));
+        assertEquals(9, reordered.timestamp(19, true, false));
     }
 }

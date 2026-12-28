@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavin33, 2026-12-04
  * Written by lavinhoque33, 2026-12-01.
  */
 package app.morphe.extension.youtube.patches.video;
@@ -16,6 +17,11 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.pm.PackageInfo;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -239,6 +245,64 @@ public class AdvancedVideoQualityMenuPatchTest {
 
         assertNull(AdvancedVideoQualityMenuPatch.getDialogActivity(menu));
         assertNull(AdvancedVideoQualityMenuPatch.getDialogActivity(new FakeQualityMenu(true)));
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    public void landscapeDragReachesLowerQualitiesEvenWhenTheSheetTakesVerticalDrags() {
+        Activity context = Robolectric.buildActivity(Activity.class).setup().get();
+        LinearLayout sheet = new LinearLayout(context) {
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent event) {
+                return event.getActionMasked() == MotionEvent.ACTION_MOVE;
+            }
+
+            @Override
+            public boolean onStartNestedScroll(View child, View target, int axes) {
+                return true;
+            }
+
+            @Override
+            public void onNestedPreScroll(View target, int dx, int dy, int[] consumed) {
+                consumed[1] = dy;
+            }
+        };
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        ListView list = new ListView(context);
+        list.setNestedScrollingEnabled(true);
+        list.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_list_item_1,
+                new String[]{"2160p", "1440p", "1080p", "720p", "480p", "360p", "240p", "144p", "Auto"}));
+        sheet.addView(list);
+        AdvancedVideoQualityMenuPatch.keepQualityListScrollable(sheet);
+        context.setContentView(sheet);
+
+        int width = View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY);
+        int height = View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.EXACTLY);
+        sheet.measure(width, height);
+        sheet.layout(0, 0, 400, 240);
+
+        assertTrue("Quality rows must extend past the sheet", list.canScrollList(1));
+        int firstVisible = list.getFirstVisiblePosition();
+        int firstTop = list.getChildAt(0).getTop();
+
+        touch(sheet, MotionEvent.ACTION_DOWN, 210, 0);
+        touch(sheet, MotionEvent.ACTION_MOVE, 150, 40);
+        touch(sheet, MotionEvent.ACTION_MOVE, 30, 100);
+        touch(sheet, MotionEvent.ACTION_CANCEL, 30, 200);
+
+        assertTrue("The drag must reveal lower choices", list.getFirstVisiblePosition() > firstVisible
+                || list.getChildAt(0).getTop() < firstTop);
+        assertTrue(list.canScrollList(-1));
+        assertTrue(list.isNestedScrollingEnabled());
+    }
+
+    private static void touch(View view, int action, int y, long time) {
+        MotionEvent event = MotionEvent.obtain(0, time, action, 100, y, 0);
+        try {
+            view.dispatchTouchEvent(event);
+        } finally {
+            event.recycle();
+        }
     }
 
     private static List<ProtoNode> parse(byte[] bytes) {

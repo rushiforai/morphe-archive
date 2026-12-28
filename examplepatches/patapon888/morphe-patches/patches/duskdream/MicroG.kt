@@ -15,8 +15,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
-/** MicroG RE's package prefix. Play services refuses re-signed apps; MicroG RE accepts them. */
-private const val VENDOR = "app.revanced"
+/** Package prefix of MicroG RE 8.0 and newer (7.x was app.revanced). Play services refuses re-signed apps; MicroG RE accepts them. */
+private const val VENDOR = "app.morphe"
 
 private fun String.toVendor() = replace("com.google", VENDOR)
 

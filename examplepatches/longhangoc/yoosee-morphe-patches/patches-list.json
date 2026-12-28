@@ -1,0 +1,259 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.3.0",
+  "patches": [
+    {
+      "name": "Block Yoosee Ad & Sensors Tracking",
+      "description": "Disables ad impression uploads, SensorsData tracking, Firebase Analytics events, and Bugly crash reporting. Controlled from in-app Mod Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Yoosee Ads",
+      "description": "Blocks Splash, Banner, Floating Banner, and optionally Rewarded ads, H5/Mall tab, and FreeAdButton. Controlled from in-app Mod Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Yoosee Promo Banners & Popups",
+      "description": "Hides first-party promotion banners (home, my page, event, monitor), corner floating promo icons, and fullscreen promo popups (AI, community, gifts) served by NoticeMgrApiImpl.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean Yoosee UI",
+      "description": "Hides expired/inactive Cloud & 4G badges on camera cards, cleans up promotional cards on the My tab (Equity Services, My Orders, SVIP, Coins), and optionally hides the support headset icon. Controlled from in-app Mod Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Yoosee App Updates",
+      "description": "Disables in-app update checks and update prompt dialogs so the patched app is not overwritten. Controlled from in-app Mod Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Redirects Google Play Services & Google Sign-In (AndroidX Credential Manager -> IdentitySignInService) to Morphe MicroG-RE (app.morphe.android.gms) with signature spoofing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Target package name when patching. Keep 'app.morphe.com.yoosee' to install alongside the official Yoosee app, or set to 'com.yoosee' to replace it.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "app.morphe.com.yoosee",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Yoosee Camera & Player Enhancements",
+      "description": "Removes the Yoosee logo watermark from camera snapshots/recordings, keeps the screen awake while viewing cameras, and removes FLAG_SECURE screenshot restrictions. Controlled from in-app Mod Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Yoosee Fast Start",
+      "description": "Skips initializing third-party ad SDKs (AdMob, AppLovin, Pangle, TopOn) on launch when ad blocking is enabled, reducing startup delay, RAM, and battery usage.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Yoosee Mod Settings",
+      "description": "Adds a customizable 'Cài đặt Yoosee Mod' menu inside Yoosee Settings (and long-press shortcut on the gear icon).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1677FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

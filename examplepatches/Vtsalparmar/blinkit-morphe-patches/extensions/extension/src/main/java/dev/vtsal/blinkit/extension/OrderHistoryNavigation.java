@@ -5,7 +5,7 @@ import java.util.Map;
 
 /** Reuse the native authenticated model and fragment factory; never launch an activity. */
 public final class OrderHistoryNavigation {
-    private static final String CONTROLLER="com.blinkit.consumerapp.ui.bottomnavbar.j";
+    private static final String CONTROLLER="com.blinkit.consumerapp.ui.bottomnavbar.i";
     private static final String TAB="com.blinkit.quickdelivery.config.models.PrimaryConfigData$BottomNavBarData$TabData";
     private static final String ROUTE="grofers://widgetized/order_history?requires_login=true";
     private static final String CW_MODEL="com.blinkit.commonwidgetized.ui.ui.view.activity.CwActivity$CwModel";
@@ -30,12 +30,12 @@ public final class OrderHistoryNavigation {
     }
     private OrderHistoryNavigation(){}
     private static boolean orderAgain(Object tab)throws ReflectiveOperationException{
-        for(String method:new String[]{"w2","y2"}){
+        for(String method:new String[]{"B2","E2"}){
             Object state=tab.getClass().getMethod(method).invoke(tab);
             if(state==null)continue;
             Object title=state.getClass().getMethod("getTitle").invoke(state);
             if(title==null)continue;
-            Object value=title.getClass().getMethod("d3").invoke(title);
+            Object value=title.getClass().getMethod("i3").invoke(title);
             if(value instanceof String && "Order Again".equalsIgnoreCase(((String)value).trim()))return true;
         }
         return false;
@@ -55,8 +55,8 @@ public final class OrderHistoryNavigation {
             stage="account check";
             // Same existing account-presence predicate used by the login-required
             // model resolver. Never read, store, expose or modify the account value.
-            Object signedIn=Class.forName("com.blinkit.commons.ui.ui.snippets.bImageTextSnippetType4.a")
-                .getMethod("c",String.class,String.class).invoke(null,"cell","");
+            Object signedIn=Class.forName("com.blinkit.commons.ui.ui.customviews.qdzviewpagerv2.i")
+                .getMethod("f",String.class,String.class).invoke(null,"cell","");
             if(!(signedIn instanceof Integer)||((Integer)signedIn)<=0)return fallback(stock,"native sign-in required");
             stage="native model resolver";
             Object model=Class.forName("com.blinkit.consumerapp.deeplink.modelfetcher.a")
@@ -72,7 +72,7 @@ public final class OrderHistoryNavigation {
             if(!expectedHistory(url))return fallback(stock,"history URL not recognized");
             stage="native fragment factory";
             Class<?> transition=Class.forName("com.blinkit.commons.core.models.ScreenTransitionData");
-            Object fragment=model.getClass().getMethod("K3",Boolean.class,transition).invoke(model,Boolean.FALSE,null);
+            Object fragment=model.getClass().getMethod("Q3",Boolean.class,transition).invoke(model,Boolean.FALSE,null);
             if(fragment==null)return fallback(stock,"native fragment unavailable");
             String name=fragment.getClass().getName();
             if(!CW_FRAGMENT.equals(name)&&!COMPOSE_FRAGMENT.equals(name))return fallback(stock,"fragment type not supported");

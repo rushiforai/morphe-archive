@@ -168,7 +168,17 @@ public final class ForwardSeveral {
      */
     static List<Pick> picks(View root, Object held, String heldId) {
         Map<String, Pick> found = new LinkedHashMap<>();
-        for (Object message : UnsendMore.chatItems(root, reader::isMessage, message -> heldId.equals(reader.idOf(message)))) {
+        StringBuilder seen = new StringBuilder();
+        List<Object> listed;
+        UnsendMore.trace = seen;
+        try {
+            listed = UnsendMore.chatItems(root, reader::isMessage, message -> heldId.equals(reader.idOf(message)));
+        } finally {
+            UnsendMore.trace = null;
+        }
+        // Not even the held message: the search missed the chat's list, which a chat with one message never does (#398).
+        if (listed.isEmpty()) Settings.searchMissed(KEY, "Forward found no messages next to " + held.getClass().getName() + ": " + seen);
+        for (Object message : listed) {
             String id = reader.idOf(message);
             if (id == null || found.containsKey(id)) continue;
             found.put(id, new Pick(message, id, text(message), reader.sentAt(message)));

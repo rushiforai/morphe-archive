@@ -30,7 +30,8 @@ import java.util.logging.Logger
  * What makes this Gboard installable and starts Rambler: another pack (GboardWu) or these patches.
  *
  * Whenever another pack is in charge, nothing in this file changes the app, so the result is the
- * same as before this file existed.
+ * same as before this file existed. The one exception is GboardWu without its "Package Rename":
+ * Android would refuse to install that next to Google's Gboard, so the name and ID come from here.
  */
 internal enum class RamblerBasePack(val wireName: String) {
     /** GboardWu, or a fork of it, is part of this build. */
@@ -52,6 +53,13 @@ internal const val DEFAULT_APP_NAME = "Gboard Rambler"
 internal const val DEFAULT_APP_ID = "dev.jason.com.google.android.inputmethod.latin"
 internal const val APP_NAME_AND_ID_PATCH_NAME = "App Name & ID"
 internal const val APP_NAME_RESOURCE = "rambler_enh_app_display_name"
+
+/** Tells the extension that GboardWu is there, but these patches set the app name and ID. */
+internal const val FILLS_IN_FOR_GBOARDWU_META_DATA =
+    "dev.abotmaker.ramblerenhancements.fills_in_for_gboardwu"
+
+/** GboardWu's "Package Rename" sets this label even when it is told to keep Google's ID. */
+private const val GBOARDWU_APP_NAME_LABEL = "@string/gboard_patches_app_display_name"
 internal const val HOME_ENTRY_KEY = "rambler_enhancements_home_entry"
 internal const val HOME_ENTRY_TITLE = "rambler_section_hub"
 internal val GBOARD_HOME_SETTINGS_XMLS = listOf("res/xml/settings.xml", "res/xml/settings_legacy.xml")
@@ -99,17 +107,30 @@ private val ramblerAppIdentityResourcePatch = resourcePatch(
         if (!state.appNameAndIdSelected) return@finalize
 
         document("AndroidManifest.xml").use { manifest ->
-            val currentId = manifest.documentElement.getAttribute("package")
-            if (state.basePack != RamblerBasePack.STANDALONE || currentId != GBOARD_PACKAGE) {
-                requireSameAppId(currentId, state.appId)
+            if (!setsAppIdentity(state.basePack, manifest, state.appId)) {
+                requireSameAppId(manifest.documentElement.getAttribute("package"), state.appId)
                 logger.info("Another patch source sets the app name and ID, so they stay as they are.")
                 return@finalize
             }
             renameApp(manifest, state.appId)
             setAppName(manifest)
+            if (state.basePack == RamblerBasePack.GBOARDWU) {
+                markFillingInForGboardWu(manifest)
+                logger.info(
+                    "GboardWu's \"Package Rename\" is off, so \"$APP_NAME_AND_ID_PATCH_NAME\" sets the " +
+                        "app name (${state.appName}) and ID (${state.appId}).",
+                )
+            }
         }
         document("res/values/strings.xml").use { strings ->
             ensureString(strings, APP_NAME_RESOURCE, quoteAndroidString(state.appName))
+        }
+        if (state.basePack == RamblerBasePack.GBOARDWU) {
+            // GboardWu's own row in Gboard's settings already leads to ours.
+            for (path in GBOARD_HOME_SETTINGS_XMLS) {
+                if (get(path).isFile) document(path).use { retargetOwnIntents(it, state.appId) }
+            }
+            return@finalize
         }
         addBundledStrings(this) { it == HOME_ENTRY_TITLE }
         for (path in GBOARD_HOME_SETTINGS_XMLS) {
@@ -123,8 +144,8 @@ private val ramblerAppIdentityResourcePatch = resourcePatch(
 val ramblerAppNameAndIdPatch = bytecodePatch(
     name = APP_NAME_AND_ID_PATCH_NAME,
     description = "Makes these patches work on their own: installs as \"$DEFAULT_APP_NAME\" next to " +
-        "Google's Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and " +
-        "GboardWu's name and ID are kept, so you can leave it on.",
+        "Google's Gboard, with Rambler turned on. If you also use GboardWu's \"Package Rename\", " +
+        "GboardWu's name and ID are kept, so you can leave this on.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -138,7 +159,7 @@ val ramblerAppNameAndIdPatch = bytecodePatch(
         key = "app_display_name",
         default = DEFAULT_APP_NAME,
         title = "Keyboard name",
-        description = "The name shown on your phone. Not used together with GboardWu.",
+        description = "The name shown on your phone. Not used together with GboardWu's \"Package Rename\".",
         required = true,
     ) { isValidAppName(it) }
 
@@ -149,7 +170,7 @@ val ramblerAppNameAndIdPatch = bytecodePatch(
         title = "App ID",
         description = "Leave this as it is, unless your keyboard already uses another ID. Android " +
             "sees a different ID as a different app, which starts without your settings. " +
-            "Not used together with GboardWu.",
+            "Not used together with GboardWu's \"Package Rename\".",
         required = true,
     ) { isValidAppId(it) }
 
@@ -163,8 +184,14 @@ val ramblerAppNameAndIdPatch = bytecodePatch(
     }
 
     finalize {
-        if (ramblerBasePack(this) != RamblerBasePack.STANDALONE) return@finalize
-        val check = findSignatureCheck(this) ?: throw PatchException(
+        val basePack = ramblerBasePack(this)
+        if (basePack != RamblerBasePack.STANDALONE && basePack != RamblerBasePack.GBOARDWU) return@finalize
+        val found = findSignatureCheck(this)
+        if (basePack == RamblerBasePack.GBOARDWU && (found == null || isSignatureCheckForced(found))) {
+            return@finalize
+        }
+        // With GboardWu this is only reached when its "Add Gboard Signature Bypass" is off.
+        val check = found ?: throw PatchException(
             "Gboard would not start: this Gboard version checks its signature in a way these " +
                 "patches don't know yet. Use Gboard $VERIFIED_GBOARD_VERSION, or add " +
                 "GboardWu as a second source.",
@@ -175,6 +202,39 @@ val ramblerAppNameAndIdPatch = bytecodePatch(
                 it.parameterTypes.map(CharSequence::toString) == check.parameterTypes.map(CharSequence::toString)
         }
         forceSignatureCheck(target)
+    }
+}
+
+/**
+ * GboardWu with "Package Rename" keeps its own name and ID, also when it was told to keep Google's.
+ * Typing Google's ID under "App Name & ID" leaves a GboardWu build alone too.
+ */
+internal fun setsAppIdentity(basePack: RamblerBasePack?, manifest: Document, requestedId: String): Boolean {
+    if (manifest.documentElement.getAttribute("package") != GBOARD_PACKAGE) return false
+    if (basePack == RamblerBasePack.STANDALONE) return true
+    if (basePack != RamblerBasePack.GBOARDWU || requestedId == GBOARD_PACKAGE) return false
+    val label = manifest.documentElement.childElements("application").firstOrNull()?.androidAttr("label")
+    return label != GBOARDWU_APP_NAME_LABEL
+}
+
+private fun markFillingInForGboardWu(manifest: Document) {
+    val application = manifest.documentElement.childElements("application").first()
+    application.appendChild(
+        manifest.createElement("meta-data").apply {
+            setAndroidAttr("name", FILLS_IN_FOR_GBOARDWU_META_DATA)
+            setAndroidAttr("value", "true")
+        },
+    )
+}
+
+/** GboardWu's settings row names the app it opens, which has to follow the new ID. */
+internal fun retargetOwnIntents(screen: Document, newId: String) {
+    val intents = screen.getElementsByTagName("intent")
+    for (index in 0 until intents.length) {
+        val intent = intents.item(index) as Element
+        if (intent.androidAttr("targetPackage") == GBOARD_PACKAGE) {
+            intent.setAndroidAttr("targetPackage", newId)
+        }
     }
 }
 
@@ -239,6 +299,8 @@ internal fun installRewriteHandlerHook(context: BytecodePatchContext) {
         }
     }
     val found = owner?.let(::rewriteHandlerMethodIn)
+    // GboardWu's "AI Writing Tools" is on and answers this itself.
+    if (found != null && callsGboardWu(found)) return
     if (found == null) {
         logger.warning("AI Rewrite may stay hidden without GboardWu: its availability check was not found.")
         return
@@ -253,6 +315,12 @@ internal fun installRewriteHandlerHook(context: BytecodePatchContext) {
 internal fun rewriteHandlerMethodIn(owner: ClassDef): Method? = owner.methods.singleOrNull {
     AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "I" && it.parameterTypes.isEmpty()
 }
+
+internal fun callsGboardWu(method: Method): Boolean =
+    method.implementation?.instructions?.any { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        reference != null && isGboardWuClass(reference.definingClass)
+    } == true
 
 internal fun routeRewriteHandler(method: MutableMethod) {
     val instructions = method.implementation?.instructions ?: return

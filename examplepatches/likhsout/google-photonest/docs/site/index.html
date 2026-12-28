@@ -453,16 +453,16 @@
       'use strict';
       const PATCHES = [
         { name: 'Spoof features', def: true, grp: 'core', opts: ['default-profile'], desc: 'Spoofs Pixel XL / Pixel 5 device identity for unlimited Google Photos backup plus Exynos encoder fixes.' },
-        { name: 'GmsCore support', def: true, grp: 'core', opts: ['package-name', 'custom-package-name'], desc: 'Non-root GmsCore / MicroG compatibility and package rename.' },
+        { name: 'MicroG support', def: true, grp: 'core', opts: ['package-name', 'custom-package-name'], desc: 'Non-root GmsCore / MicroG compatibility and package rename.' },
         { name: 'Morphe settings', def: true, grp: 'core', opts: [], desc: 'Injects Material 3 Morphe Settings hub inside Google Photos Settings with Diagnostics viewer.' },
         { name: 'Phenotype flag manager', def: true, grp: 'core', opts: ['apply-curated-presets'], desc: 'Live Phenotype Flag Manager, curated presets (Ultra Pixel, Modern UI, Editor), and startup overrides.' },
         { name: 'DCIM & backup folder control', def: true, grp: 'core', opts: ['decouple-dcim', 'photos-only-backup'], desc: 'Decouples Camera/DCIM auto-backup, restores per-folder controls, and adds photos-only upload.' },
         { name: 'Timeline folder filter', def: true, grp: 'core', opts: [], desc: 'Per-folder allowlist / blocklist filtering to customize local device folders shown in the timeline.' },
         { name: 'Full-Speed Background Network', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'DataSync FGS + Wi-Fi Low-Latency + WakeLock, Timed Boost (1h/3h), Window Scheduler & Thermal Guard.' },
-        { name: 'Backup Health & Pipeline Ledger', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Backup failure classifier, a list of items with no cloud copy with retry through Photos, plus SQLite, spoof, GmsCore & Doze ledger self-check.' },
+        { name: 'Backup Health & Pipeline Ledger', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Backup failure classifier, a list of items with no cloud copy with retry through Photos, a 30-day backup history, plus SQLite, spoof, GmsCore & Doze ledger self-check.' },
         { name: 'Storage Rescue Planner', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Read-only dry-run quota and verified space audit with keep-recent-days & RAW/video rules.' },
         { name: 'Library Power', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Smart Views, >24h filename/Takeout date-drift audit & atomic v1 JSON manifest export.' },
-        { name: 'Comfort & Cleanup', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: '7 reversible declutter toggles for promos, hero banners, photo puzzles & Google One rings.' },
+        { name: 'Comfort & Cleanup', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: '7 reversible declutter toggles for promos, hero banners, photo puzzles & Google One rings, with a status view of what is hidden.' },
         { name: 'Flag Snapshots & Diff', def: false, grp: 'ultimate', opts: ['Opt-in'], desc: 'Save up to 15 flag snapshots, diff risk tiers, import/export clipboard JSON & roll back.' },
         { name: 'Google Photos toolkit', def: true, grp: 'toolkit', opts: [], desc: 'Native Media Toolkit, Safe Offload, Storage Cleaner & resumable Batch Export Queue. Searchable album list and an optional (off by default) Toolkit shortcut in the top bar of album screens, hidden while a photo is open.' },
         { name: 'External storage & USB media scanner', def: true, grp: 'toolkit', opts: ['bypass200MbLimit', 'alwaysMirrorMediaStore', 'customScanRoots'], desc: '2-phase USB/external scanner with SAF picker, LRU SAF cache, and >200MB video support.' },
@@ -473,7 +473,7 @@
         { name: 'Share privacy & EXIF scrubber', def: true, grp: 'ui', opts: [], desc: 'Strips tracking query params and losslessly scrubs GPS, EXIF, XMP, IPTC & motion trailers.' },
         { name: 'AMOLED dark theme', def: true, grp: 'ui', opts: [], desc: 'True #000000 AMOLED dark surfaces while leaving light mode untouched.' },
         { name: 'Floating tab bar', def: true, grp: 'ui', opts: ['default-mode'], desc: 'Stock / Compact / Minimal floating bottom bar modes switchable live in Morphe Settings.' },
-        { name: 'Custom branding', def: false, grp: 'ui', opts: ['app-name', 'change-icon', 'icon-style'], desc: 'Custom app label and two pinwheel icon styles: Photonest Original or Morphe classic.' }
+        { name: 'Custom branding', def: false, grp: 'ui', opts: ['app-name', 'change-icon', 'icon-style', 'icon-switcher'], desc: 'Custom app label, two pinwheel icon styles (Photonest Original or Morphe classic), and an in-app switcher with nine extra launcher icons.' }
       ];
 
       const SHOTS = [

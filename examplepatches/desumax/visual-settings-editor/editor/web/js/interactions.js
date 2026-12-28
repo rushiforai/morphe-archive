@@ -4,7 +4,7 @@ import "./list-captions.js"; // runs first: the files keep their old order (tool
 import { expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
 import { cssNum } from "./motion.js";
-import { esc, A, newSince, hintOk, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
+import { A, newSince, hintOk, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
 import { AWAY, SCN, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
@@ -42,17 +42,20 @@ const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", 
   "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
   "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
   "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
+  "morphe_music_playlists_select", "morphe_dearrow_anonymize", "morphe_microg_remote_auth", "morphe_microg_stream_spoofing", "morphe_auto_export", "morphe_debug_render_next", "morphe_disable_litho_thread_limit",
   "morphe_force_rendernext", "morphe_theme_colors"]); // (another renderer for the same picture; a row that opens the colour choices)
 function unsupported(k, v = state[k]) {
   const p = PREF[k];
   if (!p || NO_PREVIEW.has(k)) return false;
-  if (p.live) return !!p.type; // Native actions open their own UI.
+  if (p.live || !p.type) return !!p.type; // Native actions open their own UI.
   if (!hintOk(k, v)) return true;
   return newSince().unreviewed.has(k) && !SCN[k] && !DEMOS[k] && !A[k] && !isNote(k);
 }
 let toastTimer = null;
 function previewToast(msg = UNSUPPORTED_TEXT) {
-  const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight) return snack(esc(msg));
+  // (only where there is a live preview to speak about, never beside a pop-up: Miscellaneous has none and said it in
+  // a message over Auto-export settings' own question)
+  const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight || document.querySelector("#dlg.open")) return;
   // (over the outline layer, in the middle of the preview's frame)
   const host = box.parentElement; let t = host.querySelector(":scope > .pvtoast");
   if (!t) { t = document.createElement("div"); t.className = "pvtoast"; t.setAttribute("role", "status"); host.append(t); }

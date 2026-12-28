@@ -511,6 +511,7 @@ final class SwitchLabels {
         if (setting == Settings.TAKE_BREAKS) return L10n.t("Take breaks");
         if (setting == Settings.BREAK_AFTER_REELS) return L10n.t("Also break after reels");
         if (setting == Settings.BREAK_SNOOZE) return L10n.t("Allow 5 more minutes");
+        if (setting == Settings.BREAK_FADE) return L10n.t("Fade before a break");
         if (setting == Settings.BREAK_REELS_LONGER) return L10n.t("Make each reels break longer");
         if (setting == Settings.BREAK_DAILY) return L10n.t("Daily total");
         if (setting == Settings.BREAK_NIGHT) return L10n.t("Night hours");
@@ -589,6 +590,7 @@ final class SwitchLabels {
         if (setting == Settings.KEEP_TAB_BAR) return L10n.t("Keep the tab bar on screen");
         if (setting == Settings.KEEP_TOP_BAR) return L10n.t("Keep the top bar on screen");
         if (setting == Settings.PHONE_LAYOUT_ON_BIG_SCREENS) return L10n.t("Phone layout on big screens");
+        if (setting == Settings.TABLET_LAYOUT_ON_BIG_SCREENS) return L10n.t("Tablet layout on big screens");
         if (setting == Settings.HIDE_REELS_TAB_BAR) return L10n.t("Hide the tab bar on the Reels tab");
         if (setting == Settings.HIDE_TAB_BAR_LINE) return L10n.t("Hide the line along the tab bar");
         if (setting == Settings.TAB_BAR_IN_GROUPS) return L10n.t("Keep the tab bar in groups");

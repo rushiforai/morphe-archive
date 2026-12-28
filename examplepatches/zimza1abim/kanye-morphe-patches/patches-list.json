@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.7.6",
+  "version": "0.8.0",
   "patches": [
     {
       "name": "Anytype custom font",
@@ -766,13 +766,39 @@
       "options": []
     },
     {
-      "name": "Joplin zero-flash custom font",
-      "description": "Flash-free custom font for all Joplin text, plus the Blush Pink theme.",
+      "name": "Joplin highlight colors",
+      "description": "Adds a highlight button with six colors to the editor toolbar.",
       "default": true,
       "dependencies": [
-        "ResourcePatch",
-        "ResourcePatch",
-        "BytecodePatch"
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "net.cozic.joplin",
+          "name": "Joplin",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.7.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Joplin pink themes",
+      "description": "Adds Blush Pink, Baby Pink, Baby Pink Night and Baby Pink OLED to Settings > Appearance > Theme.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
       ],
       "compatiblePackages": [
         {
@@ -810,40 +836,38 @@
       "options": []
     },
     {
-      "name": "Notesnook custom font",
-      "description": "Use a device font or a TTF, OTF or TTC file across Notesnook. Icons, emoji and math keep theirs.",
+      "name": "Joplin zero-flash custom font",
+      "description": "Flash-free custom font for all Joplin text. Hold the app icon and tap Font to choose one.",
       "default": true,
       "dependencies": [
         "ResourcePatch",
-        "ResourcePatch",
-        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
         {
-          "packageName": "com.streetwriters.notesnook",
-          "name": "Notesnook",
+          "packageName": "net.cozic.joplin",
+          "name": "Joplin",
           "description": null,
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
           "targets": [
             {
-              "version": "3.4.16",
+              "version": "3.7.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "3.4.17",
+              "version": "3.7.12",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "3.4.18",
+              "version": "3.7.15",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

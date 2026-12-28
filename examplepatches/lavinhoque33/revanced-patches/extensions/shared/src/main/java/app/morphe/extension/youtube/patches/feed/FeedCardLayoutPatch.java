@@ -151,6 +151,7 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoData
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoThumbnail;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWithContextData;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWithContextModel;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWithContextStyle;
 import app.morphe.extension.youtube.innertube.IconOuterClass.Icon;
 import app.morphe.extension.youtube.innertube.IconOuterClass.YTIconType;
 import app.morphe.extension.youtube.innertube.PlaylistEdit;
@@ -237,6 +238,7 @@ public class FeedCardLayoutPatch {
      */
     private static final int PLAYLIST_BADGE_ICON_TYPE = 4;
     private static final int MIX_BADGE_ICON_TYPE = 8;
+    private static final int CLASSIC_AVATAR_IMAGE_SIZE = 3;
     private static final int COLLECTION_BADGE_COLOR = 0xCC595959;
     private static final int COLLECTION_BADGE_DARK_COLOR = 0xCC232323;
     private static final int COLLECTION_STACK_FRONT_COLOR = 0xCC999999;
@@ -1349,6 +1351,9 @@ public class FeedCardLayoutPatch {
                                 }
                                 final int offset = content.length();
                                 content.append(partContent);
+                                for (var run : part.getText().getCommandRunsList()) {
+                                    text.addCommandRuns(run.toBuilder().setStartIndex(run.getStartIndex() + offset));
+                                }
                                 for (AttachmentRun run : part.getText().getAttachmentRunsList()) {
                                     text.addAttachmentRuns(run.toBuilder().setStartIndex(run.getStartIndex() + offset));
                                 }
@@ -1387,16 +1392,11 @@ public class FeedCardLayoutPatch {
                         videoData.setUrl(isMix
                                 ? "https://www.youtube.com/watch?v=" + mixVideoId.group(1) + "&list=" + playlistId
                                 : "https://www.youtube.com/playlist?list=" + playlistId);
+                    } else {
+                        // Keep the source ID even if the playback action is an opaque command executor.
+                        videoData.setUrl(HomeFeedChannelNamesPatch.watchUrl(lockupViewModel.getContentId()));
                     }
-                    if (metadata.getImage().hasDecoratedAvatarViewModel()) {
-                        DecoratedAvatarViewModel avatar = metadata.getImage().getDecoratedAvatarViewModel();
-                        AvatarViewModel avatarViewModel = avatar.getAvatar().getAvatarViewModel();
-                        videoData.setAvatar(ChannelAvatar.newBuilder()
-                                .setImage(avatarViewModel.getImage())
-                                .setAccessibilityText(avatar.getA11YLabel())
-                                .setAvatarImageSize(avatarViewModel.getAvatarImageSize())
-                                .setEndpoint(avatar.getRendererContext().getCommandContext().getOnTap()));
-                    }
+                    setClassicAvatar(videoData, metadata.getImage());
 
                     ButtonViewModel menuButton = metadata.getMenuButton().getButtonViewModel();
                     InnertubeCommandHolder menuOnTap = menuButton.getOnTap();
@@ -1468,6 +1468,8 @@ public class FeedCardLayoutPatch {
                             templateUri, CLASSIC.describeUriSource(), inlinePlayback));
                     VideoWithContextModel classic = VideoWithContextModel.newBuilder()
                             .setData(VideoWithContextData.newBuilder()
+                                    .setStyle(VideoWithContextStyle.newBuilder()
+                                            .setShowDecoratedAvatar(videoData.hasDecoratedAvatar()))
                                     .setCollectionStack(isPlaylist ? 1 : 0)
                                     .setVideoData(videoData)
                                     .setAccessibilityText(label)
@@ -1520,6 +1522,41 @@ public class FeedCardLayoutPatch {
 
     private static boolean usesCards(FeedCardLayout layout) {
         return layout == FeedCardLayout.CARDS || layout == FeedCardLayout.CARDS_WITH_ACTION_BUTTONS;
+    }
+
+    private static void setClassicAvatar(VideoData.Builder video, LockupImage image) {
+        if (image.hasAvatarStackViewModel()) {
+            video.setAvatarStack(image);
+
+            // Accounts outside the stack experiment render only a plain avatar. Keep the collaboration action.
+            var stack = image.getAvatarStackViewModel();
+            var context = stack.getRendererContext();
+            for (var holder : stack.getAvatarsList()) {
+                var source = holder.getAvatarViewModel().getImage();
+                if (!source.isEmpty()) {
+                    video.setAvatar(ChannelAvatar.newBuilder()
+                            .setImage(source)
+                            .setAccessibilityText(context.getAccessibilityContext().getLabel())
+                            .setAvatarImageSize(CLASSIC_AVATAR_IMAGE_SIZE)
+                            .setEndpoint(context.getCommandContext().getOnTap()));
+                    return;
+                }
+            }
+        }
+
+        if (image.hasDecoratedAvatarViewModel()) {
+            var avatar = image.getDecoratedAvatarViewModel();
+            if (avatar.hasLiveData()) {
+                video.setDecoratedAvatar(image);
+            }
+
+            var source = avatar.getAvatar().getAvatarViewModel();
+            video.setAvatar(ChannelAvatar.newBuilder()
+                    .setImage(source.getImage())
+                    .setAccessibilityText(avatar.getA11YLabel())
+                    .setAvatarImageSize(source.getAvatarImageSize())
+                    .setEndpoint(avatar.getRendererContext().getCommandContext().getOnTap()));
+        }
     }
 
     private static ByteString inlinePlaybackForClassic(LockupViewModel video) throws InvalidProtocolBufferException {

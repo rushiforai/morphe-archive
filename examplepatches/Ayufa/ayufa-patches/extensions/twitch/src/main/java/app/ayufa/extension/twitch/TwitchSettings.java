@@ -57,7 +57,10 @@ public final class TwitchSettings {
     // Language
     public static final String KEY_LANGUAGE = "ui_language";
 
-    public static final String DEFAULT_SERVER_URL = "https://as.luminous.dev";
+    // Upstream no longer ships a public Turbo proxy: ad blocking is done on-device by the
+    // built-in relay (same direction as VideoAdBlockForTwitch v6.1+). A server URL is optional
+    // and only used when the user configures their own Turbo sharing server.
+    public static final String DEFAULT_SERVER_URL = "";
 
     private static volatile Context appContext;
     private static volatile SharedPreferences prefs;
@@ -202,9 +205,10 @@ public final class TwitchSettings {
 
     public static String getServerUrl() {
         String stored = normalizeServer(getString(KEY_PROXY_URL, ""));
-        // The old public Turbo server shut down; treat a saved copy of it as unset so the
-        // current default / patched server URL is used instead of staying on a dead host.
-        if (stored.toLowerCase(java.util.Locale.ROOT).contains("adblock.muleyo.dev")) {
+        // The old public Turbo servers are gone; treat a saved copy of them as unset so the
+        // on-device ad swap (or the current default / patched server URL) is used instead.
+        String lower = stored.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("adblock.muleyo.dev") || lower.contains("as.luminous.dev")) {
             stored = "";
         }
         if (TwitchTurboProxy.isValidServerUrl(stored)) {
@@ -220,6 +224,11 @@ public final class TwitchSettings {
     public static String getDefaultServerUrl() {
         String patched = normalizeServer(patchedServerUrl());
         return TwitchTurboProxy.isValidServerUrl(patched) ? patched : DEFAULT_SERVER_URL;
+    }
+
+    /** True when no external Turbo server is configured and ad blocking runs fully on-device. */
+    public static boolean isLocalAdSwap() {
+        return getServerUrl().isEmpty();
     }
 
     public static void setServerUrl(String url) {

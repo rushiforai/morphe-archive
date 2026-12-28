@@ -193,7 +193,7 @@ public final class NativeHistorySync{
                         modelKind="Compose";run.repo=type("com.blinkit.commonwidgetized.compose.repository.helper.d").getConstructor().newInstance();
                     }else if(LEGACY.equals(name)){
                         modelKind="Legacy";run.legacy=true;
-                        Class<?> transformer=type("com.google.firebase.heartbeatinfo.e");
+                        Class<?> transformer=type("com.zomato.android.locationkit.fetcher.ssid.a");
                         Object t=transformer.getConstructor(byte.class).newInstance((byte)14);
                         run.repo=type("com.blinkit.commonwidgetized.ui.ui.repository.helper.b").getConstructor(Class.class,transformer)
                             .newInstance(type("com.blinkit.commonwidgetized.ui.repository.api.a"),t);
@@ -254,7 +254,7 @@ public final class NativeHistorySync{
             if(!run.guard.accept(android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP))){
                 stop("History sync stopped at page safety limit or repeated cursor");return;
             }
-            // APK classes4.dex: b0.F(Function2) delegates to b0.G with
+            // APK classes4.dex: a0.C(Function2) delegates to a0.D with
             // EmptyCoroutineContext. E installs its event loop, creates a
             // native blocking coroutine/Job, starts the suspend function and
             // waits for completion. Run this exclusively on the IO executor.
@@ -266,10 +266,10 @@ public final class NativeHistorySync{
             // Its o.x implementation runs F()/z() to prepare native request body
             // before reaching y(). Alpha 9 skipped this entire preparation.
             Method request=type("com.blinkit.commonwidgetized.core.repository.m").getMethod("i",type(PARAM),type("com.blinkit.commons.core.models.CacheParams"),boolean.class,type("kotlin.coroutines.d"));
-            Method runner=type("kotlinx.coroutines.b0").getMethod("F",function);
+            Method runner=type("kotlinx.coroutines.b0").getMethod("G",function);
             Object operation=identityProxy(function,(p,m,args)->{
                 run.workerStage="Native coroutine invoked";
-                if(!"G".equals(m.getName())||args==null||args.length!=2||!impl.isInstance(args[1]))throw new IllegalStateException();
+                if(!"I".equals(m.getName())||args==null||args.length!=2||!impl.isInstance(args[1]))throw new IllegalStateException();
                 run.workerStage="Stock repository i";
                 // No cache parameters: perform the ordinary fresh history read.
                 try{return request.invoke(run.repo,nativeParams,null,false,args[1]);}

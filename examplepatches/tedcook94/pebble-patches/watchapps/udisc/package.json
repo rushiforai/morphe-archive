@@ -1,7 +1,7 @@
 {
   "name": "udisc-scorecard",
   "author": "tedcook94",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "keywords": [
     "pebble-app"
   ],
@@ -37,9 +37,12 @@
       "COURSE_NAME": 10,
       "PLAYER_COUNT": 11,
       "STARTING_HOLE": 12,
+      "ROUND_ID": 13,
       "PLAYER": 20,
       "HOLE": 21,
-      "SCORE": 22
+      "SCORE": 22,
+      "PLAYER_ID": 23,
+      "PLAYER_IDS": 24
     },
     "companionApp": {
       "android": {
@@ -57,7 +60,15 @@
           "type": "bitmap",
           "name": "MENU_ICON",
           "file": "images/menu_icon.png",
-          "menuIcon": true
+          "menuIcon": true,
+          "targetPlatforms": ["basalt", "chalk", "diorite", "emery", "flint", "gabbro"]
+        },
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon_1bit.png",
+          "memoryFormat": "1Bit",
+          "targetPlatforms": ["aplite"]
         }
       ]
     }

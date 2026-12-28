@@ -57,8 +57,8 @@ private fun MutableMethod.replaceWithFinish1202() {
 
 @Suppress("unused")
 val lightroomHidePremiumPromotionsPatch1202 = bytecodePatch(
-    name = "Hide Premium promotions (Samsung Store 12.1.02)",
-    description = "Samsung Galaxy Store build ONLY (12.1.02). Hides upsell banners and 'go premium' buttons so the app shows only your tools.",
+    name = "Hide Premium promotions (Samsung Store 12.1.03)",
+    description = "Samsung Galaxy Store build ONLY (12.1.03). Hides upsell banners and 'go premium' buttons so the app shows only your tools.\n\nTIP: log in with your Adobe account in the app for the premium features to show.",
     default = true,
 ) {
     dependsOn(lightroom1202PairipStripPatch)

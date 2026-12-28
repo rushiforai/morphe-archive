@@ -197,9 +197,13 @@ async function fetchWithValidatedRedirects(
     if (!location) {
       return response;
     }
-    const nextRaw = new URL(location, currentUrl).toString();
-    await response.body?.cancel();
-    currentUrl = await validateExternalUrl(nextRaw);
+    const nextUrl = new URL(location, currentUrl);
+    if (currentUrl.protocol === 'https:' && nextUrl.protocol === 'http:') {
+      await response.body?.cancel().catch(() => {});
+      throw new Error('Blocked HTTPS-to-HTTP redirect.');
+    }
+    await response.body?.cancel().catch(() => {});
+    currentUrl = await validateExternalUrl(nextUrl.toString());
   }
   throw new Error('Too many redirects while fetching external resource.');
 }
@@ -273,7 +277,18 @@ async function handleJsonProxy(
     );
 
     if (!upstream.ok) {
-      res.status(upstream.status === 404 ? 404 : 502).json({
+      await upstream.body?.cancel().catch(() => {});
+      const status =
+        upstream.status === 400 ||
+        upstream.status === 401 ||
+        upstream.status === 403 ||
+        upstream.status === 404 ||
+        upstream.status === 408 ||
+        upstream.status === 410 ||
+        upstream.status === 429
+          ? upstream.status
+          : 502;
+      res.status(status).json({
         error: `Remote server returned HTTP ${upstream.status} ${upstream.statusText || ''}`.trim(),
       });
       return;
@@ -343,7 +358,18 @@ async function startServer() {
       );
 
       if (!upstream.ok) {
-        res.status(502).json({ error: `Subtitle server returned HTTP ${upstream.status}.` });
+        await upstream.body?.cancel().catch(() => {});
+        const status =
+          upstream.status === 400 ||
+          upstream.status === 401 ||
+          upstream.status === 403 ||
+          upstream.status === 404 ||
+          upstream.status === 408 ||
+          upstream.status === 410 ||
+          upstream.status === 429
+            ? upstream.status
+            : 502;
+        res.status(status).json({ error: `Subtitle server returned HTTP ${upstream.status}.` });
         return;
       }
 

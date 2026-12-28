@@ -1,6 +1,7 @@
 package app.morphe.extension.chmate;
 
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.Application;
 import android.content.ComponentCallbacks;
 import android.content.Context;
@@ -224,10 +225,14 @@ final class FoldLayout {
         final int token = ++transition;
         ArrayList<Activity> obsolete = new ArrayList<>();
         for (Activity old : ACTIVITIES.keySet()) if (old != null && old.getTaskId() == a.getTaskId()) obsolete.add(old);
-        // Fresh HomeActivity is required; recreate() retains the old phone/tablet fragment tree.
+        // Keep the current task visible until its replacement Activity has been
+        // launched. Finishing every Activity first lets Android briefly expose
+        // the task's app-icon splash while switching tablet and phone layouts.
         try {
             for (Activity old : obsolete) ReadingPosition.saveActivity(old);
-            for (Activity old : obsolete) old.finish();
+            boolean skipTransition = FastUiAnimations.enabled();
+            android.os.Bundle options = skipTransition
+                    ? ActivityOptions.makeCustomAnimation(a, 0, 0).toBundle() : null;
             if (!desired && (thread != null || board != null)) {
                 // Put HOME below the restored page in the same launch. Waiting
                 // for HOME's resume can lose the target when Android recreates the task.
@@ -236,9 +241,16 @@ final class FoldLayout {
                         .setClassName(a.getPackageName(), thread != null ? THREAD : BOARD);
                 pendingThread = null;
                 pendingBoard = null;
-                a.startActivities(new Intent[]{destination, reopen});
+                if (options != null) a.startActivities(new Intent[]{destination, reopen}, options);
+                else a.startActivities(new Intent[]{destination, reopen});
             } else {
-                a.startActivity(destination);
+                if (options != null) a.startActivity(destination, options);
+                else a.startActivity(destination);
+            }
+            if (skipTransition) a.overridePendingTransition(0, 0);
+            for (Activity old : obsolete) {
+                old.finish();
+                if (skipTransition) old.overridePendingTransition(0, 0);
             }
             MAIN.postDelayed(() -> {
                 if (token != transition) return;

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v4.2.5** (`main`) · **61 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v4.3.0** (`main`) · **62 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -46,6 +46,7 @@
 | **Realtime miniplayer audio visualizer** | Real-time audio visualizer using Fast Fourier Transform frequency analysis to react to music, bass, and rhythm. Works standalone on the stock mini-player and integrated with Liquid glass tab bar. |
 | **Reduce UI lag** | Reduces player and Feed transition work, skips decorative Feed backgrounds and removes the Send to strip and Share heading from track and playlist menus. |
 | **Remove ads and upsells** | Stops SoundCloud from requesting audio/display ads and hides Go upsell prompts. Does not change the account's plan, features or entitlements. |
+| **Screen transitions** | Animate tab changes and navigation into and back from SoundCloud screens. |
 | **Sleep timer in track menu** | Adds a customizable sleep timer to SoundCloud with a circular time selector, fade-out timer, saved presets, and one-tap controls to start, stop, or extend playback time. |
 | **Smooth Waveform** | Fixes 2 FPS waveform stuttering (60 FPS ProgressAnimator + 100ms polling), stops landscape waveform jumping between 0:00 and playhead during sheet expand/collapse, and promotes the sliding player to a GPU layer with layout/status-bar deduplication. |
 | **Swipe down to hide miniplayer** | Swipe down to dismiss the miniplayer and stop playback. The miniplayer returns when playback starts again. |

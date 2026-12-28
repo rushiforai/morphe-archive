@@ -20,6 +20,7 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -42,6 +43,14 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val FILM_STYLE = "Lme/toidicakhia/extension/locket/camera/LocketFilmStyle;"
 private const val REVIEW_FILTER = "Lme/toidicakhia/extension/locket/camera/LocketReviewFilter;"
 private const val PREVIEW_WARP = "Lme/toidicakhia/extension/locket/camera/LocketPreviewWarp;"
+
+/** CameraX PreviewView.setImplementationMode(ImplementationMode). */
+private object PreviewImplementationModeFingerprint : Fingerprint(
+    definingClass = "Lpvb;",
+    name = "setImplementationMode",
+    parameters = listOf("Lmvb;"),
+    returnType = "V",
+)
 
 @Suppress("unused")
 val locketCameraFilmStylePatch = patch(
@@ -86,6 +95,13 @@ val locketCameraFilmStylePatch = patch(
         wrapPreviewSurfaceProvider(
             LocketPreviewProviderFetchFingerprint.matchSingle().method,
         )
+
+        // Effects cannot reach the stock SurfaceView, so the live Fisheye and mono looks need a TextureView.
+        PreviewImplementationModeFingerprint.matchSingle().method.addInstructions(0, """
+            invoke-static/range {p1 .. p1}, $PREVIEW_WARP->previewMode(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p1
+            check-cast p1, Lmvb;
+        """.trimIndent())
     }
 }
 

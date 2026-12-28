@@ -124,9 +124,13 @@
       // (a status bar sliding away on one side) keeps the same markup on both sides; only finished motions count, so two
       // sides playing the same motion a moment apart are not told apart
       const moved = x => x.getAnimations({ subtree: true }).filter(a => a.playState === "finished").map(a => a.effect && a.effect.target).filter(Boolean)
-        .map(el => { const c = getComputedStyle(el); return `${el.className}:${c.opacity}|${c.transform}|${c.clipPath}|${c.translate}|${c.scale}`; }).join(";");
+        .map(el => { const c = getComputedStyle(el); return `${el.className}:${c.opacity}|${c.transform}|${c.clipPath}|${c.translate}|${c.scale}`; })
+        // (and how a part that never rests goes on: a cursor's blink)
+        .concat(x.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations === Infinity).map(a => JSON.stringify(a.effect.getKeyframes()))).join(";");
       if (sides.length === 2) s.sides = sides.map(x => x.innerHTML.replace(/ id="[^"]*"/g, "") + "#" + moved(x));
       s.ask = !!canvas.querySelector(".ask7");
+      // something in a phone is in motion (the flash that marks the part at the start is not)
+      s.moves = q(".dev", canvas).some(d => d.getAnimations({ subtree: true }).some(a => a.playState === "running" && a.effect.getKeyframes && !a.effect.getKeyframes().every(f => "boxShadow" in f)));
     } else {
       const root = stage.firstElementChild;
       if (root) {
@@ -269,8 +273,16 @@
     const unseen = ss.filter(s => !s.seen); if (unseen.length > ss.length / 4) add("preview-hidden", unseen[0].t, "the preview is not on screen while the animation plays");
     if (isCmp && !cmp.length) add("no-comparison", 0, "the comparison never appeared");
     if (isCmp && cmp.length && !cmp.some(s => s.devs.length)) add("no-phone", 0, "the comparison drew no phone");
-    const tol = 1.5;
+    const tol = 1.5, NEW = isNewKey(job.key);
     let prev = null, prev2 = null;
+    // opens-moving (Max, Dec 27, Animate search bar cursor: "the off and on tags go from the sides to the top right in the
+    // beginning, for no reason"): from the first frame it is seen in, the pair stands where it stays. Measured across,
+    // not down: the preview area may still be opening around it
+    { const at0 = cmp.filter(s => s.devs.length === 2 && s.sides && s.t < cmp[0].t + 600), first = at0[0];
+      const lab = s => s.items.filter(i => i.kind === "label"), parts = s => [...s.devs, ...lab(s)];
+      if (first) for (const s of at0) { if (s.devs.some(d => d.turning)) break;
+        for (const x of parts(s)) { const a = parts(first).find(o => o.id === x.id); if (!a) continue;
+          const d = Math.max(Math.abs(x.r.l - a.r.l), Math.abs(x.r.w - a.r.w)); if (d > 6) add("opens-moving", s.t, `${x.kind || "phone"} ${x.text ? `"${x.text}" ` : ""}moves ${Math.round(d)}px while the preview opens`, "fail", String(x.id)); } } }
     // pair-misaligned (Max, Nov 24: in Play next in queue type one phone sat a little higher than the other,
     // and the phones moved from option to option; a long label was a shorter box): two phones of the same
     // size side by side, at rest, must have the same top
@@ -372,10 +384,10 @@
           if (last.sides[0] === last.sides[1]) add("sides-end-same", last.t, "the two phones end the same", "warn");
         }
       }
-      const first = cmp[0].t, change = cmp.find(s => s.t > first && s.muts > 0 && s.devs.length); // stories now start within 60 ms (Max, Nov 24: no delays): only the first sample itself is the drawing
+      const first = cmp[0].t, change = cmp.find(s => s.t > first && (s.muts > 0 || s.moves) && s.devs.length); // stories now start within 60 ms (Max, Nov 24: no delays): only the first sample itself is the drawing
       // nothing moving until the story starts over is a still comparison (two pictures side by side), which is fine
       if (cmp.some(s => s.devs.length) && job.kind === "scn" && !job.ask) {
-        if (!change || change.t - first > 5000) add("still", 0, "a still comparison: two pictures, no motion", "info");
+        if (!change || change.t - first > 5000) add("still", 0, "a still comparison: two pictures, no motion", NEW ? "warn" : "info"); // (Max, Dec 27: three of the new ones "need an animation")
         else if (change.t - first > 900) add("slow-start", change.t, `nothing changes in the first ${change.t - first} ms`, "warn");
       }
       const pr = cmp.filter(s => s.prog).map(s => s.prog.r.w);

@@ -10,15 +10,16 @@ provider authorities between releases, so the contract is checked mechanically.
 |---|---|---|---|---|
 | 2026-12-19 | 7.5.0 | `app.revanced.android.gms` | `255070329` | PASS — `scripts/check-microg-contract` |
 
-Earlier local notes recorded 7.3.1; re-run the checker whenever the MicroG-RE
-fixture is updated.
+Earlier local notes recorded 7.3.1; the default vendor switched to `app.morphe.android.gms`
+for MicroG 8.0+. Re-run `scripts/check-microg-contract` against an 8.0+ APK fixture
+whenever the MicroG-RE fixture is updated.
 
-## Checked names (default vendor `app.revanced.android.gms`, group `app.revanced`)
+## Checked names (default vendor `app.morphe.android.gms`, group `app.morphe`)
 
 Manifest permission declarations expected by the patch:
 
-- `app.revanced.android.providers.gsf.permission.READ_GSERVICES` (vendor-group GSF twin)
-- `app.revanced.gms.EXTENDED_ACCESS` (dangerous permission gating account reads)
+- `app.morphe.android.providers.gsf.permission.READ_GSERVICES` (vendor-group GSF twin)
+- `app.morphe.gms.EXTENDED_ACCESS` (dangerous permission gating account reads)
 - `android.permission.FAKE_PACKAGE_SIGNATURE` (MicroG-RE 7.5.0+; older MicroG used
   `org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE` — the patch requests both)
 - `com.google.android.providers.gsf.permission.READ_GSERVICES` remains as a literal
@@ -26,10 +27,10 @@ Manifest permission declarations expected by the patch:
 
 Dex strings / metadata keys MicroG reads from the patched app:
 
-- `app.revanced.android.gms.SPOOFED_PACKAGE_NAME`
-- `app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE`
+- `app.morphe.android.gms.SPOOFED_PACKAGE_NAME`
+- `app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE`
 - generic `.android.gms.SPOOFED_PACKAGE_NAME` / `.android.gms.SPOOFED_PACKAGE_SIGNATURE`
-- `app.revanced.gms.EXTENDED_ACCESS`
+- `app.morphe.gms.EXTENDED_ACCESS`
 - `MICROG_PACKAGE_NAME` family (`MICROG_PACKAGE_NAME`); MicroG-RE 7.5.0 does not expose
   the exact `app.revanced.MICROG_PACKAGE_NAME` literal, only `*_MICROG_PACKAGE_NAME`
   fragments, so the exact key is reported as a NOTE and the injection is kept for
@@ -38,14 +39,14 @@ Dex strings / metadata keys MicroG reads from the patched app:
 Provider authorities the patch's `GMS_AUTHORITIES` rewrite produces and MicroG
 declares:
 
-- `app.revanced.android.gms.fileprovider`
-- `app.revanced.android.gms.auth.accounts`
-- `app.revanced.android.gms.chimera`
-- `app.revanced.android.gms.fonts`
-- `app.revanced.android.gms.phenotype`
-- `app.revanced.android.gsf.gservices`
-- `app.revanced.android.gsf.subscribedfeeds`
-- `app.revanced.settings`
+- `app.morphe.android.gms.fileprovider`
+- `app.morphe.android.gms.auth.accounts`
+- `app.morphe.android.gms.chimera`
+- `app.morphe.android.gms.fonts`
+- `app.morphe.android.gms.phenotype`
+- `app.morphe.android.gsf.gservices`
+- `app.morphe.android.gsf.subscribedfeeds`
+- `app.morphe.settings`
 
 ## Running the check
 

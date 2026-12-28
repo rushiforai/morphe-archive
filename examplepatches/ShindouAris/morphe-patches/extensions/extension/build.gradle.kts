@@ -14,6 +14,7 @@ android {
     buildFeatures {
         aidl = true
     }
+    testOptions { unitTests.isReturnDefaultValues = true }
     sourceSets.getByName("main").aidl.directories.add(rootProject.file("extensions/traffic-data/aidl").absolutePath)
 }
 
@@ -28,6 +29,7 @@ configurations.configureEach {
 dependencies {
     // Cronet's proxy API, which Maps bundles; see stub/.
     compileOnly(project(":extensions:extension:stub"))
+    testImplementation("junit:junit:4.13.2")
 }
 
 dependencies {

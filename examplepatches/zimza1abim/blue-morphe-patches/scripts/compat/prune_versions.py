@@ -4,7 +4,7 @@ Usage: prune_versions.py [--check] [target ...]
        (default: every target in targets.json, plus every versions file marked keep-versions)
 
 A target's supported versions are those in its `*_VERSIONS` block plus those with a
-registered adapter (Joplin has adapters only). Everything outside the
+registered adapter (joplin-features has adapters only). Everything outside the
 three highest is removed: from the block, and with its adapter `.bundle`/`.bdelta`, `.assets.zip`, `.properties`
 and index entry. Prints `removed <target> <version>` for each version it drops.
 
@@ -43,7 +43,7 @@ def prune(name, target, check=False):
         supported |= set(re.findall(r'"([^"]+)"', block.group(2)))
     if adapters:
         # A registered adapter is a supported version too: it is built before the bump
-        # that lists it, and Joplin has no block at all.
+        # that lists it, and joplin-features has no block at all.
         supported |= {p.stem for p in adapters.glob("*.properties") if VERSION.fullmatch(p.stem)}
     kept = sorted(supported, key=sort_key)[-keep(source if versions_file else ""):]
     removed = supported - set(kept)

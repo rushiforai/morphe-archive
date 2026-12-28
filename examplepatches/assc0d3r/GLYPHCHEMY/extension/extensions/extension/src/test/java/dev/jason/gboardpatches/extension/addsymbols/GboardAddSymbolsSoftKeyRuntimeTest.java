@@ -16,9 +16,9 @@ public final class GboardAddSymbolsSoftKeyRuntimeTest {
         String source = runtimeSource();
         List<String> targetMappings = List.of(
                 "\"com.google.android.libraries.inputmethod.metadata.SoftKeyDef\";",
-                "private static final String ACTION_TYPE_CLASS = \"qae\";",
+                "private static final String ACTION_TYPE_CLASS = \"qdz\";",
                 "\"com.google.android.libraries.inputmethod.metadata.ActionDef\";",
-                "private static final String ACTION_ENTRY_CLASS = \"qbc\";",
+                "private static final String ACTION_ENTRY_CLASS = \"qey\";",
                 "private static final String ACTION_BUILDER_CLASS = \"qaf\";",
                 "private static final String METADATA_BUILDER_CLASS = \"qcv\";",
                 "private static final String INTENTION_CLASS = \"qbb\";",
@@ -37,7 +37,7 @@ public final class GboardAddSymbolsSoftKeyRuntimeTest {
 
         Assert.assertTrue(source.contains("field(actionSetClass, \"h\")"));
         Assert.assertTrue(source.contains("field(actionSetClass, \"i\")"));
-        Assert.assertTrue(source.contains("method(actionSetClass, \"g\", actionTypeClass)"));
+        Assert.assertTrue(source.contains("method(actionSetClass, \"a\", actionTypeClass)"));
         Assert.assertTrue(source.contains("field(actionDefClass, \"p\")"));
         Assert.assertTrue(source.contains("field(actionDefClass, \"q\")"));
         Assert.assertTrue(source.contains("method(resolve(classLoader, \"qaz\"), \"ag\", Object.class)"));

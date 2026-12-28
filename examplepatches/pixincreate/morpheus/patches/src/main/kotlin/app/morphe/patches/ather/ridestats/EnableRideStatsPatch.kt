@@ -9,6 +9,7 @@ package app.morphe.patches.ather.ridestats
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 
@@ -29,6 +30,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
 internal object RideStatsFlagFingerprint : Fingerprint(
     definingClass = "Lcom/ather/domain/featureAccess/a;",
     name = "k",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    strings = listOf("app_ridestats"),
+)
+
+/** Matches the 14.0.0 ride-stats flag, which moved to method `l`. */
+internal object RideStatsFlag1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/ather/domain/featureAccess/a;",
+    name = "l",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     strings = listOf("app_ridestats"),
@@ -59,10 +69,12 @@ val enableRideStatsPatch = bytecodePatch(
     name = "Enable ride stats",
     description = "Turns on the ride-stats feature flag that the app ships disabled.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     execute {
-        RideStatsFlagFingerprint.method.apply {
+        val method = RideStatsFlag1400Fingerprint.matchOrNull()?.method
+            ?: RideStatsFlagFingerprint.method
+        method.apply {
             val body = implementation ?: throw IllegalStateException(
                 "FeatureAccess ride-stats flag has no body to replace.",
             )

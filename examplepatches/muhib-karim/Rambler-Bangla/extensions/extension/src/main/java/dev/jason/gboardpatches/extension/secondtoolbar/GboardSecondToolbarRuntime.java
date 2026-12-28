@@ -1,6 +1,8 @@
 package dev.jason.gboardpatches.extension.secondtoolbar;
 
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.Context;
 import android.content.res.*;
 import android.graphics.*;
@@ -30,6 +32,7 @@ public final class GboardSecondToolbarRuntime {
             MIN_OFFICIAL_ICON_SIZE_DP = 16, MAX_OFFICIAL_ICON_SIZE_DP = 32, MIN_CUSTOM_ICON_SIZE_DP = 10, MAX_CUSTOM_ICON_SIZE_DP = 44,
             SCROLL_BUTTON_WIDTH_DP = 51, EVEN_DISTRIBUTE_MAX_BUTTONS = 7, MAX_ATTACH_RETRIES = 3;
     private static final long RETRY_DELAY_MS = 140L;
+    private static final long REFLOW_DURATION_MS = 130L;
     private static final long[] REFRESH_STEP_DELAYS_MS = {150L, 250L, 500L, 900L};
 
     private static final Object LOCK = new Object(), CALLBACK_TOKEN = new Object();
@@ -43,6 +46,21 @@ public final class GboardSecondToolbarRuntime {
     private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static WeakReference<EditorInfo> activeEditor = new WeakReference<>(null);
     private static WeakReference<View> activeBar = new WeakReference<>(null), activeHeaderHolder = new WeakReference<>(null), observedHeaderHolder = new WeakReference<>(null);
+    private static WeakReference<Object> nativeDragManager = new WeakReference<>(null);
+    private static WeakReference<View> nativeDropPlaceholder = new WeakReference<>(null);
+    private static WeakReference<LinearLayout> nativeDropPlaceholderRow = new WeakReference<>(null);
+    private static WeakReference<View> reflowRow = new WeakReference<>(null);
+    private static WeakReference<View.OnLayoutChangeListener> reflowLayoutListener = new WeakReference<>(null);
+    private static WeakReference<View> reorderOverlayView = new WeakReference<>(null);
+    private static WeakReference<ViewGroup> reorderOverlayHost = new WeakReference<>(null);
+    private static WeakReference<View> reorderOverlayDragRoot = new WeakReference<>(null);
+    private static WeakReference<LinearLayout> reorderOverlayRow = new WeakReference<>(null);
+    private static float reorderOverlayStartScreenX, reorderOverlayStartScreenY;
+    private static float reorderOverlayFingerOffsetX, reorderOverlayFingerOffsetY;
+    private static boolean reorderOverlayFingerOffsetReady;
+    private static boolean nativeDropPlaceholderIsToken;
+    private static int nativeDropOriginalIndex = -1;
+    private static String nativeDragToken = "";
     private static ToolbarState activeState;
     private static String activeButtonSignature = "";
     private static View.OnLayoutChangeListener headerLayoutListener;
@@ -52,6 +70,9 @@ public final class GboardSecondToolbarRuntime {
         boolean triggerButton(InputMethodService service, String token);
         default void maybeSyncCatalog(Context context) {}
         default void setEnabled(Context context, boolean enabled) {}
+        default void saveToolbarOrder(Context context, List<String> visibleOrder) {}
+        default boolean addToolbarToken(Context context, String token, int visibleInsertIndex) { return false; }
+        default boolean removeToolbarToken(Context context, String token) { return false; }
     }
 
     public static final class ToolbarButton {
@@ -270,7 +291,7 @@ public final class GboardSecondToolbarRuntime {
     private static void detachIfGenerationMatches(long expectedGen) { synchronized (LOCK) { if (sessionGeneration != expectedGen) return; } detachNow(); }
 
     private static void detachNow() {
-        cancelPendingCallbacks(); detachHeaderLayoutObserver();
+        cancelPendingCallbacks(); detachHeaderLayoutObserver(); clearNativeDropPreview(false); resetNativeDragState(); clearReorderOverlay(); cancelPendingReflow();
         View cur; synchronized (LOCK) { cur = activeBar.get(); activeBar.clear(); activeHeaderHolder.clear(); activeState = null; activeButtonSignature = ""; }
         if (cur != null && cur.getParent() instanceof ViewGroup g) { g.removeView(cur); g.requestLayout(); }
     }
@@ -704,6 +725,7 @@ public final class GboardSecondToolbarRuntime {
         LinearLayout outer = new LinearLayout(ctx); outer.setTag(TOOLBAR_TAG); outer.setOrientation(LinearLayout.VERTICAL); outer.setBackgroundColor(Color.TRANSPARENT);
         HorizontalScrollView scroll = new HorizontalScrollView(ctx); scroll.setTag(SURFACE_TAG); scroll.setHorizontalScrollBarEnabled(false); scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         LinearLayout buttonsRow = new LinearLayout(ctx); buttonsRow.setTag(BUTTONS_CONTAINER_TAG); buttonsRow.setOrientation(LinearLayout.HORIZONTAL);
+        buttonsRow.setOnDragListener(new ToolbarReorderListener(scroll, buttonsRow, host));
         populateButtonsRow(ctx, scroll, buttonsRow, s, e, gen, st, m, host);
         scroll.addView(buttonsRow, new HorizontalScrollView.LayoutParams(-2, -1));
         outer.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
@@ -711,6 +733,7 @@ public final class GboardSecondToolbarRuntime {
     }
 
     private static void populateButtonsRow(Context ctx, HorizontalScrollView scroll, LinearLayout row, InputMethodService s, EditorInfo e, long gen, ToolbarState st, HeaderMetrics m, ToolbarHost host) {
+        clearNativeDropPreview(false);
         int uiMode = nightUiMode(ctx); Integer tintCached = cachedIconTintColor;
         int iconTint = (tintCached != null && cachedIconTintUiMode == uiMode) ? tintCached : (uiMode == Configuration.UI_MODE_NIGHT_YES ? 0xFFE8EAED : 0xFF444746);
         int ripple = (tintCached != null && cachedIconTintUiMode == uiMode) ? ((iconTint & 0x00FFFFFF) | 0x26000000) : (uiMode == Configuration.UI_MODE_NIGHT_YES ? 0x33FFFFFF : 0x22000000);
@@ -765,9 +788,312 @@ public final class GboardSecondToolbarRuntime {
                 host.triggerButton(s, btn.token);
             } catch (Throwable ignored) {}
         });
-        c.setOnLongClickListener(view -> { try { Toast.makeText(ctx, btn.label, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {} return true; });
+        c.setOnLongClickListener(GboardSecondToolbarUiSafety.longClick("Second Toolbar start reorder drag", view -> {
+            try {
+                ClipData data = ClipData.newPlainText("second_toolbar_token", btn.token);
+                boolean started = view.startDragAndDrop(data, new ReorderDragShadowBuilder(view), btn.token, 0);
+                if (started) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            } catch (Throwable ignored) {}
+            return true;
+        }));
         return c;
     }
+
+    /** Long-press drag-to-reorder for the mounted second toolbar row. */
+    private static final class ToolbarReorderListener implements View.OnDragListener {
+        private final HorizontalScrollView scrollView;
+        private final LinearLayout row;
+        private final ToolbarHost host;
+        private String token;
+        private boolean changed;
+        private boolean saved;
+        private boolean leftRow;
+
+        ToolbarReorderListener(HorizontalScrollView scrollView, LinearLayout row, ToolbarHost host) {
+            this.scrollView = scrollView;
+            this.row = row;
+            this.host = host;
+        }
+
+        @Override public boolean onDrag(View view, DragEvent event) {
+            try {
+                if (event == null) return false;
+                switch (event.getAction()) {
+                    case DragEvent.ACTION_DRAG_STARTED: {
+                        Object state = event.getLocalState();
+                        String candidate = state instanceof String ? (String) state : null;
+                        View dragged = candidate == null ? null : findChild(candidate);
+                        if (dragged == null) return false;
+                        dragged.animate().cancel();
+                        dragged.setTranslationX(0f);
+                        dragged.setVisibility(View.INVISIBLE);
+                        showReorderOverlay(row, dragged);
+                        moveReorderOverlay(row, event.getX(), event.getY());
+                        token = candidate;
+                        changed = false;
+                        saved = false;
+                        leftRow = false;
+                        return true;
+                    }
+                    case DragEvent.ACTION_DRAG_ENTERED:
+                        leftRow = false;
+                        return token != null;
+                    case DragEvent.ACTION_DRAG_LOCATION:
+                        if (token != null) {
+                            reorder(event.getX());
+                            scrollNearEdge(event.getX());
+                            moveReorderOverlay(row, event.getX(), event.getY());
+                        }
+                        return token != null;
+                    case DragEvent.ACTION_DRAG_EXITED:
+                        leftRow = true;
+                        return token != null;
+                    case DragEvent.ACTION_DROP:
+                        if (token != null) {
+                            reorder(event.getX());
+                            persist();
+                        }
+                        return token != null;
+                    case DragEvent.ACTION_DRAG_ENDED:
+                        clearReorderOverlay();
+                        if (token != null) {
+                            if (leftRow) removeDraggedToken();
+                            else if (changed) persist();
+                            View dragged = findChild(token);
+                            if (dragged != null) {
+                                dragged.animate().cancel();
+                                dragged.setTranslationX(0f);
+                                dragged.setVisibility(View.VISIBLE);
+                            }
+                            token = null;
+                            changed = false;
+                            saved = false;
+                            leftRow = false;
+                        }
+                        return true;
+                    default:
+                        return token != null;
+                }
+            } catch (Throwable ignored) { return false; }
+        }
+
+        private View findChild(String wanted) {
+            if (wanted == null) return null;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View child = row.getChildAt(i);
+                if (child != null && wanted.equals(child.getTag())) return child;
+            }
+            return null;
+        }
+
+        private void reorder(float x) {
+            View dragged = findChild(token);
+            if (dragged == null || dragged.getWidth() <= 0) return;
+            int desired = 0;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View child = row.getChildAt(i);
+                if (child == null || child == dragged) continue;
+                float center = child.getLeft() + child.getWidth() * 0.5f;
+                if (x > center) desired++;
+            }
+            int current = row.indexOfChild(dragged);
+            if (current < 0 || desired == current) return;
+            Map<View, Float> before = beginReflow(row, dragged);
+            row.removeViewAt(current);
+            row.addView(dragged, Math.max(0, Math.min(desired, row.getChildCount())));
+            changed = true;
+            animateReflow(row, before);
+        }
+
+        private void scrollNearEdge(float x) {
+            if (scrollView == null || scrollView.getWidth() <= 0) return;
+            int left = scrollView.getScrollX(), right = left + scrollView.getWidth();
+            int edge = Math.max(24, dp(row.getContext(), 32)), step = Math.max(8, dp(row.getContext(), 12));
+            if (x < left + edge) scrollView.smoothScrollBy(-step, 0);
+            else if (x > right - edge) scrollView.smoothScrollBy(step, 0);
+        }
+
+        private void persist() {
+            if (saved || host == null) return;
+            saved = true;
+            if (!changed) return;
+            List<String> order = new ArrayList<>(row.getChildCount());
+            for (int i = 0; i < row.getChildCount(); i++) {
+                Object tag = row.getChildAt(i) != null ? row.getChildAt(i).getTag() : null;
+                if (tag instanceof String value && !value.trim().isEmpty()) order.add(value.trim());
+            }
+            if (order.size() > 1) host.saveToolbarOrder(row.getContext(), order);
+        }
+
+        private void removeDraggedToken() {
+            if (token == null) return;
+            if (changed) persist();
+            if (host != null) host.removeToolbarToken(row.getContext(), token);
+            postToMain(GboardSecondToolbarRuntime::requestLiveRefresh, 90L);
+        }
+    }
+
+    /** Transparent shadow so the lifted bar shows only our Gboard-style floating pill. */
+    private static final class ReorderDragShadowBuilder extends View.DragShadowBuilder {
+        ReorderDragShadowBuilder(View view) { super(view); }
+        @Override public void onProvideShadowMetrics(Point outShadowSize, Point outShadowTouchPoint) {
+            outShadowSize.set(1, 1);
+            outShadowTouchPoint.set(0, 0);
+        }
+        @Override public void onDrawShadow(Canvas canvas) { }
+    }
+
+    /** Mirror Gboard's primary-toolbar drag popup: a lifted white pill with the icon and label. */
+    static View buildReorderOverlayView(Context ctx, View source) {
+        if (ctx == null) return null;
+        FrameLayout pill = new FrameLayout(ctx);
+        pill.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        pill.setClickable(false); pill.setFocusable(false);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(dp(ctx, 26));
+        bg.setColor(Color.WHITE);
+        pill.setBackground(bg);
+        pill.setElevation(dp(ctx, 6));
+
+        int height = dp(ctx, 48), iconSize = dp(ctx, 28), padH = dp(ctx, 12), labelGap = dp(ctx, 8);
+        LinearLayout content = new LinearLayout(ctx);
+        content.setOrientation(LinearLayout.HORIZONTAL);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+        content.setPadding(padH, 0, padH, 0);
+
+        int contentColor = 0xFF202124;
+        View first = source instanceof ViewGroup g && g.getChildCount() > 0 ? g.getChildAt(0) : null;
+        if (first instanceof ImageView srcIv) {
+            ImageView iv = new ImageView(ctx);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            Drawable copy = cloneDrawable(srcIv.getDrawable(), ctx.getResources());
+            if (copy != null) { copy.mutate().setColorFilter(contentColor, PorterDuff.Mode.SRC_IN); iv.setImageDrawable(copy); }
+            content.addView(iv, new LinearLayout.LayoutParams(iconSize, iconSize));
+        } else if (first instanceof TextView srcTv) {
+            TextView tv = new TextView(ctx);
+            tv.setText(srcTv.getText()); tv.setSingleLine(true); tv.setGravity(Gravity.CENTER);
+            tv.setTextColor(contentColor); tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); tv.setTypeface(Typeface.DEFAULT_BOLD);
+            content.addView(tv, new LinearLayout.LayoutParams(iconSize, iconSize));
+        }
+        CharSequence label = source == null ? null : source.getContentDescription();
+        if (label != null && label.length() > 0) {
+            TextView tv = new TextView(ctx);
+            tv.setText(label); tv.setSingleLine(true); tv.setEllipsize(TextUtils.TruncateAt.END);
+            tv.setTextColor(contentColor); tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            tv.setMaxWidth(dp(ctx, 180));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = labelGap;
+            content.addView(tv, lp);
+        }
+        pill.addView(content, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, height, Gravity.CENTER));
+        pill.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        int width = Math.max(height, pill.getMeasuredWidth());
+        pill.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        pill.layout(0, 0, width, height);
+        return pill;
+    }
+
+    static void showReorderOverlay(LinearLayout row, View source) {
+        clearReorderOverlay();
+        try {
+            if (source == null || source.getWidth() <= 0 || source.getHeight() <= 0) return;
+            View root = source.getRootView();
+            if (!(root instanceof ViewGroup host)) return;
+            View overlay = buildReorderOverlayView(source.getContext(), source);
+            if (overlay == null) return;
+            int[] srcLoc = screenLoc(source), hostLoc = screenLoc(host);
+            int width = overlay.getWidth(), height = overlay.getHeight();
+            reorderOverlayStartScreenX = srcLoc[0] + source.getWidth() * 0.5f;
+            reorderOverlayStartScreenY = srcLoc[1] + source.getHeight() * 0.5f;
+            overlay.setX(reorderOverlayStartScreenX - hostLoc[0] - width * 0.5f);
+            overlay.setY(reorderOverlayStartScreenY - hostLoc[1] - height * 0.5f);
+            host.getOverlay().add(overlay);
+            reorderOverlayView = new WeakReference<>(overlay);
+            reorderOverlayHost = new WeakReference<>(host);
+            reorderOverlayRow = new WeakReference<>(row);
+            reorderOverlayDragRoot = new WeakReference<>(host);
+            reorderOverlayFingerOffsetReady = false;
+            // The row stops receiving LOCATION once the pointer leaves it; the window root
+            // keeps the pill under the finger for drag-out removal.
+            host.setOnDragListener(REORDER_OVERLAY_TRACKER);
+        } catch (Throwable ignored) { clearReorderOverlay(); }
+    }
+
+    private static boolean isReorderDragEvent(DragEvent event) {
+        try {
+            ClipDescription description = event.getClipDescription();
+            CharSequence label = description == null ? null : description.getLabel();
+            return label != null && "second_toolbar_token".contentEquals(label)
+                    && event.getLocalState() instanceof String;
+        } catch (Throwable ignored) { return false; }
+    }
+
+    private static final View.OnDragListener REORDER_OVERLAY_TRACKER = (view, event) -> {
+        try {
+            if (event == null) return false;
+            int action = event.getAction();
+            if (action == DragEvent.ACTION_DRAG_STARTED) {
+                return reorderOverlayView.get() != null && isReorderDragEvent(event);
+            }
+            if (reorderOverlayView.get() == null) return false;
+            if (action == DragEvent.ACTION_DRAG_LOCATION) {
+                View row = reorderOverlayRow.get();
+                if (row != null) {
+                    int[] viewLoc = screenLoc(view), rowLoc = screenLoc(row);
+                    moveReorderOverlay(row, viewLoc[0] + event.getX() - rowLoc[0],
+                            viewLoc[1] + event.getY() - rowLoc[1]);
+                }
+                return true;
+            }
+            if (action == DragEvent.ACTION_DRAG_ENDED) { clearReorderOverlay(); return true; }
+            return action == DragEvent.ACTION_DRAG_ENTERED || action == DragEvent.ACTION_DRAG_EXITED
+                    || action == DragEvent.ACTION_DROP;
+        } catch (Throwable ignored) { return false; }
+    };
+
+    /** Keeps the finger's grip point stable while the lifted pill follows the drag. */
+    static void moveReorderOverlay(View row, float pointerX, float pointerY) {
+        View overlay = reorderOverlayView.get(), host = reorderOverlayHost.get();
+        if (overlay == null || host == null || row == null) return;
+        try {
+            int[] rowLoc = screenLoc(row), hostLoc = screenLoc(host);
+            float pointerScreenX = rowLoc[0] + pointerX, pointerScreenY = rowLoc[1] + pointerY;
+            if (!reorderOverlayFingerOffsetReady) {
+                reorderOverlayFingerOffsetX = pointerScreenX - reorderOverlayStartScreenX;
+                reorderOverlayFingerOffsetY = pointerScreenY - reorderOverlayStartScreenY;
+                reorderOverlayFingerOffsetReady = true;
+            }
+            float centerX = pointerScreenX - reorderOverlayFingerOffsetX;
+            float centerY = pointerScreenY - reorderOverlayFingerOffsetY;
+            overlay.setX(centerX - hostLoc[0] - overlay.getWidth() * 0.5f);
+            overlay.setY(centerY - hostLoc[1] - overlay.getHeight() * 0.5f);
+        } catch (Throwable ignored) {}
+    }
+
+    static void clearReorderOverlay() {
+        View overlay = reorderOverlayView.get();
+        ViewGroup host = reorderOverlayHost.get();
+        if (overlay != null && host != null) {
+            try { host.getOverlay().remove(overlay); } catch (Throwable ignored) {}
+        }
+        View dragRoot = reorderOverlayDragRoot.get();
+        if (dragRoot != null) {
+            try { dragRoot.setOnDragListener(null); } catch (Throwable ignored) {}
+        }
+        reorderOverlayView.clear();
+        reorderOverlayHost.clear();
+        reorderOverlayDragRoot.clear();
+        reorderOverlayRow.clear();
+        reorderOverlayFingerOffsetReady = false;
+    }
+
+    static boolean isReorderOverlayShowing() { return reorderOverlayView.get() != null; }
+    static View reorderOverlayForTests() { return reorderOverlayView.get(); }
+
+    private static int[] screenLoc(View view) { int[] loc = new int[2]; view.getLocationOnScreen(loc); return loc; }
 
     private static String readReflectiveBadge(Context ctx, String token) {
         if (ctx == null) return null;
@@ -795,12 +1121,357 @@ public final class GboardSecondToolbarRuntime {
         return expS != null && expS.getCurrentInputEditorInfo() == expE;
     }
 
+    /** Called from Gboard's native access-point drag manager after each pointer move. */
+    public static void onNativeAccessPointDragMove(Object manager, float x, float y) {
+        try {
+            if (!isAttached()) { clearNativeDropPreview(false); resetNativeDragState(); return; }
+            if (!ensureNativeDragToken(manager)) { clearNativeDropPreview(true); return; }
+            float[] point = nativePointerToScreen(manager, x, y);
+            if (point == null) { clearNativeDropPreview(true); return; }
+            View bar = activeBar.get();
+            int index = nativeDropIndex(bar, point[0], point[1]);
+            if (index < 0) { clearNativeDropPreview(true); return; }
+            LinearLayout row = findButtonsRow(bar);
+            if (row == null) { clearNativeDropPreview(true); return; }
+            if (prepareNativeDropPlaceholder(row, nativeDragToken)) {
+                index = nativeDropIndex(bar, point[0], point[1]);
+            }
+            scrollSecondToolbarAt(point[0]);
+            updateNativeDropPlaceholder(row, nativeDragToken, index);
+        } catch (Throwable ignored) { clearNativeDropPreview(true); }
+    }
+
+    /** Called from Gboard's native access-point drag manager when the drag ends. */
+    public static void onNativeAccessPointDragEnd(Object manager, MotionEvent event) {
+        try {
+            if (event == null) { clearNativeDropPreview(true); resetNativeDragState(); return; }
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_CANCEL) {
+                clearNativeDropPreview(true);
+                resetNativeDragState();
+                return;
+            }
+            if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_POINTER_UP) return;
+            String token = ensureNativeDragToken(manager) ? nativeDragToken : "";
+            View bar = activeBar.get();
+            float[] point = nativeEventToScreen(manager, event);
+            int index = bar == null || point == null ? -1 : nativeDropIndex(bar, point[0], point[1]);
+            LinearLayout row = findButtonsRow(bar);
+            if (index >= 0 && row != null && prepareNativeDropPlaceholder(row, token)) {
+                index = nativeDropIndex(bar, point[0], point[1]);
+            }
+            if (!token.isEmpty() && index >= 0 && isAttached()) {
+                ToolbarHost host = toolbarHost;
+                if (row != null && host != null) {
+                    View placeholder = nativeDropPlaceholderRow.get() == row ? nativeDropPlaceholder.get() : null;
+                    if (placeholder != null && nativeDropPlaceholderIsToken) {
+                        updateNativeDropPlaceholder(row, token, index);
+                        placeholder.setVisibility(View.VISIBLE);
+                        placeholder.setTranslationX(0f);
+                        host.saveToolbarOrder(row.getContext(), visibleRowTokens(row));
+                        clearNativeDropPreviewRefs();
+                    } else if (host.addToolbarToken(row.getContext(), token, index)) {
+                        clearNativeDropPreview(false);
+                        postToMain(GboardSecondToolbarRuntime::requestLiveRefresh, 0L);
+                    } else {
+                        clearNativeDropPreview(true);
+                    }
+                } else {
+                    clearNativeDropPreview(true);
+                }
+            }
+            clearNativeDropPreview(true);
+            resetNativeDragState();
+        } catch (Throwable ignored) {
+            clearNativeDropPreview(true);
+            resetNativeDragState();
+        }
+    }
+
+    private static boolean ensureNativeDragToken(Object manager) {
+        if (manager == null) return false;
+        Object previous = nativeDragManager.get();
+        if (previous == manager && !nativeDragToken.isEmpty()) return true;
+        String token = resolveNativeDragToken(manager);
+        if (token.isEmpty()) return false;
+        clearNativeDropPreview(true);
+        nativeDragManager = new WeakReference<>(manager);
+        nativeDragToken = token;
+        return true;
+    }
+
+    static String resolveNativeDragToken(Object manager) {
+        try {
+            Object source = GboardReflect.getField(manager, "j");
+            Object item = GboardReflect.invoke(source, "e");
+            Object token = GboardReflect.getField(item, "b");
+            return token instanceof String value ? value.trim() : "";
+        } catch (Throwable ignored) { return ""; }
+    }
+
+    private static float[] nativePointerToScreen(Object manager, float x, float y) {
+        Object keyboard = GboardReflect.getField(manager, "f");
+        if (!(keyboard instanceof View view)) return null;
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        return new float[]{location[0] + x, location[1] + y};
+    }
+
+    private static float[] nativeEventToScreen(Object manager, MotionEvent event) {
+        int index = event.getActionIndex();
+        if (index < 0 || index >= event.getPointerCount()) index = 0;
+        return nativePointerToScreen(manager, event.getX(index), event.getY(index));
+    }
+
+    private static int nativeDropIndex(View bar, float screenX, float screenY) {
+        if (bar == null || bar.getParent() == null) return -1;
+        View surface = bar.findViewWithTag(SURFACE_TAG);
+        if (surface == null) surface = bar;
+        int width = surface.getWidth(), height = surface.getHeight();
+        if (width <= 0 || height <= 0) return -1;
+        int[] surfaceLocation = new int[2];
+        surface.getLocationOnScreen(surfaceLocation);
+        int slop = dp(bar.getContext(), 4);
+        if (screenX < surfaceLocation[0] - slop || screenX > surfaceLocation[0] + width + slop
+                || screenY < surfaceLocation[1] - slop || screenY > surfaceLocation[1] + height + slop) return -1;
+        LinearLayout row = findButtonsRow(bar);
+        if (row == null || row.getChildCount() == 0) return -1;
+        int[] rowLocation = new int[2];
+        row.getLocationOnScreen(rowLocation);
+        return nativeDropTargetIndex(row, rowLocation[0], screenX);
+    }
+
+    static int nativeDropTargetIndex(LinearLayout row, float rowLeft, float screenX) {
+        if (row == null || row.getChildCount() == 0) return -1;
+        View placeholder = nativeDropPlaceholderRow.get() == row ? nativeDropPlaceholder.get() : null;
+        int index = 0;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child == null || child == placeholder || child.getVisibility() != View.VISIBLE || child.getWidth() <= 0) continue;
+            if (screenX > rowLeft + child.getLeft() + child.getWidth() * 0.5f) index++;
+        }
+        return index;
+    }
+
+    private static LinearLayout findButtonsRow(View bar) {
+        if (bar == null) return null;
+        return bar.findViewWithTag(BUTTONS_CONTAINER_TAG) instanceof LinearLayout row ? row : null;
+    }
+
+    private static void scrollSecondToolbarAt(float screenX) {
+        View bar = activeBar.get();
+        if (bar == null) return;
+        View surface = bar.findViewWithTag(SURFACE_TAG);
+        if (!(surface instanceof HorizontalScrollView scroll) || scroll.getWidth() <= 0) return;
+        int[] location = new int[2];
+        scroll.getLocationOnScreen(location);
+        int edge = Math.max(24, dp(scroll.getContext(), 32));
+        int step = Math.max(8, dp(scroll.getContext(), 12));
+        if (screenX < location[0] + edge) scroll.smoothScrollBy(-step, 0);
+        else if (screenX > location[0] + scroll.getWidth() - edge) scroll.smoothScrollBy(step, 0);
+    }
+
+    /**
+     * Moves the live insertion gap as the native Gboard drag crosses icon centers. Neighbouring
+     * buttons are re-laid out immediately and slide into their new slots.
+     */
+    static void updateNativeDropPlaceholder(LinearLayout row, String rawToken, int targetIndex) {
+        if (row == null || rawToken == null) return;
+        String token = rawToken.trim();
+        if (token.isEmpty()) return;
+        LinearLayout previousRow = nativeDropPlaceholderRow.get();
+        View placeholder = nativeDropPlaceholder.get();
+        if (previousRow != null && previousRow != row) {
+            clearNativeDropPreview(false);
+            placeholder = null;
+        } else if (placeholder != null && placeholder.getParent() != row) {
+            clearNativeDropPreviewRefs();
+            placeholder = null;
+        }
+        if (placeholder == null) {
+            View existing = findNativeTokenChild(row, token);
+            if (existing != null) {
+                placeholder = existing;
+                nativeDropOriginalIndex = row.indexOfChild(existing);
+                nativeDropPlaceholderIsToken = true;
+                existing.animate().cancel();
+                existing.setTranslationX(0f);
+                existing.setVisibility(View.INVISIBLE);
+            } else {
+                placeholder = buildNativeDropPlaceholder(row);
+                nativeDropOriginalIndex = -1;
+                nativeDropPlaceholderIsToken = false;
+            }
+            nativeDropPlaceholder = new WeakReference<>(placeholder);
+            nativeDropPlaceholderRow = new WeakReference<>(row);
+        }
+        int current = row.indexOfChild(placeholder);
+        if (current == targetIndex) return;
+        Map<View, Float> before = beginReflow(row, placeholder);
+        if (current >= 0) row.removeViewAt(current);
+        int insert = Math.max(0, Math.min(targetIndex, row.getChildCount()));
+        row.addView(placeholder, insert);
+        animateReflow(row, before);
+    }
+
+    /**
+     * Existing second-toolbar tokens must become the hidden gap before pointer coordinates are
+     * turned into an insertion index, or the first move counts them twice.
+     */
+    static boolean prepareNativeDropPlaceholder(LinearLayout row, String rawToken) {
+        if (row == null || rawToken == null) return false;
+        String token = rawToken.trim();
+        if (token.isEmpty()) return false;
+        View active = nativeDropPlaceholderRow.get() == row ? nativeDropPlaceholder.get() : null;
+        if (active != null && active.getParent() == row) return false;
+        View existing = findNativeTokenChild(row, token);
+        if (existing == null) return false;
+        int index = row.indexOfChild(existing);
+        if (index < 0) return false;
+        updateNativeDropPlaceholder(row, token, index);
+        return true;
+    }
+
+    private static View buildNativeDropPlaceholder(LinearLayout row) {
+        View placeholder = new View(row.getContext());
+        placeholder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        View first = null;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child != null && child.getVisibility() == View.VISIBLE && child.getTag() instanceof String) { first = child; break; }
+        }
+        ViewGroup.LayoutParams source = first != null ? first.getLayoutParams() : null;
+        if (source instanceof LinearLayout.LayoutParams params) {
+            placeholder.setLayoutParams(new LinearLayout.LayoutParams(params));
+        } else {
+            int height = row.getHeight() > 0 ? row.getHeight() : dp(row.getContext(), MIN_CUSTOM_BAR_HEIGHT_DP);
+            placeholder.setLayoutParams(new LinearLayout.LayoutParams(dp(row.getContext(), SCROLL_BUTTON_WIDTH_DP), height));
+        }
+        return placeholder;
+    }
+
+    private static View findNativeTokenChild(LinearLayout row, String token) {
+        if (row == null || token == null) return null;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child != null && token.equals(child.getTag())) return child;
+        }
+        return null;
+    }
+
+    private static List<String> visibleRowTokens(LinearLayout row) {
+        List<String> order = new ArrayList<>(row.getChildCount());
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            Object tag = child == null ? null : child.getTag();
+            if (tag instanceof String value && !value.trim().isEmpty() && child.getVisibility() == View.VISIBLE) order.add(value.trim());
+        }
+        return order;
+    }
+
+    static void clearNativeDropPreview(boolean restore) {
+        LinearLayout row = nativeDropPlaceholderRow.get();
+        View placeholder = nativeDropPlaceholder.get();
+        if (row != null && placeholder != null && placeholder.getParent() == row) {
+            if (restore) {
+                Map<View, Float> before = beginReflow(row, placeholder);
+                int current = row.indexOfChild(placeholder);
+                if (current >= 0) row.removeViewAt(current);
+                if (nativeDropPlaceholderIsToken) {
+                    placeholder.setVisibility(View.VISIBLE);
+                    placeholder.setTranslationX(0f);
+                    int insert = nativeDropOriginalIndex < 0 ? row.getChildCount()
+                            : Math.min(nativeDropOriginalIndex, row.getChildCount());
+                    row.addView(placeholder, insert);
+                }
+                animateReflow(row, before);
+            } else {
+                placeholder.animate().cancel();
+                placeholder.setTranslationX(0f);
+                row.removeViewAt(row.indexOfChild(placeholder));
+            }
+        }
+        clearNativeDropPreviewRefs();
+    }
+
+    private static void clearNativeDropPreviewRefs() {
+        nativeDropPlaceholder.clear();
+        nativeDropPlaceholderRow.clear();
+        nativeDropPlaceholderIsToken = false;
+        nativeDropOriginalIndex = -1;
+    }
+
+    private static Map<View, Float> beginReflow(LinearLayout row, View excluded) {
+        cancelPendingReflow();
+        Map<View, Float> before = new IdentityHashMap<>();
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child == null || child == excluded || child.getVisibility() != View.VISIBLE) continue;
+            child.animate().cancel();
+            before.put(child, child.getX());
+        }
+        return before;
+    }
+
+    private static void animateReflow(LinearLayout row, Map<View, Float> before) {
+        if (row == null) return;
+        if (before == null || before.isEmpty()) { row.requestLayout(); return; }
+        View.OnLayoutChangeListener listener = new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                view.removeOnLayoutChangeListener(this);
+                if (reflowRow.get() == view && reflowLayoutListener.get() == this) {
+                    reflowRow.clear();
+                    reflowLayoutListener.clear();
+                }
+                for (Map.Entry<View, Float> entry : before.entrySet()) {
+                    View child = entry.getKey();
+                    if (child == null || child.getParent() != view || child.getVisibility() != View.VISIBLE) continue;
+                    child.animate().cancel();
+                    float delta = entry.getValue() - child.getLeft();
+                    if (Math.abs(delta) > 0.5f) {
+                        child.setTranslationX(delta);
+                        child.animate().translationX(0f).setDuration(REFLOW_DURATION_MS)
+                                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    } else {
+                        child.setTranslationX(0f);
+                    }
+                }
+            }
+        };
+        cancelPendingReflow();
+        reflowRow = new WeakReference<>(row);
+        reflowLayoutListener = new WeakReference<>(listener);
+        row.addOnLayoutChangeListener(listener);
+        row.requestLayout();
+    }
+
+    private static void cancelPendingReflow() {
+        View pendingRow = reflowRow.get();
+        View.OnLayoutChangeListener listener = reflowLayoutListener.get();
+        if (pendingRow != null && listener != null) {
+            try { pendingRow.removeOnLayoutChangeListener(listener); } catch (Throwable ignored) {}
+        }
+        reflowRow.clear();
+        reflowLayoutListener.clear();
+    }
+
+    private static void resetNativeDragState() {
+        clearNativeDropPreviewRefs();
+        nativeDragManager.clear();
+        nativeDragToken = "";
+    }
+
     private static void removeTaggedChildren(ViewGroup container) {
         if (container != null) for (int i = container.getChildCount() - 1; i >= 0; i--) if (TOOLBAR_TAG.equals(container.getChildAt(i).getTag())) container.removeViewAt(i);
     }
 
     static void resetForTests() {
         detachNow();
+        clearNativeDropPreview(false);
+        resetNativeDragState();
+        clearReorderOverlay();
+        cancelPendingReflow();
         synchronized (LOCK) { sessionGeneration = 0L; activeService.clear(); activeEditor.clear(); activeBar.clear(); activeHeaderHolder.clear(); activeState = null; activeButtonSignature = ""; }
         cachedHeaderHolderId = 0; cachedHeaderAlignment = null; cachedOfficialIconSizePx = 0; cachedOfficialIconDensity = -1f; cachedIconTintColor = null; cachedIconTintUiMode = -1; toolbarHost = null;
     }

@@ -18,7 +18,7 @@ import java.util.WeakHashMap;
 
 /**
  * The caption settings on a drama's own captions. PineDrama draws those in a text view of their
- * own ({@code X.0FjH} on 48.3.3), in the feed and in the episode player, and never through the
+ * own ({@code X.0FjE} on 48.3.4), in the feed and in the episode player, and never through the
  * renderer {@link CaptionTools#onCaption} hears from. So the size, boldness, background and height
  * settings all did nothing on a drama whose captions aren't part of the picture.
  *

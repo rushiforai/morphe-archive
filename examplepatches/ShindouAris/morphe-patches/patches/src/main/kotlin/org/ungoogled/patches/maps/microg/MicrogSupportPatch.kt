@@ -48,12 +48,12 @@ private const val STOCK_CERT_SHA1 = "38918a453d07199354f8b19af05ec6562ced5788"
 private const val VENDOR = MicrogRe.VENDOR
 private const val MICROG_CLASS = "Lorg/ungoogled/ui/MicroG;"
 private const val LOCATION_ACTION = "com.google.android.location.internal.GoogleLocationManagerService.START"
-/** Location sharing's Play services services, which MicroG-RE answers only under app.revanced names. */
+/** Location sharing's Play services services, which MicroG-RE answers only under app.morphe names. */
 private val SHARING_ACTIONS = setOf(
     "com.google.android.gms.locationsharingreporter.service.START",
     "com.google.android.gms.location.reporting.service.START",
 )
-/** Location sharing's settings screen in Play services, which MicroG-RE opens only under an app.revanced name. */
+/** Location sharing's settings screen in Play services, which MicroG-RE opens only under an app.morphe name. */
 private const val LOCATION_SHARING_SETTINGS = "com.google.android.gms.location.settings.LOCATION_SHARING"
 private const val NOTICE_ACKED_REQUEST = "Lcom/google/android/gms/locationsharingreporter/NoticeAckedUpdateRequest;"
 /** Maps' own record that an account acknowledged Location sharing's notice. */
@@ -141,7 +141,7 @@ private val microgManifestPatch = resourcePatch(
 val microgSupportPatch = bytecodePatch(
     name = "Add microG-RE support",
     description = "Enables Google sign-in through microG-RE " +
-        "(MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support.",
+        "8.0.0 or newer by Morphe. Not for root installs; for original microG, use Add original microG support.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -188,7 +188,7 @@ val microgSupportPatch = bytecodePatch(
         }
 
         // 1b. Location sharing's reporter and location reporting (issue #30): their clients name
-        //     the service the same way, and MicroG-RE answers both under app.revanced names only,
+        //     the service the same way, and MicroG-RE answers both under app.morphe names only,
         //     so the action is picked at runtime too.
         val sharingGetters = mutableListOf<Triple<String, com.android.tools.smali.dexlib2.iface.Method, String>>()
         classDefForEach { classDef ->
@@ -223,7 +223,7 @@ val microgSupportPatch = bytecodePatch(
         //     Location provider toggle, whose microg Services source meets the same dialog.
 
         // 1d. Location sharing's settings -- the gear on its screen, and Settings > Location
-        //     sharing (issue #30): MicroG-RE opens that screen only under an app.revanced action,
+        //     sharing (issue #30): MicroG-RE opens that screen only under an app.morphe action,
         //     so the action is picked at runtime from what the installed microG answers.
         val settingsHolders = mutableListOf<String>()
         classDefForEach { c ->

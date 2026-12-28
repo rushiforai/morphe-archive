@@ -22,6 +22,7 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -122,11 +123,35 @@ private fun hookStoryToolbarBinder() {
         return-object p0
         """.trimIndent(),
     )
+    // 459 keeps the toolbar holder on a viewer parameter instead of passing it in directly.
+    val code = binder.implementation!!.instructions.toList()
+    val holderLoad = code.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.IGET_OBJECT &&
+            instruction.getReference<FieldReference>()?.type == holder.originalClassDef.type
+    }
+    if (holderLoad < 0) throw PatchException("Unexpected story toolbar holder in $binder")
+    // The holder is a field on the viewer object: read it first, or the container field gets
+    // read off the viewer itself (a different class), which crashed the app natively on 459.
+    val holderField = code[holderLoad].getReference<FieldReference>()!!
+    // Follow the viewer back through register copies to the argument it starts in.
+    var holderSource = code[holderLoad].registersUsed.last()
+    var holderIndex = holderLoad
+    while (true) {
+        val writer = (holderIndex - 1 downTo 0).firstOrNull { index ->
+            code[index].opcode == Opcode.MOVE_OBJECT_FROM16 && code[index].registersUsed.firstOrNull() == holderSource
+        } ?: break
+        holderSource = code[writer].registersUsed[1]
+        holderIndex = writer
+    }
+    if (holderSource < binder.p0Register) throw PatchException("Story toolbar holder is not an argument in $binder")
     val (container, media, session, reel) = binder.reserveFreeRegisters(0, 4, 15)
     binder.addInstructions(
         0,
         """
-        ${moveObject(container, binder.parameterRegister(holder.originalClassDef.type))}
+        ${moveObject(container, holderSource)}
+        if-eqz v$container, :piko_story_skip
+        iget-object v$container, v$container, $holderField
+        if-eqz v$container, :piko_story_skip
         iget-object v$container, v$container, $containerField
         ${moveObject(media, binder.parameterRegister(REEL_ITEM_DESCRIPTOR))}
         if-eqz v$media, :piko_story_media
@@ -135,6 +160,7 @@ private fun hookStoryToolbarBinder() {
         ${moveObject(session, binder.parameterRegister(USER_SESSION_DESCRIPTOR))}
         ${moveObject(reel, binder.parameterRegister(reelType))}
         invoke-static {v$container, v$media, v$session, v$reel}, $DOWNLOAD_UTILS_DESCRIPTOR->addStoryDownloadButton($VIEW_DESCRIPTOR$OBJECT_DESCRIPTOR$USER_SESSION_DESCRIPTOR$OBJECT_DESCRIPTOR)V
+        :piko_story_skip
         """.trimIndent(),
     )
 }

@@ -1387,4 +1387,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">Проверить вибрацию</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Менять регистр только при выделении слова или фразы, чтобы Shift обычно работал для смешанного регистра</string>
     <string name="gboard_patches_shift_case_selection_only_title">Только для выделенного текста</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Задайте ключ API и запросы для длительных нажатий Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Ключ API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Нажмите, чтобы задать или изменить ключ API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Сохранён · нажмите, чтобы изменить</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Вставьте ключ API Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Запрос действия 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Запрос для выделенного или редактируемого текста. Используйте --- для отделения текста от инструкции.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Запрос действия 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Запрос для ответа по тексту из буфера обмена или редактора.</string>
 </resources>

@@ -56,7 +56,8 @@ internal object WebOperationPopupShowFingerprint : Fingerprint(
 )
 
 /**
- * Preloads a rewarded ad. Verified against Simeji 22.5.
+ * Preloads a rewarded ad. Verified against Simeji 22.5; removed in
+ * Simeji 24.0.1 (the patch hooks it only when the method exists).
  */
 internal object AdShowHelperPreloadRewardedFingerprint : Fingerprint(
     definingClass = "Ljp/baidu/simeji/AdShowHelper;",
@@ -66,7 +67,8 @@ internal object AdShowHelperPreloadRewardedFingerprint : Fingerprint(
 )
 
 /**
- * Shows a rewarded ad. Verified against Simeji 22.5.
+ * Shows a rewarded ad. Verified against Simeji 22.5; removed in
+ * Simeji 24.0.1 (the patch hooks it only when the method exists).
  */
 internal object AdShowHelperShowRewardedFingerprint : Fingerprint(
     definingClass = "Ljp/baidu/simeji/AdShowHelper;",

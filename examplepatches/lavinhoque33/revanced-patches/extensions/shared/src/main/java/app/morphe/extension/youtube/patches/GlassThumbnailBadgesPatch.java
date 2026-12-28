@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/6239
+ * https://github.com/MorpheApp/morphe-patches/pull/6768
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
@@ -10,12 +11,14 @@
 package app.morphe.extension.youtube.patches;
 
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -66,7 +69,10 @@ import java.util.function.Function;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.patches.glassmenus.LiveBlur;
+import app.morphe.extension.youtube.patches.GlassPlayerControlsPatch.VideoCopy;
 import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassEngine;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
 import app.morphe.extension.youtube.settings.Settings;
@@ -179,6 +185,10 @@ public final class GlassThumbnailBadgesPatch {
     private static final InlineTimer inlineTimer = new InlineTimer();
     private static final Set<WindowBlur> activeWindowBlurs = Collections.newSetFromMap(new IdentityHashMap<>());
     private static final SystemBlur systemBlur = new SystemBlur();
+
+    private static boolean liquidEnabled() {
+        return ENABLED && LiquidGlassEngine.SUPPORTED && LiquidGlassSettings.BADGES;
+    }
 
     private GlassThumbnailBadgesPatch() {
     }
@@ -433,6 +443,7 @@ public final class GlassThumbnailBadgesPatch {
         if (!ENABLED) return;
 
         inlineTimer.release(card);
+        if (liquidEnabled()) LiquidBadge.releaseInline(card);
         activeWindowBlurs.removeIf(region -> {
             View owner = region.owner.get();
             if (card != null && owner != null && !isInside(owner, card)) return false;
@@ -537,9 +548,152 @@ public final class GlassThumbnailBadgesPatch {
         }
     }
 
-    /**
-     * The glass of one badge.
-     */
+    /** A lens continues past the joined edge of two count badges; that edge has no rim of its own. */
+    static float extendJoinedBadge(RectF lens, RectF bounds, float left, float right) {
+        lens.set(bounds);
+        if (left > right) lens.right += left;
+        else if (right > left) lens.left -= right;
+        return Math.max(left, right);
+    }
+
+    private static final class LiquidBadge implements LiquidGlassEngine.Backdrop, VideoCopy.User,
+            ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        private static final Set<LiquidBadge> playing = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final LiquidGlassEngine.Surface surface = new LiquidGlassEngine.Surface();
+        private final LiquidGlassEngine.Params params = new LiquidGlassEngine.Params();
+        private final RectF lens = new RectF();
+        private final Rect area = new Rect();
+        @Nullable private RectF videoRect;
+        @Nullable private Matrix matrix;
+        @Nullable private View owner;
+        @Nullable private View video;
+        @Nullable private Bitmap frame;
+        @Nullable private ImageView image;
+        @Nullable private NativeFeedCard card;
+        private float x;
+        private float y;
+
+        static void releaseInline(@Nullable View root) {
+            playing.removeIf(badge -> {
+                View owner = badge.owner;
+                if (root != null && !isInside(owner, root)) return false;
+                badge.detach();
+                owner.invalidate();
+                return true;
+            });
+        }
+
+        void stopVideo() {
+            if (owner == null) return;
+            playing.remove(this);
+            detach();
+        }
+
+        private void detach() {
+            owner.removeOnAttachStateChangeListener(this);
+            ViewTreeObserver observer = owner.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnPreDrawListener(this);
+            owner = null;
+            video = null;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            stopVideo();
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            if (owner == null) return true;
+            if (!video.isAttachedToWindow() || !video.isShown()) {
+                owner.invalidate();
+                stopVideo();
+            } else if (owner.isShown() && owner.getWindowVisibility() == View.VISIBLE) {
+                VideoCopy.FEED.keepCopying(this, video);
+            }
+            return true;
+        }
+
+        @Override
+        public void onVideoCopied() {
+            if (owner != null) owner.invalidate();
+        }
+
+        boolean drawVideo(View target, Canvas canvas, RectF bounds, float[] radii, float originX, float originY,
+                          int alpha, float density, Rect source) {
+            View player = inlineSurfaceRef.get();
+            if (player == null || !target.isAttachedToWindow()) return false;
+            if (owner != target) {
+                stopVideo();
+                owner = target;
+                playing.add(this);
+                owner.addOnAttachStateChangeListener(this);
+                owner.getViewTreeObserver().addOnPreDrawListener(this);
+            }
+            video = player;
+            frame = VideoCopy.FEED.get(this, player);
+            if (frame == null) return false;
+
+            try {
+                if (matrix == null) {
+                    matrix = new Matrix();
+                    videoRect = new RectF();
+                }
+                VideoCopy.getVideoRect(target, player, matrix, videoRect);
+                videoRect.roundOut(source);
+                return render(canvas, bounds, radii, originX, originY, alpha, density, source, null, null);
+            } finally {
+                frame = null;
+            }
+        }
+
+        boolean render(Canvas canvas, RectF bounds, float[] radii, float originX, float originY, int alpha,
+                       float density, Rect source, @Nullable ImageView image, @Nullable NativeFeedCard card) {
+            params.setLook(LiquidGlassEngine.Style.BADGE, bounds.height(), density);
+            params.frostPx = 0;
+            params.topRadius = params.bottomRadius = extendJoinedBadge(lens, bounds, radii[0], radii[2]);
+            params.badgeMode = true;
+            params.isDark = true;
+            params.contrastTint = 0.52f * LiquidGlassSettings.READABILITY_TINT;
+            params.tintColor = 0xFF0B0E14;
+            params.tintAlpha = 0.18f * LiquidGlassSettings.READABILITY_TINT + 0.42f * LiquidGlassSettings.TINT;
+            params.alphaMul = alpha / 255f;
+
+            lens.offset(originX, originY);
+            params.getArea(lens, density, area);
+            if (!area.intersect(source)) return false;
+            area.offset(-Math.round(originX), -Math.round(originY));
+            lens.offset(-originX, -originY);
+
+            this.image = image;
+            this.card = card;
+            x = (image == null ? 0 : source.left) - originX;
+            y = (image == null ? 0 : source.top) - originY;
+            int save = canvas.save();
+            try {
+                if (radii[0] != radii[2]) canvas.clipRect(bounds);
+                return surface.render(canvas, lens, area, density, params, this);
+            } finally {
+                canvas.restoreToCount(save);
+                this.image = null;
+                this.card = null;
+            }
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            canvas.translate(x, y);
+            if (frame != null) VideoCopy.paint(canvas, frame, videoRect);
+            else if (card != null) card.drawImage(canvas);
+            else drawCopy(canvas, image);
+        }
+    }
+
+    /** The glass of one badge. */
     public static final class Glass {
         private final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -561,6 +715,7 @@ public final class GlassThumbnailBadgesPatch {
         /** If the last glass was drawn over the video of the inline player. */
         private boolean drewOverVideo;
         private final WindowBlur windowBlur = new WindowBlur();
+        @Nullable private LiquidBadge liquid;
         /** The top and bottom of the badge the gradient was made for. */
         private float shaderTop = Float.NaN;
         private float shaderBottom = Float.NaN;
@@ -584,11 +739,13 @@ public final class GlassThumbnailBadgesPatch {
 
         public void releaseWindowBlur() {
             windowBlur.release();
+            if (liquid != null) liquid.stopVideo();
         }
 
         public void release() {
             releaseWindowBlur();
             stopWatchingThumbnail();
+            liquid = null;
         }
 
         private void stopWatchingThumbnail() {
@@ -655,6 +812,19 @@ public final class GlassThumbnailBadgesPatch {
                 // While the inline player starts, its video is not shown yet, and the thumbnail is.
                 if (inline && isOverSurfaceView(owner, ownerBounds)) {
                     stopWatchingThumbnail();
+                    if (liquidEnabled()) {
+                        if (liquid == null) liquid = new LiquidBadge();
+                        if (liquid.drawVideo(owner, canvas, bounds, radii, originX, originY, alpha,
+                                density, sourceRect)) {
+                            windowBlur.release();
+                            drewOverVideo = true;
+                            return true;
+                        }
+                        if (!isWindowBlurEnabled(owner)) {
+                            windowBlur.release();
+                            return false;
+                        }
+                    }
                     return drawOverVideo(canvas, owner, bounds, radii, alpha, cover, density);
                 }
 
@@ -672,6 +842,14 @@ public final class GlassThumbnailBadgesPatch {
                     getRectIn(card, owner, candidateRect);
                     sourceRect.offset(-candidateRect.left, -candidateRect.top);
                 }
+                if (liquidEnabled()) {
+                    if (liquid == null) liquid = new LiquidBadge();
+                    if (cover) coverBadge(canvas, bounds, source, nativeCard, originX, originY);
+                    if (liquid.render(canvas, bounds, radii, originX, originY, alpha,
+                            density, sourceRect, source, nativeCard)) return true;
+                    cover = false;
+                }
+
                 final float blurRadius = BLUR_RADIUS_DP * density;
                 // The blur near the edges of the badge also uses the thumbnail around it.
                 final int margin = Math.round(blurRadius * 2);
@@ -682,20 +860,8 @@ public final class GlassThumbnailBadgesPatch {
                 }
 
                 RenderNode blurred = record(source, nativeCard, blurRadius);
-
+                if (cover) coverBadge(canvas, bounds, source, nativeCard, originX, originY);
                 final int saveCount = canvas.save();
-                if (cover) {
-                    // The thumbnail is the same as below, so only what the app drew over it is gone.
-                    canvas.clipRect(bounds);
-                    canvas.translate(sourceRect.left - originX, sourceRect.top - originY);
-                    if (nativeCard == null) drawCopy(canvas, source);
-                    else {
-                        canvas.translate(-sourceRect.left, -sourceRect.top);
-                        nativeCard.drawImage(canvas);
-                    }
-                    canvas.restoreToCount(saveCount);
-                    canvas.save();
-                }
                 canvas.clipPath(path);
                 canvas.translate(area.left - originX, area.top - originY);
                 blurred.setAlpha(alpha / 255f);
@@ -745,6 +911,24 @@ public final class GlassThumbnailBadgesPatch {
             canvas.restoreToCount(saveCount);
             drewOverVideo = true;
             return true;
+        }
+
+        /** Remove only the stock duration background before drawing its glass and replaying its text. */
+        private void coverBadge(Canvas canvas, RectF bounds, @Nullable ImageView source, @Nullable NativeFeedCard card,
+                                float originX, float originY) {
+            int save = canvas.save();
+            try {
+                canvas.clipRect(bounds);
+                if (card == null) {
+                    canvas.translate(sourceRect.left - originX, sourceRect.top - originY);
+                    drawCopy(canvas, source);
+                } else {
+                    canvas.translate(-originX, -originY);
+                    card.drawImage(canvas);
+                }
+            } finally {
+                canvas.restoreToCount(save);
+            }
         }
 
         @RequiresApi(Build.VERSION_CODES.S)
@@ -1129,7 +1313,7 @@ public final class GlassThumbnailBadgesPatch {
     /**
      * @return The drawables Litho mounts on the host, see {@link #mountedDrawablePaths}.
      */
-    private static List<Drawable> findMountedDrawables(ComponentHost host) {
+    static List<Drawable> findMountedDrawables(ComponentHost host) {
         List<Drawable> drawables = new ArrayList<>();
         try {
             if (mountedDrawablePaths == null) {
@@ -1543,7 +1727,7 @@ public final class GlassThumbnailBadgesPatch {
                 return;
             }
             rectF.set(inlineTimerEstimate);
-            if (!isOverSurfaceView(root, rectF) || !isWindowBlurEnabled(root)) {
+            if (!isOverSurfaceView(root, rectF) || (!liquidEnabled() && !isWindowBlurEnabled(root))) {
                 stopWaitingForTimerMount();
                 inlineTimer.release(root);
                 return;
@@ -1659,7 +1843,7 @@ public final class GlassThumbnailBadgesPatch {
         }
 
         private void drawMirroredInlineTimer(Canvas canvas, ComponentHost root) {
-            if (!isWindowBlurEnabled(root)) {
+            if (!liquidEnabled() && !isWindowBlurEnabled(root)) {
                 release(root);
                 return;
             }
@@ -1678,9 +1862,14 @@ public final class GlassThumbnailBadgesPatch {
             final int top = location[1] - rootLocation[1];
             rectF.set(left, top, left + timer.getWidth(), top + timer.getHeight());
             Arrays.fill(radii, getCornerRadius(rectF.height()));
-            if (!isOverSurfaceView(root, rectF)
-                    || !glass.draw(canvas, root, root, rectF, radii, 0, 0, 255, true, false)) {
+            if (!isOverSurfaceView(root, rectF)) {
                 release(root);
+                return;
+            }
+            if (!glass.draw(canvas, root, root, rectF, radii, 0, 0, 255, true, false)) {
+                // Keep the copy listener until the first video frame arrives, but show the native timer meanwhile.
+                if (liquidEnabled()) inlineTimer.release(root);
+                else release(root);
                 return;
             }
 

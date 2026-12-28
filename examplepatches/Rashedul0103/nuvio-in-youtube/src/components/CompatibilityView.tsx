@@ -87,7 +87,7 @@ export function CompatibilityView({ config, onSelectPlacement }: CompatibilityVi
                 id: 'logo-slot' as const,
                 title: 'Top-left logo slot',
                 verdict: 'Recommended default',
-                desc: 'Zero visual change — keeps your YouTube, Premium, or custom Morphe logo untouched and turns tapping it into the TubeStream launcher via ID, description, leftmost-child geometry, and hierarchy listeners.',
+                desc: 'Zero visual change — keeps your YouTube, Premium, or custom Morphe logo untouched and turns tapping it into the TubeStream launcher via safe ID and description matching on the top bar.',
               },
             ]
           ).map((opt) => {

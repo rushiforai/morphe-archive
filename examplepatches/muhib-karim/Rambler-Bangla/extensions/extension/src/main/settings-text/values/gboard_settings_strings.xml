@@ -1461,6 +1461,7 @@
     <string name="gboard_patches_second_toolbar_toggle_ap_summary">Add a toggle button to Gboard\'s primary toolbar to instantly show or hide the second row without closing the keyboard.</string>
     <string name="gboard_patches_second_toolbar_toggle_ap_label">Second toolbar</string>
     <string name="gboard_patches_second_toolbar_edit_buttons_title">Edit toolbar buttons</string>
+    <string name="gboard_patches_second_toolbar_edit_buttons_summary">Hold and drag an icon on the second row to reorder it, or drag it out to remove it. Drag buttons from the toolbar menu onto the second row to add them.</string>
     <string name="gboard_patches_second_toolbar_position_title">Row position</string>
     <string name="gboard_patches_second_toolbar_position_summary">Choose whether the second toolbar appears above or below Gboard\'s primary toolbar.</string>
     <string name="gboard_patches_second_toolbar_position_above">Above primary toolbar</string>
@@ -1540,6 +1541,11 @@
     <string name="gboard_patches_close_proactive_suggestions_summary">Show a quick button to dismiss proactive suggestion banners.</string>
     <string name="gboard_patches_split_keyboard_summary">Enable split keyboard layout and optional automatic split on wide screens.</string>
     <string name="gboard_patches_accessibility_layout_summary">Expose Gboard\'s high-visibility accessibility keyboard layout option.</string>
+    <string name="gboard_patches_akkhor_layout_title">Bangla ZWNJ/ZWJ Key</string>
+    <string name="gboard_patches_akkhor_layout_summary">Show the stock Bangla joiner key on Bangla and Akkhor layouts. Hidden by default.</string>
+    <string name="gboard_patches_akkhor_layout_section">Bangla &amp; Akkhor layouts</string>
+    <string name="gboard_patches_akkhor_zwnj_enabled_title">Show ZWNJ/ZWJ key on Bangla layouts</string>
+    <string name="gboard_patches_akkhor_zwnj_enabled_summary">Show the Zero-Width Non-Joiner / Joiner key (◀┆▶) between Spacebar and Dari (।) on stock Bangla (Bangladesh) and Akkhor layouts. Hidden by default so Spacebar uses the extra width; turn ON to restore the key.</string>
     <string name="gboard_patches_quick_insert_summary">Unlock Gboard\'s Quick Insert bar and toolbar shortcut.</string>
     <string name="gboard_flag_store_replacement_summary">Export or replace raw Gboard Phenotype .pb and .xml flag stores.</string>
 
@@ -1555,13 +1561,17 @@
     <!-- v40.3: Custom Instructions card, Ridmik Spacebar language swipe & Bluetooth earbuds low-latency audio -->
     <string name="gboard_patches_custom_instructions_title">Custom Instructions</string>
     <string name="gboard_patches_custom_instructions_summary">Default Rambler prompt, quick presets, per-app &amp; per-language rules.</string>
-    <string name="gboard_patches_spacebar_swipe_lang_section">Spacebar language swipe (Ridmik style)</string>
+    <string name="gboard_patches_spacebar_swipe_lang_section">Spacebar language swipe</string>
     <string name="gboard_patches_spacebar_swipe_lang_enabled_title">Swipe Spacebar to switch language</string>
     <string name="gboard_patches_spacebar_swipe_lang_enabled_summary">Swipe left or right across the Spacebar to switch keyboard languages (replaces Spacebar cursor slide while enabled).</string>
     <string name="gboard_patches_spacebar_swipe_lang_dir_title">Spacebar swipe direction</string>
     <string name="gboard_patches_spacebar_swipe_lang_dir_summary">Choose which swipe direction advances to the next keyboard language.</string>
     <string name="gboard_patches_spacebar_swipe_lang_dir_right_next">Right = Next · Left = Previous</string>
     <string name="gboard_patches_spacebar_swipe_lang_dir_left_next">Left = Next · Right = Previous</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_title">Spacebar swipe style</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_summary">Choose a short instant flick (default) or the full-width Ridmik slide that commits on release.</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_quick">Quick short swipe</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_ridmik">Ridmik — 80% width, on release</string>
     <string name="gboard_patches_bt_audio_latency_title">Bluetooth Earbuds Audio</string>
     <string name="gboard_patches_bt_audio_latency_summary">Fix 2–4s Bluetooth earbuds voice-typing delay (0ms Phone Mic or Keep-Warm SCO).</string>
     <string name="gboard_patches_bt_audio_section">Bluetooth earbuds voice routing</string>
@@ -1609,7 +1619,7 @@
     <string name="gboard_patches_access_point_visibility_reset_title">Reset to defaults</string>
     <string name="gboard_patches_access_point_visibility_reset_summary">Show every toolbar item again.</string>
     <string name="gboard_patches_access_point_visibility_note_title">Applies to the toolbar and its menu</string>
-    <string name="gboard_patches_access_point_visibility_note_summary">Hidden items stay off the toolbar row and the four-dot menu. Re-enable them here any time. Open the keyboard once to list active optional items (such as Bangla AI or Voice Translate), which only appear when enabled in their own settings.</string>
+    <string name="gboard_patches_access_point_visibility_note_summary">Hidden items stay off the toolbar row and the four-dot menu. Re-enable them here any time. Open the keyboard once to list active optional items (such as Bangla AI or Voice Translate), which only appear when enabled in their own settings. The persistent Second Toolbar row is configured separately under Second Toolbar.</string>
     <string name="gboard_patches_access_point_visibility_unavailable_title">Settings unavailable</string>
     <string name="gboard_patches_access_point_visibility_unavailable_summary">Toolbar item settings are unavailable right now.</string>
 </resources>

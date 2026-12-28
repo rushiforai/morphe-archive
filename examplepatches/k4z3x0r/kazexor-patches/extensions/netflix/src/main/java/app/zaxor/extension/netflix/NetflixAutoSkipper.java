@@ -7,6 +7,7 @@ package app.zaxor.extension.netflix;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.EnumMap;
 
 /** Presses Netflix's skip and next-episode buttons when the player composes them. */
@@ -90,7 +91,7 @@ public final class NetflixAutoSkipper {
     private static boolean press(Object onClick, SegmentKind kind) {
         if (onClick == null || !isSegmentAllowed(kind)) return false;
         try {
-            Method invoke = onClick.getClass().getMethod("invoke");
+            Method invoke = clickMethod(onClick.getClass());
             invoke.setAccessible(true);
             synchronized (PRESSED_AT) {
                 long now = clock.nowMs();
@@ -111,6 +112,25 @@ public final class NetflixAutoSkipper {
             NetflixLogger.error("AutoSkip " + kind.name() + " failed", t);
             return false;
         }
+    }
+
+    /**
+     * The click is a Kotlin Function0 whose method name R8 changes per build, so find it by
+     * shape: the only no-argument, Object-returning method its interfaces declare.
+     */
+    private static Method clickMethod(Class<?> type) throws NoSuchMethodException {
+        for (Class<?> owner = type; owner != null; owner = owner.getSuperclass()) {
+            for (Class<?> contract : owner.getInterfaces()) {
+                for (Method method : contract.getMethods()) {
+                    if (method.getParameterTypes().length == 0
+                            && method.getReturnType() == Object.class
+                            && Modifier.isAbstract(method.getModifiers())) {
+                        return method;
+                    }
+                }
+            }
+        }
+        throw new NoSuchMethodException("no click method on " + type.getName());
     }
 
     static void setTestHooks(Clock testClock, Dispatcher testDispatcher) {

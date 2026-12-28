@@ -8,6 +8,7 @@ animalsniffer = "1.7.1"
 gson = "2.15.0"
 
 [libraries]
+media3-exoplayer-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 morphe-patches-library = { module = "io.github.morpheapp:morphe-patches-library", version.ref = "morphe-patches-library" }

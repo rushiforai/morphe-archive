@@ -137,7 +137,7 @@ import app.morphe.extension.shared.utils.Utils;
 @SuppressWarnings("deprecation")
 public abstract class BaseSearchViewController {
     protected final SearchView searchView;
-    private final EditText searchEditText;
+    protected final EditText searchEditText;
     private final Runnable showKeyboard = this::showKeyboardIfActive;
     protected final FrameLayout searchContainer;
     protected FrameLayout overlayContainer;

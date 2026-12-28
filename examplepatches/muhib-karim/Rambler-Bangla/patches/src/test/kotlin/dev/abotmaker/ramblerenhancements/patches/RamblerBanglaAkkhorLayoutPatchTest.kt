@@ -118,4 +118,39 @@ class RamblerBanglaAkkhorLayoutPatchTest {
         assertEquals("assamese|bengali_bangladesh|tibetan|bengali_akkhor", conds[1].getAttribute("variant"))
         assertNull(findSimpleAlphabetTemplateIdRef(parseTestXml("<framework />", namespaceAware = false)))
     }
+
+    @Test
+    fun `tagAkkhorBodyLayout sets marker id without overriding the style tag or children`() {
+        val doc = parseTestXml(
+            """
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyboardView xmlns:android="http://schemas.android.com/apk/res/android" style="@style/kb">
+              <LinearLayout><include layout="@layout/bottom_row" /></LinearLayout>
+            </com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>
+            """,
+            namespaceAware = true,
+        )
+        tagAkkhorBodyLayout(doc)
+        val root = doc.documentElement
+        assertFalse(root.hasAttributeNS(ANDROID_NS, "tag"))
+        assertEquals("@id/$AKKHOR_BODY_MARKER_ID_NAME", root.getAttributeNS(ANDROID_NS, "id"))
+        assertEquals("@layout/bottom_row", (root.getElementsByTagName("include").item(0) as Element).getAttribute("layout"))
+    }
+
+    @Test
+    fun `findBnZwnjViewIdRef finds bn bengali_bangladesh mapping view id`() {
+        val doc = parseTestXml(
+            """
+            <framework>
+              <if language="bn" variant="bengali_bangladesh|bengali_india|handwriting|bengali_akkhor">
+                <key_mapping>
+                  <mapping key_id="@id/id_0x7f0b28e6" view_id="@id/id_0x7f0b0006" />
+                </key_mapping>
+              </if>
+            </framework>
+            """,
+            namespaceAware = false,
+        )
+        assertEquals("@id/id_0x7f0b0006", findBnZwnjViewIdRef(doc))
+        assertEquals("res/layout/layout_0x7f0e0416.xml", layoutRefToResPath("@layout/layout_0x7f0e0416"))
+    }
 }

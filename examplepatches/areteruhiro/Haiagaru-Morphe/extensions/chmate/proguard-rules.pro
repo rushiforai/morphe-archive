@@ -35,3 +35,7 @@
 -keep class app.morphe.extension.chmate.ThreadTextSizeLimit { public static float maximum(float); public static int progressMaximum(int); }
 -keep class app.morphe.extension.chmate.ToolbarIcons { public static android.graphics.drawable.Drawable replaceNative(int, android.graphics.drawable.Drawable); }
 -keep class app.morphe.extension.chmate.BakusaiThreadFetchService { *; }
+
+# Realm reads only imported backup copies; JNI requires the original binding shape.
+-keep class io.realm.internal.** { *; }
+-keep class io.realm.log.** { *; }

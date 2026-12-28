@@ -185,7 +185,7 @@ internal enum class PatchList(
     FORCE_ANIMATIONS(
         "Force animations",
         "Adds an option to always turn on or off the app animations that YouTube can turn off, " +
-            "such as the player transitions, and to animate the floating menus."
+            "such as the player transitions, and to animate floating menus and the search bar cursor."
     ),
     FORCE_ORIGINAL_AUDIO(
         "Force original audio",
@@ -419,6 +419,10 @@ internal enum class PatchList(
         "Shorts components",
         "Adds options to hide or change components related to YouTube Shorts."
     ),
+    SHORTS_SEEKBAR_POSITION(
+        "Shorts seekbar position",
+        "Adds options to move the Shorts seekbar up and change its side margins."
+    ),
     SHORTS_ICON_STYLE(
         "Shorts icon style",
         "Adds an option to change the style of the Shorts action button icons."
@@ -462,6 +466,10 @@ internal enum class PatchList(
     TRANSCRIPT_TOOLS(
         "Transcript tools",
         "Adds options to search the transcript of a video, and to copy it or save it to a file."
+    ),
+    TRANSLATE_COMMENTS(
+        "Translate comments",
+        "Adds an option to automatically translate comments."
     ),
     TRANSLATE_LIVE_CHAT(
         "Translate live chat",

@@ -1,0 +1,18 @@
+{
+  "patch": "Fix wallpaper & permission crashes",
+  "package": "com.google.android.apps.photos",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "Photos 8.4.0.1038368332 catches only IllegalArgumentException from WallpaperManager.getCropAndSetWallpaperIntent, starts SetWallpaperActivity by class name, throws when a second permission request arrives, and builds the user-started backup job notification without creating its channel."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Written from the stock app code: null result opens Photos' own cropper, a missing wallpaper screen falls back to other wallpaper apps, an overlapping permission request is dropped, and a missing backup channel is created before the job notification is set. The behaviour of other patches was studied from third-party source during the audit; no code was copied.",
+    "third_party_source_viewed": true
+  },
+  "upstream": []
+}

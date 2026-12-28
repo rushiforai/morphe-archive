@@ -27,7 +27,7 @@ class AccentColorItemsTest {
             """.trimIndent(),
         )
 
-        val changed = recolorAccentItems(styles, accentTokens("48.3.3"), "#2D7FF9")
+        val changed = recolorAccentItems(styles, accentTokens("48.3.4"), "#2D7FF9")
 
         assertEquals(setOf("ag9", "ag_", "aga", "axe", "ai1"), changed)
         val values = values(styles)
@@ -111,7 +111,7 @@ class AccentColorItemsTest {
     fun `the tokens are read for exactly the declared builds and any other is refused`() {
         assertEquals(declaredVersions(), ACCENT_TOKENS.keys)
         assertEquals(declaredVersions(), ACCENT_BADGES.keys)
-        assertEquals(14, accentTokens("48.3.3").size)
+        assertEquals(14, accentTokens("48.3.4").size)
         for (version in listOf("48.2.3", "48.0.4", "47.6.3", "47.1.4", "46.9.3", null)) {
             for (read in listOf(::accentTokens, ::accentBadges)) {
                 try {
@@ -122,7 +122,7 @@ class AccentColorItemsTest {
                 }
             }
         }
-        assertTrue(unreadAccentRefusal("47.1.4").endsWith("The palette is known for PineDrama 48.3.3."))
+        assertTrue(unreadAccentRefusal("47.1.4").endsWith("The palette is known for PineDrama 48.3.4."))
         assertTrue(incompleteAccentRefusal(setOf("awk", "aha")).contains("aha, awk"))
         assertTrue(renamedPathsRefusal(3, "Accent color").startsWith("Accent color: this PineDrama APK"))
         assertTrue(renamedPathsRefusal(3).startsWith("AMOLED dark theme: this PineDrama APK"))

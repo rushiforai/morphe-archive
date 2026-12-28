@@ -1,15 +1,15 @@
 package org.ungoogled.patches.shared
 
 /**
- * The names microG-RE (MicroG-RE / ReVanced GmsCore) serves Google Play services under, shared by every
+ * The names Morphe MicroG 8+ serves Google Play services under, shared by every
  * app's "Add microG-RE support": microG-RE installs as its own package with its own authorities and
  * permissions, so each Play services name an app uses is pointed at microG-RE's. Bind actions stay as
  * they are: microG-RE answers Google's own actions, except for push ([PUSH_ACTION_ROUTES]).
  */
 object MicrogRe {
-    /** The package microG installs as: MicroG-RE and ReVanced GmsCore both use it. */
-    const val PACKAGE = "app.revanced.android.gms"
-    const val VENDOR = "app.revanced"
+    /** Morphe MicroG 8 changed both its account type and the package prefix. */
+    const val VENDOR = "app.morphe"
+    const val PACKAGE = "$VENDOR.android.gms"
     const val C2DM = "$VENDOR.android.c2dm"
 
     /** Play services permissions microG declares under its own names. */
@@ -37,7 +37,7 @@ object MicrogRe {
     /** Whole strings in an app's code: the account type, Play services' package, its providers and permissions. */
     val STRING_ROUTES = PERMISSION_ROUTES + mapOf(
         "com.google" to VENDOR,
-        "subscribedfeeds" to "$VENDOR.subscribedfeeds",
+        "subscribedfeeds" to "$VENDOR.android.gsf.subscribedfeeds",
         "com.google.android.gms" to PACKAGE,
         "com.google.android.gms.auth.accounts" to "$PACKAGE.auth.accounts",
         "com.google.android.gms.chimera" to "$PACKAGE.chimera",
@@ -50,7 +50,7 @@ object MicrogRe {
         "content://com.google.android.gms.phenotype" to "content://$PACKAGE.phenotype",
         "content://com.google.android.gsf.gservices" to "content://$VENDOR.android.gsf.gservices",
         "content://com.google.settings" to "content://$VENDOR.settings",
-        "content://subscribedfeeds" to "content://$VENDOR.subscribedfeeds",
+        "content://subscribedfeeds" to "content://$VENDOR.android.gsf.subscribedfeeds",
     )
 
     /** microG-RE's name for [value], a whole string in an app's code, or null when it is not a Play services name. */

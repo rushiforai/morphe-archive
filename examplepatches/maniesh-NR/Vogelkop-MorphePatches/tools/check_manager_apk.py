@@ -28,6 +28,7 @@ def decode(buf):
         return buf[p:p+2*count].decode('utf-16-le', errors='replace')
     if u16(0) != 3 or u32(4) != len(buf):
         raise ValueError('Expected binary Android XML')
+    pool = []
     pos = u16(2)
     stack = [ET.Element('root')]
     while pos < len(buf):
@@ -35,6 +36,8 @@ def decode(buf):
         if not 8 <= header <= size <= len(buf)-pos:
             raise ValueError('Bad chunk')
         if kind == 1:
+            if header < 28 or header + 4*u32(pos+8) > size:
+                raise ValueError('Bad string pool header')
             base = pos + u32(pos+20)
             utf8 = bool(u32(pos+16) & 256)
             if u32(pos+8) > size//4:

@@ -4,11 +4,11 @@ Guidance for coding agents working in this repository. `CLAUDE.md` is a symlink 
 
 ## What this is
 
-**Ray's Patches** is a Morphe patch bundle with two resource patches and four bytecode patches:
-**Custom icons mod** for LINE, **Custom icons mod (YouTube)**, **Remove sound effects** for Lose
-Weight App for Men, and **Suppress permission warning**, **Hide RICOH Smart Integration** and
-**Use file-based Backup / Restore** for Ricoh Smart Device Connector. There is no extension
-module.
+**Ray's Patches** is a Morphe patch bundle with two resource patches and six bytecode patches:
+**Custom icons mod** for LINE, **Custom icons mod (YouTube)**, **Remove sound effects**,
+**Self-hosted sync** and **Sync without sign-in** for Lose Weight App for Men, and
+**Suppress permission warning**, **Hide RICOH Smart Integration** and **Use file-based
+Backup / Restore** for Ricoh Smart Device Connector. There is no extension module.
 
 Package root: `app.ray.patches`.
 
@@ -41,6 +41,13 @@ The release workflow reads the credentials from the `GPR_USER` and `GPR_KEY` rep
   whether it is a vector or a PNG/WebP.
 - **`loseweight/mutesounds/MuteSoundEffectsPatch.kt`** empties the app's SoundPool play method.
   It matches `SoundPool.play(IFFIIF)I` and does not depend on the obfuscated class name.
+- **`loseweight/selfhostedsync/SelfHostedSyncPatch.kt`** replaces the Firebase Storage base URL
+  constant (the `Lrb/d` `<clinit>` string) with the configured **Storage server URL** — a
+  required option with no default. The server is self-hosted, not bundled: see
+  `git.toonwk.uk/ray1997/fit-sync` for the Docker setup and guide.
+- **`loseweight/syncbypass/SyncBypassPatch.kt`** replaces the body of `S1/c.t()` (the signed-in
+  gate) with `true` and the body of `S1/c.s()` (the backup id) with `"local"`, so the app syncs
+  without signing in. Off by default; pair it with the self-hosted sync patch.
 - **`ricoh/suppresswarning/SuppressPermissionWarningPatch.kt`** empties the MFP activity's
   permission-check method. It matches the `ACCESS_LOCAL_NETWORK` literal, which is unique to it.
 - **`ricoh/hidersi/HideSmartIntegrationPatch.kt`** drops the `SMART_INTEGRATION` enum entry from

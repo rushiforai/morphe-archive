@@ -1,0 +1,27 @@
+{
+  "patch": "Booking Summary Spacing",
+  "package": "com.booking",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "Local inspection of the verified Booking 71.8.1 split set. See the summary columns in research/apps/booking/versions/71.8.1/morphe-candidates.json."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors (Codex)",
+    "basis": "Replace the vertical arrangement at two scoped Compose column calls. Preserve the stock alignment, payment components and host state.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "target": {
+    "versionName": "71.8.1",
+    "versionCode": 32257,
+    "baseApkSha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203"
+  },
+  "evidence": [
+    "research/apps/booking/versions/71.8.1/inventory.json",
+    "research/apps/booking/versions/71.8.1/morphe-candidates.json"
+  ]
+}

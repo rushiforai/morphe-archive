@@ -11,3 +11,6 @@
 -keep class !kotlin.**,!kotlinx.**,** {
     *;
 }
+
+# Capacitor refers to these. PDGA Live includes them.
+-dontwarn org.apache.cordova.**

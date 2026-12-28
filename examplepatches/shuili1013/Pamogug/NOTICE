@@ -44,8 +44,8 @@ project. Merged back here (2026-12-01):
     at the centre of the surface panned the map instead of scrolling a list such as
     Settings or Report incident. The drag now starts on the topmost visible scrollable
     view when one is shown (ProjectionRenderer.scrollableView).
-  - .github/workflows/build.yml is adapted from that fork's workflow; this project
-    publishes only from a v* tag rather than from every push to main.
+  - .github/workflows/build.yml is adapted from that fork's workflow; here it
+    only builds the patches and publishes nothing.
 
 Morphe  (https://github.com/MorpheApp) - patcher and patches template.
 

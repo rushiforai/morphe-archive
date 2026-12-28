@@ -12,6 +12,7 @@ val unlockConnectionModesPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         // p11=switch_locked, p13=managed_mode, p14=allow_mode_switch, p17=allowed_to_leave.

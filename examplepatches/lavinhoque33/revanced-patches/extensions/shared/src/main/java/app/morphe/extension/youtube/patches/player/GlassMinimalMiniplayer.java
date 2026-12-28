@@ -4,6 +4,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-18.
  */
@@ -38,6 +39,9 @@ import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.youtube.patches.general.NavigationBarRoom;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassCapsule;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassEngine;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings;
 import app.morphe.extension.youtube.patches.player.MiniplayerPatch.MiniplayerType;
 import app.morphe.extension.youtube.utils.ThemeUtils;
 
@@ -75,6 +79,7 @@ final class GlassMinimalMiniplayer implements GlassCapsuleDrawable.Host, View.On
 
     @Nullable private Drawable originalBackground;
     @Nullable private GlassBackdrop backdrop;
+    @Nullable private LiquidGlassCapsule liquid;
     @Nullable private ViewTreeObserver scrollObserver;
     @Nullable private WeakReference<View> playerRef;
     @Nullable private WeakReference<View> roundedPlayerRef;
@@ -105,7 +110,8 @@ final class GlassMinimalMiniplayer implements GlassCapsuleDrawable.Host, View.On
         this.overVideo = overVideo;
         drawable = new GlassCapsuleDrawable(container, this, GlassNavigationBar.getOpacityScale());
 
-        if (!overVideo && Build.VERSION.SDK_INT >= NavigationBarRoom.MINIMUM_BLUR_SDK) {
+        if ((!overVideo && Build.VERSION.SDK_INT >= NavigationBarRoom.MINIMUM_BLUR_SDK)
+                || (LiquidGlassEngine.SUPPORTED && LiquidGlassSettings.MINIPLAYER)) {
             container.addOnAttachStateChangeListener(this);
             if (container.isAttachedToWindow()) onViewAttachedToWindow(container);
         }
@@ -129,6 +135,7 @@ final class GlassMinimalMiniplayer implements GlassCapsuleDrawable.Host, View.On
         } else {
             if (background == drawable) container.setBackground(originalBackground);
             originalBackground = null;
+            releaseLiquid();
             restoreOutline();
         }
     }
@@ -141,11 +148,13 @@ final class GlassMinimalMiniplayer implements GlassCapsuleDrawable.Host, View.On
             container.removeOnAttachStateChangeListener(this);
         }
         removeScrollListener();
+        releaseLiquid();
         restoreOutline();
     }
 
     @Override
     public void onViewAttachedToWindow(View view) {
+        if (overVideo) return;
         scrollObserver = view.getViewTreeObserver();
         scrollObserver.addOnScrollChangedListener(onScroll);
     }
@@ -153,6 +162,26 @@ final class GlassMinimalMiniplayer implements GlassCapsuleDrawable.Host, View.On
     @Override
     public void onViewDetachedFromWindow(View view) {
         removeScrollListener();
+        releaseLiquid();
+    }
+
+    private void releaseLiquid() {
+        if (liquid == null) return;
+        liquid.release();
+        liquid = null;
+    }
+
+    @Override
+    public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
+        if (!LiquidGlassEngine.SUPPORTED || !canvas.isHardwareAccelerated() || !LiquidGlassSettings.MINIPLAYER) {
+            return false;
+        }
+        View container = containerRef.get();
+        if (container == null || !container.isAttachedToWindow()) return false;
+
+        if (liquid == null) liquid = new LiquidGlassCapsule(container, LiquidGlassCapsule.Kind.MINIPLAYER);
+        liquid.draw(drawable, this, canvas, capsule);
+        return true;
     }
 
     private void removeScrollListener() {

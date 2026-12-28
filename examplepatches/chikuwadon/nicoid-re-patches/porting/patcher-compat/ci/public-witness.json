@@ -1,0 +1,17 @@
+{
+  "release": "2.6.4",
+  "mpp_sha256": "d4d7e799cda55788c8fd52a1340c7db7e59939d7911f6ef9951ef3eec555e1c9",
+  "stock_sha256": "17fc6b46228af184437ade7e6f5573915bc655b86996307ff3270fdf35279cce",
+  "hosts": {
+    "2.9.1": {
+      "stock_apply": "pass",
+      "host_jar_sha256": "75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0",
+      "applied_sha256": "485715974a87c39bcae09e5020e3eec5e2f131a8da1b0271f99ee128e9693931"
+    },
+    "2.9.2-dev.3": {
+      "stock_apply": "pass",
+      "host_jar_sha256": "87dd8291c18c5fbdb347c8484f17c4b5a873dd3e4ef688aba6c222e7f5868682",
+      "applied_sha256": "485715974a87c39bcae09e5020e3eec5e2f131a8da1b0271f99ee128e9693931"
+    }
+  }
+}

@@ -169,6 +169,27 @@ internal fun gboardCompatibility18_8_1(): Compatibility = Compatibility(
 )
 
 /**
+ * Compatibility for features whose target members exist on the 18.8.3 release upload only.
+ *
+ * The release `classes.dex` differs from the beta: the Shift+Backspace input entry
+ * `Lpki;->dQ(Lojj;)V` is present on 176125038 and absent on the 18.8.1 and 18.8.3 beta uploads,
+ * so a patch that binds to it must not be offered for them.
+ */
+internal fun gboardCompatibility18_8_3Release(): Compatibility = Compatibility(
+    name = "Gboard",
+    packageName = GboardTargetAdmission.packageName,
+    apkFileType = GboardTargetAdmission.apkFileType,
+    appIconColor = 0x1A73E8,
+    signatures = GboardTargetAdmission.signatures,
+    targets = listOf(
+        AppTarget(
+            version = GBOARD_18_8_3_RELEASE_TARGET,
+            isExperimental = false,
+        ),
+    ),
+)
+
+/**
  * Picks the target set for the APK in front of us.
  *
  * The generated projection only ever describes the release it was built for, so it is used only

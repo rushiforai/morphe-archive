@@ -5,6 +5,10 @@ on:
     branches: [dev, 'audit/**', 'feature/bulk-video-list-actions', 'v2.0.0-dev']
   workflow_dispatch:
     inputs:
+      full_patcher_compatibility:
+        description: Run the complete verified Patcher-host matrix for the current private candidate
+        type: boolean
+        default: false
       reproduce_v241:
         description: Also reproduce the fixed v2.4.1 development baseline
         type: boolean
@@ -457,7 +461,7 @@ jobs:
           NODE
 
       - name: Test version and release-note calculation using a local-only remote
-        if: github.ref == 'refs/heads/audit/v263-ui-tools'
+        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/audit/v263-ui-tools'
         run: node .github/scripts/dry-run-release.mjs
 
       - name: Generate and test isolated semantic-release 26 migration
@@ -510,6 +514,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -560,6 +565,13 @@ jobs:
             bash .github/scripts/prepare-v2.2.0-mpp.sh "$RUNNER_TEMP/v220-inputs" "$JAVA_HOME_21_X64"
             python3 .github/scripts/verify-release-mpp.py record 2.2.0
             python3 .github/scripts/verify-v2.2.0-prepared-release.py 2.2.0
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5-dev[.][1-9][0-9]{0,2}[[:space:]]*$' gradle.properties; then
+            ./gradlew :patches:compileJava :patches:compileKotlin --no-daemon
+            version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' gradle.properties)
+            bash porting/patcher-compat/ci/build-candidate.sh "$version"
+            pin=$(python3 -B porting/patcher-compat/ci/candidate_pin.py "$version")
+            printf '%s  %s\n' "$pin" "patches/build/libs/patches-$version.mpp" | sha256sum -c -
+            printf 'Verified private candidate: %s, %s, SHA-256 %s, ready UTC %s\n' "$GITHUB_SHA" "$version" "$pin" "$(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]4-dev[.]([3-9]|[1-9][0-9]+)[[:space:]]*$' gradle.properties; then
             version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' gradle.properties)
             python3 .github/scripts/build-private-parallel.py "$version"
@@ -575,6 +587,31 @@ jobs:
             printf 'Verified private candidate: %s, %s, SHA-256 %s, ready UTC %s\n' "$GITHUB_SHA" "$version" "$pin" "$(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
             echo "Private candidate ready UTC $(date -u +%FT%TZ)"
           fi
+      - name: Test identical private MPP against verified Patcher hosts (no stock APK or uploads)
+        if: github.ref == 'refs/heads/dev'
+        shell: bash
+        env:
+          NICOID_PATCHER_METADATA_TOKEN: ${{ github.token }}
+          PRIOR_COMMIT: ${{ github.event.before }}
+          FULL_COMPAT: ${{ inputs.full_patcher_compatibility }}
+          TRIGGER_EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' gradle.properties)
+          # Only run on a canonical candidate that has a reviewed whole-MPP digest.
+          pin=$(python3 -B porting/patcher-compat/ci/candidate_pin.py "$version")
+          [[ -n "$pin" ]] || exit 0
+          revision="porting/revisions/v$version"
+          bundle="patches/build/libs/patches-$version.mpp"
+          mode=full
+          if [[ "$FULL_COMPAT" != true && "$TRIGGER_EVENT" == push ]] &&
+             python3 -B porting/patcher-compat/ci/current_eligible.py "$PRIOR_COMMIT" "$GITHUB_SHA" "$version" "$bundle" "$RUNNER_TEMP/patcher-candidate-inputs"; then
+            mode=current
+          fi
+          python3 -B porting/patcher-compat/ci/canary.py --mode "$mode" --mpp "$bundle" --sha256 "$pin" \
+            --cache "$RUNNER_TEMP/patcher-hosts" --work "$RUNNER_TEMP/patcher-canary"
+          printf '%s  %s\n' "$pin" "$bundle" > "$RUNNER_TEMP/verified-canonical-compat.sha256"
+          printf 'Private MPP %.64s: Patcher %s loader+fixture gate passed; stock APK is verified on the authorized host, not in this hosted job.\n' "$pin" "$mode" >> "$GITHUB_STEP_SUMMARY"
       - name: Check source-only v2 live regression contracts
         run: python3 porting/revisions/v2.0.0-dev.1/tests/verify-dev12.py
       - name: Verify v2.0.1 stable release configuration without publishing
@@ -916,6 +953,11 @@ jobs:
             else
               builder=""
             fi
+          fi
+          if [[ "$GITHUB_REF" == "refs/heads/dev" && -f "$RUNNER_TEMP/verified-canonical-compat.sha256" ]]; then
+            # Reuse only this job's already tested bytes; never stage them for upload.
+            sha256sum -c "$RUNNER_TEMP/verified-canonical-compat.sha256"
+            exit 0
           fi
           if [[ "$GITHUB_REF" == "refs/heads/dev" && "$version" =~ ^2[.]6[.]4-dev[.]([3-9]|[1-9][0-9]+)$ ]]; then
             # The earlier canonical build step already ran the Android, QA,

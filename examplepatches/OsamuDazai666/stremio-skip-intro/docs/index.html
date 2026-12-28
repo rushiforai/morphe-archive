@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skip Intro for Stremio</title>
-<meta name="description" content="Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, works for any series. On Windows it also adds subtitles to any stream and fixes their timing.">
+<meta name="description" content="Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, works for any series. On Windows and macOS it also adds subtitles to any stream and fixes their timing.">
 <meta name="theme-color" content="#0E1A2B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230E1A2B'/%3E%3Cpath fill='%23FFE14A' d='M6 7l6 5-6 5zM12 7l6 5-6 5z'/%3E%3C/svg%3E">
 <style>
@@ -367,7 +367,7 @@
     <div class="lead">
       <div>
         <h1>Skip intros in Stremio.</h1>
-        <p>Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, and it works for any series that has timestamps on AniSkip or TheIntroDB. On Windows, it also <a href="#subs">adds subtitles</a> to streams that come without them.</p>
+        <p>Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, and it works for any series that has timestamps on AniSkip or TheIntroDB. On Windows and macOS, it also <a href="#subs">adds subtitles</a> to streams that come without them.</p>
       </div>
       <div class="get">
         <div class="os" role="radiogroup" aria-label="Your device">
@@ -426,7 +426,7 @@
     </section>
 
     <section aria-labelledby="subs">
-      <h2 id="subs">Subtitles, on Windows</h2>
+      <h2 id="subs">Subtitles, on Windows and macOS</h2>
       <p class="intro-copy">Many streams come without subtitles, and Stremio greys out its subtitles button. This adds an <b>Add subtitles</b> button to the player that always works.</p>
       <div class="subs">
         <div class="sync" role="img" aria-label="Subtitle lines start too early compared with the speech. After matching, they line up with it.">
@@ -439,7 +439,7 @@
           <li><strong>Open your own file</strong><p>Pick a .srt, .vtt, .ass or .ssa file, or drop it on the player. Files Stremio would refuse are repaired first.</p></li>
           <li><strong>In sync by itself</strong><p>It listens to the video's audio and moves the lines to match the speech. Nothing is uploaded.</p></li>
         </ul>
-        <p class="fine">It comes with the Windows install. Installed Skip Intro before December 2026? Run the install command again to get it.</p>
+        <p class="fine">It comes with the Windows and macOS installs. Installed Skip Intro before 28 December 2026? Run the install command again to get it.</p>
       </div>
     </section>
 
@@ -529,8 +529,8 @@
             </ul>
             <p><b>macOS:</b></p>
             <ul>
-              <li>It copies the plugin and a small helper library to <code>~/Library/Application Support/StremioSkipIntro</code>.</li>
-              <li>It creates a <b>Stremio Skip Intro</b> app. That app opens the official Stremio with the helper loaded (which Stremio's own code signature allows), and the helper adds the plugin to Stremio's page. It also fetches plugin updates.</li>
+              <li>It copies the Skip Intro and Subtitles plugins and a small helper library to <code>~/Library/Application Support/StremioSkipIntro</code>.</li>
+              <li>It creates a <b>Stremio Skip Intro</b> app. That app opens the official Stremio with the helper loaded (which Stremio's own code signature allows), and the helper adds the plugins to Stremio's page. It also fetches plugin updates.</li>
             </ul>
             <p><b>Linux:</b></p>
             <ul>
@@ -556,7 +556,8 @@
         </details>
         <details>
           <summary>Can I use only Skip Intro, or only Subtitles?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
-          <div><p>Yes, on Windows. They're separate plugins, and each one works without the other. To turn Subtitles off, paste this in Terminal:</p><div class="term"><span class="ps">PS&gt;</span>powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\StremioSkipIntro\launcher\Set-StremioPlugin.ps1" subtitles off</div><p style="margin-top:14px">Use <code>on</code> to bring it back, or <code>skip-intro</code> instead of <code>subtitles</code> for the other one.</p></div>
+          <div><p>Yes, on Windows and macOS. They're separate plugins, and each one works without the other. To turn Subtitles off on <b>Windows</b>, paste this in Terminal:</p><div class="term"><span class="ps">PS&gt;</span>powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\StremioSkipIntro\launcher\Set-StremioPlugin.ps1" subtitles off</div><p style="margin-top:14px">Use <code>on</code> to bring it back, or <code>skip-intro</code> instead of <code>subtitles</code> for the other one.</p>
+          <p>On <b>macOS</b>, paste this and reopen Stremio Skip Intro:</p><div class="term"><span class="ps">%</span>echo subtitles &gt; ~/Library/"Application Support"/StremioSkipIntro/disabled.txt</div><p style="margin-top:14px">To bring it back, delete that <code>disabled.txt</code> file.</p></div>
         </details>
         <details>
           <summary>How do I uninstall it?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>

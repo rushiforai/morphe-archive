@@ -30,7 +30,8 @@ object LightroomCompatibility {
         packageName = "com.adobe.lrmobile",
         apkFileType = ApkFileType.APK,
         targets = listOf(
-            AppTarget(version = "12.1.02", versionCode = 711201400)
+            AppTarget(version = "12.1.02", versionCode = 711201400),
+            AppTarget(version = "12.1.03", versionCode = 711201500)
         )
     )
 }

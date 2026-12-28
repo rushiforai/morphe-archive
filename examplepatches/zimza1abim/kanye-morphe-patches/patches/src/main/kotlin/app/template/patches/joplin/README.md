@@ -1,104 +1,77 @@
-# Joplin custom font v11 — multiple release adapters
+# Joplin
 
-Morphe patch preserving **Appearance font selection and Blush Pink**.
-The shipped adapters cover the supported official Android releases
-(`adapters/index.properties`, also the README version table) in one MPP.
-Use the original APK, not an already patched installation. Keep the existing
-Morphe signing key; do not uninstall Joplin or clear data on a signature mismatch.
+Three independent patches. Use the original APK, not an already patched installation.
+Keep the existing Morphe signing key; do not uninstall Joplin or clear its data on a
+signature mismatch.
 
-## Why the previous patch rejected 3.7.10
+| Patch | Folder | Needs a prebuilt bundle |
+|---|---|---|
+| Joplin zero-flash custom font | `fontswap` | No |
+| Joplin pink themes | `theme` | Yes |
+| Joplin highlight colors | `highlight` | Yes |
 
-The v10 metadata advertised only 3.7.8 and its resource patch required the
-3.7.8 original bundle hash. The native Typeface ABI is the same in both tested
-releases. Thus changing a fingerprint offset was not the primary fix.
+`Compatibility.kt` lists the releases of the font patch. Themes support the releases in
+`adapters/index.properties`, highlights only the newest of them. The compatibility check has one target for each
+(`joplin`, `joplin-features`), so a new Joplin release can get the font before its adapter exists.
 
-The old source patch also depended on nearby settings lines. Android 3.7.10
-removed a sync-wizard button near the insertion point, so this unrelated change
-prevented applying the old text patch. Appearance insertion now uses the
-TypeScript AST to find the settings-section branch in the scope containing
-the button builder. It preserves all unrelated settings code.
+## Font
 
-## Structural native layer
+Works on Android code only; Joplin's JavaScript is not changed.
 
-`NativeFontHooks.kt` is separate from release UI resources.
+- `NativeFontHooks.kt` finds React Native's typeface method by its Android parameter and return
+  types and wraps it. Icon and other unknown families keep their glyphs.
+- `shared/TextPaintDefaults.kt` covers text that has no font set, which
+  Android 10 and later no longer lets an app redirect globally. `JoplinSystemTypefaces` covers
+  native dialogs, menus and `sans-serif` aliases.
+- Joplin writes each note page to its own storage and opens it as `file://`. `JoplinFontRequests`
+  returns that page with the font style at the top of its head, so nothing flashes, and serves the
+  font file. Pages it does not see get the same style from `JoplinFontWebView` once they show.
+  KaTeX, MathJax, SVG and icon elements are excluded.
+- The settings screen opens from the app icon's long-press menu, from Android's app info screen
+  (Additional settings in the app), and from Settings > Appearance when the bundle is patched.
+  Joplin publishes five shortcuts itself, the limit before Android 11, so older releases get no
+  long-press entry. A change applies after a restart.
+- `JoplinThemeFallback`: Joplin stops at startup when the saved theme is not in its bundle. If a
+  pink theme was selected and the app is patched again without the themes, the saved choice goes
+  back to Joplin's default before Joplin opens its database.
 
-- Typeface discovery uses Android parameter/return types; there is no fixed
-  ReactTypefaceUtils class name, applyStyles method name, opcode position, or
-  original return-register assumption. Ambiguous/absent matches are rejected.
-- A fresh wrapper calls the preserved original method and then the font helper.
-  Old locals, branches and parameter-register layouts are not rewritten.
-- WebView discovery uses superclass ancestry and callback shape within the
-  React Native WebView namespace, not one fixed client class name.
-- If request interception already exists, its implementation is preserved and
-  called for non-font requests instead of rejecting that layout or replacing it.
-- The working v10 font runtime, native preparation and icon protection remain.
-- Global coverage (bundle-independent): at provider startup the committed font
-  replaces `Typeface.DEFAULT`/`DEFAULT_BOLD`/`SANS_SERIF`, the style defaults,
-  the `sans-serif*` system family aliases and the native default typeface. RN text
-  without font props, native dialogs, menus and toasts now use the font. Each
-  step is independent best-effort reflection; disabling restores the originals.
-  Monospace, serif and explicit (icon) typefaces are not replaced.
-- Every page committed by the RN WebView client receives an idempotent,
-  per-revision document-wide rule (`#morphe-font-global`), so editor, viewer and
-  plugin panels are covered beyond the bundle's fixed selector list. KaTeX,
-  MathJax, SVG and icon-font elements are excluded.
-- The native hook accepts any `JoplinCustomFont_N` family, so a stale JS family
-  during a font switch no longer falls back to the system font. Unreadable
-  stored fonts (which newer Android reports as `Typeface.DEFAULT`) are rejected.
+## Themes and highlights
 
-These are structural contracts, not a claim that every future React Native or
-WebView architecture will work unchanged.
+They live in Joplin's JavaScript, so each release needs an adapter: a delta against the APK's own
+bundle (`<version>.bdelta`, see `scripts/delta/BundleDelta.java`) chosen by the original bundle's
+hash. An unknown bundle is refused, never replaced with another release's JavaScript.
 
-## Release UI adapters
+One adapter carries both features, switched off. `JoplinBundlePatch.kt` writes it once, and each
+patch turns on its own switch in the bundle (`scripts/joplin/source/morpheFeatures.ts`), so any
+combination works with a single file per release.
 
-`joplin/adapters/index.properties` enumerates versions. Each adapter has the
-original bundle hash, its modified bundle stored as a delta against that original
-(`<version>.bdelta`, see `scripts/delta/BundleDelta.java`), source commit, and the
-delta and modified bundle checksums. The patch selects by original bundle content,
-not by guessing the nearest version, rebuilds the modified bundle from the APK's own
-bundle and verifies its checksum before writing it.
-
-The original and replacement bundles belong to the **same release**. An unknown
-bundle is never silently replaced with an older app's JavaScript. Keeping both
-Appearance and the custom theme means an unregistered future release still
-requires adapter generation and a new MPP. This is intentionally **not** a
-fully version-independent, no-rebuild patch.
+- **Themes** (`scripts/joplin/pink-themes.cjs`): Blush Pink, Baby Pink, Baby Pink Night and Baby
+  Pink OLED, ids 23 to 26. Status bar icons follow the header's brightness.
+  `node scripts/joplin/contrast.test.cjs` holds every text and surface pair to WCAG AA; run it
+  after changing a color.
+- **Highlights** (`scripts/joplin/highlight-transform.cjs`): a marker button in the editor toolbar
+  opens a row of six colors, in the Markdown and the rich text editor. A highlight is stored as
+  `<span style="color: #0f3d14;">==text==</span>`, the format of a desktop plugin with the same
+  colors (`source/morpheHighlightColors.ts`). The text color only marks which highlight it is:
+  Joplin keeps it when a note is saved from the rich text editor, while it drops background
+  colors. Apps without the patch or plugin show every highlight in their default color.
+  The transform also makes the Markdown editor redraw once parsing is finished; on a slow start
+  Joplin otherwise keeps showing raw tags, and a selection made then lands inside a tag.
 
 ## Add a release
 
-Prepare official source at tag `android-vVERSION` in a separate checkout and run
-`corepack yarn install --immutable` there. Then, from this Morphe project:
+Check out the official tag `android-vVERSION`, run `corepack yarn install --immutable` there, then:
 
 ```sh
 ANDROID_HOME=/path/to/sdk node scripts/joplin/update-release.cjs VERSION /path/to/source /path/to/original.apk
-./gradlew buildAndroid -Pversion=NEW_PATCH_VERSION
+./gradlew buildAndroid
 ```
 
-The script verifies APK package/version and the source tag, performs guarded
-source edits (AST-based Appearance insertion), compiles TypeScript and Hermes,
-and registers the new adapter **alongside previous releases**. It does not build
-the Android app. The remaining source edits and native ABI may still need
-maintenance if upstream changes them. Errors stop the process rather than
-forcing a partial adapter into a release.
+The script checks the APK and the source tag, resets edits of an earlier run, applies its edits
+(each needs exactly one match, otherwise it stops), runs the highlight tests, builds the editor
+scripts and the Hermes bundle, and registers the adapter beside the previous ones.
 
-Check actual patch application against the new original APK before distributing.
-The existing `scripts/joplin/smoke.init.gradle` and `JoplinSmoke.kt` support this;
-run `buildAndroid` last so Android patch DEX is included in the final MPP.
+## License
 
-## Licenses and scope
-
-Joplin bundle modifications follow upstream AGPL-3.0-or-later. Corresponding
-upstream sources are the official Android tags, combined with
-`scripts/joplin/source-3.7.8.patch`, `appearance-transform.cjs`, and the guarded
-React Native getter edits in `build-bundle.cjs`. The legacy patch filename is a
-baseline name, not a requirement to replace newer apps with 3.7.8 code.
-
-- https://github.com/laurent22/joplin/tree/android-v3.7.8
-- https://github.com/laurent22/joplin/tree/android-v3.7.10
-- https://github.com/laurent22/joplin/tree/android-v3.7.11
-- https://github.com/laurent22/joplin/tree/android-v3.7.12
-- https://github.com/laurent22/joplin/tree/android-v3.7.15
-
-Do not include Gradle credentials, signing keys, private fonts, or notes in
-source distributions. Existing non-Joplin project changes are not part of this
-Joplin redesign and must be preserved.
+The bundle changes follow Joplin's AGPL-3.0-or-later. Corresponding source: the official
+`android-v<version>` tags of https://github.com/laurent22/joplin plus `scripts/joplin/`.

@@ -106,7 +106,7 @@ test('track the last version per app and collect Vietnamese notes', () => {
   const next = appVersions(previous, ['extensions/locket/src/main/java/A.java',
     'patches/src/main/kotlin/app/zaxor/patches/photos/B.kt', 'extensions/zalo/src/test/java/C.java',
     'docs/x.md'], '1.1.0');
-  assert.deepEqual(next, { zalo: '1.0.0', locket: '1.1.0', photos: '1.1.0', netflix: '1.0.0', capcut: '1.0.0', core: '1.0.0' });
+  assert.deepEqual(next, { zalo: '1.0.0', locket: '1.1.0', photos: '1.1.0', netflix: '1.0.0', core: '1.0.0' });
   assert.equal(appVersions(next, ['patches/src/main/kotlin/app/zaxor/patches/shared/D.kt'], '1.2.0').core, '1.2.0');
   assert.deepEqual(vietnameseNotes([{ message: 'fix(zalo): a\n\nChangelog-vi: Sửa lỗi A' }, { message: 'fix: b' }]),
     ['### Tiếng Việt', '', '* **zalo:** Sửa lỗi A', '']);

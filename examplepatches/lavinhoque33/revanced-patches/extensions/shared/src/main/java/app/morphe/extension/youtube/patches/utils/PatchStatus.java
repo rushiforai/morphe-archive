@@ -3,6 +3,10 @@ package app.morphe.extension.youtube.patches.utils;
 public class PatchStatus {
     public static final String SPOOF_APP_VERSION_TARGET_DEFAULT_VALUE = "20.05.46";
 
+    public static boolean ForceAnimations() {
+        return false;
+    }
+
     public static boolean SettingsAssistant() {
         return false;
     }

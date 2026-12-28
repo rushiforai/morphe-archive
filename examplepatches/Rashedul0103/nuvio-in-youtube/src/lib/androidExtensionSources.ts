@@ -118,5 +118,41 @@ export function buildAndroidExtensionSources(
         ? buildHostReusePlayerSource(pkg)
         : standaloneMedia3PlayerSource,
     },
+    {
+      relativePath: `extensions/stremio/src/main/java/${pkgPath}/extension/stremio/TubeStreamShortcutActivity.java`,
+      language: 'java',
+      summary: 'Invisible launcher shortcut trampoline that opens TubeStream Home directly from YouTube’s long-press icon menu without disturbing YouTube playback.',
+      content: applyPackage(ANDROID_SOURCES_SNAPSHOT['TubeStreamShortcutActivity.java'], pkg),
+    },
+    {
+      relativePath: `extensions/stremio/src/main/java/${pkgPath}/extension/stremio/CatalogNames.java`,
+      language: 'java',
+      summary: 'Converts raw catalog IDs into clean, readable shelf titles.',
+      content: applyPackage(ANDROID_SOURCES_SNAPSHOT['CatalogNames.java'], pkg),
+    },
+    {
+      relativePath: `extensions/stremio/src/main/java/${pkgPath}/extension/stremio/HomeRowOrder.java`,
+      language: 'java',
+      summary: 'Pure-Java Home shelf row ordering, move, and merge helpers.',
+      content: applyPackage(ANDROID_SOURCES_SNAPSHOT['HomeRowOrder.java'], pkg),
+    },
+    {
+      relativePath: `extensions/stremio/src/main/java/${pkgPath}/extension/stremio/LoadingRingView.java`,
+      language: 'java',
+      summary: 'Lightweight programmatic sweep-gradient loading ring view with zero external assets.',
+      content: applyPackage(ANDROID_SOURCES_SNAPSHOT['LoadingRingView.java'], pkg),
+    },
+    {
+      relativePath: `extensions/stremio/src/main/java/${pkgPath}/extension/stremio/SkipSegments.java`,
+      language: 'java',
+      summary: 'Parses and queries intro, recap, and outro skip intervals from IntroDB and AniSkip.',
+      content: applyPackage(ANDROID_SOURCES_SNAPSHOT['SkipSegments.java'], pkg),
+    },
+    {
+      relativePath: `extensions/stremio/src/main/java/${pkgPath}/extension/stremio/SourceFallback.java`,
+      language: 'java',
+      summary: 'Tracks failed playback sources per video and caps automatic fallback attempts.',
+      content: applyPackage(ANDROID_SOURCES_SNAPSHOT['SourceFallback.java'], pkg),
+    },
   ];
 }

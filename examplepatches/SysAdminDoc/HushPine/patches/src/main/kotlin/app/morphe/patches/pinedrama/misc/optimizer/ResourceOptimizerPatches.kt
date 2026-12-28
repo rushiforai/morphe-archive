@@ -111,7 +111,7 @@ val voiceToolsDebloatPatch = patch(
 
     execute {
         // The two libraries need only each other, and nothing else in the APK names them in its
-        // DT_NEEDED list. PineDrama 48.3.3 ships neither of TikTok's other two (speechepg, speechspg).
+        // DT_NEEDED list. PineDrama 48.3.4 ships neither of TikTok's other two (speechepg, speechspg).
         val nativeFiles = listOf(
             "lib/arm64-v8a/libspeechengine.so",
             "lib/arm64-v8a/libspeechsdk.so",
@@ -144,18 +144,18 @@ private fun StripSummary.report(patchName: String) {
 }
 
 internal val p2pRelayProfiles = listOf(
-    // PineDrama 48.3.3 (APKMirror's bundle, read on 2026-12-18) ships no relay library in its base
-    // or any ABI split, as 47.5.3 to 48.2.4 didn't, so the strip has nothing to empty. Only on 48.3.3:
+    // PineDrama 48.3.4 (APKMirror's bundle, read on 2026-12-23) ships no relay library in its base
+    // or any ABI split, as 47.5.3 to 48.3.3 didn't, so the strip has nothing to empty. Only on 48.3.4:
     // another build without these files has renamed or moved them, and the strip must refuse it.
-    ResourceProfile("PineDrama 48.3.3", emptyList(), onlyVersion = "48.3.3"),
+    ResourceProfile("PineDrama 48.3.4", emptyList(), onlyVersion = "48.3.4"),
 )
 
 internal val voiceToolsProfiles = listOf(
-    // PineDrama 48.3.3 (APKMirror's bundle, read on 2026-12-18): both libraries come from the ABI
+    // PineDrama 48.3.4 (APKMirror's bundle, read on 2026-12-23): both libraries come from the ABI
     // splits, byte for byte the ones TikTok 48.2.3 ships. No version pin, since the digests
     // already hold the strip to these exact files.
     ResourceProfile(
-        "PineDrama 48.3.3",
+        "PineDrama 48.3.4",
         listOf(
             ResourceFileContract("lib/arm64-v8a/libspeechengine.so", "66cdc8ec913a42e2e1c63531daff727a8bb09daf2a26f73dc6c1fd78c4c97a5e"),
             ResourceFileContract("lib/arm64-v8a/libspeechsdk.so", "6077aa66c8ae0f05f7dd9cdd231c7b5b37173a8820033aa488483ab74c4a8839"),
@@ -177,7 +177,8 @@ internal val languageInventories = listOf(
             // 48.2.3 (read 2026-12-12): the same 25 directories and 102 paths as 48.0.4 and 48.1.5,
             // with new string content.
             "172292cb8169302b2a2aa51917c8c6c6d773105d81cca1b8c2177dee0e53f666",
-            // 48.3.3 (read 2026-12-19): the same 25 directories and 102 paths, with 48.3.3 strings.
+            // 48.3.3 (read 2026-12-19): the same 25 directories and 102 paths, with new string content.
+            // 48.3.4 (read 2026-12-23) ships the same files byte for byte.
             "7a6fe9d4bee44dc19b9cd052a7252ab6f8da181bd4217b3fc95d1aa47be0e652",
         ),
     ),

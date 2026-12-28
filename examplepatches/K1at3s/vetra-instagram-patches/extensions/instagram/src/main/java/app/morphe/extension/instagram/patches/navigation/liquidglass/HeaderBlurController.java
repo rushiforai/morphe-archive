@@ -227,7 +227,11 @@ final class HeaderBlurController {
         titleTextId = id(ctx, "title_text");
         titleChevronId = id(ctx, "title_chevron");
         storiesRowId = id(ctx, "reels_tray_container");
+        statusIcons = new StatusIconTone();
     }
+
+    private static final float STATUS_TINT = 0.35f;
+    private final StatusIconTone statusIcons;
 
     private static int id(android.content.Context ctx, String name) {
         return LiquidGlassNavBar.findId(ctx, name);
@@ -265,6 +269,7 @@ final class HeaderBlurController {
         this.live = live;
         relaidOut = false;
         if (reelsSelected) {
+            statusIcons.endFrame();
             for (Header h : headers.values()) {
                 if (h == null) continue;
                 if (h.blur.getVisibility() != View.GONE) h.blur.setVisibility(View.GONE);
@@ -295,6 +300,7 @@ final class HeaderBlurController {
             }
             enforce(h, dark);
         }
+        statusIcons.endFrame();
         return relaidOut;
     }
 
@@ -403,7 +409,11 @@ final class HeaderBlurController {
         // The header row sits over the content itself (its buttons have their glass circles).
         // Its tail follows the Glass studio's Reach, so read that before sizing it.
         h.blur.syncLook();
-        int height = inset + cameraBottom(h.page) + h.blur.extraTop;
+        // A header with a title and nothing behind it also needs the blur under the title row,
+        // or a post's name scrolling by is read through it.
+        int titleRow = titleTextId != 0 && h.header.findViewById(titleTextId) != null
+                ? h.header.getHeight() : 0;
+        int height = inset + cameraBottom(h.page) + titleRow + h.blur.extraTop;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) h.blur.getLayoutParams();
         if ((wrapper.getHeight() > 0 && lp.height != height) || lp.topMargin != -inset) {
             if (wrapper.getHeight() > 0) lp.height = height;
@@ -413,7 +423,21 @@ final class HeaderBlurController {
             relaidOut = true;
         }
 
-        h.blur.setExtent(-1);
+        // Under the title row only as far as that row is on screen, and only as content gets there:
+        // nothing when the header has slid away, and the stories stay sharp near the top.
+        int shownTitle = 0;
+        if (titleRow > 0) {
+            shownTitle = Math.round(titleRow * titleShowing(h, inset)
+                    * (tray != 0 ? 1f : scrolledFraction(scroller, titleRow)));
+        }
+        // As on iPhone the effect ends where what it backs ends: at the status bar, or at the
+        // title row while that is showing. The tail past them stayed on screen as a smeared band.
+        h.blur.setExtent(titleRow > 0 ? height - titleRow - h.blur.extraTop + shownTitle : -1);
+        // With only the status bar to back in light theme, iOS barely tints: dark content stays
+        // dark under it, and the icons turn white instead.
+        boolean statusOnly = titleRow > 0 && !dark && tray == 0;
+        float title = statusOnly ? shownTitle / (float) titleRow : 1f;
+        h.blur.setTintScale(STATUS_TINT + (1f - STATUS_TINT) * title);
         if (h.blur.getTranslationY() != 0f) h.blur.setTranslationY(0f);
         clipHeader(h, inset);
 
@@ -430,6 +454,7 @@ final class HeaderBlurController {
         h.blur.setDark(dark);
         h.blur.setSolid(tray);
         if (tray != 0) return;
+        if (statusOnly && shownTitle == 0 && inset > 0 && strength >= 1f) statusIcons.follow(h.page, inset);
         h.blur.setBackgroundColorBehind(colorBehind(h.page, dark));
         h.snapshotRegion.set(0, -inset, h.page.getWidth(), -inset + height);
         if (!live && !h.snapshots.copying(h.snapshotRegion)) return;
@@ -458,15 +483,19 @@ final class HeaderBlurController {
         float margin = EDGE_MARGIN_DP * density;
         int width = root.getWidth();
         float leftEdge = Float.MAX_VALUE, rightEdge = -Float.MAX_VALUE;
+        // Measured within the page, so the buttons slide away with it when tabs are swiped
+        // instead of being held against the screen's edge.
+        h.page.getLocationInWindow(location);
+        float pageX = location[0];
         for (View button : h.buttons) {
-            float c = restingCenterX(button);
+            float c = restingCenterX(button) - pageX;
             if (c < width / 2f) leftEdge = Math.min(leftEdge, c - diameter / 2f);
             else rightEdge = Math.max(rightEdge, c + diameter / 2f);
         }
         float leftShift = leftEdge == Float.MAX_VALUE ? 0 : Math.max(0, margin - leftEdge);
         float rightShift = rightEdge == -Float.MAX_VALUE ? 0 : Math.min(0, width - margin - rightEdge);
         for (View button : h.buttons) {
-            float shift = restingCenterX(button) < width / 2f ? leftShift : rightShift;
+            float shift = restingCenterX(button) - pageX < width / 2f ? leftShift : rightShift;
             // Within a pixel is where it is: the window position the shift is measured from is in
             // whole pixels, so the shift came out half a pixel apart every other frame, and
             // following it moved the button (and redrew the window) on every frame.
@@ -772,6 +801,23 @@ final class HeaderBlurController {
     }
 
     /**
+     * How much of the header's title is on screen, 0..1. Instagram hides the header on scroll by
+     * moving or fading one of several views around it, so ask where the title ended up.
+     */
+    private float titleShowing(Header h, int inset) {
+        View title = h.header.findViewById(titleTextId);
+        if (title == null || !title.isShown() || title.getHeight() <= 0) return 0f;
+        float alpha = 1f;
+        for (View v = title; v != h.page && v != null; ) {
+            alpha *= v.getAlpha();
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        title.getLocationInWindow(location);
+        float below = (location[1] + title.getHeight() - inset) / (float) title.getHeight();
+        return alpha * Math.max(0f, Math.min(1f, below));
+    }
+
+    /**
      * The page no longer clips at the status bar, so a header sliding away would show up over it,
      * and Explore's header paints a status bar colored band above itself. Clip the header to its
      * own bounds, and at the page's top edge while it slides away.
@@ -897,12 +943,22 @@ final class HeaderBlurController {
      * Lets {@code view} draw above its parents' bounds, up to the top of the window. The views
      * inside the page were moved up themselves, so only an ancestor of the page that starts at
      * the window's top ends the walk.
+     * <p>
+     * The tab pager between them must not clip either, or nothing shows behind the status bar.
+     * It only stops clipping while this page rests on screen: while tabs slide, a neighbour's
+     * header buttons showed over the other page.
      */
     private void unclipAbove(View view, ViewGroup page) {
         boolean pastPage = false;
         for (ViewParent p = view.getParent(); p instanceof ViewGroup; p = p.getParent()) {
             ViewGroup g = (ViewGroup) p;
-            if (pastPage && isTabPager(g)) break;
+            if (pastPage && isTabPager(g)) {
+                if (!page.isShown() || !onScreen(page)) break;
+                page.getLocationInWindow(location);
+                boolean resting = location[0] == 0;
+                if (g.getClipChildren() == resting) g.setClipChildren(!resting);
+                if (!resting) break;
+            }
             if (g.getClipChildren()) g.setClipChildren(false);
             if (g.getClipToPadding()) g.setClipToPadding(false);
             if (g == page) pastPage = true;

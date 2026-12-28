@@ -1,7 +1,7 @@
 /**
  * @name Subtitles
  * @description Adds an "Add subtitles" button to Stremio's player: open a subtitle file from your PC, or search OpenSubtitles. Fixes the timing by listening to the video's audio.
- * @version 0.3.0
+ * @version 0.3.1
  * @author stremio-skip-intro
  * @updateUrl https://raw.githubusercontent.com/OsamuDazai666/stremio-skip-intro/main/subtitles.plugin.js
  */
@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.3.0';
+  const VERSION = '0.3.1';
   const OPENSUBTITLES = 'https://opensubtitles-v3.strem.io/subtitles';
   const KITSU_META = 'https://anime-kitsu.strem.fun/meta/series';
   const FILE_PATTERN = /\.(srt|vtt|ass|ssa)$/i;
@@ -451,16 +451,18 @@
         while (missing.length && run.length < 15 && missing[0].n === run[run.length - 1].n + 1) run.push(missing.shift());
         const parts = [];
         for (const p of run) parts.push(new Uint8Array(await this.get('/segment' + p.n + '.m4s', 'arrayBuffer')));
-        await this.decode(parts);
+        await this.decode(parts, run.reduce((sum, p) => sum + p.end - p.start, 0));
         for (const p of run) p.done = true;
       }
       return this.levels.subarray(Math.round(from * FPS), Math.round(to * FPS));
     }
 
-    async decode(parts) {
-      const start = mp4Start(this.init, parts[0]);
+    async decode(parts, seconds) {
       const data = await new Blob([this.init, ...parts]).arrayBuffer();
       const audio = await new OfflineAudioContext(1, 1, AUDIO_RATE).decodeAudioData(data);
+      // Decoders drop the start-up samples of every block: 21 ms in Chromium, 65 ms in Safari's engine.
+      const dropped = seconds - audio.duration;
+      const start = mp4Start(this.init, parts[0]) + (dropped > 0 && dropped < 0.2 ? dropped : 0);
       // In surround sound, dialogue is on the centre channel.
       const voice = audio.getChannelData(audio.numberOfChannels >= 5 ? 2 : 0);
       const levels = speechLevels(voice);
@@ -708,7 +710,7 @@
           this.say(e.message, true);
         }
       });
-      const fileButton = h('button', { type: 'button', className: 'ssub-file', textContent: 'Open file from PC…' });
+      const fileButton = h('button', { type: 'button', className: 'ssub-file', textContent: /Mac/.test(navigator.platform) ? 'Open file from Mac…' : 'Open file from PC…' });
       fileButton.addEventListener('click', () => this.input.click());
 
       this.languages = h('div', { className: 'ssub-languages' });

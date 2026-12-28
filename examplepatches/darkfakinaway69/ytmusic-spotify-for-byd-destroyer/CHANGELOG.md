@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.8.0
+
+### New
+
+- **Music widgets** for **Spotify 9.2.14.22**: the same 11 home screen widgets (**Song strip**, **Player**, **Big cover**, **Tall cover**, **Song and keys**, **Lyrics and keys**, **Karaoke bar**, **Up next**, **Player and up next**, **Quick picks** and **Music dashboard**) are now available for Spotify as well as YouTube Music. On Spotify they connect to `SpotifyMediaBrowserService` (as `com.waze`), route playback commands under that caller name, match like / shuffle / repeat custom actions by whole words, read Spotify's own lyrics via the shared `SpotifyLyrics` hook (safe alongside **Live card: Now playing support**), and browse quick picks from Spotify's media browser. Patch Spotify again to get them.
+
+## 1.7.0
+
+### New
+
+- **Music widgets** for **YouTube Music 9.35.54**: 11 home screen widgets in the look of the BYD Destroyer apps' widgets. **Song strip**, **Player**, **Big cover**, **Tall cover**, **Song and keys**, **Lyrics and keys**, **Karaoke bar**, **Up next**, **Player and up next**, **Quick picks** and **Music dashboard**. Each one lays itself out for the size you give it, follows day and night, and takes the colours of BYD Destroyer Launcher when it is on that home screen. Play, next, like, shuffle, repeat, a song of the queue or a quick pick plays without opening YouTube Music. Lyrics need Morphe's Third-party lyrics. Quick picks fill in when YouTube Music has been opened once. Patch YouTube Music again to get them. Tested on an Android 10 emulator, not in a car yet.
+
+## 1.6.0
+
+### New
+
+- **Song on the BYD instrument cluster** is back for **YouTube Music 9.35.54** and **Spotify 9.2.14.22**, rewritten: the song's title, play / pause and its progress on the instrument cluster. YouTube Music shows as local music, Spotify as Spotify. The patch removed in 1.4.0 used BYD calls that send nothing on the BYD Destroyer 05 (firmware 13.1.32.2608010.1) but still report success; this one sends the signals that showed a song on that car's cluster in a test. There is nothing to choose. Patch the app again to get it.
+
 ## 1.5.1
 
 ### Removed

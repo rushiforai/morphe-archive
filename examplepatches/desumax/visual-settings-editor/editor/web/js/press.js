@@ -25,7 +25,7 @@ import { FILE_PICK, slideLine } from "./list-fit.js";
 import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
 import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide, toggleBand } from "./list-glide.js";
 import { searching, setQuery, setSearch, openResult, commit } from "./list-search.js";
-import { setCardTap, DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom } from "./list-popups.js";
+import { setCardTap, DLG_CLOSE_MS, openDialog, lowGlide, closeDialog, popFrom } from "./list-popups.js";
 import { designPopup, seg3Snap, borrowPopup } from "./list-changes.js";
 import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, changeRefused, afterChange, fromColor,
@@ -274,19 +274,19 @@ const kbGuess = () => kbKnown || (matchMedia("(pointer: coarse)").matches ? Math
 function kbPredict() {
   if (kbUp) return 0;
   const h = kbGuess(); if (!h) return 0;
-  setTimeout(() => { const dlg = $("dlg"); if (!kbUp && dlg._kbp) { dlg._kbp = 0; if (dlg.classList.contains("low")) lowFit(); } }, KB_WAIT);
+  setTimeout(() => { const dlg = $("dlg"); if (!kbUp && dlg._kbp) { dlg._kbp = 0; if (dlg.classList.contains("low")) lowGlide(); } }, KB_WAIT);
   return h;
 }
 function kbMoved() {
   $("dlg")._kbp = 0; // the keyboard has taken its room: the page or the visual viewport tells it from now on
   const h = Math.round(kbBase - kbEdge());
   if (h >= KB_MIN && Math.abs(h - kbKnown) > 2) { kbKnown = h; try { localStorage.setItem(KB_KEY, String(h)); } catch { /* storage off */ } }
-  if (typing) typingPlace(false); if (dlgTyping) dlgTypePlace(true); if ($("dlg").classList.contains("low")) lowFit(); }
+  if (vEdit) vEdit.place(); if (typing) typingPlace(false); if (dlgTyping) dlgTypePlace(true); if ($("dlg").classList.contains("low")) lowGlide(); }
 function kbGone(f, inText) {
   if (vEdit) vEditClose(true);
   if (inText && (typing?.f === f || dlgTyping === f || f.matches(".cphex"))) f.blur();
   else { if (typing) typingPlace(false); if (dlgTyping) dlgTypePlace(true); }
-  if ($("dlg").classList.contains("low")) lowFit();
+  if ($("dlg").classList.contains("low")) lowGlide();
 }
 const kbResized = () => { kbSoon = 0; kbCheck(); };
 window.addEventListener("resize", kbResized);
@@ -405,7 +405,7 @@ $("list").addEventListener("focusout", e => {
 // top: while it has the keyboard the dialog glides up to just under the top bar and glides back when
 // the keyboard goes. The dialog's own grow and shrink move `transform`; this moves `translate`, so the two add up.
 // The colour picker's dialog sits under the preview on purpose: it ends on the keyboard's edge instead (lowFit).
-const DLG_FIELDS = "#dlg:not(.low) #dlgBox :is(input[type=text], textarea)";
+const DLG_FIELDS = "#dlg:not(.low) #dlgBox :is(input[type=text], input:not([type]), textarea)";
 let dlgTyping = null;
 function dlgTypePlace(resized) {
   const dlg = $("dlg"), box = $("dlgBox"), D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
@@ -418,7 +418,10 @@ function dlgTypePlace(resized) {
     box.style.transition = "none"; box.style.setProperty("--dlg-type-y", (seen - (rest - box._typeRest) / k).toFixed(1) + "px"); void box.offsetWidth; box.style.transition = "";
   }
   box._typeRest = rest;
-  box.style.setProperty("--dlg-type-y", ((typeGoal(box.offsetHeight * k, rest, box._typeWaited, box._typePredict) - rest) / k).toFixed(1) + "px");
+  // (a dialog taller than the room above the keyboard stays under the top bar with its field in view, its end behind the
+  // keyboard until the page ends there: a long list's search box went off the top)
+  const fb = dlgTyping ? Math.min(box.offsetHeight * k, dlgTyping.getBoundingClientRect().bottom - box.getBoundingClientRect().top + TYPE_GAP) : undefined;
+  box.style.setProperty("--dlg-type-y", ((typeGoal(box.offsetHeight * k, rest, box._typeWaited, box._typePredict, fb) - rest) / k).toFixed(1) + "px");
 }
 function dlgTypeLift(f) {
   if (dlgTyping) { dlgTyping = f; return; }
@@ -492,10 +495,11 @@ $("list").addEventListener("click", e => {
   // a group's lock notice (list-render.js groupNotice): its button switches the card right above, as its toggle would
   const tn = e.target.closest("[data-turnon]");
   if (tn) { const k = tn.dataset.turnon, want = tn.dataset.want === "1"; if (!!state[k] !== want) { select(k); toggle(k); } return; }
-  const go = e.target.closest("[data-goto]");
-  if (go) {
+  // (the lock itself too, where what opens it is not on this screen: it only said so in a toast, Dec 27)
+  const go = e.target.closest("[data-goto]") || e.target.closest(".row.dis :has(> .lk7)")?.closest(".row").querySelector("[data-goto]");
+  if (go && (go.contains(e.target) || sectionOf(blockerOf(go.dataset.goto)) !== section)) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;
-    if (sectionOf(target) !== section) { borrowPopup(k, target); return; }
+    if (sectionOf(target) !== section && PREF[target].type) { borrowPopup(k, target); return; }
     setReturnTo({ key: k });
     takeMeHigh(); // lands in the upper middle (interactions.js TAKE_ME_Y); the way back centres the unlocked card
     // "any of these" (brightness colour needs the left, right or top swipe on Brightness): every one
@@ -914,7 +918,12 @@ function valueEdit(el) {
   vEdit = { el, src, pill, k: w.k, hadBar, before: src.value };
   window.vEditing = true; app.classList.add("barhidden", "vediting"); document.body.classList.add("vediting"); // the preview stays in view above the keyboard
   const inp = pill.querySelector(".vpin");
-  const place = () => { const vv = window.visualViewport; const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; pill.style.bottom = kb + 10 + "px"; };
+  // (held from the top, so it glides up with the keyboard and stays when the page then ends at the keyboard's edge: it
+  // stood behind the rising keyboard and jumped over it)
+  const place = () => { const a = app.getBoundingClientRect(), k = a.height / (app.offsetHeight || 1) || 1; 
+    const was = parseFloat(pill.style.top), y = Math.round((Math.min(a.bottom, kbEdge()) - a.top) / k - 10 - pill.offsetHeight); if (y === was) return;
+    const from = isNaN(was) ? 0 : was + (parseFloat(String(getComputedStyle(pill).translate).split(/\s+/)[1]) || 0) - y;
+    pill.style.top = y + "px"; if (from && !GLIDE_REDUCED.matches) pill.animate([{ translate: `0 ${from}px` }, { translate: "0 0" }], { duration: 460, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out" }); };
   place(); vEdit.place = place;
   if (window.visualViewport) { visualViewport.addEventListener("resize", place); visualViewport.addEventListener("scroll", place); }
   popFrom(pill, el, true);

@@ -88,7 +88,7 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "./gradlew generatePatchesList  && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json  && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md && ./gradlew :patches:buildAndroid --no-daemon && python3 tests/verify_release_bundle.py ${nextRelease.version}"
+        "prepareCmd": "find extensions/extension/src/main/java/dev/vtsal -name PatchSettingsActivity.java -exec sed -i 's/morphe blinkit 0[.]1[.]1\"/morphe blinkit ${nextRelease.version}\"/g;s/morphe blinkit lit 0[.]1[.]1\"/morphe blinkit lit ${nextRelease.version}\"/g' {} + && ./gradlew generatePatchesList  && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json  && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md && ./gradlew :patches:buildAndroid --no-daemon && python3 tests/verify_release_bundle.py ${nextRelease.version} && git restore -- 'extensions/extension/src/main/java/dev/vtsal/*/extension/PatchSettingsActivity.java'"
       }
     ],
     [

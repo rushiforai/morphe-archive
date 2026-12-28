@@ -21,8 +21,11 @@ val userDataEntity =
         dependsOn(decoderEntity, userFriendshipStatusEntity)
 
         execute {
-            val request = ProfileUserRequestFingerprint.originalMethod
-            val repository = ProfileUserRequestFingerprint.originalClassDef.staticFields.single {
+            // Lenient: IG 459 moved this profile-request class; skip the replacement instead of
+            // failing the whole patch set (fetchProfileUser then keeps its null fallback).
+            val match = ProfileUserRequestFingerprint.matchAll(0..1).firstOrNull() ?: return@execute
+            val request = match.method
+            val repository = match.originalClassDef.staticFields.single {
                 it.type == request.definingClass && AccessFlags.PUBLIC.isSet(it.accessFlags)
             }
             FetchProfileUserExtensionFingerprint.method.apply {

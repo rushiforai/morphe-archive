@@ -93,11 +93,15 @@ public final class ThreadWatch {
     static void addSettingsButton(android.widget.LinearLayout box,Activity a){
         android.widget.Switch ng=new android.widget.Switch(a);ng.setText("登録済みNGに該当するレスを新着通知から除く");
         ng.setChecked(NotificationNg.enabled(a));box.addView(ng);
-        ng.setOnCheckedChangeListener((button,value)->FeatureSwitches.prefs(a).edit().putBoolean(NotificationNg.KEY,value).apply());
+        ng.setTag(SettingLinkEntry.KEY_TAG,NotificationNg.KEY);
+        SettingsProfiles.observeRowSetting(NotificationNg.KEY,ng.isChecked(),true);
+        ng.setOnCheckedChangeListener((button,value)->{FeatureSwitches.prefs(a).edit().putBoolean(NotificationNg.KEY,value).apply();SettingsProfiles.observeRowValue(NotificationNg.KEY,value);});
         android.widget.TextView ngHelp=new android.widget.TextView(a);ngHelp.setText("ID・名前・本文・BE・画像URLの個人NGと、有効な共有NG／プログラムNGを照合します。連鎖NGへの返信は下の設定で別に切り替えます。");box.addView(ngHelp);
         android.widget.Switch chain=new android.widget.Switch(a);chain.setText("連鎖NGされたレスへの返信も通知しない");
         chain.setChecked(FeatureSwitches.prefs(a).getBoolean(NotificationNg.CHAIN_KEY,false));box.addView(chain);
-        chain.setOnCheckedChangeListener((button,value)->FeatureSwitches.prefs(a).edit().putBoolean(NotificationNg.CHAIN_KEY,value).apply());
+        chain.setTag(SettingLinkEntry.KEY_TAG,NotificationNg.CHAIN_KEY);
+        SettingsProfiles.observeRowSetting(NotificationNg.CHAIN_KEY,chain.isChecked(),false);
+        chain.setOnCheckedChangeListener((button,value)->{FeatureSwitches.prefs(a).edit().putBoolean(NotificationNg.CHAIN_KEY,value).apply();SettingsProfiles.observeRowValue(NotificationNg.CHAIN_KEY,value);});
         android.widget.TextView chainHelp=new android.widget.TextView(a);chainHelp.setText("OFFでは、NGレスにアンカーしただけの別IDの返信は通知されます。ONにすると、連鎖NGの対象も通知から除外します。");box.addView(chainHelp);
         android.widget.Button button=new android.widget.Button(a);button.setText("スレの新着通知・書き込み後の自動監視");button.setAllCaps(false);box.addView(button);
         SettingsSection.searchForm(button,()->SettingsSection.searchLabels(a,

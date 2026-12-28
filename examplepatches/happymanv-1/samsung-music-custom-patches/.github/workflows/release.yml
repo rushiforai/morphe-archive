@@ -115,6 +115,10 @@ jobs:
                   "description": "Adds a subtle artwork-tinted frosted glass style to the floating Mini Player.",
                   "default": True,
               },
+              "Non-One UI Compatibility": {
+                  "description": "Adds Samsung framework fallbacks for Samsung Music 16.2.46.0 on non-One UI ROMs.",
+                  "default": False,
+              },
           }
           actual = {p["name"]: p for p in data.get("patches", [])}
           if data.get("version") != "1.0.0":
@@ -126,7 +130,7 @@ jobs:
                   raise SystemExit(f"Description mismatch for {name}")
               if actual[name].get("default") is not spec["default"]:
                   raise SystemExit(f"Default mismatch for {name}")
-          print("Public patch catalogue verified: exactly 3 patches, all enabled by default.")
+          print("Public patch catalogue verified: exactly 4 independently selectable patches; three enabled by default and Non-One UI Compatibility opt-in.")
           PY
 
       - name: Generate MPP SHA-256

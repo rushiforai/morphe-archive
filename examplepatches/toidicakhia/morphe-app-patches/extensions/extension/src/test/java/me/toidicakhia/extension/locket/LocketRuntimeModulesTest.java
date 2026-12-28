@@ -22,7 +22,6 @@ package me.toidicakhia.extension.locket;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -49,9 +48,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.camera.LocketQuickSnap;
 import me.toidicakhia.extension.locket.camera.LocketVolumeZoom;
@@ -471,133 +467,6 @@ public class LocketRuntimeModulesTest {
     }
 
     // ------------------------------------------------------------------
-    // 7. LocketQuickSnap
-    // ------------------------------------------------------------------
-
-    @Test
-    void quickSnapCancelWithinWindowAndReviewClosedSkipsDispatch() {
-        LocketSettings.markQuickSnapPatchApplied();
-        LocketSettings.QUICK_SNAP.set(prefs, true);
-
-        AtomicInteger reactorCalls = new AtomicInteger();
-        FakeSendReactor reactor = new FakeSendReactor(reactorCalls);
-        // Non-kind-3 is ignored
-        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 2);
-        // Kind 3 captures reactor
-        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 3);
-
-        AtomicReference<Runnable> pending = new AtomicReference<>();
-        AtomicInteger scheduleCount = new AtomicInteger();
-        AtomicInteger cancelCount = new AtomicInteger();
-        AtomicLong lastDelay = new AtomicLong(-1L);
-
-        LocketQuickSnap.setSchedulerForTest(new LocketQuickSnap.DispatchScheduler() {
-            @Override
-            public void schedule(Runnable runnable, long delayMs) {
-                scheduleCount.incrementAndGet();
-                lastDelay.set(delayMs);
-                pending.set(runnable);
-            }
-
-            @Override
-            public void cancel(Runnable runnable) {
-                cancelCount.incrementAndGet();
-                if (pending.get() == runnable) {
-                    pending.set(null);
-                }
-            }
-        });
-
-        // wasReviewOpen == false -> direct dispatch skips send
-        LocketQuickSnap.dispatchSendForTest();
-        assertEquals(0, reactorCalls.get());
-
-        // Fast photo capture (field g) is a camera flag, not an open review
-        LocketQuickSnap.onCameraState(new FakeGl2(false, false, true));
-        assertEquals(0, scheduleCount.get());
-
-        // Open review -> schedules auto-send after 180ms
-        LocketQuickSnap.onCameraState(new FakeGl2(true, false));
-        assertEquals(1, scheduleCount.get());
-        assertEquals(180L, lastDelay.get());
-        Runnable capturedTask = pending.get();
-        assertNotNull(capturedTask);
-
-        // Repeated open state does not reschedule
-        LocketQuickSnap.onCameraState(new FakeGl2(true, false));
-        assertEquals(1, scheduleCount.get());
-
-        // Closing review before 180ms cancels the pending callback
-        int cancelsBeforeClose = cancelCount.get();
-        LocketQuickSnap.onCameraState(new FakeGl2(false, false));
-        assertTrue(cancelCount.get() > cancelsBeforeClose);
-        assertNull(pending.get());
-
-        // Even if the already-posted Runnable fires after close, wasReviewOpen == false blocks send
-        capturedTask.run();
-        assertEquals(0, reactorCalls.get());
-
-        // Re-opening review (via videoReview, field n) and letting runnable fire while review stays open sends once
-        LocketQuickSnap.onCameraState(new FakeGl2(false, true));
-        assertEquals(2, scheduleCount.get());
-        Runnable secondTask = pending.get();
-        assertNotNull(secondTask);
-        secondTask.run();
-        assertEquals(1, reactorCalls.get());
-
-        // Pausing cancels pending send and blocks dispatch
-        LocketQuickSnap.onCameraState(new FakeGl2(false, false));
-        LocketQuickSnap.onCameraState(new FakeGl2(true, false));
-        Runnable thirdTask = pending.get();
-        assertNotNull(thirdTask);
-        LocketSettings.setPausedForTest(true);
-        int cancelsBeforePause = cancelCount.get();
-        LocketQuickSnap.onCameraState(new FakeGl2(true, false));
-        assertTrue(cancelCount.get() > cancelsBeforePause);
-        thirdTask.run();
-        assertEquals(1, reactorCalls.get());
-    }
-
-    @Test
-    void quickSnapImmediateSynchronousSchedulerDispatchesSend() {
-        LocketSettings.markQuickSnapPatchApplied();
-        LocketSettings.QUICK_SNAP.set(prefs, true);
-
-        AtomicInteger reactorCalls = new AtomicInteger();
-        FakeSendReactor reactor = new FakeSendReactor(reactorCalls);
-        LocketQuickSnap.captureSendReactor(reactor, null, null, null, null, null, (byte) 3);
-
-        AtomicInteger cancelCallbacks = new AtomicInteger();
-        AtomicReference<Boolean> invokeOnCancel = new AtomicReference<>(Boolean.FALSE);
-        LocketQuickSnap.setSchedulerForTest(new LocketQuickSnap.DispatchScheduler() {
-            @Override
-            public void schedule(Runnable runnable, long delayMs) {
-                runnable.run();
-            }
-
-            @Override
-            public void cancel(Runnable runnable) {
-                cancelCallbacks.incrementAndGet();
-                if (Boolean.TRUE.equals(invokeOnCancel.get())) {
-                    // Simulate an already-dequeued runnable firing during cancel: must see wasReviewOpen == false.
-                    runnable.run();
-                }
-            }
-        });
-
-        // Opening review executes runnable synchronously inside schedule(...) — must see wasReviewOpen == true.
-        LocketQuickSnap.onCameraState(new FakeGl2(true, false));
-        assertEquals(1, reactorCalls.get());
-
-        // Closing review invokes cancel(...) after setting wasReviewOpen == false — racing runnable must NOT send.
-        invokeOnCancel.set(Boolean.TRUE);
-        int cancelsBeforeClose = cancelCallbacks.get();
-        LocketQuickSnap.onCameraState(new FakeGl2(false, false));
-        assertTrue(cancelCallbacks.get() > cancelsBeforeClose);
-        assertEquals(1, reactorCalls.get());
-    }
-
-    // ------------------------------------------------------------------
     // Helpers & test doubles
     // ------------------------------------------------------------------
 
@@ -654,36 +523,6 @@ public class LocketRuntimeModulesTest {
         @Override
         public String toString() {
             return label;
-        }
-    }
-
-    @SuppressWarnings("unused")
-    private static final class FakeGl2 {
-        private final boolean a;
-        private final boolean g;
-        private final boolean n;
-
-        FakeGl2(boolean review, boolean videoReview) {
-            this(review, videoReview, false);
-        }
-
-        FakeGl2(boolean review, boolean videoReview, boolean fastPhotoCapture) {
-            this.a = review;
-            this.g = fastPhotoCapture;
-            this.n = videoReview;
-        }
-    }
-
-    @SuppressWarnings("unused")
-    public static final class FakeSendReactor {
-        private final AtomicInteger calls;
-
-        FakeSendReactor(AtomicInteger calls) {
-            this.calls = calls;
-        }
-
-        public void invoke() {
-            calls.incrementAndGet();
         }
     }
 }

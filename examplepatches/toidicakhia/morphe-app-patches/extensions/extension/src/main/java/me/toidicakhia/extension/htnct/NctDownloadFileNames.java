@@ -1,5 +1,6 @@
 package me.toidicakhia.extension.htnct;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
@@ -8,6 +9,7 @@ import java.util.Locale;
 public final class NctDownloadFileNames {
     private static final int MAX_PART_LENGTH = 80;
     private static final int MAX_EXTENSION_LENGTH = 8;
+    private static final int MAX_FILENAME_BYTES = 255;
     private static final String ILLEGAL_CHARS = "\\/:*?\"<>|";
 
     private NctDownloadFileNames() {}
@@ -30,7 +32,53 @@ public final class NctDownloadFileNames {
         StringBuilder name = new StringBuilder(cleanTitle);
         appendPart(name, artist);
         appendPart(name, formatQuality(quality));
-        return stripTrailingSeparators(name.toString()) + extension;
+        String stem = stripTrailingSeparators(name.toString());
+        return trimToMaxBytes(stem, MAX_FILENAME_BYTES - utf8Length(extension)) + extension;
+    }
+
+    private static int utf8Length(String value) {
+        return value.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    private static String trimToMaxBytes(String value, int maxBytes) {
+        if (maxBytes <= 0) {
+            return "";
+        }
+        if (utf8Length(value) <= maxBytes) {
+            return value;
+        }
+        int bytes = 0;
+        int end = 0;
+        int length = value.length();
+        while (end < length) {
+            int codePoint = value.codePointAt(end);
+            int charCount = Character.charCount(codePoint);
+            int cpBytes = utf8ByteCount(codePoint);
+            if (bytes + cpBytes > maxBytes) {
+                break;
+            }
+            bytes += cpBytes;
+            end += charCount;
+        }
+        String trimmed = stripTrailingSeparators(value.substring(0, end));
+        int cleanEnd = trimmed.length();
+        while (cleanEnd > 0 && (trimmed.charAt(cleanEnd - 1) == ' ' || trimmed.charAt(cleanEnd - 1) == '.')) {
+            cleanEnd--;
+        }
+        return stripTrailingSeparators(trimmed.substring(0, cleanEnd)).trim();
+    }
+
+    private static int utf8ByteCount(int codePoint) {
+        if (codePoint <= 0x7F) {
+            return 1;
+        }
+        if (codePoint <= 0x7FF) {
+            return 2;
+        }
+        if (codePoint <= 0xFFFF) {
+            return 3;
+        }
+        return 4;
     }
 
     private static String formatQuality(String quality) {
@@ -93,18 +141,23 @@ public final class NctDownloadFileNames {
         String trimmed = value.trim();
         StringBuilder out = new StringBuilder(Math.min(trimmed.length(), MAX_PART_LENGTH));
         boolean lastWasSpace = false;
-        for (int i = 0; i < trimmed.length() && out.length() < MAX_PART_LENGTH; i++) {
-            char c = trimmed.charAt(i);
-            boolean illegal = c < 0x20 || ILLEGAL_CHARS.indexOf(c) >= 0;
-            if (illegal || Character.isWhitespace(c)) {
+        for (int i = 0; i < trimmed.length() && out.length() < MAX_PART_LENGTH; ) {
+            int codePoint = trimmed.codePointAt(i);
+            int charCount = Character.charCount(codePoint);
+            boolean illegal = codePoint < 0x20 || ILLEGAL_CHARS.indexOf(codePoint) >= 0;
+            if (illegal || Character.isWhitespace(codePoint)) {
                 if (!lastWasSpace && out.length() > 0) {
                     out.append(' ');
                     lastWasSpace = true;
                 }
             } else {
-                out.append(c);
+                if (out.length() + charCount > MAX_PART_LENGTH) {
+                    break;
+                }
+                out.appendCodePoint(codePoint);
                 lastWasSpace = false;
             }
+            i += charCount;
         }
         int end = out.length();
         while (end > 0 && (out.charAt(end - 1) == ' ' || out.charAt(end - 1) == '.')) {

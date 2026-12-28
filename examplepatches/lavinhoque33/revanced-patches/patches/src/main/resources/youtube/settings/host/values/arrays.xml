@@ -1507,6 +1507,24 @@
         <item>CLASSIC_TWO_ROWS</item>
         <item>MINIMAL</item>
     </string-array>
+    <string-array name="morphe_glass_player_control_buttons_tint_entries">
+        <item>@string/morphe_video_effect_entry_none</item>
+        <item>@string/morphe_glass_tint_ambient</item>
+        <item>@string/morphe_glass_tint_blue</item>
+        <item>@string/morphe_glass_tint_red</item>
+        <item>@string/morphe_glass_tint_green</item>
+        <item>@string/morphe_glass_tint_purple</item>
+        <item>@string/morphe_player_icon_style_entry_custom</item>
+    </string-array>
+    <string-array name="morphe_glass_player_control_buttons_tint_entry_values" translatable="false">
+        <item>none</item>
+        <item>ambient</item>
+        <item>#3EA6FF</item>
+        <item>#FF4040</item>
+        <item>#32C76E</item>
+        <item>#AC74FF</item>
+        <item>custom</item>
+    </string-array>
     <string-array name="morphe_navigation_bar_style_entries">
         <item>@string/morphe_app_refresh_rate_default</item>
         <item>@string/morphe_navigation_bar_style_entry_2</item>
@@ -1518,6 +1536,14 @@
         <item>TRANSLUCENT</item>
         <item>TRANSPARENT</item>
         <item>OPAQUE</item>
+    </string-array>
+    <string-array name="morphe_comment_translate_style_entries">
+        <item>@string/morphe_live_chat_translate_style_original_and_translated</item>
+        <item>@string/morphe_live_chat_translate_style_translated_only</item>
+    </string-array>
+    <string-array name="morphe_comment_translate_style_entry_values">
+        <item>ORIGINAL_AND_TRANSLATED</item>
+        <item>TRANSLATED_ONLY</item>
     </string-array>
     <string-array name="morphe_live_chat_translate_provider_entries">
         <item>@string/morphe_vot_service_google</item>

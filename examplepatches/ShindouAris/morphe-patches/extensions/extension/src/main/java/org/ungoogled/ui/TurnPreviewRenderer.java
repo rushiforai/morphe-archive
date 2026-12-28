@@ -69,6 +69,18 @@ final class TurnPreviewRenderer {
         this.textDensity = Math.min(sd, this.density * 1.15f);
     }
 
+    static float computeSafeTurnShiftX(float minRelX, float maxRelX, float halfBoxW) {
+        float pad = Math.max(0f, halfBoxW * 0.08f);
+        float limit = Math.max(1f, halfBoxW - pad);
+        if (maxRelX > limit && minRelX > -limit) {
+            return -Math.min(maxRelX - limit, minRelX + limit);
+        }
+        if (minRelX < -limit && maxRelX < limit) {
+            return Math.min(-limit - minRelX, limit - maxRelX);
+        }
+        return 0f;
+    }
+
     private float dp(float v) {
         return v * density;
     }
@@ -202,16 +214,30 @@ final class TurnPreviewRenderer {
         float top = card.top;
         float w = card.width();
         float rx = dp(18f) * s;
-        drawCardSurface(canvas, card, rx, cardBg, cardBorder);
+        drawCardSurface(canvas, card, rx, cardBg, 0);
 
-        drawJunction(canvas, data,
-                left + dp(6f) * s, top + dp(6f) * s,
-                w - dp(12f) * s, dp(98f) * s,
-                s);
+        int save = canvas.save();
+        clipPath.reset();
+        clipPath.addRoundRect(card, rx, rx, Path.Direction.CW);
+        canvas.clipPath(clipPath);
+        try {
+            drawJunction(canvas, data,
+                    left + dp(6f) * s, top + dp(6f) * s,
+                    w - dp(12f) * s, dp(98f) * s,
+                    s);
 
-        TurnPreviewData.StepInfo s0 = data.steps[0];
-        drawFittedCenteredText(canvas, s0.distText, left + w * 0.5f, top + dp(119f) * s, w - dp(16f) * s,
-                sp(24f) * s, sp(14f) * s, WHITE, boldFace);
+            TurnPreviewData.StepInfo s0 = data.steps[0];
+            drawFittedCenteredText(canvas, s0.distText, left + w * 0.5f, top + dp(119f) * s, w - dp(16f) * s,
+                    sp(24f) * s, sp(14f) * s, WHITE, boldFace);
+        } finally {
+            canvas.restoreToCount(save);
+        }
+
+        if (cardBorder != 0) {
+            strokePaint.setColor(cardBorder);
+            strokePaint.setStrokeWidth(dp(1f));
+            canvas.drawRoundRect(card, rx, rx, strokePaint);
+        }
 
         if (data.stepCount >= 2 && !pill.isEmpty()) {
             drawNextPill(canvas, data.steps[1], pill, s, rtl, cardDark, cardBorder);
@@ -322,6 +348,10 @@ final class TurnPreviewRenderer {
                     s0.turnDeg, baseSw, s, false, WHITE, DIM_BRANCH);
             return;
         }
+        if (m0 == TurnPreviewData.M_MERGE) {
+            drawSymmetricMergeFixedB(canvas, x, y, w, h, baseSw, s, false, WHITE);
+            return;
+        }
         if (data.allowDimBranch
                 && (m0 == TurnPreviewData.M_FORK_LEFT || m0 == TurnPreviewData.M_FORK_RIGHT)) {
             drawTurnFixedB(canvas, x, y, w, h, s0.turnDeg, baseSw, s, false,
@@ -417,6 +447,18 @@ final class TurnPreviewRenderer {
                 }
             }
             break;
+        }
+
+        if (!isPill && thetaDeg > 110f) {
+            computeArrowVertices(bx, by, tx, ty, alen, ahw);
+            float farX = dir * 2f * r;
+            float minRelX = Math.min(-halfS,
+                    Math.min(Math.min(0f, farX - halfS),
+                            Math.min(arrowVerts[0], Math.min(arrowVerts[2], arrowVerts[6]))));
+            float maxRelX = Math.max(halfS,
+                    Math.max(Math.max(0f, farX + halfS),
+                            Math.max(arrowVerts[0], Math.max(arrowVerts[2], arrowVerts[6]))));
+            cx += computeSafeTurnShiftX(minRelX, maxRelX, w * 0.5f);
         }
 
         if (hasDim) {
@@ -551,6 +593,49 @@ final class TurnPreviewRenderer {
 
         fillPaint.setColor(mainColor);
         canvas.drawCircle(farX, farY, halfS, fillPaint);
+        drawCrispArrowPolygon(canvas, cx, tipY + alen, cx, tipY, alen, ahw, mainColor);
+    }
+
+    private void drawSymmetricMergeFixedB(
+            Canvas canvas,
+            float x,
+            float y,
+            float w,
+            float h,
+            float baseSw,
+            float s,
+            boolean isPill,
+            int mainColor) {
+        float cx = x + w * 0.5f;
+        float cy = y + h * 0.5f;
+        float arm = isPill ? dp(8.6f) * s : dp(43.5f) * s;
+        float sw = baseSw;
+        float halfS = sw * 0.5f;
+        float alen = sw * (isPill ? 1.90f : 1.85f);
+        float ahw = sw * (isPill ? 1.32f : 1.28f);
+        float entryY = cy + arm;
+        float tipY = cy - arm;
+        float trim = alen * 0.72f;
+        float mergeY = cy - arm * 0.08f;
+        float legSpread = arm * 0.56f;
+
+        polyPath.reset();
+        polyPath.moveTo(cx - legSpread, entryY);
+        polyPath.cubicTo(cx - legSpread, cy + arm * 0.36f, cx, cy + arm * 0.28f, cx, mergeY);
+        polyPath.lineTo(cx, tipY + trim);
+        polyPath.moveTo(cx + legSpread, entryY);
+        polyPath.cubicTo(cx + legSpread, cy + arm * 0.36f, cx, cy + arm * 0.28f, cx, mergeY);
+        polyPath.lineTo(cx, tipY + trim);
+        strokePaint.setColor(mainColor);
+        strokePaint.setStrokeWidth(sw);
+        strokePaint.setStrokeCap(Paint.Cap.BUTT);
+        strokePaint.setStrokeJoin(Paint.Join.ROUND);
+        canvas.drawPath(polyPath, strokePaint);
+        strokePaint.setStrokeCap(Paint.Cap.ROUND);
+
+        fillPaint.setColor(mainColor);
+        canvas.drawCircle(cx - legSpread, entryY, halfS, fillPaint);
+        canvas.drawCircle(cx + legSpread, entryY, halfS, fillPaint);
         drawCrispArrowPolygon(canvas, cx, tipY + alen, cx, tipY, alen, ahw, mainColor);
     }
 
@@ -1175,6 +1260,9 @@ final class TurnPreviewRenderer {
                 drawMergeFixedB(canvas, x, y, size, size,
                         step.maneuver == TurnPreviewData.M_MERGE_LEFT, step.turnDeg,
                         turnBaseSw, pillScale, true, mainColor, dimColor);
+                break;
+            case TurnPreviewData.M_MERGE:
+                drawSymmetricMergeFixedB(canvas, x, y, size, size, turnBaseSw, pillScale, true, mainColor);
                 break;
             case TurnPreviewData.M_ROUNDABOUT:
                 drawRoundaboutFixedB(canvas, x, y, size, size, step.roundaboutSweepDeg,

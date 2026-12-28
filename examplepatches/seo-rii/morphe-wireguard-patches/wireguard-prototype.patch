@@ -1,48 +1,26 @@
-diff --git a/.gitignore b/.gitignore
-index 058cb3b9b..34343181c 100644
---- a/.gitignore
-+++ b/.gitignore
-@@ -3,6 +3,7 @@ morphe-signing.key
- 
- # Gradle files
- .gradle/
-+.kotlin/
- build/
- 
- # Local configuration file (sdk path, etc.)
 diff --git a/README-WIREGUARD.md b/README-WIREGUARD.md
 new file mode 100644
-index 000000000..09d0ebb74
+index 0000000000..2f73a2271e
 --- /dev/null
 +++ b/README-WIREGUARD.md
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,130 @@
 +# App-local WireGuard preview — 비공식 Morphe 수정본
 +
-+공식 Morphe Patches v2.2.0에 YouTube와 YouTube Music용 앱 내부 WireGuard
-+프록시를 추가한 **비공식 실험 배포판**입니다. MorpheApp 또는 Proton의 공식 제품이 아닙니다.
-+공식 안정판 커밋 `44031c561ea048c8f196877f30a49c13bfd6afb6`을 기존 커스텀
-+브랜치에 병합하여 해당 릴리스의 다른 패치와 수정 사항을 포함합니다. v2.1.5의
-+WireGuard 엔진·프로필 저장 형식·내부 설정 화면의 언어 수정·8개 언어 번역은 유지합니다.
-+이후의 미출시 upstream dev 변경은 포함하지 않습니다.
-+
-+관리자는 v2.1.1을 실제 Android 기기에서 잘 사용했다고 확인했습니다(2026-11-07).
-+이 경험과 v2.2.0 자동화 검증은 구분합니다. 실제 YouTube/Music 앱의 UI 확인, 서버 handshake, 재생, DNS 경로 및
-+Wi-Fi/모바일 전환은 독립된 화면 하네스 검증과 구분하며 새로 실행한 것으로
-+간주하지 않습니다. [이번 변경 및 검증 기록](docs/wireguard-upstream-2.2.0.md)과
++Morphe Patches v2.8.0에 YouTube와 YouTube Music용 앱 내부 WireGuard
++프록시를 추가한 **비공식 실험 배포판**입니다. 공식 `main`의
++`99002f12e624a9003d5379faf25a22adb9d04aa1`을 커스텀 브랜치에 병합했습니다.
++[v2.8.0 변경 및 검증 기록](docs/wireguard-upstream-2.8.0.md)과
 +[기기 검증 절차](docs/wireguard-device-acceptance.md)를 참고하세요.
 +
-+**v2.2.0 주의:** YouTube 21.30.216/21.45.82의 전체 기본 선택 검증에서
-+`Feed card layout` fingerprint 오류를 관측했습니다. 공식 번들도 같은
-+21.30.216 입력에서 동일하게 실패했습니다. 해당 앱 패치 시 이 패치를 명시적으로
-+해제하세요. 공식 패치 목록과 기본 선택 값은 임의로 변경하지 않습니다.
-+WireGuard만 선택한 검증 및 별도 선택 조합의 결과는 위 검증 기록에 구분합니다.
++## v2.8.0 변경
 +
-+## v2.2.0 변경
-+
-+- 공식 v2.2.0의 전체 패치·오류 수정·호환 버전 정보를 반영합니다.
-+- 공식 공통 라이브러리 `2.2.0-dev.3`의 정확한 소스 커밋을 고정합니다.
-+- WireGuard 전송 구조와 비활성화 기본값은 유지하며, Music의 갱신된 실험 버전을
-+  메타데이터 검사에 반영합니다. 선언된 버전과 실제 APK 검증 결과는 별도로 기록합니다.
++- 최신 패치와 앱 호환 버전 정보를 반영합니다.
++- YouTube와 YouTube Music에서 `Network proxy`를 기본 선택합니다. 앱의 일반 프록시와
++  WireGuard 연결은 사용자가 각각 활성화할 때 시작합니다.
++- WireGuard 설정 화면에서 Morphe의 JSON 번역을 읽습니다. 영어 원문과 한국어, 일본어,
++  중국어 간체·번체, 스페인어, 프랑스어, 독일어, 브라질 포르투갈어를 제공합니다.
++- Music 가사와 AI 기능의 HTTP 요청은 기존 WireGuard 프록시 경로를 사용합니다.
++  Sonos 기기 검색과 제어는 로컬 네트워크를 사용합니다.
 +
 +## 유지된 v2.1.5 변경
 +
@@ -81,7 +59,7 @@ index 000000000..09d0ebb74
 +  고정하고 두 ABI의 ELF/JNI를 검사하며 필요한 외부 고지를 APK 설정 화면에 제공합니다.
 +  이전 릴리스의 컴파일된 Boolean 값을 바꾸는 배포 방식을 사용하지 않습니다.
 +
-+YouTube 및 Music의 `WireGuard proxy (experimental)` 패치는 **기본 선택**입니다.
++YouTube 및 Music의 `WireGuard proxy (experimental)`와 `Network proxy`는 **기본 선택**입니다.
 +앱 내부 `WIREGUARD_ENABLED`의 기본값은 계속 `false`입니다. 각 앱에서 호환되는
 +`.conf`를 가져와 명시적으로 활성화하고 앱을 재시작해야 연결을 시작합니다.
 +
@@ -95,8 +73,8 @@ index 000000000..09d0ebb74
 +
 +| 항목 | 범위 |
 +| --- | --- |
-+| YouTube | v2.2.0의 선언된 대상 중 20.47.62 이상; 더 오래된 버전은 WireGuard 설치를 건너뜀 |
-+| YouTube Music | 9.15.51 / 9.20.53 / 9.30.53; 실험 9.43.51 / 9.44.52 / 9.45.51 |
++| YouTube | 권장 21.23.492 / 21.28.208 / 21.35.448, 실험 21.49.128 / 21.50.524. 20.26.46은 WireGuard 설치를 건너뜀 |
++| YouTube Music | 권장 9.15.51 / 9.35.54, 실험 9.44.56 / 9.50.51 / 9.51.51 |
 +| APK ABI | arm64-v8a, x86_64; 32비트 ABI를 포함한 APK와 root mount 설치 미지원 |
 +| 프로필 | 단일 Interface/Peer, UTF-8, 최대 64 KiB |
 +| Endpoint 및 DNS | 숫자 IP; DNS가 AllowedIPs 및 인터페이스 주소 계열과 일치해야 함 |
@@ -130,16 +108,15 @@ index 000000000..09d0ebb74
 +
 +## 소스 빌드와 검증
 +
-+[공개 소스 빌드 문서](build-support/PUBLIC_SOURCE_BUILD.md)에 고정 도구·의존성,
-+일반 Gradle 빌드 및 GitHub 토큰이 필요 없는 composite build 명령을 기록했습니다.
++[소스 빌드 문서](docs/wireguard-source-build.md)에 고정 도구와 의존성,
++GitHub 토큰 없이 실행할 수 있는 Gradle 빌드 명령을 기록했습니다.
 +네이티브 payload는 Gradle의 `processResources` 전에 소스에서 자동으로 만듭니다.
 +Go 1.26.10, Android NDK 28.2.13676358, API 26이 필요합니다. 산출물은
 +`native/wireguard/build/android/<abi>/libmorphewireguard.so`와
-+`patches/build/libs/patches-2.2.0.mpp`입니다.
++`patches/build/libs/patches-2.8.0.mpp`입니다.
 +
 +최종 번들 생성 뒤 JVM/Android DEX 기본 선택을 모두 확인합니다.
 +`scripts/set-wireguard-defaults.py verify`는 검사용으로만 사용할 수 있습니다.
-+역사적인 v2.1.2 재패키징용 `repair`는 v2.2.0 빌드 경로가 아닙니다.
 +
 +[네이티브 설명](native/wireguard/README.md)에 프로필 문법, Go/JNI 테스트 및
 +실패 정책을, [기기 체크리스트](docs/wireguard-device-acceptance.md)에 **예상 결과**와
@@ -159,162 +136,17 @@ index 000000000..09d0ebb74
 +YouTube APK, SDK/도구체인, 계정·개인키·실제 프로필은 배포하지 않습니다.
 diff --git a/build-support/PUBLIC_SOURCE_BUILD.md b/build-support/PUBLIC_SOURCE_BUILD.md
 new file mode 100644
-index 000000000..0ac6a6ebb
+index 0000000000..a608240cd0
 --- /dev/null
 +++ b/build-support/PUBLIC_SOURCE_BUILD.md
-@@ -0,0 +1,149 @@
-+# Building the unofficial WireGuard bundle from source
+@@ -0,0 +1,4 @@
++# Public source build
 +
-+The v2.2.0 source merges the official stable Morphe Patches v2.2.0 at
-+`44031c561ea048c8f196877f30a49c13bfd6afb6`. The existing custom WireGuard implementation and localization fixes are retained.
-+All patches and fixes from that stable base are included. The public library pin
-+matches the official `2.2.0-dev.3` dependency; later unreleased patch commits are
-+not included.
-+
-+Both native ABIs, Java/Kotlin extensions, and the Android patch DEX are built
-+from source. The build does not repair a previous release archive or modify
-+compiled Boolean literals. The final JVM and DEX defaults must both be true;
-+the in-app connection default remains false.
-+
-+## Tools and fixed inputs
-+
-+| Input | Required version |
-+| --- | --- |
-+| Gradle | Checked-in wrapper 9.8.2, pinned SHA-256 |
-+| Gradle JVM | JDK 21 used for maintenance verification; Java target remains 17 |
-+| Android platform / Build-Tools | 36 / 36.0.0 |
-+| Go | 1.26.10 |
-+| Android NDK | r28c, 28.2.13676358 |
-+| Native minimum API / ABIs | 26 / arm64-v8a, x86_64 |
-+
-+Install the required SDK packages if absent and review the applicable license
-+prompts. Set your own `JAVA_HOME`, `ANDROID_HOME`, `WIREGUARD_GO_BIN` (if the
-+pinned Go is not on PATH), and optionally `ANDROID_NDK_HOME`. No machine-specific
-+configuration, SDK, signing key or credentials are included in the source ZIP.
-+
-+```sh
-+sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
-+```
-+
-+The native script rejects a different Go version, NDK revision or API. It
-+verifies `go.sum` modules and uses `-mod=readonly`, `-trimpath`, no VCS stamp,
-+fixed linker flags, and 16 KiB-compatible ELF alignment. Gradle fixes its native
-+output directory to the exact files it packages, so an inherited comparison
-+output override cannot cause stale payload selection. No native binaries or Go
-+implementation vendor tree are required in the Git patch.
-+
-+The four public build inputs are pinned as follows:
-+
-+| Directory | Repository | Commit |
-+| --- | --- | --- |
-+| morphe-patches-gradle-plugin | MorpheApp/morphe-patches-gradle-plugin | 5b7e4619931a8c78b7858e598e002222d37021b9 |
-+| morphe-patches-library | MorpheApp/morphe-patches-library | 538d9a6574cbacb4ca66d8b687c44d93b2d8d470 |
-+| morphe-patcher | MorpheApp/morphe-patcher | d19545e8505e0329cc640723cb8ff91eddd3cd05 |
-+| ARSCLib | MorpheApp/ARSCLib | 675bed2de397097400ba6f0c808e28005ae5aa53 |
-+
-+The plugin has one documented optional-auth configuration patch. It omits the
-+GitHub Maven repository when no actor/token is supplied rather than evaluating
-+a null fallback. No dummy/private credentials are created. Dependency source
-+snapshots in the full ZIP already have this patch; do not apply it twice.
-+Go module versions and checksums remain those of the working v2.1.1 native
-+engine. See `native/wireguard/go.mod`, `go.sum`, and `licenses/SOURCES.md`.
-+Maven Central, Google Maven, Plugin Portal, JitPack and the Go module service are
-+still needed on an uncached machine; this is not an offline build.
-+
-+## Normal dependency access
-+
-+When your normal Morphe build environment has the required GitHub Packages
-+access, use the original Gradle tasks:
-+
-+```sh
-+bash gradlew :patches:test :extensions:shared-youtube:library:testDebugUnitTest \
-+  :extensions:youtube:testDebugUnitTest :extensions:music:testDebugUnitTest \
-+  :patches:checkStringResources --no-daemon
-+bash gradlew :patches:verifyWireGuardBundleLoading --no-daemon
-+```
-+
-+The loader verification depends on `buildAndroid`, which now builds the native
-+libraries before resources are packaged. Run this archive task last: the
-+upstream Android task appends DEX to its JVM archive in place, so a later JVM
-+archive task can recreate it without DEX. `testDebugUnitTest` is the ordinary AGP
-+unit-test task; this configuration does not expose a release unit-test task.
-+
-+## Public source build without GitHub credentials
-+
-+The full source ZIP contains the main `morphe-wireguard/` directory and the four
-+pinned public dependencies. Their original LICENSE/NOTICE files are retained.
-+For a main-project-only checkout, fetch them into a new external directory:
-+
-+```sh
-+wireguard_sources=/path/to/new-public-sources
-+python3 scripts/prepare-wireguard-public-sources.py "$wireguard_sources"
-+```
-+
-+The script refuses to replace an existing directory, checks the exact revisions,
-+and applies the optional-auth patch only to the newly created plugin clone.
-+When using the full ZIP, skip preparation and set `wireguard_sources` to the
-+extracted parent that already contains those four snapshots.
-+
-+From the main project directory in Bash:
-+
-+```sh
-+wireguard_gradle=(bash ./gradlew
-+  --init-script build-support/wireguard-public-sources.init.gradle
-+  "-Dmorphe.publicSources=$wireguard_sources"
-+  "-Dmorphe.patchRoot=$PWD" --no-daemon --max-workers=2)
-+
-+"${wireguard_gradle[@]}" :patches:test \
-+  :extensions:shared-youtube:library:testDebugUnitTest \
-+  :extensions:youtube:testDebugUnitTest :extensions:music:testDebugUnitTest \
-+  :patches:checkStringResources
-+"${wireguard_gradle[@]}" :patches:verifyWireGuardBundleLoading
-+```
-+
-+The explicit canonical patch root prevents an included build from including its
-+own plugin recursively. Source directory names need not match a machine path.
-+Keep the supplied dependency snapshot names and do not add a `smali/` sibling;
-+otherwise upstream may select an unintended local dependency substitution.
-+The historical `public-sources.init.gradle` remains for old sibling-layout
-+commands, while the canonical-root init above is preferred for this release.
-+All local cache/output directories and `.git` metadata are excluded from the
-+source distribution. Building a ZIP on this host is distinct from independently
-+rebuilding the extracted ZIP on another machine.
-+
-+## Final artifact checks
-+
-+Use actual paths for the bundle and installed Android SDK/NDK:
-+
-+```sh
-+wireguard_bundle=patches/build/libs/patches-2.2.0.mpp
-+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
-+python3 scripts/verify-wireguard-bundle.py "$wireguard_bundle" \
-+  --dexdump "$ANDROID_HOME/build-tools/36.0.0/dexdump"
-+python3 scripts/set-wireguard-defaults.py verify "$wireguard_bundle" \
-+  --dexdump "$ANDROID_HOME/build-tools/36.0.0/dexdump"
-+
-+# Native tests use loopback peers and generated keys, not a personal provider.
-+(cd native/wireguard && "$WIREGUARD_GO_BIN" test -race -count=1 ./...)
-+(cd native/wireguard && "$WIREGUARD_GO_BIN" vet ./...)
-+WIREGUARD_JAVA_HOME="$JAVA_HOME" bash scripts/test-wireguard-jni.sh
-+```
-+
-+For APK-level patching and Desktop validation, use
-+`scripts/validate-wireguard-apk.py --help`. It accepts original APKs and records
-+actual patch/SDK/validation results. A successful APK build/`--validate` does
-+not establish app launch, profile import, remote handshake, playback, DNS path,
-+network handoff, or complete app coverage.
-+
-+[Maintenance validation](../docs/wireguard-i18n-2.1.4.md) records the
-+commands actually executed and their limits. Historical v2.1.0/v2.1.2 reports
-+remain in `docs/` and do not stand in for this release's checks. For device
-+checks use [the acceptance checklist](../docs/wireguard-device-acceptance.md).
-+The checksums for the published release are in `RELEASE-SHA256SUMS.txt` in the
-+custom repository/release. Byte equality across other operating systems or NDK
-+host packages is not claimed. Do not run the historical artifact `repair`
-+subcommand to create v2.2.0; all release inputs come from this source build.
++Use the [WireGuard source build instructions](../docs/wireguard-source-build.md)
++for the current toolchain, dependency revisions and validation commands.
 diff --git a/build-support/public-plugin-optional-auth.patch b/build-support/public-plugin-optional-auth.patch
 new file mode 100644
-index 000000000..916c97d53
+index 0000000000..916c97d532
 --- /dev/null
 +++ b/build-support/public-plugin-optional-auth.patch
 @@ -0,0 +1,33 @@
@@ -353,7 +185,7 @@ index 000000000..916c97d53
 +         }
 diff --git a/build-support/public-sources.init.gradle b/build-support/public-sources.init.gradle
 new file mode 100644
-index 000000000..b72e4cca2
+index 0000000000..b72e4cca25
 --- /dev/null
 +++ b/build-support/public-sources.init.gradle
 @@ -0,0 +1,24 @@
@@ -383,7 +215,7 @@ index 000000000..b72e4cca2
 +}
 diff --git a/build-support/wireguard-public-plugin.patch b/build-support/wireguard-public-plugin.patch
 new file mode 100644
-index 000000000..916c97d53
+index 0000000000..916c97d532
 --- /dev/null
 +++ b/build-support/wireguard-public-plugin.patch
 @@ -0,0 +1,33 @@
@@ -422,7 +254,7 @@ index 000000000..916c97d53
 +         }
 diff --git a/build-support/wireguard-public-sources.init.gradle b/build-support/wireguard-public-sources.init.gradle
 new file mode 100644
-index 000000000..369107464
+index 0000000000..3691074648
 --- /dev/null
 +++ b/build-support/wireguard-public-sources.init.gradle
 @@ -0,0 +1,46 @@
@@ -474,7 +306,7 @@ index 000000000..369107464
 +}
 diff --git a/docs/wireguard-default-verification.md b/docs/wireguard-default-verification.md
 new file mode 100644
-index 000000000..09f227b0b
+index 0000000000..09f227b0be
 --- /dev/null
 +++ b/docs/wireguard-default-verification.md
 @@ -0,0 +1,81 @@
@@ -561,7 +393,7 @@ index 000000000..09f227b0b
 +`false` until a profile is imported and the in-app switch is enabled.
 diff --git a/docs/wireguard-device-acceptance.md b/docs/wireguard-device-acceptance.md
 new file mode 100644
-index 000000000..52ad8f416
+index 0000000000..bbecd7fa64
 --- /dev/null
 +++ b/docs/wireguard-device-acceptance.md
 @@ -0,0 +1,140 @@
@@ -585,11 +417,11 @@ index 000000000..52ad8f416
 +  Test the oldest supported target/device combination and a current Android
 +  version. The extension minimum is API 26; the selected APK may require
 +  a newer version.
-+- [ ] **NOT YET RUN:** Patch a complete, declared-compatible YouTube or YouTube Music APK with
-+  `WireGuard proxy (experimental)` and its app-specific `Network proxy` dependency.
-+  YouTube retains its 20.47.62 gate. Music declares 9.15.51, 9.20.53, 9.30.53 and
-+  experimental 9.42.52, 9.43.51, 9.44.52; these are metadata targets, not verified
-+  APK results. Test both sides of Music's 9.20 proxy API branch.
++- [ ] **NOT YET RUN:** Select a complete YouTube or YouTube Music APK from the
++  [released compatibility catalogue](../patches-list.json). Confirm that the patch
++  selector includes both `WireGuard proxy (experimental)` and `Network proxy`
++  by default. WireGuard requires YouTube 20.47.62 or newer. Test a recommended
++  Music target on each side of its 9.20 proxy API branch.
 +  Both apps require `arm64-v8a` or `x86_64` only.
 +  Use a normal APK installation, not root mounting. Confirm the installed process
 +  ABI matches the packaged `libmorphewireguard.so` and there is no JNI/load error.
@@ -707,7 +539,7 @@ index 000000000..52ad8f416
 +items remain **NOT YET RUN**, including after a successful patch bundle build.
 diff --git a/docs/wireguard-i18n-2.1.4.md b/docs/wireguard-i18n-2.1.4.md
 new file mode 100644
-index 000000000..9cb162629
+index 0000000000..9cb162629f
 --- /dev/null
 +++ b/docs/wireguard-i18n-2.1.4.md
 @@ -0,0 +1,170 @@
@@ -883,7 +715,7 @@ index 000000000..9cb162629
 +historical [v2.1.3 maintenance report](wireguard-maintenance-2.1.3.md).
 diff --git a/docs/wireguard-i18n-2.1.5.md b/docs/wireguard-i18n-2.1.5.md
 new file mode 100644
-index 000000000..e92c4bc20
+index 0000000000..e92c4bc203
 --- /dev/null
 +++ b/docs/wireguard-i18n-2.1.5.md
 @@ -0,0 +1,216 @@
@@ -1105,7 +937,7 @@ index 000000000..e92c4bc20
 +notices are retained. See [source build instructions](wireguard-source-build.md).
 diff --git a/docs/wireguard-i18n.md b/docs/wireguard-i18n.md
 new file mode 100644
-index 000000000..c11de24fd
+index 0000000000..c11de24fd6
 --- /dev/null
 +++ b/docs/wireguard-i18n.md
 @@ -0,0 +1,64 @@
@@ -1175,7 +1007,7 @@ index 000000000..c11de24fd
 +without modifying Crowdin-managed product files.
 diff --git a/docs/wireguard-maintenance-2.1.3.md b/docs/wireguard-maintenance-2.1.3.md
 new file mode 100644
-index 000000000..f5de8b600
+index 0000000000..f5de8b6006
 --- /dev/null
 +++ b/docs/wireguard-maintenance-2.1.3.md
 @@ -0,0 +1,187 @@
@@ -1368,7 +1200,7 @@ index 000000000..f5de8b600
 +keys or proprietary APKs are included in the release.
 diff --git a/docs/wireguard-music-verification.md b/docs/wireguard-music-verification.md
 new file mode 100644
-index 000000000..feda96617
+index 0000000000..feda96617a
 --- /dev/null
 +++ b/docs/wireguard-music-verification.md
 @@ -0,0 +1,157 @@
@@ -1531,17 +1363,16 @@ index 000000000..feda96617
 +treating the preview as reliable. This is not a system-wide VPN or kill switch.
 diff --git a/docs/wireguard-source-build.md b/docs/wireguard-source-build.md
 new file mode 100644
-index 000000000..6ea9d07d4
+index 0000000000..3cbdb78991
 --- /dev/null
 +++ b/docs/wireguard-source-build.md
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,128 @@
 +# Building the unofficial WireGuard bundle from source
 +
-+The v2.2.0 source merges the official stable Morphe Patches v2.2.0 at
-+`44031c561ea048c8f196877f30a49c13bfd6afb6`. The existing custom WireGuard implementation and localization fixes are retained.
-+All patches and fixes from that stable base are included. The public library pin
-+matches the official `2.2.0-dev.3` dependency; later unreleased patch commits are
-+not included.
++The v2.8.0 source merges the official Morphe Patches `main` at
++`99002f12e624a9003d5379faf25a22adb9d04aa1`, which includes the v2.8.0 release and
++its published metadata. The app-local WireGuard implementation and localized
++settings are included in the custom bundle.
 +
 +Both native ABIs, Java/Kotlin extensions, and the Android patch DEX are built
 +from source. The build does not repair a previous release archive or modify
@@ -1552,9 +1383,9 @@ index 000000000..6ea9d07d4
 +
 +| Input | Required version |
 +| --- | --- |
-+| Gradle | Checked-in wrapper 9.8.2, pinned SHA-256 |
++| Gradle | Checked-in wrapper 9.9.4, pinned SHA-256 |
 +| Gradle JVM | JDK 21 used for maintenance verification; Java target remains 17 |
-+| Android platform / Build-Tools | 36 / 36.0.0 |
++| Android platform / Build-Tools | 37.0 / 37.0.0 |
 +| Go | 1.26.10 |
 +| Android NDK | r28c, 28.2.13676358 |
 +| Native minimum API / ABIs | 26 / arm64-v8a, x86_64 |
@@ -1565,7 +1396,7 @@ index 000000000..6ea9d07d4
 +configuration, SDK, signing key or credentials are included in the source ZIP.
 +
 +```sh
-+sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
++sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;28.2.13676358'
 +```
 +
 +The native script rejects a different Go version, NDK revision or API. It
@@ -1575,31 +1406,41 @@ index 000000000..6ea9d07d4
 +output override cannot cause stale payload selection. No native binaries or Go
 +implementation vendor tree are required in the Git patch.
 +
-+The four public build inputs are pinned as follows:
++The source ZIP includes snapshots for these pinned upstream dependencies.
 +
 +| Directory | Repository | Commit |
 +| --- | --- | --- |
-+| morphe-patches-gradle-plugin | MorpheApp/morphe-patches-gradle-plugin | 5b7e4619931a8c78b7858e598e002222d37021b9 |
-+| morphe-patches-library | MorpheApp/morphe-patches-library | 538d9a6574cbacb4ca66d8b687c44d93b2d8d470 |
-+| morphe-patcher | MorpheApp/morphe-patcher | d19545e8505e0329cc640723cb8ff91eddd3cd05 |
-+| ARSCLib | MorpheApp/ARSCLib | 675bed2de397097400ba6f0c808e28005ae5aa53 |
++| morphe-patches-gradle-plugin | MorpheApp/morphe-patches-gradle-plugin | bd6d385debf7d0f5870987483a9467dfdb5e176d |
++| morphe-patches-library | MorpheApp/morphe-patches-library | b963fba952c289152c7a20825f2a991b73423960 |
++| morphe-patcher | MorpheApp/morphe-patcher | b9720eab53db7363d446299af4f37131d8c556fa |
++| ARSCLib | MorpheApp/ARSCLib | e016e76dcce891872da34a595b7ea27b524c1c91 |
++| smali | MorpheApp/smali | a68ae1212f05b36b47c7dd6c2deac2afe55a0958 |
++| libass-jni | MorpheApp/libass-jni | bf543d4df82aa36d99828823744689433b5c7ccc |
++| quackjs-java | MorpheApp/quackjs-java | d2c86fc1142e7a8e144c3959d869492e91497f0b |
 +
-+The plugin has one documented optional-auth configuration patch. It omits the
-+GitHub Maven repository when no actor/token is supplied rather than evaluating
-+a null fallback. No dummy/private credentials are created. Dependency source
-+snapshots in the full ZIP already have this patch; do not apply it twice.
-+Go module versions and checksums remain those of the working v2.1.1 native
-+engine. See `native/wireguard/go.mod`, `go.sum`, and `licenses/SOURCES.md`.
-+Maven Central, Google Maven, Plugin Portal, JitPack and the Go module service are
-+still needed on an uncached machine; this is not an offline build.
++See `native/wireguard/go.mod`, `go.sum`, and `licenses/SOURCES.md` for the
++native engine's dependency versions, checksums and sources.
 +
-+## Normal dependency access
++The matching libass JNI archive contains the locked third-party sources,
++licenses and relink materials for the native caption libraries bundled in the
++MPP. [libass-jni 0.1.2 source archive](https://github.com/MorpheApp/libass-jni/releases/download/v0.1.2/libass-jni-0.1.2-source.tar.gz)
 +
-+When your normal Morphe build environment has the required GitHub Packages
-+access, use the original Gradle tasks:
++## Build and test with public dependencies
++
++Gradle resolves the pinned versions from Maven Central, Google Maven, the
++Gradle Plugin Portal and JitPack. The Go module service supplies dependencies
++for the native engine on a fresh build. Gradle plugin 2.3.1 makes GitHub
++Packages optional, so a GitHub token is unnecessary.
++
++Run these commands from `morphe-wireguard/` within the extracted source ZIP or
++from a checkout of the custom source branch. Use a checkout location with no
++sibling `morphe-patcher` or `morphe-patches-library` directory so Gradle uses
++the pinned public artifacts.
 +
 +```sh
-+bash gradlew :patches:test :extensions:shared-youtube:library:testDebugUnitTest \
++bash gradlew :patches:test :extensions:shared:library:testDebugUnitTest \
++  :extensions:shared-youtube:library:testDebugUnitTest \
++  :extensions:assistant:library:testDebugUnitTest :extensions:reddit:testDebugUnitTest \
 +  :extensions:youtube:testDebugUnitTest :extensions:music:testDebugUnitTest \
 +  :patches:checkStringResources --no-daemon
 +bash gradlew :patches:verifyWireGuardBundleLoading --no-daemon
@@ -1611,58 +1452,33 @@ index 000000000..6ea9d07d4
 +archive task can recreate it without DEX. `testDebugUnitTest` is the ordinary AGP
 +unit-test task; this configuration does not expose a release unit-test task.
 +
-+## Public source build without GitHub credentials
++## Obtain the corresponding dependency sources
 +
-+The full source ZIP contains the main `morphe-wireguard/` directory and the four
-+pinned public dependencies. Their original LICENSE/NOTICE files are retained.
-+For a main-project-only checkout, fetch them into a new external directory:
++The full source ZIP contains the main project and the seven pinned dependency
++snapshots under `public-dependencies/`, with their licenses. From a
++main-project-only checkout, fetch the same revisions into a new directory:
 +
 +```sh
 +wireguard_sources=/path/to/new-public-sources
 +python3 scripts/prepare-wireguard-public-sources.py "$wireguard_sources"
 +```
 +
-+The script refuses to replace an existing directory, checks the exact revisions,
-+and applies the optional-auth patch only to the newly created plugin clone.
-+When using the full ZIP, skip preparation and set `wireguard_sources` to the
-+extracted parent that already contains those four snapshots.
-+
-+From the main project directory in Bash:
-+
-+```sh
-+wireguard_gradle=(bash ./gradlew
-+  --init-script build-support/wireguard-public-sources.init.gradle
-+  "-Dmorphe.publicSources=$wireguard_sources"
-+  "-Dmorphe.patchRoot=$PWD" --no-daemon --max-workers=2)
-+
-+"${wireguard_gradle[@]}" :patches:test \
-+  :extensions:shared-youtube:library:testDebugUnitTest \
-+  :extensions:youtube:testDebugUnitTest :extensions:music:testDebugUnitTest \
-+  :patches:checkStringResources
-+"${wireguard_gradle[@]}" :patches:verifyWireGuardBundleLoading
-+```
-+
-+The explicit canonical patch root prevents an included build from including its
-+own plugin recursively. Source directory names need not match a machine path.
-+Keep the supplied dependency snapshot names and do not add a `smali/` sibling;
-+otherwise upstream may select an unintended local dependency substitution.
-+The historical `public-sources.init.gradle` remains for old sibling-layout
-+commands, while the canonical-root init above is preferred for this release.
-+All local cache/output directories and `.git` metadata are excluded from the
-+source distribution. Building a ZIP on this host is distinct from independently
-+rebuilding the extracted ZIP on another machine.
++The script requires a new destination directory and checks the exact revision
++of each unmodified source checkout. It is unnecessary when building from the
++full source ZIP. The Gradle init scripts in `build-support/` document historical
++releases that used GitHub Packages.
 +
 +## Final artifact checks
 +
 +Use actual paths for the bundle and installed Android SDK/NDK:
 +
 +```sh
-+wireguard_bundle=patches/build/libs/patches-2.2.0.mpp
++wireguard_bundle=patches/build/libs/patches-2.8.0.mpp
 +python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 +python3 scripts/verify-wireguard-bundle.py "$wireguard_bundle" \
-+  --dexdump "$ANDROID_HOME/build-tools/36.0.0/dexdump"
++  --dexdump "$ANDROID_HOME/build-tools/37.0.0/dexdump"
 +python3 scripts/set-wireguard-defaults.py verify "$wireguard_bundle" \
-+  --dexdump "$ANDROID_HOME/build-tools/36.0.0/dexdump"
++  --dexdump "$ANDROID_HOME/build-tools/37.0.0/dexdump"
 +
 +# Native tests use loopback peers and generated keys, not a personal provider.
 +(cd native/wireguard && "$WIREGUARD_GO_BIN" test -race -count=1 ./...)
@@ -1676,17 +1492,12 @@ index 000000000..6ea9d07d4
 +not establish app launch, profile import, remote handshake, playback, DNS path,
 +network handoff, or complete app coverage.
 +
-+[Maintenance validation](wireguard-i18n-2.1.4.md) records the
-+commands actually executed and their limits. Historical v2.1.0/v2.1.2 reports
-+remain in `docs/` and do not stand in for this release's checks. For device
-+checks use [the acceptance checklist](wireguard-device-acceptance.md).
-+The checksums for the published release are in `RELEASE-SHA256SUMS.txt` in the
-+custom repository/release. Byte equality across other operating systems or NDK
-+host packages is not claimed. Do not run the historical artifact `repair`
-+subcommand to create v2.2.0; all release inputs come from this source build.
++Use the [device acceptance checklist](wireguard-device-acceptance.md) for
++target-app testing. The custom release includes `RELEASE-SHA256SUMS.txt` with
++the checksums of the published files.
 diff --git a/docs/wireguard-upstream-2.2.0.md b/docs/wireguard-upstream-2.2.0.md
 new file mode 100644
-index 000000000..0e206852a
+index 0000000000..0e206852ac
 --- /dev/null
 +++ b/docs/wireguard-upstream-2.2.0.md
 @@ -0,0 +1,251 @@
@@ -1941,9 +1752,56 @@ index 000000000..0e206852a
 +credentials or signing secrets. ARSCLib's dependency-owned AOSP framework and
 +test APK resources remain with its corresponding source/license. The bundle
 +is unsigned. See [source build instructions](wireguard-source-build.md).
+diff --git a/docs/wireguard-upstream-2.8.0.md b/docs/wireguard-upstream-2.8.0.md
+new file mode 100644
+index 0000000000..e626d9ecb7
+--- /dev/null
++++ b/docs/wireguard-upstream-2.8.0.md
+@@ -0,0 +1,41 @@
++# WireGuard on Morphe Patches v2.8.0
++
++This release combines the [Morphe Patches v2.8.0 release](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.8.0) and the official `main` catalogue update at `99002f12e624a9003d5379faf25a22adb9d04aa1` with the custom YouTube and YouTube Music WireGuard patches. The previous custom release was based on Morphe Patches v2.2.0.
++
++## Integration
++
++- Both apps select `WireGuard proxy (experimental)` and `Network proxy` by default. The regular proxy and WireGuard tunnel each start only after users enable that mode. Each app retains its existing encrypted profile format and AndroidKeyStore alias.
++- The WireGuard activity reads Morphe's new JSON translations using its own Android locale context. The bundle includes 60 strings in English and eight translations.
++- Music's refactored lyrics and AI HTTP requests use the shared Requester. Sonos discovery and controls continue to use the local network.
++- The native code and its pinned inputs are retained. The bundle builds for `arm64-v8a` and `x86_64` from Go source.
++
++| App | Recommended WireGuard targets | Experimental targets |
++| --- | --- | --- |
++| YouTube | 21.23.492, 21.28.208, 21.35.448 | 21.49.128, 21.50.524 |
++| YouTube Music | 9.15.51, 9.35.54 | 9.44.56, 9.50.51, 9.51.51 |
++
++YouTube 20.26.46 is below the WireGuard installation gate. The versions in the table come from the bundle's compatibility declarations. The [device acceptance checklist](wireguard-device-acceptance.md) covers live app and network behavior.
++
++## Build and verification
++
++The [source build instructions](wireguard-source-build.md) identify the pinned tools and dependencies. Previous release results remain in the [v2.2.0 verification report](wireguard-upstream-2.2.0.md).
++
++- Release code was built and tested at `e880f68e310d4b5c6600512b5a66ff1e6b8157d5`. The generated catalogue, APK validation script update and release documentation were added afterward.
++- Morphe's resource checker verified 383,584 strings.
++- 4,591 Java and Kotlin tests passed. The suites reported 14 skips and zero failures.
++- The 44 Python tests, Go race tests and vet, and 80 host JNI checks passed.
++- The updated locale harness APKs compiled with the pinned Morphe extensions library. Host inspection confirmed the app contains the English strings, Korean JSON and Android locale selectors. A separate synthetic APK exercised the verifier for all eight translation assets.
++- The generated catalogue has 334 entries. Compared with upstream, both Network proxy entries have their default selection enabled and both app-specific WireGuard entries are present. Every other upstream entry matches.
++- The source-built bundle passed Morphe's loader and Android DEX inspection, including both apps' WireGuard and Network proxy defaults, JNI signatures, both native ABIs and 480 translated entries.
++
++The unsigned `morphe-wireguard-youtube-music-preview-2.8.0.mpp` has SHA-256
++`fabf9a2151b5b7ccbffbc8ed445046c5fff3f40e1feb46e629fc7f3392a6424c`.
++
++Morphe Desktop 2.9.0 applied the WireGuard-focused and full-default selections to the original, Google-signed YouTube Music 9.15.51 arm64 APK with `--validate`. The full-default result lists 75 patches, including Network proxy and WireGuard. Both unsigned APKs passed manifest, native, DEX and resource inspection. The locale verifier matched 60 English strings and 60 strings in each of eight translations for both APKs, for 1,080 value comparisons.
++
++| Selection | Unsigned test APK SHA-256 |
++| --- | --- |
++| WireGuard-focused | `22df9761229a8fdb06fe75fbe4e79bda7ff07f4c69b9a8dac17888bf53e3bcd5` |
++| Full defaults | `0343b2678089a7c17c8e04866c18e43a3057ad7af495fa55cd7a3f45cc4851a1` |
++
++This release's checks ran on the build host. Device launch, profile import, tunnel handshakes and playback still need device verification.
 diff --git a/docs/wireguard-verification.md b/docs/wireguard-verification.md
 new file mode 100644
-index 000000000..dd8c3c1f8
+index 0000000000..dd8c3c1f82
 --- /dev/null
 +++ b/docs/wireguard-verification.md
 @@ -0,0 +1,207 @@
@@ -2154,49 +2012,40 @@ index 000000000..dd8c3c1f8
 +Keep `NativeTunnel.stop()` unused by production Java unless cached proxy clients
 +are first blocked/reset; otherwise freeing a cached loopback port could allow
 +port reuse. The current production code never calls it.
-diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/EnableAudioVideoSwitchPatch.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/EnableAudioVideoSwitchPatch.java
-index 1fcb66328..421f07313 100644
---- a/extensions/music/src/main/java/app/morphe/extension/music/patches/EnableAudioVideoSwitchPatch.java
-+++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/EnableAudioVideoSwitchPatch.java
-@@ -27,7 +27,6 @@ import org.json.JSONObject;
- import java.io.OutputStream;
- import java.lang.ref.WeakReference;
+diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/NativeAiClient.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/NativeAiClient.java
+index aa7e5190b4..b6c5a9828b 100644
+--- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/NativeAiClient.java
++++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/NativeAiClient.java
+@@ -15,7 +15,6 @@ import org.json.JSONObject;
+ 
+ import java.io.IOException;
  import java.net.HttpURLConnection;
 -import java.net.URL;
  import java.nio.charset.StandardCharsets;
- import java.util.Arrays;
- import java.util.Iterator;
-@@ -533,7 +532,7 @@ public final class EnableAudioVideoSwitchPatch {
-     }
+ import java.util.ArrayList;
+ import java.util.List;
+@@ -239,7 +238,7 @@ abstract class NativeAiClient {
  
-     private static JSONObject requestJson(String url, String searchQuery) throws Exception {
+     private HttpURLConnection openConnection(String method, String url, Endpoint endpoint,
+                                              int readTimeoutMs) throws IOException {
 -        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
 +        HttpURLConnection connection = Requester.openConnection(url);
-         connection.setConnectTimeout(10_000);
-         connection.setReadTimeout(15_000);
- 
+         connection.setRequestMethod(method);
+         connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+         connection.setReadTimeout(readTimeoutMs);
 diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/OpenAIClient.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/OpenAIClient.java
-index 5a8a2f982..b1ebe33de 100644
+index 44967973da..02c5486214 100644
 --- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/OpenAIClient.java
 +++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/OpenAIClient.java
-@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
- 
- import app.morphe.extension.music.settings.Settings;
- import app.morphe.extension.shared.Logger;
-+import app.morphe.extension.shared.requests.Requester;
- 
- public final class OpenAIClient {
- 
-@@ -137,7 +138,7 @@ public final class OpenAIClient {
-             // Validate with the same body the feature will send, so what works here works there.
-             applyExtraBody(body);
- 
--            conn = (HttpURLConnection) new URL(chatUrl(baseUrl)).openConnection();
-+            conn = Requester.openConnection(chatUrl(baseUrl));
-             conn.setRequestMethod("POST");
-             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-             conn.setReadTimeout(READ_TIMEOUT_MS);
-@@ -210,7 +211,7 @@ public final class OpenAIClient {
+@@ -21,7 +21,6 @@ import java.io.IOException;
+ import java.io.InputStream;
+ import java.io.InputStreamReader;
+ import java.net.HttpURLConnection;
+-import java.net.URL;
+ import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
+ import java.util.Iterator;
+@@ -371,7 +370,7 @@ public final class OpenAIClient {
              return null;
          }
          try {
@@ -2205,20 +2054,20 @@ index 5a8a2f982..b1ebe33de 100644
              try {
                  conn.setRequestMethod("GET");
                  conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-@@ -476,7 +477,7 @@ public final class OpenAIClient {
-             byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
+@@ -727,7 +726,7 @@ public final class OpenAIClient {
+             byte[] payload = chatBody(model, userPrompt, imageJpegBase64, extraBody, effort)
+                     .toString().getBytes(StandardCharsets.UTF_8);
  
-             URL url = new URL(chatUrl(baseUrl));
--            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-+            HttpURLConnection conn = Requester.openConnection(url);
-             try {
-                 conn.setRequestMethod("POST");
-                 conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+-            conn = (HttpURLConnection) new URL(chatUrl(baseUrl)).openConnection();
++            conn = Requester.openConnection(chatUrl(baseUrl));
+             conn.setRequestMethod("POST");
+             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+             conn.setReadTimeout(readTimeoutMs);
 diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/QuickLRCClient.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/QuickLRCClient.java
-index 7222ffbb3..6e95b1936 100644
+index 2850bfddd9..e2db2afb5f 100644
 --- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/QuickLRCClient.java
 +++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/derive/QuickLRCClient.java
-@@ -56,7 +56,7 @@ public final class QuickLRCClient {
+@@ -58,7 +58,7 @@ public final class QuickLRCClient {
              KeyCheck result;
              HttpURLConnection conn = null;
              try {
@@ -2227,7 +2076,7 @@ index 7222ffbb3..6e95b1936 100644
                  conn.setRequestMethod("POST");
                  conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
                  conn.setReadTimeout(READ_TIMEOUT_MS);
-@@ -207,7 +207,7 @@ public final class QuickLRCClient {
+@@ -210,7 +210,7 @@ public final class QuickLRCClient {
      private static Attempt sendOnce(String url, String json, String apiKey) throws IOException {
          HttpURLConnection conn = null;
          try {
@@ -2237,147 +2086,144 @@ index 7222ffbb3..6e95b1936 100644
              conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
              conn.setReadTimeout(READ_TIMEOUT_MS);
 diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/model/MetadataCleaner.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/model/MetadataCleaner.java
-index 8fe08a7ad..eb88ac3da 100644
+index 4176722c7e..123c3c2488 100644
 --- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/model/MetadataCleaner.java
 +++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/model/MetadataCleaner.java
-@@ -14,7 +14,6 @@ import java.io.BufferedReader;
+@@ -13,7 +13,6 @@ import java.io.BufferedReader;
  import java.io.IOException;
  import java.io.InputStreamReader;
  import java.net.HttpURLConnection;
 -import java.net.URL;
- import java.util.ArrayList;
  import java.util.List;
+ import java.util.Objects;
  import java.util.concurrent.ConcurrentHashMap;
-@@ -28,6 +27,7 @@ import java.util.regex.Pattern;
- import app.morphe.extension.music.patches.lyrics.requests.LyricsRequests;
- import app.morphe.extension.music.patches.lyrics.utils.CharactersConverter;
+@@ -34,6 +33,7 @@ import app.morphe.extension.music.shared.metadata.ArtistCredits;
+ import app.morphe.extension.music.shared.metadata.MetadataRules;
  import app.morphe.extension.shared.Logger;
+ import app.morphe.extension.shared.Utils;
 +import app.morphe.extension.shared.requests.Requester;
  
  /**
   * Normalizes YouTube Music metadata into what a lyrics database expects.
-@@ -298,7 +298,7 @@ public final class MetadataCleaner {
+@@ -368,7 +368,7 @@ public final class MetadataCleaner {
+     }
  
-     @NonNull
      private static String download(String urlStr) throws Exception {
 -        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
 +        HttpURLConnection conn = Requester.openConnection(urlStr);
          conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
          conn.setReadTimeout(READ_TIMEOUT_MS);
          conn.setRequestProperty("User-Agent", "MorpheMusic/1.0");
-diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LunaProvider.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LunaProvider.java
-index 964cffbf0..0c0a6f566 100644
---- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LunaProvider.java
-+++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LunaProvider.java
-@@ -78,7 +78,7 @@ public final class LunaProvider extends ScoredSongProvider {
-     @Nullable
-     private static HttpURLConnection openConnection(String url, String userAgent) {
-         try {
--            HttpURLConnection connection = (HttpURLConnection) new java.net.URL(url).openConnection();
-+            HttpURLConnection connection = Requester.openConnection(url);
-             connection.setRequestMethod("GET");
-             connection.setRequestProperty("User-Agent", userAgent);
-             connection.setRequestProperty("Accept", "*/*");
 diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LyricifyProvider.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LyricifyProvider.java
-index 081287ae1..eb7852fff 100644
+index 403fc1d95c..24a369043c 100644
 --- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LyricifyProvider.java
 +++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/LyricifyProvider.java
-@@ -31,6 +31,7 @@ import app.morphe.extension.music.patches.lyrics.model.LyricsLine;
- import app.morphe.extension.music.patches.lyrics.model.TrackInfo;
- import app.morphe.extension.music.patches.lyrics.parsers.LyricifyParser;
- import app.morphe.extension.shared.Logger;
-+import app.morphe.extension.shared.requests.Requester;
+@@ -15,7 +15,6 @@ import org.json.JSONObject;
  
- public final class LyricifyProvider implements LyricsProvider {
- 
-@@ -49,8 +50,7 @@ public final class LyricifyProvider implements LyricsProvider {
-             new ConcurrentHashMap<>();
+ import java.io.IOException;
+ import java.net.HttpURLConnection;
+-import java.net.URL;
+ import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
+ import java.util.Collections;
+@@ -53,7 +52,7 @@ public final class LyricifyProvider implements LyricsProvider {
  
      private static HttpURLConnection openApi(String url) throws IOException {
--        final HttpURLConnection conn =
--                (HttpURLConnection) new java.net.URL(url).openConnection();
-+        final HttpURLConnection conn = Requester.openConnection(url);
+         HttpURLConnection conn =
+-                (HttpURLConnection) new URL(url).openConnection();
++                Requester.openConnection(url);
          conn.setRequestMethod("GET");
          conn.setRequestProperty("User-Agent", USER_AGENT);
          conn.setRequestProperty("Accept", "application/json");
-@@ -66,7 +66,7 @@ public final class LyricifyProvider implements LyricsProvider {
+@@ -69,7 +68,7 @@ public final class LyricifyProvider implements LyricsProvider {
          try {
-             final String url = "https://api.credits.fm/v1/resolve/track";
+             String url = "https://api.credits.fm/v1/resolve/track";
              LyricsRequests.throttle(lastRequestTime, REQUEST_THROTTLE_MS);
--            connection = (HttpURLConnection) new java.net.URL(url).openConnection();
+-            connection = (HttpURLConnection) new URL(url).openConnection();
 +            connection = Requester.openConnection(url);
              connection.setRequestMethod("POST");
              connection.setRequestProperty("Content-Type", "application/json");
              connection.setRequestProperty("Accept", "application/json");
 diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/SpotifyProvider.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/SpotifyProvider.java
-index a717e77c7..986fbaa9e 100644
+index c7e06cc652..2c6929570f 100644
 --- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/SpotifyProvider.java
 +++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/requests/SpotifyProvider.java
-@@ -79,8 +79,7 @@ public final class SpotifyProvider implements LyricsProvider {
-     private static HttpURLConnection openSearchConnection(String accessToken,
+@@ -16,7 +16,6 @@ import org.json.JSONObject;
+ 
+ import java.io.IOException;
+ import java.net.HttpURLConnection;
+-import java.net.URL;
+ import java.nio.charset.StandardCharsets;
+ import java.security.InvalidKeyException;
+ import java.security.NoSuchAlgorithmException;
+@@ -104,8 +103,7 @@ public final class SpotifyProvider implements LyricsProvider {
+     private static HttpURLConnection openPartnerConnection(String accessToken,
                                                            @Nullable String clientToken,
                                                            byte[] bodyBytes) throws IOException {
--        final HttpURLConnection connection = (HttpURLConnection)
--                new java.net.URL(PARTNER_GRAPHQL_URL).openConnection();
-+        final HttpURLConnection connection = Requester.openConnection(PARTNER_GRAPHQL_URL);
+-        HttpURLConnection connection = (HttpURLConnection)
+-                new URL(PARTNER_GRAPHQL_URL).openConnection();
++        HttpURLConnection connection = Requester.openConnection(PARTNER_GRAPHQL_URL);
          connection.setRequestMethod("POST");
          connection.setConnectTimeout(5000);
          connection.setReadTimeout(8000);
-@@ -194,7 +193,7 @@ public final class SpotifyProvider implements LyricsProvider {
+@@ -202,7 +200,7 @@ public final class SpotifyProvider implements LyricsProvider {
      }
  
      private static HttpURLConnection openServerTimeConnection(String spDc, int readTimeoutMs) throws IOException {
--        HttpURLConnection connection = (HttpURLConnection) new java.net.URL(SERVER_TIME_URL).openConnection();
+-        HttpURLConnection connection = (HttpURLConnection) new URL(SERVER_TIME_URL).openConnection();
 +        HttpURLConnection connection = Requester.openConnection(SERVER_TIME_URL);
          connection.setRequestMethod("GET");
          connection.setConnectTimeout(5000);
          connection.setReadTimeout(readTimeoutMs);
-@@ -237,8 +236,7 @@ public final class SpotifyProvider implements LyricsProvider {
+@@ -245,8 +243,7 @@ public final class SpotifyProvider implements LyricsProvider {
          for (int attempt = 0; attempt <= SECRET_FETCH_RETRIES; attempt++) {
              HttpURLConnection connection = null;
              try {
 -                connection = (HttpURLConnection)
--                        new java.net.URL(SECRETS_URL).openConnection();
+-                        new URL(SECRETS_URL).openConnection();
 +                connection = Requester.openConnection(SECRETS_URL);
                  connection.setRequestMethod("GET");
                  connection.setConnectTimeout(5000);
                  connection.setReadTimeout(8000);
-@@ -640,8 +638,7 @@ public final class SpotifyProvider implements LyricsProvider {
+@@ -666,8 +663,7 @@ public final class SpotifyProvider implements LyricsProvider {
                      + "&totpVer=" + cachedTotpVersion
                      + "&totpServer=" + totpValue;
  
 -            connection = (HttpURLConnection)
--                    new java.net.URL(url).openConnection();
+-                    new URL(url).openConnection();
 +            connection = Requester.openConnection(url);
              connection.setRequestMethod("GET");
              connection.setConnectTimeout(5000);
              connection.setReadTimeout(8000);
-@@ -713,8 +710,7 @@ public final class SpotifyProvider implements LyricsProvider {
+@@ -755,8 +751,7 @@ public final class SpotifyProvider implements LyricsProvider {
              JSONObject requestBody = new JSONObject()
                      .put("client_data", clientData);
  
--            final HttpURLConnection connection = (HttpURLConnection)
--                    new java.net.URL(CLIENT_TOKEN_URL).openConnection();
-+            final HttpURLConnection connection = Requester.openConnection(CLIENT_TOKEN_URL);
+-            HttpURLConnection connection = (HttpURLConnection)
+-                    new URL(CLIENT_TOKEN_URL).openConnection();
++            HttpURLConnection connection = Requester.openConnection(CLIENT_TOKEN_URL);
              connection.setRequestMethod("POST");
              connection.setConnectTimeout(5000);
              connection.setReadTimeout(8000);
-diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDict.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDict.java
-index b21410ad4..6348e7b39 100644
---- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDict.java
-+++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDict.java
-@@ -16,9 +16,9 @@ import java.io.IOException;
- import java.io.InputStream;
- import java.io.OutputStream;
+diff --git a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDictionary.java b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDictionary.java
+index fe3d681ea1..6f0c391849 100644
+--- a/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDictionary.java
++++ b/extensions/music/src/main/java/app/morphe/extension/music/patches/lyrics/romanizers/RomanizationDictionary.java
+@@ -19,12 +19,12 @@ import java.io.OutputStream;
+ import java.io.OutputStreamWriter;
+ import java.io.Writer;
  import java.net.HttpURLConnection;
 -import java.net.URL;
+ import java.nio.charset.StandardCharsets;
  
  import app.morphe.extension.music.patches.lyrics.LyricsDirectories;
+ import app.morphe.extension.shared.Logger;
+ import app.morphe.extension.shared.Utils;
 +import app.morphe.extension.shared.requests.Requester;
  
  /**
   * What the two reading dictionaries have in common: how they are fetched and how the settings row
-@@ -60,7 +60,7 @@ public final class RomanizationDict {
+@@ -101,7 +101,7 @@ public final class RomanizationDictionary {
          File partial = new File(target.getPath() + DOWNLOAD_SUFFIX);
          HttpURLConnection connection = null;
          try {
@@ -2387,19 +2233,11 @@ index b21410ad4..6348e7b39 100644
              connection.setReadTimeout(READ_TIMEOUT_MS);
              connection.setRequestProperty("User-Agent", "MorpheMusic");
 diff --git a/extensions/shared-youtube/library/build.gradle.kts b/extensions/shared-youtube/library/build.gradle.kts
-index af4de785a..d5b236bb6 100644
+index 2b0d267208..f93bab39a9 100644
 --- a/extensions/shared-youtube/library/build.gradle.kts
 +++ b/extensions/shared-youtube/library/build.gradle.kts
-@@ -20,6 +20,7 @@ configure<LibraryExtension> {
- }
- 
- dependencies {
-+    testImplementation(libs.junit)
-     implementation(libs.morphe.extensions.library)
-     implementation(libs.androidx.javascriptengine)
-     implementation(libs.gson)
-@@ -28,6 +29,20 @@ dependencies {
-     compileOnly(project(":extensions:shared-youtube:stub"))
+@@ -39,6 +39,20 @@ dependencies {
+     testImplementation(testFixtures(project(":extensions:shared:library")))
  }
  
 +// Boundary tests compile the production sources against isolated host stubs.
@@ -2419,8 +2257,31 @@ index af4de785a..d5b236bb6 100644
  protobuf {
      protoc {
          artifact = libs.protobuf.protoc.get().toString()
+diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/WireGuardStringResources.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/WireGuardStringResources.java
+new file mode 100644
+index 0000000000..0540707d72
+--- /dev/null
++++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/WireGuardStringResources.java
+@@ -0,0 +1,17 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// See the included NOTICE file for additional GPLv3 Section 7 requirements.
++
++package app.morphe.extension.shared;
++
++import android.content.Context;
++
++/** Reads settings strings using the Activity's locale and Morphe's translation assets. */
++public final class WireGuardStringResources {
++    private WireGuardStringResources() {}
++
++    public static String getString(Context context, String key) {
++        String translation = StringRef.getTranslation(context, key);
++        return translation != null ? translation : context.getString(
++                ResourceUtils.getIdentifierOrThrow(context, ResourceType.STRING, key));
++    }
++}
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/NetworkProxyPatch.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/NetworkProxyPatch.java
-index da57bbaca..e719b4eb6 100644
+index c06de76bae..4dbd5b4b0a 100644
 --- a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/NetworkProxyPatch.java
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/NetworkProxyPatch.java
 @@ -38,6 +38,7 @@ import app.morphe.extension.shared.requests.CronetTransport;
@@ -2431,7 +2292,7 @@ index da57bbaca..e719b4eb6 100644
  
  @SuppressWarnings("unused")
  public final class NetworkProxyPatch {
-@@ -88,7 +89,8 @@ public final class NetworkProxyPatch {
+@@ -89,7 +90,8 @@ public final class NetworkProxyPatch {
          initialize();
          PROXY_OPTIONS_APPLIED_ON_CURRENT_THREAD.remove();
  
@@ -2441,7 +2302,7 @@ index da57bbaca..e719b4eb6 100644
              return;
          }
  
-@@ -96,10 +98,17 @@ public final class NetworkProxyPatch {
+@@ -97,10 +99,17 @@ public final class NetworkProxyPatch {
              ProxyConfig config = getProxyConfig();
  
              if (!config.isValid()) {
@@ -2459,7 +2320,7 @@ index da57bbaca..e719b4eb6 100644
              final int scheme = config.httpsProxy
                      ? Proxy.SCHEME_HTTPS
                      : Proxy.SCHEME_HTTP;
-@@ -110,6 +119,12 @@ public final class NetworkProxyPatch {
+@@ -111,6 +120,12 @@ public final class NetworkProxyPatch {
              PROXY_OPTIONS_APPLIED_ON_CURRENT_THREAD.set(true);
          } catch (Throwable ex) {
              PROXY_OPTIONS_APPLIED_ON_CURRENT_THREAD.remove();
@@ -2472,7 +2333,7 @@ index da57bbaca..e719b4eb6 100644
              Logger.printException(() -> "applyProxyOptions failure", ex);
          }
      }
-@@ -159,7 +174,7 @@ public final class NetworkProxyPatch {
+@@ -160,7 +175,7 @@ public final class NetworkProxyPatch {
              throw new IOException("Unsupported URL protocol: " + protocol);
          }
  
@@ -2481,7 +2342,7 @@ index da57bbaca..e719b4eb6 100644
              return CronetTransport.openConnection(url, false, true);
          }
  
-@@ -169,7 +184,8 @@ public final class NetworkProxyPatch {
+@@ -170,7 +185,8 @@ public final class NetworkProxyPatch {
          }
  
          // Plain HTTP does not use CONNECT, so proxy authentication needs an explicit header.
@@ -2491,7 +2352,7 @@ index da57bbaca..e719b4eb6 100644
              return openAuthenticatedHttpProxyConnection(url, config);
          }
  
-@@ -221,6 +237,10 @@ public final class NetworkProxyPatch {
+@@ -212,6 +228,10 @@ public final class NetworkProxyPatch {
      }
  
      private static ProxyConfig getProxyConfig() {
@@ -2502,7 +2363,7 @@ index da57bbaca..e719b4eb6 100644
          return new ProxyConfig(
                  PROXY_HOST.get().trim(),
                  PROXY_PORT.get(),
-@@ -242,6 +262,9 @@ public final class NetworkProxyPatch {
+@@ -233,6 +253,9 @@ public final class NetworkProxyPatch {
      }
  
      private static String getProxyAuthorizationHeader() {
@@ -2513,23 +2374,23 @@ index da57bbaca..e719b4eb6 100644
              return null;
          }
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/SharedYouTubeSettings.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/SharedYouTubeSettings.java
-index 21bbca391..a6f546a93 100644
+index 6c8d202ac5..32cd39430d 100644
 --- a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/SharedYouTubeSettings.java
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/settings/SharedYouTubeSettings.java
-@@ -57,6 +57,10 @@ public class SharedYouTubeSettings extends BaseSettings {
-     public static final StringSetting PROXY_AUTH_PASSWORD = new StringSetting("morphe_proxy_auth_password", "", true, false, null, parent(PROXY_AUTH_ENABLED));
+@@ -64,6 +64,10 @@ public class SharedYouTubeSettings extends BaseSettings {
+     public static final StringSetting PROXY_AUTH_PASSWORD = new StringSetting("morphe_proxy_auth_password", "", true, ImportExport.EXCLUDE, null, parent(PROXY_AUTH_ENABLED));
      public static final BooleanSetting PROXY_ALLOW_DIRECT_FALLBACK = new BooleanSetting("morphe_proxy_allow_direct_fallback", FALSE, true, parent(PROXY_ENABLED));
  
 +    // WireGuard profile/private keys are encrypted outside preferences and excluded from backups.
 +    // Do not export the enable flag: restoring it without its profile must not enable broken routing.
-+    public static final BooleanSetting WIREGUARD_ENABLED = new BooleanSetting("morphe_wireguard_enabled", FALSE, true, false);
++    public static final BooleanSetting WIREGUARD_ENABLED = new BooleanSetting("morphe_wireguard_enabled", FALSE, true, ImportExport.EXCLUDE);
 +
-     public static final BooleanSetting DISABLE_DRC_AUDIO = new BooleanSetting("morphe_disable_drc_audio", FALSE, true);
+     public static final BooleanSetting DISABLE_DRC_AUDIO = new BooleanSetting("morphe_disable_drc_audio_stream", FALSE, true);
+     public static final BooleanSetting DISABLE_LOUDNESS_NORMALIZATION = new BooleanSetting("morphe_disable_loudness_normalization", FALSE, true);
      public static final BooleanSetting FORCE_ORIGINAL_AUDIO = new BooleanSetting("morphe_force_original_audio", TRUE, true);
-     public static final BooleanSetting SKIP_SILENCE = new BooleanSetting("morphe_skip_silence", FALSE, true);
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/ConfigText.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/ConfigText.java
 new file mode 100644
-index 000000000..bc53f47ff
+index 0000000000..bc53f47ff5
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/ConfigText.java
 @@ -0,0 +1,94 @@
@@ -2629,7 +2490,7 @@ index 000000000..bc53f47ff
 +}
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/NativeTunnel.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/NativeTunnel.java
 new file mode 100644
-index 000000000..d66ce5241
+index 0000000000..d66ce52410
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/NativeTunnel.java
 @@ -0,0 +1,32 @@
@@ -2667,7 +2528,7 @@ index 000000000..d66ce5241
 +}
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/ProfileOperations.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/ProfileOperations.java
 new file mode 100644
-index 000000000..282079272
+index 0000000000..2820792724
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/ProfileOperations.java
 @@ -0,0 +1,114 @@
@@ -2787,7 +2648,7 @@ index 000000000..282079272
 +}
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardConfigStore.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardConfigStore.java
 new file mode 100644
-index 000000000..6f4f52e23
+index 0000000000..6f4f52e23d
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardConfigStore.java
 @@ -0,0 +1,151 @@
@@ -2944,7 +2805,7 @@ index 000000000..6f4f52e23
 +}
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardPreference.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardPreference.java
 new file mode 100644
-index 000000000..8f93e1e42
+index 0000000000..8f93e1e42f
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardPreference.java
 @@ -0,0 +1,43 @@
@@ -2993,7 +2854,7 @@ index 000000000..8f93e1e42
 +}
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardProxy.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardProxy.java
 new file mode 100644
-index 000000000..ac341e412
+index 0000000000..ac341e4129
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardProxy.java
 @@ -0,0 +1,172 @@
@@ -3171,10 +3032,10 @@ index 000000000..ac341e412
 +}
 diff --git a/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardSettingsActivity.java b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardSettingsActivity.java
 new file mode 100644
-index 000000000..4bf08951a
+index 0000000000..a3176716f9
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/wireguard/WireGuardSettingsActivity.java
-@@ -0,0 +1,441 @@
+@@ -0,0 +1,444 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +// See the included NOTICE file for additional GPLv3 Section 7 requirements.
 +
@@ -3187,7 +3048,6 @@ index 000000000..4bf08951a
 +import android.content.Context;
 +import android.content.Intent;
 +import android.content.res.AssetManager;
-+import android.graphics.drawable.Drawable;
 +import android.net.Uri;
 +import android.os.Bundle;
 +import android.preference.Preference;
@@ -3195,6 +3055,7 @@ index 000000000..4bf08951a
 +import android.preference.PreferenceScreen;
 +import android.preference.SwitchPreference;
 +import android.view.View;
++import android.view.ViewGroup;
 +import android.widget.ScrollView;
 +import android.widget.TextView;
 +import android.widget.Toast;
@@ -3214,17 +3075,20 @@ index 000000000..4bf08951a
 +import app.morphe.extension.shared.ResourceType;
 +import app.morphe.extension.shared.ResourceUtils;
 +import app.morphe.extension.shared.Utils;
++import app.morphe.extension.shared.WireGuardStringResources;
 +import app.morphe.extension.shared.settings.BaseActivityHook;
 +import app.morphe.extension.shared.settings.SharedYouTubeSettings;
++import app.morphe.extension.shared.settings.preference.ToolbarButtons;
 +import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
 +import app.morphe.extension.shared.theme.ThemeUtils;
++import app.morphe.extension.shared.ui.Dim;
 +
 +/**
 + * Morphe preference UI with no VpnService, storage permission, account login or secret export.
 + * The native backend is loaded only after an explicit import/enable or enabled network use.
 + */
 +@SuppressWarnings({"unused", "deprecation"})
-+public final class WireGuardSettingsActivity extends BaseActivityHook {
++public final class WireGuardSettingsActivity extends Activity {
 +    private static final int IMPORT_REQUEST = 0x5747;
 +    private static final int PAGE_PADDING_DP = 20;
 +    private static final String LICENSE_ASSET_PATH = "wireguard/licenses";
@@ -3242,19 +3106,21 @@ index 000000000..4bf08951a
 +
 +    @Override
 +    protected void onCreate(@Nullable Bundle savedInstanceState) {
-+        customizeActivityTheme(this);
++        applySettingsTheme();
 +        super.onCreate(savedInstanceState);
 +        setTitle(localizedString("morphe_wireguard_settings_title"));
-+        setContentView(getContentViewResourceId());
++        setContentView(BaseActivityHook.LAYOUT_MORPHE_SETTINGS_WITH_TOOLBAR);
 +        getWindow().getDecorView().setBackgroundColor(ThemeUtils.getAppBackgroundColor());
 +
-+        Fragment restored = getFragmentManager().findFragmentById(ID_MORPHE_SETTINGS_FRAGMENTS);
++        int fragmentContainer = ResourceUtils.getIdentifierOrThrow(this, ResourceType.ID,
++                "morphe_settings_fragments");
++        Fragment restored = getFragmentManager().findFragmentById(fragmentContainer);
 +        settingsFragment = restored instanceof SettingsFragment
 +                ? (SettingsFragment) restored : new SettingsFragment();
-+        createToolbar(this, settingsFragment);
++        createSettingsToolbar();
 +        if (!(restored instanceof SettingsFragment)) {
 +            getFragmentManager().beginTransaction()
-+                    .replace(ID_MORPHE_SETTINGS_FRAGMENTS, settingsFragment)
++                    .replace(fragmentContainer, settingsFragment)
 +                    .commit();
 +        }
 +        refreshState();
@@ -3272,46 +3138,45 @@ index 000000000..4bf08951a
 +        super.onDestroy();
 +    }
 +
-+    @Override
-+    protected void customizeActivityTheme(Activity activity) {
++    private void applySettingsTheme() {
 +        // Reuse the themes selected by the existing Morphe settings hooks.
 +        final int musicTheme = ResourceUtils.getIdentifier(
 +                ResourceType.STYLE, "Theme.Morphe.YouTubeMusic.Settings");
 +        if (musicTheme != 0) {
 +            Utils.setIsDarkModeEnabled(true);
-+            activity.setTheme(musicTheme);
++            setTheme(musicTheme);
 +        } else {
-+            activity.setTheme(ResourceUtils.getIdentifierOrThrow(ResourceType.STYLE,
++            setTheme(ResourceUtils.getIdentifierOrThrow(ResourceType.STYLE,
 +                    Utils.isDarkModeEnabled() ? "Theme.YouTube.Settings.Dark" : "Theme.YouTube.Settings"));
 +        }
 +    }
 +
-+    @Override
-+    protected int getToolbarBackgroundColor() {
-+        return ThemeUtils.getAppBackgroundColor();
-+    }
++    private void createSettingsToolbar() {
++        View placeholder = findViewById(ResourceUtils.getIdentifierOrThrow(this, ResourceType.ID,
++                "morphe_toolbar"));
++        ViewGroup parent = (ViewGroup) placeholder.getParent();
++        int index = parent.indexOfChild(placeholder);
++        parent.removeViewAt(index);
++        ToolbarPreferenceFragment.setNavigationBarColor(getWindow());
 +
-+    @Override
-+    protected Drawable getNavigationIcon() {
-+        return ToolbarPreferenceFragment.getBackButtonDrawable();
-+    }
-+
-+    @Override
-+    protected View.OnClickListener getNavigationClickListener(Activity activity) {
-+        return view -> activity.finish();
-+    }
-+
-+    @Override
-+    protected void onPostToolbarSetup(Activity activity, Toolbar toolbar, PreferenceFragment fragment) {
++        Toolbar toolbar = new Toolbar(parent.getContext());
++        toolbar.setBackgroundColor(ThemeUtils.getAppBackgroundColor());
++        toolbar.setNavigationIcon(ToolbarPreferenceFragment.getBackButtonDrawable());
++        toolbar.setNavigationOnClickListener(view -> finish());
 +        toolbar.setTitle(localizedString("morphe_wireguard_settings_title"));
 +        toolbar.setNavigationContentDescription(localizedString("morphe_settings_navigate_up"));
++        toolbar.setTitleMarginStart(Dim.dp16);
++        toolbar.setTitleMarginEnd(Dim.dp16);
++        TextView title = Utils.getChildView(toolbar, false, TextView.class::isInstance);
++        if (title != null) ToolbarPreferenceFragment.applyToolbarTitleStyle(title);
 +        toolbar.setFilterTouchesWhenObscured(true);
-+        ToolbarPreferenceFragment.addToolbarButton(toolbar, "morphe_settings_screen_00_about",
++        ToolbarButtons.addToolbarButton(toolbar, ToolbarButtons.APP_INFO_ICON, ToolbarButtons.APP_INFO_ICON_BOLD,
 +                localizedString("morphe_settings_screen_info_title"), () -> new AlertDialog.Builder(this)
 +                        .setTitle(localizedString("morphe_wireguard_settings_title"))
 +                        .setMessage(localizedString("morphe_wireguard_intro"))
 +                        .setPositiveButton(android.R.string.ok, null)
 +                        .show());
++        parent.addView(toolbar, index, placeholder.getLayoutParams());
 +    }
 +
 +    private void refreshState() {
@@ -3477,8 +3342,7 @@ index 000000000..4bf08951a
 +    }
 +
 +    private String localizedString(String key) {
-+        // Match this screen's locale without reusing process-wide cached string values.
-+        return getString(ResourceUtils.getIdentifierOrThrow(this, ResourceType.STRING, key));
++        return WireGuardStringResources.getString(this, key);
 +    }
 +
 +    private void toast(String key) {
@@ -3618,7 +3482,7 @@ index 000000000..4bf08951a
 +}
 diff --git a/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/ConfigTextTest.java b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/ConfigTextTest.java
 new file mode 100644
-index 000000000..992754ce9
+index 0000000000..992754ce9f
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/ConfigTextTest.java
 @@ -0,0 +1,130 @@
@@ -3754,7 +3618,7 @@ index 000000000..992754ce9
 +}
 diff --git a/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/HostBoundaryFixture.java b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/HostBoundaryFixture.java
 new file mode 100644
-index 000000000..ec7063acb
+index 0000000000..ec7063acb5
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/HostBoundaryFixture.java
 @@ -0,0 +1,84 @@
@@ -3844,10 +3708,10 @@ index 000000000..ec7063acb
 +}
 diff --git a/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/NetworkProxyBoundaryTest.java b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/NetworkProxyBoundaryTest.java
 new file mode 100644
-index 000000000..e41ba600d
+index 0000000000..2fb1a238f5
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/NetworkProxyBoundaryTest.java
-@@ -0,0 +1,351 @@
+@@ -0,0 +1,355 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +// See the included NOTICE file for additional GPLv3 Section 7 requirements.
 +
@@ -4007,6 +3871,10 @@ index 000000000..e41ba600d
 +        stubs.put("app.morphe.extension.shared.requests.proxy.PlaintextHttpURLConnection", """
 +                package app.morphe.extension.shared.requests.proxy;
 +                public class PlaintextHttpURLConnection extends boundary.NetworkScenario.Connection {
++                    public static PlaintextHttpURLConnection openDirect(java.net.URL url) {
++                        throw new AssertionError("Unexpected direct fallback for " + url);
++                    }
++
 +                    public PlaintextHttpURLConnection(java.net.HttpURLConnection connection) {
 +                        super(connection.getURL());
 +                    }
@@ -4201,7 +4069,7 @@ index 000000000..e41ba600d
 +}
 diff --git a/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/ProfileOperationsBoundaryTest.java b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/ProfileOperationsBoundaryTest.java
 new file mode 100644
-index 000000000..fc04f8998
+index 0000000000..fc04f8998b
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/ProfileOperationsBoundaryTest.java
 @@ -0,0 +1,357 @@
@@ -4564,7 +4432,7 @@ index 000000000..fc04f8998
 +}
 diff --git a/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/WireGuardConfigStoreBoundaryTest.java b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/WireGuardConfigStoreBoundaryTest.java
 new file mode 100644
-index 000000000..33d591305
+index 0000000000..33d5913052
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/WireGuardConfigStoreBoundaryTest.java
 @@ -0,0 +1,232 @@
@@ -4802,7 +4670,7 @@ index 000000000..33d591305
 +}
 diff --git a/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/WireGuardProxyBoundaryTest.java b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/WireGuardProxyBoundaryTest.java
 new file mode 100644
-index 000000000..2e5933e30
+index 0000000000..2e5933e306
 --- /dev/null
 +++ b/extensions/shared-youtube/library/src/test/java/app/morphe/extension/shared/wireguard/WireGuardProxyBoundaryTest.java
 @@ -0,0 +1,203 @@
@@ -5010,12 +4878,12 @@ index 000000000..2e5933e30
 +            """;
 +}
 diff --git a/extensions/shared-youtube/stub/src/main/java/org/chromium/net/CronetEngine.java b/extensions/shared-youtube/stub/src/main/java/org/chromium/net/CronetEngine.java
-index 0cde5caa1..152043b35 100644
+index c93df64e0a..1a3a930d9e 100644
 --- a/extensions/shared-youtube/stub/src/main/java/org/chromium/net/CronetEngine.java
 +++ b/extensions/shared-youtube/stub/src/main/java/org/chromium/net/CronetEngine.java
-@@ -11,5 +11,7 @@ public abstract class CronetEngine {
- 
+@@ -14,5 +14,7 @@ public abstract class CronetEngine {
      public abstract static class Builder {
+         @SuppressWarnings("UnusedReturnValue")
          public abstract Builder setProxyOptions(ProxyOptions proxyOptions);
 +
 +        public abstract Builder enableQuic(boolean value);
@@ -5023,7 +4891,7 @@ index 0cde5caa1..152043b35 100644
  }
 diff --git a/native/wireguard/.gitignore b/native/wireguard/.gitignore
 new file mode 100644
-index 000000000..79d701b89
+index 0000000000..79d701b894
 --- /dev/null
 +++ b/native/wireguard/.gitignore
 @@ -0,0 +1,4 @@
@@ -5033,7 +4901,7 @@ index 000000000..79d701b89
 +__pycache__/
 diff --git a/native/wireguard/README.md b/native/wireguard/README.md
 new file mode 100644
-index 000000000..03c4bfef7
+index 0000000000..03c4bfef75
 --- /dev/null
 +++ b/native/wireguard/README.md
 @@ -0,0 +1,183 @@
@@ -5222,7 +5090,7 @@ index 000000000..03c4bfef7
 +redistribution of proprietary YouTube APKs.
 diff --git a/native/wireguard/cmd/diagnose-linux/main.go b/native/wireguard/cmd/diagnose-linux/main.go
 new file mode 100644
-index 000000000..897a8ac1e
+index 0000000000..897a8ac1e4
 --- /dev/null
 +++ b/native/wireguard/cmd/diagnose-linux/main.go
 @@ -0,0 +1,38 @@
@@ -5266,7 +5134,7 @@ index 000000000..897a8ac1e
 +}
 diff --git a/native/wireguard/cmd/jni/jni.c b/native/wireguard/cmd/jni/jni.c
 new file mode 100644
-index 000000000..e5258a839
+index 0000000000..e5258a839e
 --- /dev/null
 +++ b/native/wireguard/cmd/jni/jni.c
 @@ -0,0 +1,134 @@
@@ -5406,7 +5274,7 @@ index 000000000..e5258a839
 +}
 diff --git a/native/wireguard/cmd/jni/main.go b/native/wireguard/cmd/jni/main.go
 new file mode 100644
-index 000000000..094ff221e
+index 0000000000..094ff221ea
 --- /dev/null
 +++ b/native/wireguard/cmd/jni/main.go
 @@ -0,0 +1,74 @@
@@ -5486,7 +5354,7 @@ index 000000000..094ff221e
 +func main() {}
 diff --git a/native/wireguard/config.go b/native/wireguard/config.go
 new file mode 100644
-index 000000000..8e23df668
+index 0000000000..8e23df6687
 --- /dev/null
 +++ b/native/wireguard/config.go
 @@ -0,0 +1,290 @@
@@ -5782,7 +5650,7 @@ index 000000000..8e23df668
 +}
 diff --git a/native/wireguard/config_test.go b/native/wireguard/config_test.go
 new file mode 100644
-index 000000000..7846010fc
+index 0000000000..7846010fc7
 --- /dev/null
 +++ b/native/wireguard/config_test.go
 @@ -0,0 +1,218 @@
@@ -6006,7 +5874,7 @@ index 000000000..7846010fc
 +}
 diff --git a/native/wireguard/engine.go b/native/wireguard/engine.go
 new file mode 100644
-index 000000000..1b2d2c5dc
+index 0000000000..1b2d2c5dc7
 --- /dev/null
 +++ b/native/wireguard/engine.go
 @@ -0,0 +1,300 @@
@@ -6312,7 +6180,7 @@ index 000000000..1b2d2c5dc
 +}
 diff --git a/native/wireguard/engine_test.go b/native/wireguard/engine_test.go
 new file mode 100644
-index 000000000..ab6039da4
+index 0000000000..ab6039da4e
 --- /dev/null
 +++ b/native/wireguard/engine_test.go
 @@ -0,0 +1,476 @@
@@ -6794,7 +6662,7 @@ index 000000000..ab6039da4
 +}
 diff --git a/native/wireguard/go.mod b/native/wireguard/go.mod
 new file mode 100644
-index 000000000..ce96b4836
+index 0000000000..ce96b48369
 --- /dev/null
 +++ b/native/wireguard/go.mod
 @@ -0,0 +1,17 @@
@@ -6817,7 +6685,7 @@ index 000000000..ce96b4836
 +)
 diff --git a/native/wireguard/go.sum b/native/wireguard/go.sum
 new file mode 100644
-index 000000000..b01257409
+index 0000000000..b012574095
 --- /dev/null
 +++ b/native/wireguard/go.sum
 @@ -0,0 +1,16 @@
@@ -6839,7 +6707,7 @@ index 000000000..b01257409
 +gvisor.dev/gvisor v0.0.0-20250503011706-39ed1f5ac29c/go.mod h1:3r5CMtNQMKIvBlrmM9xWUNamjKBYPOWyXOjmg5Kts3g=
 diff --git a/native/wireguard/licenses/SOURCES.md b/native/wireguard/licenses/SOURCES.md
 new file mode 100644
-index 000000000..fcc664ee6
+index 0000000000..fcc664ee6a
 --- /dev/null
 +++ b/native/wireguard/licenses/SOURCES.md
 @@ -0,0 +1,40 @@
@@ -6885,7 +6753,7 @@ index 000000000..fcc664ee6
 +applicable licenses; a list of dependency links does not replace that obligation.
 diff --git a/native/wireguard/licenses/github.com/google/btree/COPYRIGHTS b/native/wireguard/licenses/github.com/google/btree/COPYRIGHTS
 new file mode 100644
-index 000000000..8bbb6f391
+index 0000000000..8bbb6f391a
 --- /dev/null
 +++ b/native/wireguard/licenses/github.com/google/btree/COPYRIGHTS
 @@ -0,0 +1,3 @@
@@ -6894,7 +6762,7 @@ index 000000000..8bbb6f391
 +Copyright 2014-2022 Google Inc.
 diff --git a/native/wireguard/licenses/github.com/google/btree/LICENSE b/native/wireguard/licenses/github.com/google/btree/LICENSE
 new file mode 100644
-index 000000000..d64569567
+index 0000000000..d645695673
 --- /dev/null
 +++ b/native/wireguard/licenses/github.com/google/btree/LICENSE
 @@ -0,0 +1,202 @@
@@ -7102,7 +6970,7 @@ index 000000000..d64569567
 +   limitations under the License.
 diff --git a/native/wireguard/licenses/go/COPYRIGHTS b/native/wireguard/licenses/go/COPYRIGHTS
 new file mode 100644
-index 000000000..04b47a7d2
+index 0000000000..04b47a7d20
 --- /dev/null
 +++ b/native/wireguard/licenses/go/COPYRIGHTS
 @@ -0,0 +1,32 @@
@@ -7140,7 +7008,7 @@ index 000000000..04b47a7d2
 +Revisions Copyright © 2000-2007 Vita Nuova Holdings Limited (www.vitanuova.com).  All rights reserved.
 diff --git a/native/wireguard/licenses/go/LICENSE b/native/wireguard/licenses/go/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/go/LICENSE
 @@ -0,0 +1,27 @@
@@ -7173,7 +7041,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/go/PATENTS b/native/wireguard/licenses/go/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/go/PATENTS
 @@ -0,0 +1,22 @@
@@ -7201,7 +7069,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/go/THIRD_PARTY_NOTICES b/native/wireguard/licenses/go/THIRD_PARTY_NOTICES
 new file mode 100644
-index 000000000..a2866ac7b
+index 0000000000..a2866ac7bd
 --- /dev/null
 +++ b/native/wireguard/licenses/go/THIRD_PARTY_NOTICES
 @@ -0,0 +1,94 @@
@@ -7301,7 +7169,7 @@ index 000000000..a2866ac7b
 +//     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/crypto/LICENSE b/native/wireguard/licenses/go/src/vendor/golang.org/x/crypto/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/crypto/LICENSE
 @@ -0,0 +1,27 @@
@@ -7334,7 +7202,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/crypto/PATENTS b/native/wireguard/licenses/go/src/vendor/golang.org/x/crypto/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/crypto/PATENTS
 @@ -0,0 +1,22 @@
@@ -7362,7 +7230,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/net/LICENSE b/native/wireguard/licenses/go/src/vendor/golang.org/x/net/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/net/LICENSE
 @@ -0,0 +1,27 @@
@@ -7395,7 +7263,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/net/PATENTS b/native/wireguard/licenses/go/src/vendor/golang.org/x/net/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/net/PATENTS
 @@ -0,0 +1,22 @@
@@ -7423,7 +7291,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/sys/LICENSE b/native/wireguard/licenses/go/src/vendor/golang.org/x/sys/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/sys/LICENSE
 @@ -0,0 +1,27 @@
@@ -7456,7 +7324,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/sys/PATENTS b/native/wireguard/licenses/go/src/vendor/golang.org/x/sys/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/sys/PATENTS
 @@ -0,0 +1,22 @@
@@ -7484,7 +7352,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/text/LICENSE b/native/wireguard/licenses/go/src/vendor/golang.org/x/text/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/text/LICENSE
 @@ -0,0 +1,27 @@
@@ -7517,7 +7385,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/go/src/vendor/golang.org/x/text/PATENTS b/native/wireguard/licenses/go/src/vendor/golang.org/x/text/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/go/src/vendor/golang.org/x/text/PATENTS
 @@ -0,0 +1,22 @@
@@ -7545,7 +7413,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/golang.org/x/crypto/COPYRIGHTS b/native/wireguard/licenses/golang.org/x/crypto/COPYRIGHTS
 new file mode 100644
-index 000000000..b30db0b55
+index 0000000000..b30db0b55c
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/crypto/COPYRIGHTS
 @@ -0,0 +1,7 @@
@@ -7558,7 +7426,7 @@ index 000000000..b30db0b55
 +Copyright 2019 The Go Authors. All rights reserved.
 diff --git a/native/wireguard/licenses/golang.org/x/crypto/LICENSE b/native/wireguard/licenses/golang.org/x/crypto/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/crypto/LICENSE
 @@ -0,0 +1,27 @@
@@ -7591,7 +7459,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/golang.org/x/crypto/PATENTS b/native/wireguard/licenses/golang.org/x/crypto/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/crypto/PATENTS
 @@ -0,0 +1,22 @@
@@ -7619,7 +7487,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/golang.org/x/net/COPYRIGHTS b/native/wireguard/licenses/golang.org/x/net/COPYRIGHTS
 new file mode 100644
-index 000000000..0cbb1cd53
+index 0000000000..0cbb1cd535
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/net/COPYRIGHTS
 @@ -0,0 +1,11 @@
@@ -7636,7 +7504,7 @@ index 000000000..0cbb1cd53
 +Copyright 2021 The Go Authors. All rights reserved.
 diff --git a/native/wireguard/licenses/golang.org/x/net/LICENSE b/native/wireguard/licenses/golang.org/x/net/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/net/LICENSE
 @@ -0,0 +1,27 @@
@@ -7669,7 +7537,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/golang.org/x/net/PATENTS b/native/wireguard/licenses/golang.org/x/net/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/net/PATENTS
 @@ -0,0 +1,22 @@
@@ -7697,7 +7565,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/golang.org/x/sys/COPYRIGHTS b/native/wireguard/licenses/golang.org/x/sys/COPYRIGHTS
 new file mode 100644
-index 000000000..8d3801f5d
+index 0000000000..8d3801f5db
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/sys/COPYRIGHTS
 @@ -0,0 +1,17 @@
@@ -7720,7 +7588,7 @@ index 000000000..8d3801f5d
 +Copyright 2025 The Go Authors. All rights reserved.
 diff --git a/native/wireguard/licenses/golang.org/x/sys/LICENSE b/native/wireguard/licenses/golang.org/x/sys/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/sys/LICENSE
 @@ -0,0 +1,27 @@
@@ -7753,7 +7621,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/golang.org/x/sys/PATENTS b/native/wireguard/licenses/golang.org/x/sys/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/sys/PATENTS
 @@ -0,0 +1,22 @@
@@ -7781,7 +7649,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/golang.org/x/time/COPYRIGHTS b/native/wireguard/licenses/golang.org/x/time/COPYRIGHTS
 new file mode 100644
-index 000000000..d46197bd9
+index 0000000000..d46197bd97
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/time/COPYRIGHTS
 @@ -0,0 +1,4 @@
@@ -7791,7 +7659,7 @@ index 000000000..d46197bd9
 +Copyright 2022 The Go Authors. All rights reserved.
 diff --git a/native/wireguard/licenses/golang.org/x/time/LICENSE b/native/wireguard/licenses/golang.org/x/time/LICENSE
 new file mode 100644
-index 000000000..2a7cf70da
+index 0000000000..2a7cf70da6
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/time/LICENSE
 @@ -0,0 +1,27 @@
@@ -7824,7 +7692,7 @@ index 000000000..2a7cf70da
 +OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 diff --git a/native/wireguard/licenses/golang.org/x/time/PATENTS b/native/wireguard/licenses/golang.org/x/time/PATENTS
 new file mode 100644
-index 000000000..733099041
+index 0000000000..733099041f
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.org/x/time/PATENTS
 @@ -0,0 +1,22 @@
@@ -7852,7 +7720,7 @@ index 000000000..733099041
 +shall terminate as of the date such litigation is filed.
 diff --git a/native/wireguard/licenses/golang.zx2c4.com/wireguard/COPYRIGHTS b/native/wireguard/licenses/golang.zx2c4.com/wireguard/COPYRIGHTS
 new file mode 100644
-index 000000000..d0f885b69
+index 0000000000..d0f885b690
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.zx2c4.com/wireguard/COPYRIGHTS
 @@ -0,0 +1,3 @@
@@ -7861,7 +7729,7 @@ index 000000000..d0f885b69
 +Copyright (C) 2017-2025 WireGuard LLC. All Rights Reserved.
 diff --git a/native/wireguard/licenses/golang.zx2c4.com/wireguard/LICENSE b/native/wireguard/licenses/golang.zx2c4.com/wireguard/LICENSE
 new file mode 100644
-index 000000000..f85e365de
+index 0000000000..f85e365de0
 --- /dev/null
 +++ b/native/wireguard/licenses/golang.zx2c4.com/wireguard/LICENSE
 @@ -0,0 +1,17 @@
@@ -7884,7 +7752,7 @@ index 000000000..f85e365de
 +SOFTWARE.
 diff --git a/native/wireguard/licenses/gvisor.dev/gvisor/AUTHORS b/native/wireguard/licenses/gvisor.dev/gvisor/AUTHORS
 new file mode 100644
-index 000000000..01ba46567
+index 0000000000..01ba465676
 --- /dev/null
 +++ b/native/wireguard/licenses/gvisor.dev/gvisor/AUTHORS
 @@ -0,0 +1,8 @@
@@ -7898,7 +7766,7 @@ index 000000000..01ba46567
 +Google LLC
 diff --git a/native/wireguard/licenses/gvisor.dev/gvisor/COPYRIGHTS b/native/wireguard/licenses/gvisor.dev/gvisor/COPYRIGHTS
 new file mode 100644
-index 000000000..48ebb6a84
+index 0000000000..48ebb6a848
 --- /dev/null
 +++ b/native/wireguard/licenses/gvisor.dev/gvisor/COPYRIGHTS
 @@ -0,0 +1,10 @@
@@ -7914,7 +7782,7 @@ index 000000000..48ebb6a84
 +Copyright 2024 The gVisor Authors.
 diff --git a/native/wireguard/licenses/gvisor.dev/gvisor/LICENSE b/native/wireguard/licenses/gvisor.dev/gvisor/LICENSE
 new file mode 100644
-index 000000000..74fddbbd9
+index 0000000000..74fddbbd90
 --- /dev/null
 +++ b/native/wireguard/licenses/gvisor.dev/gvisor/LICENSE
 @@ -0,0 +1,224 @@
@@ -8145,7 +8013,7 @@ index 000000000..74fddbbd9
 \ No newline at end of file
 diff --git a/native/wireguard/lifecycle_test.go b/native/wireguard/lifecycle_test.go
 new file mode 100644
-index 000000000..542e39a13
+index 0000000000..542e39a13d
 --- /dev/null
 +++ b/native/wireguard/lifecycle_test.go
 @@ -0,0 +1,117 @@
@@ -8268,7 +8136,7 @@ index 000000000..542e39a13
 +}
 diff --git a/native/wireguard/proxy.go b/native/wireguard/proxy.go
 new file mode 100644
-index 000000000..0cdec96cb
+index 0000000000..0cdec96cbf
 --- /dev/null
 +++ b/native/wireguard/proxy.go
 @@ -0,0 +1,214 @@
@@ -8488,7 +8356,7 @@ index 000000000..0cdec96cb
 +}
 diff --git a/native/wireguard/proxy_test.go b/native/wireguard/proxy_test.go
 new file mode 100644
-index 000000000..68e805292
+index 0000000000..68e805292c
 --- /dev/null
 +++ b/native/wireguard/proxy_test.go
 @@ -0,0 +1,185 @@
@@ -8679,7 +8547,7 @@ index 000000000..68e805292
 +}
 diff --git a/native/wireguard/shutdown_test.go b/native/wireguard/shutdown_test.go
 new file mode 100644
-index 000000000..709ee33da
+index 0000000000..709ee33da2
 --- /dev/null
 +++ b/native/wireguard/shutdown_test.go
 @@ -0,0 +1,136 @@
@@ -8821,7 +8689,7 @@ index 000000000..709ee33da
 +}
 diff --git a/native/wireguard/verify_payload.py b/native/wireguard/verify_payload.py
 new file mode 100644
-index 000000000..c19af23ce
+index 0000000000..c19af23ce7
 --- /dev/null
 +++ b/native/wireguard/verify_payload.py
 @@ -0,0 +1,59 @@
@@ -8885,10 +8753,28 @@ index 000000000..c19af23ce
 +        parser.exit(1, f"Android ELF verification failed: {error}\n")
 +    print(f"Android ELF verified: {args.abi}, ELF64, 16 KiB pages, NX stack, RELRO/NOW")
 diff --git a/patches-list.json b/patches-list.json
-index 287493f72..88a531f38 100644
+index 60a683cf46..34a94d9d82 100644
 --- a/patches-list.json
 +++ b/patches-list.json
-@@ -14702,6 +14702,150 @@
+@@ -12922,7 +12922,7 @@
+     {
+       "name": "Network proxy",
+       "description": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
+-      "default": false,
++      "default": true,
+       "category": null,
+       "compatiblePackages": [
+         {
+@@ -12980,7 +12980,7 @@
+     {
+       "name": "Network proxy",
+       "description": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
+-      "default": false,
++      "default": true,
+       "category": null,
+       "compatiblePackages": [
+         {
+@@ -20956,6 +20956,129 @@
          }
        ],
        "options": []
@@ -8912,35 +8798,28 @@ index 287493f72..88a531f38 100644
 +          "formFactor": "MOBILE",
 +          "targets": [
 +            {
-+              "version": "9.45.51",
++              "version": "9.51.51",
++              "versionCodes": null,
++              "isExperimental": true,
++              "minSdk": 28,
++              "description": null
++            },
++            {
++              "version": "9.50.51",
++              "versionCodes": null,
++              "isExperimental": true,
++              "minSdk": 28,
++              "description": null
++            },
++            {
++              "version": "9.44.56",
 +              "versionCodes": null,
 +              "isExperimental": true,
 +              "minSdk": 26,
 +              "description": null
 +            },
 +            {
-+              "version": "9.44.52",
-+              "versionCodes": null,
-+              "isExperimental": true,
-+              "minSdk": 26,
-+              "description": null
-+            },
-+            {
-+              "version": "9.43.51",
-+              "versionCodes": null,
-+              "isExperimental": true,
-+              "minSdk": 26,
-+              "description": null
-+            },
-+            {
-+              "version": "9.30.53",
-+              "versionCodes": null,
-+              "isExperimental": false,
-+              "minSdk": 26,
-+              "description": null
-+            },
-+            {
-+              "version": "9.20.53",
++              "version": "9.35.54",
 +              "versionCodes": null,
 +              "isExperimental": false,
 +              "minSdk": 26,
@@ -8977,28 +8856,21 @@ index 287493f72..88a531f38 100644
 +          "formFactor": "MOBILE",
 +          "targets": [
 +            {
-+              "version": "21.45.82",
++              "version": "21.50.524",
 +              "versionCodes": null,
 +              "isExperimental": true,
 +              "minSdk": 29,
 +              "description": null
 +            },
 +            {
-+              "version": "21.44.528",
++              "version": "21.49.128",
 +              "versionCodes": null,
 +              "isExperimental": true,
 +              "minSdk": 29,
 +              "description": null
 +            },
 +            {
-+              "version": "21.43.523",
-+              "versionCodes": null,
-+              "isExperimental": true,
-+              "minSdk": 29,
-+              "description": null
-+            },
-+            {
-+              "version": "21.30.216",
++              "version": "21.35.448",
 +              "versionCodes": null,
 +              "isExperimental": false,
 +              "minSdk": 29,
@@ -9019,13 +8891,6 @@ index 287493f72..88a531f38 100644
 +              "description": null
 +            },
 +            {
-+              "version": "20.51.39",
-+              "versionCodes": null,
-+              "isExperimental": false,
-+              "minSdk": 28,
-+              "description": null
-+            },
-+            {
 +              "version": "20.26.46",
 +              "versionCodes": null,
 +              "isExperimental": false,
@@ -9038,29 +8903,29 @@ index 287493f72..88a531f38 100644
 +      "options": []
      }
    ]
--}
-+}
+ }
 \ No newline at end of file
 diff --git a/patches/build.gradle.kts b/patches/build.gradle.kts
-index 9f94115a4..feeea95c4 100644
+index a91bcc406b..0c1055b809 100644
 --- a/patches/build.gradle.kts
 +++ b/patches/build.gradle.kts
-@@ -4,10 +4,10 @@ group = "app.morphe"
+@@ -26,11 +26,10 @@ group = "app.morphe"
  
  patches {
      about {
--        name = "Morphe Patches"
+-        // Pull request builds pass -PpatchesName to tell test builds apart from releases.
+-        name = providers.gradleProperty("patchesName").getOrElse("Morphe Patches")
 -        description = "Patches for Morphe"
 -        source = "git@github.com:MorpheApp/morphe-patches.git"
 -        author = "MorpheApp"
-+        name = "YouTube + Music WireGuard preview (unofficial)"
++        name = providers.gradleProperty("patchesName").getOrElse("YouTube + Music WireGuard preview (unofficial)")
 +        description = "Experimental local fork of Morphe Patches; includes opt-in WireGuard proxies for YouTube and YouTube Music"
 +        source = "Local source archive; see README-WIREGUARD.md for the upstream revision"
 +        author = "Local prototype; upstream contributions by MorpheApp"
          contact = "na"
          website = "https://morphe.software"
          license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
-@@ -61,6 +61,73 @@ dependencies {
+@@ -111,9 +110,73 @@ sourceSets.main {
  }
  
  tasks {
@@ -9106,7 +8971,9 @@ index 9f94115a4..feeea95c4 100644
 +        }
 +    }
 +
-+    processResources {
+     processResources {
+         // Patching takes the translated strings from the JSON files.
+         exclude("addresources/values-*/*/strings.xml")
 +        dependsOn(buildWireGuardNative)
 +        from(rootProject.layout.projectDirectory.dir("native/wireguard/build/android")) {
 +            into("wireguard")
@@ -9129,14 +8996,12 @@ index 9f94115a4..feeea95c4 100644
 +                .map { it.relativeTo(licenses).invariantSeparatorsPath }.sorted().toList()
 +            licenses.resolve("INDEX").writeText(paths.joinToString("\n", postfix = "\n"))
 +        }
-+    }
-+
+     }
+ 
      test {
-         useJUnitPlatform()
-         dependsOn(":extensions:youtube:generateReleaseProto", ":extensions:youtube:compileReleaseJavaWithJavac")
 diff --git a/patches/src/main/kotlin/app/morphe/patches/music/misc/wireguard/WireGuardPatch.kt b/patches/src/main/kotlin/app/morphe/patches/music/misc/wireguard/WireGuardPatch.kt
 new file mode 100644
-index 000000000..3b5050f8c
+index 0000000000..3b5050f8c9
 --- /dev/null
 +++ b/patches/src/main/kotlin/app/morphe/patches/music/misc/wireguard/WireGuardPatch.kt
 @@ -0,0 +1,32 @@
@@ -9172,9 +9037,22 @@ index 000000000..3b5050f8c
 +        installWireGuardRuntime(PreferenceScreen.MISC)
 +    }
 +}
+diff --git a/patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt b/patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt
+index 58cc17f6b9..c2cc25db6f 100644
+--- a/patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt
++++ b/patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt
+@@ -34,7 +34,7 @@ internal fun baseNetworkProxyPatch(
+     name = "Network proxy",
+     description = "Adds settings to route supported network requests through an HTTP or HTTPS proxy. " +
+             "Including this patch may cause connectivity problems on certain devices",
+-    default = false
++    default = true
+ ) {
+ 
+     block()
 diff --git a/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayload.kt b/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayload.kt
 new file mode 100644
-index 000000000..a058aec2e
+index 0000000000..a058aec2e1
 --- /dev/null
 +++ b/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayload.kt
 @@ -0,0 +1,40 @@
@@ -9220,7 +9098,7 @@ index 000000000..a058aec2e
 +}
 diff --git a/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardRuntime.kt b/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardRuntime.kt
 new file mode 100644
-index 000000000..517e793fa
+index 0000000000..517e793fa4
 --- /dev/null
 +++ b/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardRuntime.kt
 @@ -0,0 +1,93 @@
@@ -9319,7 +9197,7 @@ index 000000000..517e793fa
 +}
 diff --git a/patches/src/main/kotlin/app/morphe/patches/youtube/misc/wireguard/WireGuardPatch.kt b/patches/src/main/kotlin/app/morphe/patches/youtube/misc/wireguard/WireGuardPatch.kt
 new file mode 100644
-index 000000000..76d7bd5bc
+index 0000000000..76d7bd5bc6
 --- /dev/null
 +++ b/patches/src/main/kotlin/app/morphe/patches/youtube/misc/wireguard/WireGuardPatch.kt
 @@ -0,0 +1,35 @@
@@ -9359,13 +9237,14 @@ index 000000000..76d7bd5bc
 +    }
 +}
 diff --git a/patches/src/main/resources/addresources/values-de-rDE/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-de-rDE/shared-youtube/strings.xml
-index 61d624a8d..9248fd092 100644
+index ed5cde677a..76d9bcdd1f 100644
 --- a/patches/src/main/resources/addresources/values-de-rDE/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-de-rDE/shared-youtube/strings.xml
-@@ -318,4 +318,65 @@ Die ID des Videos, das du dir ansiehst, wird an die Return YouTube Dislike-API g
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">Keine Client-Ratenbegrenzungen festgestellt</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">Client-Ratenbegrenzung %s-mal aufgetreten</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s Millisekunden</string>
+@@ -580,4 +580,66 @@ Die ID des Videos, das du dir ansiehst, wird an die Return YouTube Dislike-API g
+   <string name="morphe_discord_rpc_show_timestamps_title">Zeitstempel anzeigen</string>
+   <string name="morphe_discord_rpc_state_template_title">Zweite Zeile</string>
+   <string name="morphe_discord_rpc_templates_category_title">Text</string>
++
 +  <!-- misc.wireguard.wireGuardProxyPatch: custom distribution translations -->
 +  <string name="morphe_wireguard_settings_title">WireGuard-Proxy</string>
 +  <string name="morphe_wireguard_settings_summary">WireGuard-Profil für einen app-internen Proxy ohne System-VPN importieren</string>
@@ -9429,13 +9308,13 @@ index 61d624a8d..9248fd092 100644
 +  <string name="morphe_wireguard_licenses_failed">Die Open-Source-Lizenzen konnten nicht geladen werden.</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values-es-rES/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-es-rES/shared-youtube/strings.xml
-index f3dfd7c13..351038f80 100644
+index 2df2309a8b..561562ef9f 100644
 --- a/patches/src/main/resources/addresources/values-es-rES/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-es-rES/shared-youtube/strings.xml
-@@ -318,4 +318,66 @@ El ID del vídeo que ves se envía a la API de Return YouTube Dislike, y tus me
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">No se alcanzó ningún límite para el cliente</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">Se alcanzó el límite para el cliente %s veces</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s milisegundos</string>
+@@ -580,4 +580,66 @@ El ID del vídeo que ves se envía a la API de Return YouTube Dislike, y tus me
+   <string name="morphe_discord_rpc_show_timestamps_title">Mostrar marcas de tiempo</string>
+   <string name="morphe_discord_rpc_state_template_title">Segunda línea</string>
+   <string name="morphe_discord_rpc_templates_category_title">Texto</string>
 +
 +  <!-- Custom WireGuard translations; upstream translations remain Crowdin-managed. -->
 +  <string name="morphe_wireguard_settings_title">Proxy WireGuard</string>
@@ -9500,13 +9379,14 @@ index f3dfd7c13..351038f80 100644
 +  <string name="morphe_wireguard_licenses_failed">No se pudieron cargar las licencias de código abierto.</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values-fr-rFR/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-fr-rFR/shared-youtube/strings.xml
-index 2d6cb5b8a..96fce9ff6 100644
+index c7c6bb6685..b6271d252c 100644
 --- a/patches/src/main/resources/addresources/values-fr-rFR/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-fr-rFR/shared-youtube/strings.xml
-@@ -318,4 +318,65 @@ L'identifiant de la vidéo que vous regardez est envoyé à l'API de Return YouT
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">Aucune limite de débit du client n\'a été atteinte</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">La limite de débit du client a été atteinte %s fois</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s millisecondes</string>
+@@ -580,4 +580,66 @@ L'identifiant de la vidéo que vous regardez est envoyé à l'API de Return YouT
+   <string name="morphe_discord_rpc_show_timestamps_title">Afficher les horodatages</string>
+   <string name="morphe_discord_rpc_state_template_title">Deuxième ligne</string>
+   <string name="morphe_discord_rpc_templates_category_title">Texte</string>
++
 +  <!-- misc.wireguard.wireGuardProxyPatch: custom distribution translations -->
 +  <string name="morphe_wireguard_settings_title">Proxy WireGuard</string>
 +  <string name="morphe_wireguard_settings_summary">Importer un profil WireGuard pour un proxy interne à l\'application, sans VPN système</string>
@@ -9570,13 +9450,14 @@ index 2d6cb5b8a..96fce9ff6 100644
 +  <string name="morphe_wireguard_licenses_failed">Les licences open source n\'ont pas pu être chargées.</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values-ja-rJP/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-ja-rJP/shared-youtube/strings.xml
-index 92ee41406..bd4318635 100644
+index 1485c8c156..8dda7ac909 100644
 --- a/patches/src/main/resources/addresources/values-ja-rJP/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-ja-rJP/shared-youtube/strings.xml
-@@ -318,4 +318,65 @@ YouTube Premium を利用している場合、この設定は必要ない可能
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">クライアントのレート制限は発生していません</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">クライアントのレート制限は %s 回発生しました</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s ミリ秒</string>
+@@ -580,4 +580,66 @@ AIに短いコードをリクエストするか、コードを分割して貼り
+   <string name="morphe_discord_rpc_show_timestamps_title">タイムスタンプを表示</string>
+   <string name="morphe_discord_rpc_state_template_title">2行目</string>
+   <string name="morphe_discord_rpc_templates_category_title">テキスト</string>
++
 +  <!-- misc.wireguard.wireGuardProxyPatch (custom distribution translations) -->
 +  <string name="morphe_wireguard_settings_title">WireGuard プロキシ</string>
 +  <string name="morphe_wireguard_settings_summary">システム VPN を使わず、このアプリ内のプロキシ通信に使用する WireGuard プロファイルをインポートします</string>
@@ -9640,13 +9521,13 @@ index 92ee41406..bd4318635 100644
 +  <string name="morphe_wireguard_licenses_failed">オープンソースライセンスを読み込めませんでした。</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values-ko-rKR/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-ko-rKR/shared-youtube/strings.xml
-index e2bdfd5d0..56248b53d 100644
+index 09d53c6612..933d2d5ef5 100644
 --- a/patches/src/main/resources/addresources/values-ko-rKR/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-ko-rKR/shared-youtube/strings.xml
-@@ -318,4 +318,66 @@ PotHelper를 다운로드하려면 여기를 탭하세요"</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">클라이언트 비율 제한이 발생하지 않았습니다</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">클라이언트 비율 제한이 %s 번 발생하였습니다</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s 밀리초</string>
+@@ -580,4 +580,66 @@ AI에게 더 짧은 코드를 요청하거나, 코드를 나누어 붙여넣으
+   <string name="morphe_discord_rpc_show_timestamps_title">타임스탬프 표시</string>
+   <string name="morphe_discord_rpc_state_template_title">두 번째 줄</string>
+   <string name="morphe_discord_rpc_templates_category_title">텍스트</string>
 +
 +  <!-- WireGuard custom distribution translations. Upstream translations use Crowdin. -->
 +  <string name="morphe_wireguard_settings_title">WireGuard 프록시</string>
@@ -9711,13 +9592,13 @@ index e2bdfd5d0..56248b53d 100644
 +  <string name="morphe_wireguard_licenses_failed">오픈소스 라이선스를 불러오지 못했습니다.</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values-pt-rBR/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-pt-rBR/shared-youtube/strings.xml
-index 6d60bb67e..6298f20a6 100644
+index c01e44994c..c12ef1b37a 100644
 --- a/patches/src/main/resources/addresources/values-pt-rBR/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-pt-rBR/shared-youtube/strings.xml
-@@ -318,4 +318,66 @@ O ID do vídeo que você assiste é enviado para a API do Return YouTube Dislike
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">Nenhum limite de taxa do cliente encontrado</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">Limite de taxa do cliente atingido %s vezes</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s milisegundos</string>
+@@ -578,4 +578,66 @@ O ID do vídeo que você assiste é enviado para a API do Return YouTube Dislike
+   <string name="morphe_discord_rpc_show_timestamps_title">Mostrar carimbos de data/hora</string>
+   <string name="morphe_discord_rpc_state_template_title">Segunda linha</string>
+   <string name="morphe_discord_rpc_templates_category_title">Texto</string>
 +
 +  <!-- Custom WireGuard translations; upstream translations remain Crowdin-managed. -->
 +  <string name="morphe_wireguard_settings_title">Proxy WireGuard</string>
@@ -9782,13 +9663,14 @@ index 6d60bb67e..6298f20a6 100644
 +  <string name="morphe_wireguard_licenses_failed">Não foi possível carregar as licenças de código aberto.</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values-zh-rCN/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-zh-rCN/shared-youtube/strings.xml
-index e9d2484b4..e9681658c 100644
+index acab0f5d50..e448520d09 100644
 --- a/patches/src/main/resources/addresources/values-zh-rCN/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-zh-rCN/shared-youtube/strings.xml
-@@ -318,4 +318,65 @@ Second \"item\" text"</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">未遇到客户端速率限制</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">遇到客户端速率限制 %s 次</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s 毫秒</string>
+@@ -580,4 +580,66 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
+   <string name="morphe_discord_rpc_show_timestamps_title">显示时间戳</string>
+   <string name="morphe_discord_rpc_state_template_title">第二行</string>
+   <string name="morphe_discord_rpc_templates_category_title">文本</string>
++
 +  <!-- misc.wireguard.wireGuardProxyPatch (custom distribution translations) -->
 +  <string name="morphe_wireguard_settings_title">WireGuard 代理</string>
 +  <string name="morphe_wireguard_settings_summary">导入 WireGuard 配置，仅为此应用提供代理，无需系统 VPN</string>
@@ -9852,13 +9734,14 @@ index e9d2484b4..e9681658c 100644
 +  <string name="morphe_wireguard_licenses_failed">无法加载开源许可证。</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values-zh-rTW/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values-zh-rTW/shared-youtube/strings.xml
-index 5de8bd15d..7494f65d0 100644
+index e17758794a..671836c5fe 100644
 --- a/patches/src/main/resources/addresources/values-zh-rTW/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values-zh-rTW/shared-youtube/strings.xml
-@@ -318,4 +318,65 @@ Second \"item\" text"</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_zero_summary">未遭遇用戶端速率限制</string>
-   <string name="morphe_ryd_statistics_getNumberOfRateLimitRequestsEncountered_non_zero_summary">遭遇用戶端速率限制 %s 次</string>
-   <string name="morphe_ryd_statistics_millisecond_text">%s 毫秒</string>
+@@ -580,4 +580,66 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
+   <string name="morphe_discord_rpc_show_timestamps_title">顯示時間戳記</string>
+   <string name="morphe_discord_rpc_state_template_title">第二行</string>
+   <string name="morphe_discord_rpc_templates_category_title">文字</string>
++
 +  <!-- misc.wireguard.wireGuardProxyPatch (custom distribution translations) -->
 +  <string name="morphe_wireguard_settings_title">WireGuard 代理</string>
 +  <string name="morphe_wireguard_settings_summary">匯入 WireGuard 設定檔，僅為此應用程式提供代理，無需系統 VPN</string>
@@ -9922,13 +9805,14 @@ index 5de8bd15d..7494f65d0 100644
 +  <string name="morphe_wireguard_licenses_failed">無法載入開放原始碼授權。</string>
  </resources>
 diff --git a/patches/src/main/resources/addresources/values/shared-youtube/strings.xml b/patches/src/main/resources/addresources/values/shared-youtube/strings.xml
-index b57471d1c..d2ea7e9b8 100644
+index d5f76137a4..84a8b80782 100644
 --- a/patches/src/main/resources/addresources/values/shared-youtube/strings.xml
 +++ b/patches/src/main/resources/addresources/values/shared-youtube/strings.xml
-@@ -192,6 +192,68 @@ To sign in, press continue below"</string>
-     <string name="morphe_skip_silence_minimum_pause_title">Minimum pause length</string>
-     <string name="morphe_skip_silence_minimum_pause_summary">Only pauses at least this long are shortened. Takes effect when the next video starts</string>
- 
+@@ -634,4 +634,66 @@ The ID of the video you watch is sent to the Return YouTube Dislike API, and you
+     <string name="morphe_discord_rpc_show_timestamps_title">Show timestamps</string>
+     <string name="morphe_discord_rpc_state_template_title">Second line</string>
+     <string name="morphe_discord_rpc_templates_category_title">Text</string>
++
 +    <!-- misc.wireguard.wireGuardProxyPatch -->
 +    <string name="morphe_wireguard_settings_title">WireGuard proxy</string>
 +    <string name="morphe_wireguard_settings_summary">Import a WireGuard profile for app-only proxying without a system VPN</string>
@@ -9990,13 +9874,10 @@ index b57471d1c..d2ea7e9b8 100644
 +    <string name="morphe_wireguard_restart_failed">Restart is required. Close the app completely and open it again.</string>
 +    <string name="morphe_wireguard_licenses">Open source licenses</string>
 +    <string name="morphe_wireguard_licenses_failed">Could not load open source licenses.</string>
-+
-     <!-- misc.proxy.networkProxyPatch -->
-     <string name="morphe_proxy_screen_title">Network proxy</string>
-     <string name="morphe_proxy_screen_summary">Route supported network requests through a proxy</string>
+ </resources>
 diff --git a/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayloadTest.kt b/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayloadTest.kt
 new file mode 100644
-index 000000000..8686cdf37
+index 0000000000..8686cdf37e
 --- /dev/null
 +++ b/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayloadTest.kt
 @@ -0,0 +1,60 @@
@@ -10062,10 +9943,10 @@ index 000000000..8686cdf37
 +}
 diff --git a/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardPatchMetadataTest.kt b/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardPatchMetadataTest.kt
 new file mode 100644
-index 000000000..41d4850e1
+index 0000000000..ae8ed472ce
 --- /dev/null
 +++ b/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardPatchMetadataTest.kt
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,41 @@
 +package app.morphe.patches.shared.misc.wireguard
 +
 +import app.morphe.patches.music.misc.proxy.networkProxyPatch as musicNetworkProxyPatch
@@ -10074,14 +9955,16 @@ index 000000000..41d4850e1
 +import app.morphe.patches.youtube.misc.wireguard.wireGuardProxyPatch as youtubeWireGuardPatch
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
-+import kotlin.test.assertTrue
 +import kotlin.test.assertNotEquals
++import kotlin.test.assertTrue
 +
 +class WireGuardPatchMetadataTest {
 +    @Test
 +    fun `both apps include distinct default-selected patches with app-local dependency graphs`() {
 +        assertTrue(youtubeWireGuardPatch.default)
 +        assertTrue(musicWireGuardPatch.default)
++        assertTrue(youtubeNetworkProxyPatch.default)
++        assertTrue(musicNetworkProxyPatch.default)
 +        assertEquals("WireGuard proxy (experimental)", youtubeWireGuardPatch.name)
 +        assertEquals(youtubeWireGuardPatch.name, musicWireGuardPatch.name)
 +        assertNotEquals(youtubeWireGuardPatch, musicWireGuardPatch)
@@ -10095,23 +9978,26 @@ index 000000000..41d4850e1
 +            youtubeWireGuardPatch.compatibility!!.single().packageName)
 +        val music = musicWireGuardPatch.compatibility!!.single()
 +        assertEquals("com.google.android.apps.youtube.music", music.packageName)
-+        assertEquals(setOf("9.15.51", "9.20.53", "9.30.53"),
-+            music.targets.filterNot { it.isExperimental }.map { it.version }.toSet())
-+        assertEquals(setOf("9.43.51", "9.44.52", "9.45.51"),
-+            music.targets.filter { it.isExperimental }.map { it.version }.toSet())
-+        assertEquals(setOf(26), music.targets.map { it.minSdk }.toSet())
++        assertEquals(
++            mapOf<String?, Int?>("9.15.51" to 26, "9.35.54" to 26),
++            music.targets.filterNot { it.isExperimental }.associate { it.version to it.minSdk },
++        )
++        assertEquals(
++            mapOf<String?, Int?>("9.44.56" to 26, "9.50.51" to 28, "9.51.51" to 28),
++            music.targets.filter { it.isExperimental }.associate { it.version to it.minSdk },
++        )
 +    }
 +}
 diff --git a/scripts/.gitignore b/scripts/.gitignore
 new file mode 100644
-index 000000000..c18dd8d83
+index 0000000000..c18dd8d83c
 --- /dev/null
 +++ b/scripts/.gitignore
 @@ -0,0 +1 @@
 +__pycache__/
 diff --git a/scripts/build-wireguard-android.sh b/scripts/build-wireguard-android.sh
 new file mode 100755
-index 000000000..d45b94fba
+index 0000000000..d45b94fba4
 --- /dev/null
 +++ b/scripts/build-wireguard-android.sh
 @@ -0,0 +1,84 @@
@@ -10201,10 +10087,10 @@ index 000000000..d45b94fba
 +echo "Build the .mpp with the repository Gradle buildAndroid task next."
 diff --git a/scripts/prepare-wireguard-public-sources.py b/scripts/prepare-wireguard-public-sources.py
 new file mode 100644
-index 000000000..235c8a2fe
+index 0000000000..58926a681e
 --- /dev/null
 +++ b/scripts/prepare-wireguard-public-sources.py
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,40 @@
 +#!/usr/bin/env python3
 +# SPDX-License-Identifier: GPL-3.0-only
 +"""Fetch pinned public build dependencies without replacing any existing source."""
@@ -10214,10 +10100,13 @@ index 000000000..235c8a2fe
 +
 +
 +SOURCES = {
-+    "morphe-patches-gradle-plugin": "5b7e4619931a8c78b7858e598e002222d37021b9",
-+    "morphe-patches-library": "538d9a6574cbacb4ca66d8b687c44d93b2d8d470",
-+    "morphe-patcher": "d19545e8505e0329cc640723cb8ff91eddd3cd05",
-+    "ARSCLib": "675bed2de397097400ba6f0c808e28005ae5aa53",
++    "morphe-patches-gradle-plugin": "bd6d385debf7d0f5870987483a9467dfdb5e176d",
++    "morphe-patches-library": "b963fba952c289152c7a20825f2a991b73423960",
++    "morphe-patcher": "b9720eab53db7363d446299af4f37131d8c556fa",
++    "ARSCLib": "e016e76dcce891872da34a595b7ea27b524c1c91",
++    "smali": "a68ae1212f05b36b47c7dd6c2deac2afe55a0958",
++    "libass-jni": "bf543d4df82aa36d99828823744689433b5c7ccc",
++    "quackjs-java": "d2c86fc1142e7a8e144c3959d869492e91497f0b",
 +}
 +
 +
@@ -10237,21 +10126,14 @@ index 000000000..235c8a2fe
 +        actual = subprocess.check_output(["git", "-C", str(destination), "rev-parse", "HEAD"], text=True).strip()
 +        if actual != commit:
 +            raise RuntimeError(f"Unexpected public source revision: {name}")
-+    # The released plugin otherwise requires a token during configuration even
-+    # when all Morphe modules are supplied by public composite builds.
-+    patch = Path(__file__).resolve().parents[1] / "build-support/wireguard-public-plugin.patch"
-+    plugin = directory / "morphe-patches-gradle-plugin"
-+    subprocess.run(["git", "-C", str(plugin), "apply", "--check", str(patch)], check=True)
-+    subprocess.run(["git", "-C", str(plugin), "apply", str(patch)], check=True)
 +    print(f"Prepared pinned public sources in {directory}")
-+    print("No binaries were published and no credentials were used.")
 +
 +
 +if __name__ == "__main__":
 +    main()
 diff --git a/scripts/set-wireguard-defaults.py b/scripts/set-wireguard-defaults.py
 new file mode 100755
-index 000000000..37728644d
+index 0000000000..37728644d4
 --- /dev/null
 +++ b/scripts/set-wireguard-defaults.py
 @@ -0,0 +1,162 @@
@@ -10419,7 +10301,7 @@ index 000000000..37728644d
 +    main()
 diff --git a/scripts/test-wireguard-android-jni.sh b/scripts/test-wireguard-android-jni.sh
 new file mode 100644
-index 000000000..dc72ff272
+index 0000000000..dc72ff272b
 --- /dev/null
 +++ b/scripts/test-wireguard-android-jni.sh
 @@ -0,0 +1,65 @@
@@ -10490,7 +10372,7 @@ index 000000000..dc72ff272
 +    "CLASSPATH=$wireguard_remote/checks.jar LD_LIBRARY_PATH=$wireguard_remote app_process -Djava.library.path=$wireguard_remote /system/bin WireGuardAndroidJniSmoke"
 diff --git a/scripts/test-wireguard-jni.sh b/scripts/test-wireguard-jni.sh
 new file mode 100755
-index 000000000..406b90340
+index 0000000000..406b90340b
 --- /dev/null
 +++ b/scripts/test-wireguard-jni.sh
 @@ -0,0 +1,28 @@
@@ -10524,10 +10406,10 @@ index 000000000..406b90340
 +"$jdk_dir/bin/java" -Djava.library.path="$out_dir" -cp "$out_dir/classes" WireGuardJniSmoke "$@"
 diff --git a/scripts/tests/test_validate_wireguard_apk.py b/scripts/tests/test_validate_wireguard_apk.py
 new file mode 100644
-index 000000000..3676e7d5b
+index 0000000000..c11c6388c0
 --- /dev/null
 +++ b/scripts/tests/test_validate_wireguard_apk.py
-@@ -0,0 +1,387 @@
+@@ -0,0 +1,391 @@
 +# SPDX-License-Identifier: GPL-3.0-only
 +# See the included NOTICE file for additional GPLv3 Section 7 requirements.
 +"""Host parser/integrity fixtures only; these do not patch a target app APK."""
@@ -10835,6 +10717,10 @@ index 000000000..3676e7d5b
 +                  + "b" * 64 + "\nSigner (minSdkVersion=24, maxSdkVersion=32) certificate SHA-256 digest: "
 +                  + legacy + "\nSource Stamp Signer certificate SHA-256 digest: " + "c" * 64 + "\n")
 +        self.assertEqual(INSPECTOR.signer_digests(output), {modern, legacy})
++        build_tools_37 = (output.replace("Signer (minSdkVersion=33", "V3.1 Signer: (minSdkVersion=33")
++                          .replace("Signer (minSdkVersion=24", "V3.0 Signer: (minSdkVersion=24")
++                          .replace("Source Stamp Signer certificate", "Source Stamp Signer: certificate"))
++        self.assertEqual(INSPECTOR.signer_digests(build_tools_37), {modern, legacy})
 +
 +
 +class InjectionMarkerTest(unittest.TestCase):
@@ -10917,7 +10803,7 @@ index 000000000..3676e7d5b
 +    unittest.main()
 diff --git a/scripts/tests/test_wireguard_i18n.py b/scripts/tests/test_wireguard_i18n.py
 new file mode 100644
-index 000000000..5bfd27834
+index 0000000000..5bfd27834a
 --- /dev/null
 +++ b/scripts/tests/test_wireguard_i18n.py
 @@ -0,0 +1,86 @@
@@ -11009,15 +10895,18 @@ index 000000000..5bfd27834
 +    unittest.main()
 diff --git a/scripts/tests/test_wireguard_locales.py b/scripts/tests/test_wireguard_locales.py
 new file mode 100644
-index 000000000..c3fb7ebd0
+index 0000000000..4ea1322886
 --- /dev/null
 +++ b/scripts/tests/test_wireguard_locales.py
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,110 @@
 +# SPDX-License-Identifier: GPL-3.0-only
-+"""Compiled locale/value verification, using small aapt2 fixtures only."""
++"""Check the locale verifier with synthetic archives and aapt2 output."""
 +import importlib.util
++import json
 +from pathlib import Path
++from tempfile import TemporaryDirectory
 +import unittest
++from zipfile import ZipFile
 +
 +path = Path(__file__).resolve().parents[1] / 'verify-wireguard-locales.py'
 +spec = importlib.util.spec_from_file_location('wireguard_locales', path)
@@ -11058,12 +10947,71 @@ index 000000000..c3fb7ebd0
 +        with self.assertRaisesRegex(ValueError, 'Duplicate compiled locale'):
 +            CHECK.parsed_resources(text)
 +
++    def test_bundle_catalogues_follow_default_string_order(self):
++        defaults = {'unrelated_leading_key': 'Other text'}
++        defaults.update({f'morphe_wireguard_value_{index}': 'Default' for index in range(60)})
++        defaults['unrelated_trailing_key'] = 'Other text'
++        xml = '<resources>' + ''.join(
++            f'<string name="{key}">{value}</string>' for key, value in defaults.items()) + '</resources>'
++        with TemporaryDirectory() as directory:
++            path = Path(directory) / 'bundle.mpp'
++            with ZipFile(path, 'w') as archive:
++                archive.writestr(f'addresources/values/{CHECK.GROUP}', xml)
++                for locale in CHECK.LOCALES:
++                    entries = [None] + [f'{locale} {index}' for index in range(60)]
++                    archive.writestr(f'addresources-json/values-{locale}/shared-youtube.json', json.dumps(entries))
++            with ZipFile(path) as archive:
++                expected, uses_assets = CHECK.bundle_translations(archive)
++        self.assertTrue(uses_assets)
++        self.assertEqual(len(expected['']), 60)
++        self.assertEqual(expected['ko']['morphe_wireguard_value_59'], 'ko-rKR 59')
++
++    def test_legacy_bundle_reads_translated_xml(self):
++        def strings_xml(locale):
++            strings = ''.join(f'<string name="morphe_wireguard_value_{index}">{locale} {index}</string>'
++                              for index in range(60))
++            return f'<resources>{strings}</resources>'
++
++        with TemporaryDirectory() as directory:
++            path = Path(directory) / 'legacy.mpp'
++            with ZipFile(path, 'w') as archive:
++                archive.writestr(f'addresources/values/{CHECK.GROUP}', strings_xml('default'))
++                for locale in CHECK.LOCALES:
++                    archive.writestr(f'addresources/values-{locale}/{CHECK.GROUP}', strings_xml(locale))
++            with ZipFile(path) as archive:
++                expected, uses_assets = CHECK.bundle_translations(archive)
++        self.assertFalse(uses_assets)
++        self.assertEqual(expected['']['morphe_wireguard_value_0'], 'default 0')
++        self.assertEqual(expected['zh-rTW']['morphe_wireguard_value_59'], 'zh-rTW 59')
++
++    def test_apk_assets_require_locale_selector_and_exact_value(self):
++        key = 'morphe_wireguard_settings_title'
++        expected = {locale: {key: f'{locale} localized'} for locale in CHECK.LOCALES.values()}
++        expected[''] = {key: 'WireGuard proxy'}
++        tables = {
++            key: {'': 'WireGuard proxy'},
++            CHECK.TRANSLATIONS_FILE: {'': '', **{locale: locale for locale in CHECK.LOCALES.values()}},
++        }
++        with TemporaryDirectory() as directory:
++            path = Path(directory) / 'patched.apk'
++            with ZipFile(path, 'w') as archive:
++                for locale in CHECK.LOCALES.values():
++                    archive.writestr(f'assets/morphe/strings/{locale}.json', json.dumps(expected[locale]))
++            counts = CHECK.verify_apk_assets(path, tables, expected)
++            self.assertEqual(counts, {'default': 1, **{locale: 1 for locale in CHECK.LOCALES.values()}})
++            expected['ko'][key] = 'Wrong value'
++            with self.assertRaisesRegex(ValueError, 'Missing or changed localized asset string'):
++                CHECK.verify_apk_assets(path, tables, expected)
++            tables[CHECK.TRANSLATIONS_FILE]['ko'] = 'ja'
++            with self.assertRaisesRegex(ValueError, 'incorrect translation file selector'):
++                CHECK.verify_apk_assets(path, tables, expected)
++
 +
 +if __name__ == '__main__':
 +    unittest.main()
 diff --git a/scripts/validate-wireguard-apk.py b/scripts/validate-wireguard-apk.py
 new file mode 100644
-index 000000000..a30197429
+index 0000000000..9b57ad3483
 --- /dev/null
 +++ b/scripts/validate-wireguard-apk.py
 @@ -0,0 +1,657 @@
@@ -11318,7 +11266,7 @@ index 000000000..a30197429
 +    # Modern APKs rotate certificates by Android SDK range. Source-stamp and
 +    # public-key digests are different identities and must not satisfy this check.
 +    selector = r"(?:#\d+|\(minSdkVersion=\d+, maxSdkVersion=\d+\))"
-+    matches = re.findall(r"(?m)^Signer (" + selector
++    matches = re.findall(r"(?m)^((?:Signer |V3\.[012] Signer: )" + selector
 +                         + r") certificate SHA-256 digest: ([0-9a-fA-F:]+)$", output)
 +    require(matches and len(matches) == len({number for number, _ in matches}),
 +            "Source APK signer report is missing or ambiguous")
@@ -11726,14 +11674,15 @@ index 000000000..a30197429
 +    sys.exit(main())
 diff --git a/scripts/verify-wireguard-bundle.py b/scripts/verify-wireguard-bundle.py
 new file mode 100644
-index 000000000..29594aaf2
+index 0000000000..c2e1b22450
 --- /dev/null
 +++ b/scripts/verify-wireguard-bundle.py
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,200 @@
 +#!/usr/bin/env python3
 +"""Inspect an actually built .mpp; this is not an APK/device connectivity test."""
 +import argparse
 +import hashlib
++import json
 +from pathlib import Path
 +import re
 +import struct
@@ -11833,7 +11782,17 @@ index 000000000..29594aaf2
 +            required.update(re.findall(r'"(morphe_wireguard_[a-z0-9_]+)"', source.read_text()))
 +        require(required <= set(resource_names), "Some WireGuard UI strings are missing from bundle")
 +        require(all(resource_names.count(name) == 1 for name in required), "Duplicate WireGuard strings")
-+        print(f"PASS UI resources: {len(required)} keys; original and dependency notices present")
++        wireguard_names = {name for name in resource_names if name.startswith("morphe_wireguard_")}
++        require(len(wireguard_names) == 60, "Unexpected WireGuard UI string count")
++        # The upstream converter indexes each language's JSON array by default-locale key order.
++        default_order = dict.fromkeys(resource_names)
++        locales = ("de-rDE", "es-rES", "fr-rFR", "ja-rJP", "ko-rKR", "pt-rBR", "zh-rCN", "zh-rTW")
++        for locale in locales:
++            array = json.loads(bundle.read(f"addresources-json/values-{locale}/shared-youtube.json"))
++            texts = dict(zip(default_order, array))
++            missing = {name for name in wireguard_names if not texts.get(name)}
++            require(not missing, f"WireGuard translations missing in {locale}: {sorted(missing)}")
++        print(f"PASS UI resources: {len(wireguard_names)} keys in English and {len(locales)} translations")
 +
 +        manifest = bundle.read("META-INF/MANIFEST.MF").decode("utf-8").replace("\r\n ", "")
 +        require(re.search(r"^Version: \S+", manifest, re.MULTILINE), "Bundle version is missing")
@@ -11900,14 +11859,19 @@ index 000000000..29594aaf2
 +        disassembly = subprocess.run([str(args.dexdump), "-d", str(music_extension)],
 +                                     check=True, stdout=subprocess.PIPE,
 +                                     stderr=subprocess.PIPE).stdout
-+        direct_url_calls = re.findall(br"invoke-\S+[^\n]*Ljava/net/URL;\.(?:openConnection|openStream):",
-+                                      disassembly)
-+        require(not direct_url_calls, "Music extension still contains direct URL connection/stream calls")
++        sections = re.split(br"(?m)^\s*Class descriptor\s*:\s*'([^']+)'", disassembly)
++        direct_url_callers = {
++            owner for owner, body in zip(sections[1::2], sections[2::2])
++            if re.search(br"invoke-\S+[^\n]*Ljava/net/URL;\.(?:openConnection|openStream):", body)
++        }
++        casting = b"Lapp/morphe/extension/music/patches/casting/"
++        require(direct_url_callers == {casting + b"SonosDiscovery;", casting + b"SonosSoapClient;"},
++                f"Unexpected Music direct URL callers: {sorted(direct_url_callers)}")
 +        routed_calls = re.findall(
 +            br"invoke-static(?:/range)?[^\n]*Lapp/morphe/extension/shared/requests/Requester;\.openConnection:",
 +            disassembly)
 +        require(len(routed_calls) >= 16, "Music Requester routing calls are unexpectedly missing")
-+        print(f"PASS Music DEX routing: {len(routed_calls)} Requester calls, no direct URL connection/stream calls")
++        print(f"PASS Music DEX routing: {len(routed_calls)} Requester calls and two local Sonos callers")
 +        print("PASS both app patch DEX classes, shared/Music extension DEX and three exact JNI signatures")
 +    print("PASS bundle inspection; APK application and device connectivity NOT tested")
 +
@@ -11916,13 +11880,13 @@ index 000000000..29594aaf2
 +    main()
 diff --git a/scripts/verify-wireguard-locales.py b/scripts/verify-wireguard-locales.py
 new file mode 100644
-index 000000000..b5c4f2e8f
+index 0000000000..59c3c65e94
 --- /dev/null
 +++ b/scripts/verify-wireguard-locales.py
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,143 @@
 +#!/usr/bin/env python3
 +# SPDX-License-Identifier: GPL-3.0-only
-+"""Verify custom WireGuard translations and their compiled Android configurations."""
++"""Verify WireGuard translations in a patch bundle and in patched APKs."""
 +import argparse
 +import hashlib
 +import json
@@ -11937,6 +11901,7 @@ index 000000000..b5c4f2e8f
 +           'es-rES': 'es', 'fr-rFR': 'fr', 'de-rDE': 'de', 'pt-rBR': 'pt-rBR'}
 +PREFIX = 'morphe_wireguard_'
 +GROUP = 'shared-youtube/strings.xml'
++TRANSLATIONS_FILE = 'morphe_translations_file'
 +
 +
 +def resource_strings(contents):
@@ -11944,7 +11909,7 @@ index 000000000..b5c4f2e8f
 +    names = [x.attrib['name'] for x in items]
 +    if len(names) != len(set(names)):
 +        raise ValueError('Duplicate resource names')
-+    return {x.attrib['name']: ''.join(x.itertext()) for x in items if x.attrib['name'].startswith(PREFIX)}
++    return {x.attrib['name']: ''.join(x.itertext()) for x in items}
 +
 +
 +def normalize(value):
@@ -11957,7 +11922,7 @@ index 000000000..b5c4f2e8f
 +    current = None
 +    for line in text.splitlines():
 +        if re.match(r'\s*resource\s+', line):
-+            match = re.search(r'\bstring/(morphe_wireguard_[a-z0-9_]+)\s*$', line)
++            match = re.search(r'\bstring/(morphe_wireguard_[a-z0-9_]+|morphe_translations_file)\s*$', line)
 +            current = match.group(1) if match else None
 +            if current:
 +                if current in resources:
@@ -11982,27 +11947,66 @@ index 000000000..b5c4f2e8f
 +    return {locale or 'default': len(strings) for locale, strings in expected.items()}
 +
 +
++def bundle_translations(archive):
++    defaults = resource_strings(archive.read('addresources/values/' + GROUP))
++    english = {key: value for key, value in defaults.items() if key.startswith(PREFIX)}
++    if len(english) != 60:
++        raise ValueError('Expected exactly 60 English WireGuard resources')
++    expected = {'': english}
++    uses_assets = any(name.startswith('addresources-json/') for name in archive.namelist())
++    for source, target in LOCALES.items():
++        if uses_assets:
++            array = json.loads(archive.read(f'addresources-json/values-{source}/shared-youtube.json'))
++            # The bundle indexes the translation array by the order of all default strings.
++            # Its converter can omit trailing null entries.
++            if not isinstance(array, list) or len(array) > len(defaults):
++                raise ValueError('Invalid WireGuard translation array: ' + source)
++            values = dict(zip(defaults, array))
++            translated = {key: values.get(key) for key in english}
++        else:
++            values = resource_strings(archive.read(f'addresources/values-{source}/{GROUP}'))
++            translated = {key: value for key, value in values.items() if key.startswith(PREFIX)}
++        if translated.keys() != english.keys() or not all(
++                isinstance(value, str) and value.strip() for value in translated.values()):
++            raise ValueError('Incomplete WireGuard translation: ' + source)
++        expected[target] = translated
++    return expected, uses_assets
++
++
++def verify_apk_assets(apk, tables, expected):
++    markers = tables.get(TRANSLATIONS_FILE, {})
++    if markers.get('') != '':
++        raise ValueError('Default locale must use the compiled string resources')
++    counts = verify_tables(tables, {'': expected['']})
++    with zipfile.ZipFile(apk) as archive:
++        for locale in LOCALES.values():
++            if markers.get(locale) != locale:
++                raise ValueError('Missing or incorrect translation file selector: ' + locale)
++            strings = json.loads(archive.read(f'assets/morphe/strings/{locale}.json'))
++            if not isinstance(strings, dict):
++                raise ValueError('Invalid translation asset: ' + locale)
++            for key, value in expected[locale].items():
++                if strings.get(key) != value:
++                    raise ValueError(f'Missing or changed localized asset string: {key}/{locale}')
++            counts[locale] = len(expected[locale])
++    return counts
++
++
 +def verify(bundle, apks, aapt2):
 +    with zipfile.ZipFile(bundle) as archive:
-+        english = resource_strings(archive.read('addresources/values/' + GROUP))
-+        if len(english) != 60:
-+            raise ValueError('Expected exactly 60 English WireGuard resources')
-+        expected = {'': english}
-+        for source, target in LOCALES.items():
-+            translated = resource_strings(archive.read('addresources/values-' + source + '/' + GROUP))
-+            if translated.keys() != english.keys() or not all(v.strip() for v in translated.values()):
-+                raise ValueError('Incomplete WireGuard translation: ' + source)
-+            expected[target] = translated
++        expected, uses_assets = bundle_translations(archive)
 +    checks = []
 +    for apk in apks:
 +        process = subprocess.run([str(aapt2), 'dump', 'resources', str(apk)], check=True,
 +                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-+        counts = verify_tables(parsed_resources(process.stdout.decode('utf-8', errors='replace')), expected)
++        tables = parsed_resources(process.stdout.decode('utf-8', errors='replace'))
++        counts = verify_apk_assets(apk, tables, expected) if uses_assets else verify_tables(tables, expected)
 +        checks.append({'apk': str(apk), 'apk_sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
 +                       'verified_resource_counts': counts, 'status': 'PASS'})
++    scope = 'Compiled resources and JSON asset values' if uses_assets else 'Compiled resource values'
 +    return {'status': 'PASS', 'bundle_sha256': hashlib.sha256(bundle.read_bytes()).hexdigest(),
-+            'locales': LOCALES, 'strings_per_locale': len(english), 'apks': checks,
-+            'scope': 'Compiled resources and value equality; Android rendering NOT RUN'}
++            'locales': LOCALES, 'strings_per_locale': len(expected['']), 'apks': checks,
++            'scope': scope + '; Android rendering NOT RUN'}
 +
 +
 +def main():
@@ -12025,7 +12029,7 @@ index 000000000..b5c4f2e8f
 +    main()
 diff --git a/tests/wireguard-android/WireGuardAndroidJniSmoke.java b/tests/wireguard-android/WireGuardAndroidJniSmoke.java
 new file mode 100644
-index 000000000..56e2c277e
+index 0000000000..56e2c277ec
 --- /dev/null
 +++ b/tests/wireguard-android/WireGuardAndroidJniSmoke.java
 @@ -0,0 +1,113 @@
@@ -12144,10 +12148,10 @@ index 000000000..56e2c277e
 +}
 diff --git a/tests/wireguard-bundle/WireGuardBundleSmoke.java b/tests/wireguard-bundle/WireGuardBundleSmoke.java
 new file mode 100644
-index 000000000..549718f48
+index 0000000000..e6b964dbce
 --- /dev/null
 +++ b/tests/wireguard-bundle/WireGuardBundleSmoke.java
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,66 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +import app.morphe.patcher.patch.Patch;
 +import app.morphe.patcher.patch.PatchLoader;
@@ -12189,6 +12193,9 @@ index 000000000..549718f48
 +            for (Patch dependency : entry.getValue().getDependencies()) {
 +                if (!"Network proxy".equals(dependency.getName())) continue;
 +                networkDependencies++;
++                if (!dependency.getDefault()) {
++                    throw new AssertionError("Network proxy must be default-selected: " + entry.getKey());
++                }
 +                if (dependency.getCompatibility() == null || dependency.getCompatibility().size() != 1
 +                        || !entry.getKey().equals(dependency.getCompatibility().get(0).getPackageName())) {
 +                    throw new AssertionError("Cross-app Network proxy dependency: " + entry.getKey());
@@ -12202,18 +12209,18 @@ index 000000000..549718f48
 +                .getCompatibility().get(0);
 +        Set<String> musicVersions = new HashSet<>();
 +        music.getTargets().forEach(target -> musicVersions.add(target.getVersion()));
-+        if (!musicVersions.equals(Set.of("9.15.51", "9.20.53", "9.30.53", "9.43.51", "9.44.52", "9.45.51"))) {
++        if (!musicVersions.equals(Set.of("9.15.51", "9.35.54", "9.44.56", "9.50.51", "9.51.51"))) {
 +            throw new AssertionError("Unexpected Music compatibility targets: " + musicVersions);
 +        }
 +        System.out.println("PASS real Morphe JAR loader: " + patches.size() + " patches discovered");
-+        System.out.println("PASS two default-selected WireGuard patches, one per app, with matching Network proxy dependencies");
-+        System.out.println("PASS Music declares its own six compatibility targets, not YouTube versions");
++        System.out.println("PASS two default-selected WireGuard patches with default-selected app-specific Network proxy dependencies");
++        System.out.println("PASS Music declares its five app-specific compatibility targets");
 +        System.out.println("APK application and Android DEX loading were NOT executed by this JVM check");
 +    }
 +}
 diff --git a/tests/wireguard-jni/WireGuardJniSmoke.java b/tests/wireguard-jni/WireGuardJniSmoke.java
 new file mode 100644
-index 000000000..4432210f9
+index 0000000000..4432210f95
 --- /dev/null
 +++ b/tests/wireguard-jni/WireGuardJniSmoke.java
 @@ -0,0 +1,167 @@
@@ -12386,16 +12393,19 @@ index 000000000..4432210f9
 +}
 diff --git a/tests/wireguard-settings-locale/README.md b/tests/wireguard-settings-locale/README.md
 new file mode 100644
-index 000000000..77a3d3a58
+index 0000000000..488ed2e2a1
 --- /dev/null
 +++ b/tests/wireguard-settings-locale/README.md
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,92 @@
 +# Standalone Android settings locale regression
 +
 +This optional test builds the production `WireGuardSettingsActivity` and
 +`BaseActivityHook`, plus the public dependency's actual `StringRef`,
-+`ResourceUtils` and `ResourceType`. Android preferences, resources, toolbars and
-+dialogs run on a disposable emulator. Transport, stored settings, theme helpers
++`ResourceUtils` and `ResourceType`. The fixture stores English strings in
++Android resources and Korean strings in a Morphe JSON asset. The Korean asset
++omits the navigation description so the test exercises English fallback for an
++individual key. Android preferences, resources, toolbars and dialogs run on a
++disposable emulator. Transport, stored settings, theme helpers
 +and profile operations are explicit test collaborators, not a live backend.
 +It does not install or validate YouTube/Music, use a provider profile, or test
 +AndroidKeyStore, native networking, playback or system VPN coexistence.
@@ -12406,8 +12416,9 @@ index 000000000..77a3d3a58
 +cached English strings; the same without priming the cache; Morphe Korean with
 +cached English; and an unsupported locale's English fallback with cached Korean.
 +The runner requires the old implementation to fail and the fixed one to pass.
-+It checks the XML entry, internal titles/summaries/states, toolbar/navigation
-+description, validation details and enable/disable/removal dialogs. Toast display,
++It checks the XML entry's platform default, internal titles/summaries/states,
++toolbar/navigation description, validation details and enable/disable/removal
++dialogs. Toast display,
 +license contents, target-app themes and text wrapping remain outside this test.
 +
 +## Build
@@ -12480,10 +12491,10 @@ index 000000000..77a3d3a58
 +Activity evidence, distinct from acceptance testing in patched target apps.
 diff --git a/tests/wireguard-settings-locale/RegressionInstrumentation.java b/tests/wireguard-settings-locale/RegressionInstrumentation.java
 new file mode 100644
-index 000000000..f2f972e63
+index 0000000000..44719040a6
 --- /dev/null
 +++ b/tests/wireguard-settings-locale/RegressionInstrumentation.java
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,265 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +// See the included NOTICE file for additional GPLv3 Section 7 requirements.
 +package app.morphe.wireguard.locale;
@@ -12509,6 +12520,8 @@ index 000000000..f2f972e63
 +import java.util.ArrayList;
 +import java.util.List;
 +import java.util.Locale;
++import java.util.Scanner;
++import org.json.JSONObject;
 +import app.morphe.extension.shared.ResourceUtils;
 +import app.morphe.extension.shared.StringRef;
 +import app.morphe.extension.shared.Utils;
@@ -12529,6 +12542,7 @@ index 000000000..f2f972e63
 +    private int checks;
 +    private String scenario;
 +    private String localLanguage;
++    private JSONObject koreanStrings;
 +    private Activity settings;
 +    private UiAutomation automation;
 +
@@ -12564,7 +12578,9 @@ index 000000000..f2f972e63
 +    }
 +
 +    private String text(String key) {
-+        return settings.getString(settings.getResources().getIdentifier(key,"string",settings.getPackageName()));
++        int id = settings.getResources().getIdentifier(key, "string", settings.getPackageName());
++        String fallback = settings.getString(id);
++        return localLanguage.equals("ko") ? koreanStrings.optString(key, fallback) : fallback;
 +    }
 +
 +    private void invoke(String name,Class<?>[] types,Object... values) {
@@ -12680,6 +12696,9 @@ index 000000000..f2f972e63
 +            scenario=args.getString("scenario","activity-ko-cached-en");
 +            localLanguage=scenario.equals("english-fallback") ? "zz" : "ko";
 +            Context base=getTargetContext();
++            try (Scanner fixture = new Scanner(base.getAssets().open("morphe/strings/ko.json"), "UTF-8")) {
++                koreanStrings = new JSONObject(fixture.useDelimiter("\\A").next());
++            }
 +            Utils.context=locale(base,scenario.equals("english-fallback") ? "ko" : "en");
 +            HostActivity host=(HostActivity)startActivitySync(new Intent().setClassName(base.getPackageName(),HostActivity.class.getName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 +            Utils.activity=host;
@@ -12695,7 +12714,7 @@ index 000000000..f2f972e63
 +            waitForIdleSync();
 +            runOnMainSync(()->{
 +                int title=entry.getResources().getIdentifier("morphe_wireguard_settings_title","string",entry.getPackageName());
-+                equal("entry XML title",entry.getPreferenceScreen().getPreference(0).getTitle(),entry.getString(title));
++                equal("platform XML default title",entry.getPreferenceScreen().getPreference(0).getTitle(),entry.getString(title));
 +                entry.finish();
 +            });
 +            settings=startActivitySync(new Intent().setClassName(base.getPackageName(),WireGuardSettingsActivity.class.getName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -12743,16 +12762,16 @@ index 000000000..f2f972e63
 +}
 diff --git a/tests/wireguard-settings-locale/build_harness.py b/tests/wireguard-settings-locale/build_harness.py
 new file mode 100644
-index 000000000..9fac88343
+index 0000000000..22fe7443d1
 --- /dev/null
 +++ b/tests/wireguard-settings-locale/build_harness.py
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,236 @@
 +#!/usr/bin/env python3
 +# SPDX-License-Identifier: GPL-3.0-only
 +# See the included NOTICE file for additional GPLv3 Section 7 requirements.
 +"""Build a standalone Android WireGuard settings locale regression APK.
 +
-+Real sources: Activity, BaseActivityHook, StringRef, ResourceUtils, ResourceType.
++Real sources: Activity, BaseActivityHook and the string resource lookup.
 +Real Android runtime resources/widgets/dialogs; collaborators are explicit stubs.
 +This is not a YouTube/Music integration test. No native transport is exercised.
 +"""
@@ -12776,6 +12795,8 @@ index 000000000..9fac88343
 +        public final class Logger {
 +          public static void printException(Supplier<String> s) { android.util.Log.e("WG-Locale",s.get()); }
 +          public static void printException(Supplier<String> s, Throwable t) { android.util.Log.e("WG-Locale",s.get(),t); }
++          public static void printDebug(Supplier<String> s) {}
++          public static void printInfo(Supplier<String> s) {}
 +        }''',
 +    'app/morphe/extension/shared/Utils.java': '''
 +        package app.morphe.extension.shared;
@@ -12825,16 +12846,39 @@ index 000000000..9fac88343
 +        public class ToolbarPreferenceFragment extends PreferenceFragment {
 +          public static Drawable getBackButtonDrawable(){return null;}
 +          public static void setNavigationBarColor(Window w){}
++          public static void applyToolbarTitleStyle(android.widget.TextView title){}
 +          public static void addToolbarButton(Toolbar toolbar,String icon,String description,Runnable click){
 +            ImageButton button=new ImageButton(toolbar.getContext());button.setContentDescription(description);
 +            button.setOnClickListener(v->click.run());toolbar.addView(button);
 +          }
++        }''',
++    'app/morphe/extension/shared/settings/preference/ToolbarButtons.java': '''
++        package app.morphe.extension.shared.settings.preference;
++        import android.widget.Toolbar;
++        public final class ToolbarButtons {
++          public static final String APP_INFO_ICON="info", APP_INFO_ICON_BOLD="info_bold";
++          public static void addToolbarButton(Toolbar toolbar,String icon,String bold,String description,Runnable click){
++            ToolbarPreferenceFragment.addToolbarButton(toolbar,icon,description,click);
++          }
++        }''',
++    'app/morphe/extension/shared/settings/search/BaseSearchViewController.java': '''
++        package app.morphe.extension.shared.settings.search;
++        public abstract class BaseSearchViewController {}''',
++    'app/morphe/extension/shared/settings/search/ToolbarSearchViewController.java': '''
++        package app.morphe.extension.shared.settings.search;
++        import android.app.Activity;
++        import android.widget.Toolbar;
++        import app.morphe.extension.shared.settings.preference.ToolbarPreferenceFragment;
++        public final class ToolbarSearchViewController extends BaseSearchViewController {
++          public ToolbarSearchViewController(Activity activity, Toolbar toolbar, ToolbarPreferenceFragment fragment) {}
 +        }''',
 +    'app/morphe/extension/shared/theme/ThemeUtils.java': '''
 +        package app.morphe.extension.shared.theme;
 +        public final class ThemeUtils { public static int getAppBackgroundColor(){return 0xffffffff;} public static int getAppForegroundColor(){return 0xff000000;} }
 +        ''',
 +    'app/morphe/extension/shared/ui/Dim.java': 'package app.morphe.extension.shared.ui; public final class Dim { public static int dp16=16; }',
++    'app/morphe/extension/shared/ui/LanguageDirection.java': 'package app.morphe.extension.shared.ui; public final class LanguageDirection { public static void apply(android.view.View view) {} }',
++    'app/morphe/extension/shared/patches/SettingsAssistantPatch.java': 'package app.morphe.extension.shared.patches; public final class SettingsAssistantPatch { public static boolean isPatchIncluded() { return false; } }',
 +    'app/morphe/extension/shared/patches/SettingsNamePatch.java': 'package app.morphe.extension.shared.patches; public final class SettingsNamePatch { public static String getSettingsName(){return "Morphe";} }',
 +    'app/morphe/extension/shared/wireguard/WireGuardConfigStore.java': '''
 +        package app.morphe.extension.shared.wireguard;
@@ -12893,6 +12937,9 @@ index 000000000..9fac88343
 +        data = (subprocess.check_output(['git', 'show', a.baseline_commit + ':' + base + name], cwd=a.source)
 +                if a.baseline_commit else (a.source / base / name).read_bytes())
 +        write('app/morphe/extension/shared/' + name, data, ('git:' + a.baseline_commit) if a.baseline_commit else 'current production source')
++    string_resources = a.source / base / 'WireGuardStringResources.java'
++    if not a.baseline_commit and string_resources.is_file():
++        write('app/morphe/extension/shared/WireGuardStringResources.java', string_resources.read_bytes(), 'current production source')
 +    for name in ('StringRef.java', 'ResourceUtils.java', 'ResourceType.java'):
 +        data = (a.library / 'extension-library/src/main/java/app/morphe/extension/shared' / name).read_bytes()
 +        write('app/morphe/extension/shared/' + name, data, 'exact public extension dependency')
@@ -12915,6 +12962,17 @@ index 000000000..9fac88343
 +        strings = {e.get('name'): ''.join(e.itertext()) for e in root if e.get('name','').startswith('morphe_wireguard_')}
 +        assert len(strings) == 60 and all(v.strip() for v in strings.values()), 'Expected 60 nonempty WireGuard resources'
 +        locale_tables[folder] = strings
++        marker = ET.Element('string', name='morphe_translations_file', translatable='false')
++        if folder == 'values-ko':
++            translations = a.output / 'assets/morphe/strings'
++            translations.mkdir(parents=True)
++            entries = {e.get('name'): ''.join(e.itertext()).replace("\\'", "'") for e in root}
++            # Exercises one missing translation in an otherwise available catalogue.
++            entries.pop('morphe_settings_navigate_up')
++            (translations / 'ko.json').write_text(json.dumps(entries, ensure_ascii=False), encoding='utf-8')
++            root.clear()
++            marker.text = 'ko'
++        root.append(marker)
 +        ET.ElementTree(root).write(res / folder / 'strings.xml', encoding='utf-8', xml_declaration=True)
 +    assert locale_tables['values'].keys() == locale_tables['values-ko'].keys(), 'English/Korean resource key sets differ'
 +    for key in ('morphe_wireguard_import', 'morphe_wireguard_saved_disabled', 'morphe_wireguard_error_invalid_endpoint'):
@@ -12930,13 +12988,15 @@ index 000000000..9fac88343
 +    run([a.jdk / 'bin/javac', '--release', '17', '-cp', android, '-d', classes, *sorted(src.rglob('*.java'))])
 +    run([a.jdk / 'bin/jar', 'cf', a.output / 'classes.jar', '-C', classes, '.'])
 +    run([tools / 'aapt2', 'compile', '--dir', res, '-o', a.output / 'resources.zip'])
-+    run([tools / 'aapt2', 'link', '-I', android, '--manifest', manifest, '-o', a.output / 'unsigned.apk', a.output / 'resources.zip'])
++    run([tools / 'aapt2', 'link', '-I', android, '--manifest', manifest, '-A', a.output / 'assets',
++         '-o', a.output / 'unsigned.apk', a.output / 'resources.zip'])
 +    run([tools / 'd8', '--min-api', '26', '--lib', android, '--output', dex, a.output / 'classes.jar'])
 +    with zipfile.ZipFile(a.output / 'unsigned.apk', 'a') as z: z.write(dex / 'classes.dex', 'classes.dex')
 +    key = a.output / 'ephemeral-test-only.jks'
 +    run([a.jdk / 'bin/keytool', '-genkeypair', '-keystore', key, '-storepass', 'android', '-keypass', 'android', '-alias', 'test', '-keyalg', 'RSA', '-keysize', '2048', '-validity', '2', '-dname', 'CN=Ephemeral Locale Regression Test'])
 +    run([tools / 'apksigner', 'sign', '--ks', key, '--ks-pass', 'pass:android', '--out', a.output / 'harness.apk', a.output / 'unsigned.apk'])
 +    resources = {str(f.relative_to(res)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(res.rglob('*')) if f.is_file()}
++    resources['assets/morphe/strings/ko.json'] = hashlib.sha256((translations / 'ko.json').read_bytes()).hexdigest()
 +    (a.output / 'build-result.json').write_text(json.dumps({'status':'PASS','variant':a.variant,'package':package,'apk_sha256':hashlib.sha256((a.output/'harness.apk').read_bytes()).hexdigest(),'source_snapshot':copied,'resource_snapshot':resources,'korean_original_sha256':hashlib.sha256(a.korean_resources.read_bytes()).hexdigest(),'scope':'Standalone real Android UI with documented collaborator stubs; not target-app acceptance'},indent=2)+'\n')
 +    print('PASS built', a.output / 'harness.apk', flush=True)
 +
@@ -12944,7 +13004,7 @@ index 000000000..9fac88343
 +if __name__ == '__main__': main()
 diff --git a/tests/wireguard-settings-locale/run_harness.py b/tests/wireguard-settings-locale/run_harness.py
 new file mode 100644
-index 000000000..3995ca4da
+index 0000000000..3995ca4dac
 --- /dev/null
 +++ b/tests/wireguard-settings-locale/run_harness.py
 @@ -0,0 +1,104 @@

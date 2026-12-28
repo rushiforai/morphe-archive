@@ -96,6 +96,16 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readAppContextEnabled(context));
             behavior.put("autoParallelRetry",
                     RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context));
+            behavior.put("livePreviewEnabled",
+                    RamblerEnhancementsSettings.readLivePreviewEnabled(context));
+            behavior.put("livePreviewStyle",
+                    RamblerEnhancementsSettings.readLivePreviewStyle(context));
+            behavior.put("livePreviewLanguageMode",
+                    RamblerEnhancementsSettings.readLivePreviewLanguageMode(context));
+            behavior.put("livePreviewCompact",
+                    RamblerEnhancementsSettings.readLivePreviewCompact(context));
+            behavior.put("livePreviewShowWhileWaiting",
+                    RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(context));
             behavior.put("maxSessionSeconds",
                     RamblerEnhancementsSettings.readMaxSessionSeconds(context));
             behavior.put("stripTrailingPeriod",
@@ -241,11 +251,12 @@ public final class RamblerBackupManager {
             writingTools.put("byokProvider", byok.provider);
             writingTools.put("byokBaseUrl", byok.baseUrl);
             writingTools.put("byokModel", byok.model);
-            writingTools.put("byokFallbackToGboard", byok.fallbackToGboard);
-            writingTools.put("byokBackup",
-                    RamblerWritingToolsByokClient.readBackupPresetId(context));
-            writingTools.put("byokBackupModel",
-                    RamblerWritingToolsByokClient.readBackupModel(context));
+            List<RamblerWritingToolsByokClient.BackupChoice> services =
+                    RamblerWritingToolsByokClient.readBackups(context);
+            writingTools.put("byokBackup", services.isEmpty() ? "" : services.get(0).presetId);
+            writingTools.put("byokBackupModel", services.isEmpty() ? "" : services.get(0).model);
+            writingTools.put("byokMoreBackups",
+                    RamblerWritingToolsByokClient.moreBackupsJson(services));
             root.put("writingTools", writingTools);
 
             // 6. Voice dictionary (MUSE_STATS) words if store is ready
@@ -385,6 +396,31 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(
                             context, behavior.optBoolean("autoParallelRetry",
                                     RamblerEnhancementsSettings.DEFAULT_AUTO_PARALLEL_RETRY));
+                }
+                if (behavior.has("livePreviewEnabled")) {
+                    RamblerEnhancementsSettings.writeLivePreviewEnabled(
+                            context, behavior.optBoolean("livePreviewEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_ENABLED));
+                }
+                if (behavior.has("livePreviewStyle")) {
+                    RamblerEnhancementsSettings.writeLivePreviewStyle(
+                            context, behavior.optString("livePreviewStyle",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_STYLE));
+                }
+                if (behavior.has("livePreviewLanguageMode")) {
+                    RamblerEnhancementsSettings.writeLivePreviewLanguageMode(
+                            context, behavior.optString("livePreviewLanguageMode",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_LANGUAGE_MODE));
+                }
+                if (behavior.has("livePreviewCompact")) {
+                    RamblerEnhancementsSettings.writeLivePreviewCompact(
+                            context, behavior.optBoolean("livePreviewCompact",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_COMPACT));
+                }
+                if (behavior.has("livePreviewShowWhileWaiting")) {
+                    RamblerEnhancementsSettings.writeLivePreviewShowWhileWaiting(
+                            context, behavior.optBoolean("livePreviewShowWhileWaiting",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_SHOW_WHILE_WAITING));
                 }
                 if (behavior.has("maxSessionSeconds")) {
                     RamblerEnhancementsSettings.writeMaxSessionSeconds(
@@ -746,27 +782,25 @@ public final class RamblerBackupManager {
                                     RamblerWritingToolsPrompts.PLACEMENT_AFTER_FIRST));
                 }
                 if (writingToolsObj.has("byokBackup")) {
-                    RamblerWritingToolsByokClient.writeBackup(
-                            context,
+                    List<RamblerWritingToolsByokClient.BackupChoice> services =
+                            new ArrayList<RamblerWritingToolsByokClient.BackupChoice>();
+                    services.add(new RamblerWritingToolsByokClient.BackupChoice(
                             writingToolsObj.optString("byokBackup", ""),
-                            writingToolsObj.optString("byokBackupModel", ""));
+                            writingToolsObj.optString("byokBackupModel", "")));
+                    services.addAll(RamblerWritingToolsByokClient.parseBackups(
+                            writingToolsObj.optString("byokMoreBackups", "")));
+                    RamblerWritingToolsByokClient.writeBackups(context, services);
                 }
                 if (writingToolsObj.has("byokProvider")
                         || writingToolsObj.has("byokBaseUrl")
-                        || writingToolsObj.has("byokModel")
-                        || writingToolsObj.has("byokFallbackToGboard")) {
+                        || writingToolsObj.has("byokModel")) {
                     RamblerWritingToolsByokClient.Config existingByok =
                             RamblerWritingToolsByokClient.readConfig(context);
-                    RamblerWritingToolsByokClient.writeConfig(
+                    RamblerWritingToolsByokClient.writeRestoredConfig(
                             context,
-                            new RamblerWritingToolsByokClient.Config(
-                                    existingByok.enabled,
-                                    writingToolsObj.optString("byokProvider", existingByok.provider),
-                                    existingByok.apiKey,
-                                    writingToolsObj.optString("byokBaseUrl", existingByok.baseUrl),
-                                    writingToolsObj.optString("byokModel", existingByok.model),
-                                    writingToolsObj.optBoolean(
-                                            "byokFallbackToGboard", existingByok.fallbackToGboard)));
+                            writingToolsObj.optString("byokProvider", existingByok.provider),
+                            writingToolsObj.optString("byokBaseUrl", existingByok.baseUrl),
+                            writingToolsObj.optString("byokModel", existingByok.model));
                 }
                 restoredSections++;
             }

@@ -1,4 +1,4 @@
-## BYD Destroyer 05 Suite
+## BYD DESTROYER SUITE
 
 Apps, [Morphe](https://morphe.software) patches, and tools made to work together on BYD Destroyer 05 (DiLink) head units without Google services:
 
@@ -13,6 +13,7 @@ Apps, [Morphe](https://morphe.software) patches, and tools made to work together
 - **[YouTube Music & Spotify](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer)** — Adds Now playing live card & lyrics support for the patched Google Maps Automotive, and BYD Destroyer Assistant autoplay integration for BYD head units.
 - **[Files by Google](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer)** — MicroG-RE, Android 10, and USB drive support for Files by Google on DiLink head units.
 - **[Files (DocumentsUI)](https://github.com/darkfakinaway69/documentsui-for-byd-destroyer)** — Runs Google's Files (DocumentsUI) on Android 10 BYD head units with internal storage, Downloads, SD card, and USB drive support.
+- **[Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer)** — Google's text-to-speech voices in 81 languages and variants on head units without Google services, for the patched Google Maps Automotive, BYD Destroyer Assistant, BYD Destroyer Services, and other apps.
 
 **Tools**
 - **[LiveKit wake word maker](https://github.com/darkfakinaway69/livekit-wakeword-maker)** — Generates custom on-device `.onnx` wake word models on your own Windows PC, free, for BYD Destroyer Assistant 1.1.12 and newer. An NVIDIA graphics card is recommended; without one it takes many hours.
@@ -46,9 +47,11 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
 | BYD navigation voice volume | Maps speaks on the car's navigation volume, not the media volume. |
 | Display size | Maps' own display density: smaller text and buttons, more map. |
-| MicroG-RE support | Runs Maps without Google Play services, using [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Installs next to the stock Maps. |
+| MicroG-RE support | Runs Maps without Google Play services, using [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer** (`1.4.5` and older: MicroG 7). Installs next to the stock Maps. **If the map stays empty:** untick Morphe MicroG under **Disable Autostart**, open it once and restart the head unit; if that doesn't help, install the large `microg-<version>.apk`, which works on every head unit. |
 | Android 10 support | Runs Maps on Android 10 and 11 head units (DiLink 3). |
 | Patch log | **For the developer only: don't select it** unless asked. Adds a "Maps log" icon to record a log. |
+
+**Landscape**
 
 <table>
 <tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Now playing (3/3)</th><th>Split view (1/3 + 2/3)</th></tr>
@@ -64,9 +67,22 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 <tr><th>Car info (1/3)</th><th>Car info (2/3)</th><th>Car info (3/3)</th><th>Car info settings (BYD Destroyer 05)</th></tr>
 <tr>
 <td><img src=".github/assets/car-info-third.webp" alt="Live card: Car info, 1/3 card with battery, fuel, gear and range"></td>
-<td><img src=".github/assets/car-info-two-thirds.webp" alt="Live card: Car info, 2/3 card with battery, fuel, tyre tiles, gear and range"></td>
+<td><img src=".github/assets/car-info-two-thirds.webp" alt="Live card: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, gear and range"></td>
 <td><img src=".github/assets/car-info.webp" alt="Live card: Car info, 3/3 card with battery, fuel, car drawing with tyre pressure and lights, gear and range"></td>
 <td><img src=".github/assets/car-info-settings.webp" alt="Car info settings: the car's colour, its sunroof and the sections shown"></td>
+</tr>
+</table>
+
+**Portrait**
+
+<table>
+<tr><th>Now playing (1/3)</th><th>Now playing (2/3)</th><th>Both cards</th><th>Car info (1/3)</th><th>Car info (2/3)</th></tr>
+<tr>
+<td><img src=".github/assets/portrait-now-playing-third-3.webp" alt="Portrait: Now playing, 1/3 card across the screen, the lyrics beside the title (sample text)"></td>
+<td><img src=".github/assets/portrait-now-playing-two-thirds-3.webp" alt="Portrait: Now playing, 2/3 card with the song's progress and lyrics (sample text)"></td>
+<td><img src=".github/assets/portrait-both-cards-3.webp" alt="Portrait: Now playing and Car info side by side"></td>
+<td><img src=".github/assets/portrait-car-info-third-3.webp" alt="Portrait: Car info, 1/3 card with battery, fuel, fuel use, tyre pressure, gear and range"></td>
+<td><img src=".github/assets/portrait-car-info-two-thirds-3.webp" alt="Portrait: Car info, 2/3 card with battery, fuel, the car with its tyre pressure, fuel use, gear and range"></td>
 </tr>
 </table>
 

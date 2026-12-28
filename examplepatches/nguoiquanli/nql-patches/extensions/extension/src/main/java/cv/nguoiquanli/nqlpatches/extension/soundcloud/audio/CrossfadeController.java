@@ -28,6 +28,13 @@ public final class CrossfadeController {
     private static WeakReference<Object> activeBaseExoRef = new WeakReference<>(null);
     private static WeakReference<Object> activeItemRef = new WeakReference<>(null);
     private static boolean isPlaying;
+    private static long previousPosition = -1;
+    private static long previousSampleMs;
+    private static boolean advancing;
+    private static void resetProgress() {
+        previousPosition = -1;
+        advancing = false;
+    }
     private static boolean triggeredForCurrentItem;
     private static boolean emittingSyntheticEnd;
 
@@ -162,6 +169,7 @@ public final class CrossfadeController {
             triggeredForCurrentItem = false;
             preloadAttemptedForItem = null;
             isPlaying = true;
+            resetProgress();
             lastProgressPosMs = -1L;
             lastProgressAtMs = 0L;
         }
@@ -204,26 +212,14 @@ public final class CrossfadeController {
     }
 
     public static void onProgress(long posMs, long durMs) {
-        long now = SystemClock.uptimeMillis();
-        boolean playingNow;
-        synchronized (LOCK) {
-            if (!isPlaying && !triggeredForCurrentItem && activeBaseExoRef.get() != null
-                    && (now - lastPauseOrStopAtMs) > 600L
-                    && posMs > 0L && lastProgressPosMs >= 0L
-                    && posMs > lastProgressPosMs && (posMs - lastProgressPosMs) < 2500L
-                    && (now - lastProgressAtMs) < 1500L) {
-                isPlaying = true;
-            }
-            lastProgressPosMs = posMs;
-            lastProgressAtMs = now;
-            playingNow = isPlaying;
-        }
-        if (playingNow) {
-            checkAt(posMs, durMs);
-        }
+        // Progress events can belong to the previous item during queue restoration.
+        // Only the current ExoPlayer may drive a synthetic transition.
+        if (durMs > 0 && durMs-posMs < 21000L && android.os.Build.VERSION.SDK_INT >= 29 && !MAIN.hasCallbacks(MONITOR_TASK))
+            scheduleMonitor(60L);
     }
 
     public static void onSeek(Object baseExoPlayer) {
+        resetProgress();
         synchronized (LOCK) {
             Object cur = activeBaseExoRef.get();
             if (cur != null && cur != baseExoPlayer) return;
@@ -255,6 +251,7 @@ public final class CrossfadeController {
             if (cur != null && cur != baseExoPlayer) return;
             activeBaseExoRef = new WeakReference<>(baseExoPlayer);
             isPlaying = true;
+            resetProgress();
         }
         scheduleMonitor(120L);
     }
@@ -318,6 +315,8 @@ public final class CrossfadeController {
     }
 
     private static void checkTrigger() {
+        AudioSettingsSnapshot cfg = AudioProfileStore.getActiveSettings();
+        if (!cfg.seamlessTransitionEnabled && cfg.crossfadeSeconds <= 0) return;
         Object base;
         synchronized (LOCK) {
             if (!isPlaying || triggeredForCurrentItem) return;
@@ -327,11 +326,27 @@ public final class CrossfadeController {
         Object exo = PlaybackBridge.getExoPlayerFromBase(base);
         if (exo == null) return;
 
+        if (PlaybackBridge.getExoPlaybackState(exo) != 3) {
+            resetProgress();
+            scheduleMonitor(250L);
+            return;
+        }
         long pos = PlaybackBridge.getExoPosition(exo);
         long dur = PlaybackBridge.getExoDuration(exo);
         if (dur <= 0L) {
             Object item = activeItemRef.get();
             if (item != null) dur = PlaybackBridge.extractItemDuration(item);
+        }
+        long now = SystemClock.uptimeMillis();
+        long elapsed = now-previousSampleMs;
+        long delta = pos-previousPosition;
+        if (previousPosition<0 || delta<=0 || delta>elapsed*5+250 || elapsed>3000) advancing=false;
+        else if (delta>0 && elapsed>=15) advancing=true;
+        previousPosition=pos;
+        previousSampleMs=now;
+        if (!advancing || pos<0 || dur<=0 || pos>=dur) {
+            scheduleMonitor(150L);
+            return;
         }
         checkAt(pos, dur);
     }
@@ -383,6 +398,11 @@ public final class CrossfadeController {
             return;
         }
 
+        if (base!=PlaybackBridge.getActiveBaseExo() || item!=PlaybackBridge.getActivePlaybackItem()
+                || !PlaybackBridge.queueMatches(item)) {
+            releasePreppedNext();
+            return;
+        }
         if (!PlaybackBridge.hasNextInQueue()) {
             return;
         }

@@ -2,9 +2,9 @@
   "schemaVersion": "2.0.0",
   "directive": "KAZEXOR — OMEGA ENGINEERING DIRECTIVE",
   "generatedAtUtc": "2026-12-15T20:49:30Z",
-  "portfolioApplicationsCount": 19,
-  "totalLivePatches": 911,
-  "totalKnowledgeBaseRecords": 911,
+  "portfolioApplicationsCount": 18,
+  "totalLivePatches": 905,
+  "totalKnowledgeBaseRecords": 905,
   "stateCounts": {
     "VERIFIED": 911
   },
@@ -227,108 +227,6 @@
       "state": "VERIFIED",
       "evidenceReferences": [
         "rea/apps/booking/indexes/rea_index.sqlite",
-        "patches-list.json"
-      ]
-    },
-    {
-      "featureId": "KX-CAPCUT-LIVE-001",
-      "targetApplication": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "targetVersion": "20.6.0",
-      "kazexorPatchName": "CapCut Command Hub & Declutter Suite",
-      "functionalSpecification": "Adds the flush native 'k4z3x0r Setting' entry inside CapCut Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter.",
-      "defaultEnabledInMorphe": true,
-      "localOrServerClassification": "LOCAL_CLIENT_RUNTIME",
-      "securityAuthorizationAssessment": "COMPLIANT_SECTION_22_NON_ROOT",
-      "licenseAssessment": "GPL-3.0-or-later (100% Clean-Room KazeXor, modified_by=0)",
-      "state": "VERIFIED",
-      "evidenceReferences": [
-        "rea/apps/capcut/indexes/rea_index.sqlite",
-        "patches-list.json"
-      ]
-    },
-    {
-      "featureId": "KX-CAPCUT-LIVE-002",
-      "targetApplication": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "targetVersion": "20.6.0",
-      "kazexorPatchName": "CapCut Custom App Label & Update Lock",
-      "functionalSpecification": "Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build.",
-      "defaultEnabledInMorphe": true,
-      "localOrServerClassification": "LOCAL_CLIENT_RUNTIME",
-      "securityAuthorizationAssessment": "COMPLIANT_SECTION_22_NON_ROOT",
-      "licenseAssessment": "GPL-3.0-or-later (100% Clean-Room KazeXor, modified_by=0)",
-      "state": "VERIFIED",
-      "evidenceReferences": [
-        "rea/apps/capcut/indexes/rea_index.sqlite",
-        "patches-list.json"
-      ]
-    },
-    {
-      "featureId": "KX-CAPCUT-LIVE-003",
-      "targetApplication": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "targetVersion": "20.6.0",
-      "kazexorPatchName": "CapCut Media, Browser & Power Tools",
-      "functionalSpecification": "Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting.",
-      "defaultEnabledInMorphe": true,
-      "localOrServerClassification": "LOCAL_CLIENT_RUNTIME",
-      "securityAuthorizationAssessment": "COMPLIANT_SECTION_22_NON_ROOT",
-      "licenseAssessment": "GPL-3.0-or-later (100% Clean-Room KazeXor, modified_by=0)",
-      "state": "VERIFIED",
-      "evidenceReferences": [
-        "rea/apps/capcut/indexes/rea_index.sqlite",
-        "patches-list.json"
-      ]
-    },
-    {
-      "featureId": "KX-CAPCUT-LIVE-004",
-      "targetApplication": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "targetVersion": "20.6.0",
-      "kazexorPatchName": "CapCut OLED Display & Hardware Studio",
-      "functionalSpecification": "Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting.",
-      "defaultEnabledInMorphe": true,
-      "localOrServerClassification": "LOCAL_CLIENT_RUNTIME",
-      "securityAuthorizationAssessment": "COMPLIANT_SECTION_22_NON_ROOT",
-      "licenseAssessment": "GPL-3.0-or-later (100% Clean-Room KazeXor, modified_by=0)",
-      "state": "VERIFIED",
-      "evidenceReferences": [
-        "rea/apps/capcut/indexes/rea_index.sqlite",
-        "patches-list.json"
-      ]
-    },
-    {
-      "featureId": "KX-CAPCUT-LIVE-005",
-      "targetApplication": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "targetVersion": "20.6.0",
-      "kazexorPatchName": "CapCut Privacy, Telemetry & Ad Shield",
-      "functionalSpecification": "Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield.",
-      "defaultEnabledInMorphe": true,
-      "localOrServerClassification": "LOCAL_CLIENT_RUNTIME",
-      "securityAuthorizationAssessment": "COMPLIANT_SECTION_22_NON_ROOT",
-      "licenseAssessment": "GPL-3.0-or-later (100% Clean-Room KazeXor, modified_by=0)",
-      "state": "VERIFIED",
-      "evidenceReferences": [
-        "rea/apps/capcut/indexes/rea_index.sqlite",
-        "patches-list.json"
-      ]
-    },
-    {
-      "featureId": "KX-CAPCUT-LIVE-006",
-      "targetApplication": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "targetVersion": "20.6.0",
-      "kazexorPatchName": "CapCut Side-by-Side Clone Package",
-      "functionalSpecification": "Renames the package and authorities so you can install a second independent CapCut instance beside the stock app.",
-      "defaultEnabledInMorphe": true,
-      "localOrServerClassification": "LOCAL_CLIENT_RUNTIME",
-      "securityAuthorizationAssessment": "COMPLIANT_SECTION_22_NON_ROOT",
-      "licenseAssessment": "GPL-3.0-or-later (100% Clean-Room KazeXor, modified_by=0)",
-      "state": "VERIFIED",
-      "evidenceReferences": [
-        "rea/apps/capcut/indexes/rea_index.sqlite",
         "patches-list.json"
       ]
     },

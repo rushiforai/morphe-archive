@@ -23,7 +23,7 @@ import java.util.WeakHashMap;
 
 /**
  * Receives the native controls Hide video overlays proves at patch time, never views matched by
- * text. PineDrama 48.3.3 has two of Hushfeed's: the Full screen pill a landscape video gets
+ * text. PineDrama 48.3.4 has two of Hushfeed's: the Full screen pill a landscape video gets
  * (LandscapeEntranceAssem hands its view over as it is created) and the regional Report button
  * above the creator's picture (one static gate decides whether it's built). Place badges go
  * through {@link app.morphe.extension.pinedrama.feedfilter.LocationBadgeFilter#visibleAnchors}.

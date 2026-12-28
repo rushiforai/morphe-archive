@@ -6,12 +6,12 @@ import app.morphe.patcher.Fingerprint
 // Anúncios do Yoosee passam todos pelo módulo com.jwkj.lib_ad, que embrulha o SDK próprio da
 // Gwell (com.gwell.GWAdSDK). Três "kits" de carga, um por tipo de anúncio:
 //
-//   SplashLoadKit.d(Lil/f;)V       abertura (LogoActivity -> wm.b.d -> gl.a.h)
-//   BannerAdLoadKit.d(Lil/a;)V     banners (Configurações, lista de dispositivos, WebView)
-//   RewardAdLoadKit.c(Lil/e;)V     vídeo premiado (WebViewActivity)
-//   GwAdInitKit.h(Lil/c;)V         inicializa o SDK da Gwell e as redes de anúncio de terceiros
+//   SplashLoadKit.d(Ljl/f;)V       abertura (LogoActivity -> wm.b.d -> gl.a.h)
+//   BannerAdLoadKit.d(Ljl/a;)V     banners (Configurações, lista de dispositivos, WebView)
+//   RewardAdLoadKit.c(Ljl/e;)V     vídeo premiado (WebViewActivity)
+//   GwAdInitKit.h(Ljl/c;)V         inicializa o SDK da Gwell e as redes de anúncio de terceiros
 //
-// O parâmetro de cada kit é um objeto de configuração (il.f / il.a / il.e / il.c) que o R8 renomeou;
+// O parâmetro de cada kit é um objeto de configuração (jl.f / jl.a / jl.e / jl.c) que o R8 renomeou;
 // por isso o encaixe é feito por classe + retorno + "um parâmetro de objeto" ("L" é prefixo).
 // Sem accessFlags: o Morphe exige igualdade exata e os métodos são "public final".
 // ============================================================================
@@ -21,7 +21,7 @@ private const val BANNER_KIT = "Lcom/jwkj/lib_ad/load_kits/BannerAdLoadKit;"
 private const val REWARD_KIT = "Lcom/jwkj/lib_ad/load_kits/RewardAdLoadKit;"
 private const val AD_INIT_KIT = "Lcom/jwkj/lib_ad/initKits/GwAdInitKit;"
 
-// SplashLoadKit.d(il.f): cria o loader da Gwell e pede o anúncio de abertura.
+// SplashLoadKit.d(jl.f): cria o loader da Gwell e pede o anúncio de abertura.
 // Único método com 1 parâmetro (a()V não tem; c(...) é estático com 2).
 internal object SplashAdLoadFingerprint : Fingerprint(
     definingClass = SPLASH_KIT,
@@ -29,21 +29,21 @@ internal object SplashAdLoadFingerprint : Fingerprint(
     parameters = listOf("L"),
 )
 
-// BannerAdLoadKit.d(il.a): pede o banner. Único método com 1 parâmetro.
+// BannerAdLoadKit.d(jl.a): pede o banner. Único método com 1 parâmetro.
 internal object BannerAdLoadFingerprint : Fingerprint(
     definingClass = BANNER_KIT,
     returnType = "V",
     parameters = listOf("L"),
 )
 
-// RewardAdLoadKit.c(il.e): pede o vídeo premiado. Único método com 1 parâmetro.
+// RewardAdLoadKit.c(jl.e): pede o vídeo premiado. Único método com 1 parâmetro.
 internal object RewardAdLoadFingerprint : Fingerprint(
     definingClass = REWARD_KIT,
     returnType = "V",
     parameters = listOf("L"),
 )
 
-// GwAdInitKit.h(il.c): monta o GwAdConfig e chama GwAdSdk.init. f/i/j também têm 1 parâmetro,
+// GwAdInitKit.h(jl.c): monta o GwAdConfig e chama GwAdSdk.init. f/i/j também têm 1 parâmetro,
 // mas só h usa a string "initConfig" (as outras usam "context").
 internal object AdSdkInitFingerprint : Fingerprint(
     definingClass = AD_INIT_KIT,
@@ -61,7 +61,7 @@ internal object AdSdkInitFingerprint : Fingerprint(
 
 private const val NOTICE_MGR = "Lcom/jwsd/impl_msg_center/notice_mgr/NoticeMgrApiImpl;"
 private const val BANNER = "Lcom/jwkj/t_saas/bean/http/SystemMessage\$Data\$Banner;"
-private const val NOTICE = "Lmp/a;"
+private const val NOTICE = "Lnp/a;"
 
 // Fingerprint de um método sem parâmetros de NoticeMgrApiImpl, por nome e tipo de retorno.
 internal class NoticeGetterFingerprint(methodName: String, returnType: String) : Fingerprint(
@@ -94,7 +94,7 @@ internal val SingleBannerFingerprints = listOf(
 )
 
 // Aviso em janela (diálogo H5) que a lista de dispositivos abre sozinha:
-// DevListFragment.tryToShowNoticeInfo -> loadNoticeDialog(mp.a).
+// DevListFragment.tryToShowNoticeInfo -> loadNoticeDialog(np.a).
 internal val NoticeDialogFingerprints = listOf(
     noticeDialog("getMainNotice"),
     noticeDialog("getPushMainNotice"),
@@ -122,4 +122,21 @@ internal object FloatWindowByIdFingerprint : Fingerprint(
     name = "getFloatWindById",
     returnType = "V",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "L"),
+)
+
+// ============================================================================
+// Ícones da grade de equity/serviços e pedidos da aba Conta são URLs remotas
+// (EntranceCenterIcon.iconUrl) carregadas por Glide neste método. Os de
+// pedidos são glifos pretos remotos; o patch AMOLED aplica filtro cinza-claro
+// neles (URLs terminadas em img1.png..img4.png); os coloridos ficam intactos.
+// Nome do método não é ofuscado (chamado pelo listener de retry via bridge).
+// ============================================================================
+
+private const val EQUITY_ADAPTER = "Lcom/jwkj/user_center/adapter/EquityServicesAdapter;"
+
+internal object EquityIconLoadFingerprint : Fingerprint(
+    definingClass = EQUITY_ADAPTER,
+    name = "loadImageWithRetry",
+    returnType = "V",
+    parameters = listOf("Landroid/widget/ImageView;", "Ljava/lang/String;", "I"),
 )

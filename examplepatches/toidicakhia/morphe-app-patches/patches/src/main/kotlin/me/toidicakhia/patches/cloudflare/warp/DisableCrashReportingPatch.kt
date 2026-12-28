@@ -21,6 +21,7 @@ val disableCrashReportingPatch = patch(
     default = true,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         document("AndroidManifest.xml").use { manifest ->

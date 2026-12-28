@@ -77,6 +77,6 @@ For timing problems on Niagara, see "Measuring on a phone" in its analysis.
 
 ## 5. Fix and report
 
-Fix the cause, add a test that would have caught it if a synthetic one can, and run [validate-patches](../validate-patches/SKILL.md). Repeat the steps on the device. Record in the app's analysis what was tested and what still is not.
+Follow "Consistency" and "Coding style" in `AGENTS.md`, also for a small fix. Fix the cause, add a test that would have caught it if a synthetic one can, and run [validate-patches](../validate-patches/SKILL.md). Repeat the steps on the device. Record in the app's analysis what was tested and what still is not.
 
 Say which device, Android version and ABI you used. A pass on an emulator is not a pass on the phone.

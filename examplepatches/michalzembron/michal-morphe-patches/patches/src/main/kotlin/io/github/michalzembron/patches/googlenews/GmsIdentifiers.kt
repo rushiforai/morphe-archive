@@ -1,7 +1,7 @@
 package io.github.michalzembron.patches.googlenews
 
 /*
- * GMS identifiers that GmsCore support moves from "com.google.*" to MicroG's "app.revanced.*".
+ * GMS identifiers that GmsCore support moves from "com.google.*" to MicroG's "app.morphe.*".
  * From sabopura/sabopura-morphe-patches v1.20.0 and docbt/patched-up 1.10.0 (both GPLv3), which
  * take them from ReVanced/Morphe GmsCore support.
  */
@@ -55,7 +55,7 @@ internal val ACTIONS = setOf(
     // NOTE: com.google.android.gms.auth.aang.events.services.START is deliberately
     // NOT transformed. The AANG events service (bound via getStartServiceAction() in
     // the aang auth client) has no counterpart in MicroG RE, so rewriting it to
-    // "app.revanced.*" points the bind at a non-existent service and breaks the
+    // "app.morphe.*" points the bind at a non-existent service and breaks the
     // fresh-install account-add return flow (sign-in loops after login). Leaving it
     // as "com.google.*" restores the behaviour of the first working releases.
     // See regression from commit 7342da2.

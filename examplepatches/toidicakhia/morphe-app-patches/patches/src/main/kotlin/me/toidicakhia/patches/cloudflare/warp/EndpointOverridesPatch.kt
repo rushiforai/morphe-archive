@@ -18,9 +18,11 @@ private const val API_ENDPOINT_KEY = "apiEndpoint"
 private const val DEFAULT_API_URL = "https://api.cloudflareclient.com"
 private const val DEFAULT_ZERO_TRUST_URL = "https://zero-trust-client.cloudflareclient.com"
 
-private fun validateUrl(value: String?): Boolean {
+internal fun validateUrl(value: String?): Boolean {
     val url = value?.trim() ?: return false
-    return url.startsWith("https://") && url.length > "https://".length && url.none { it.isWhitespace() }
+    return url.startsWith("https://") &&
+        url.length > "https://".length &&
+        url.none { it.isWhitespace() || it == '"' || it == '\\' }
 }
 
 @Suppress("unused")
@@ -30,6 +32,7 @@ val endpointOverridesPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     val warpEndpoint by textOption(
         key = WARP_ENDPOINT_KEY,

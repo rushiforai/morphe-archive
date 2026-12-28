@@ -79,7 +79,7 @@ final class MenuPage {
         View viewerRow = switchRow(context, palette, SettingsIcons.DOWNLOADS,
                 L10n.t(context, "Download button on Instants"),
                 viewerHooked
-                        ? L10n.t(context, "Shows a download button over an Instant while you view it.")
+                        ? L10n.t(context, "Adds a download button to the Instants toolbar.")
                         : L10n.t(context, "Not available in this Instagram version."),
                 viewerHooked && Settings.SHOW_VIEWER_BUTTON.get(),
                 on -> {

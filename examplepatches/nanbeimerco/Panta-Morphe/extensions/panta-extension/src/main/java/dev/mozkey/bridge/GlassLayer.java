@@ -60,7 +60,7 @@ final class GlassLayer extends View {
     private int top = -1, room;             // its top; the picture starts above it
     private float corner;
     private long last;
-    private float row;                      // the top of the first row of keys
+    private final GlassRows rows = new GlassRows();  // where the keys begin, under icons and candidates
     private float firstTop;
     private int listed;                     // candidates in the opened list
     private boolean away;                   // the keys have made room for it
@@ -256,21 +256,31 @@ final class GlassLayer extends View {
         Look look = new Look(getContext());
         List<View> tops = new ArrayList<>();
         java.util.Map<Integer, Integer> inks = new java.util.HashMap<>();
-        listed = 0;
         float first = Float.MAX_VALUE;
         StringBuilder b = new StringBuilder();
         // A page of symbols: they are keys to Gboard, but lie on the ground as emoji do.
         boolean paged = page.find(gboard);
         if (paged) found.clear();
+        List<View> seen = new ArrayList<>();
+        List<GlassRows.Box> boxes = new ArrayList<>();
         for (View v : found) {
             if (!where(v, r) || r.width() < dp(14) || r.height() < dp(24)) continue;
-            if (r.top < top + dp(34)) continue;   // the top row: icons on the ground
             tops.clear();
             findTagged(v, "for-candidate-key", tops);
-            if (!tops.isEmpty()) {  // one of the list of candidates: a key to Gboard, but without a shape
-                if (r.top < area.bottom) listed++;
-                continue;
-            }
+            boolean candidate = !tops.isEmpty();
+            if (!candidate) findTagged(v, "keytop", tops);
+            seen.add(v);
+            boxes.add(new GlassRows.Box(r.left, r.top, r.width(), r.height(), candidate, !candidate && !tops.isEmpty()));
+        }
+        if (!paged) rows.look(boxes, area.left, top, area.right, area.bottom, getResources().getDisplayMetrics().density);
+        listed = paged ? 0 : rows.listed;
+        float row = rows.row;
+        for (int i = 0; i < seen.size(); i++) {
+            GlassRows.Box box = boxes.get(i);
+            // Above the keys: icons on the ground. A candidate: a key to Gboard, but without a shape.
+            if (box.candidate || box.top < rows.edge) continue;
+            View v = seen.get(i);
+            r.set(box.left, box.top, box.left + box.width, box.top + box.height);
             Key k = null;
             for (Key o : was) if (o.v == v) k = o;
             if (k == null) k = new Key(v);
@@ -300,13 +310,12 @@ final class GlassLayer extends View {
         }
         // Candidates over the whole keyboard, or a page: all of the ground becomes calm.
         openTo = paged || listed > 0 || keys.size() < 8 && !found.isEmpty() ? 1 : 0;
-        if (listed == 0 && keys.size() >= 8 && Math.abs(row - first) > dp(1)) row = first;
         firstTop = first;
         away = listed > 0 && row > 0 && first > row + dp(40);
         if (Glass.line((row > 0 ? row - dp(6) : top + dp(50)) - start())) SegmentStrip.reglass();
         corner = SegmentStrip.corner();
         String t = "glass keys=" + keys.size() + "/" + found.size() + " top=" + top + " size=" + getWidth() + "x" + getHeight()
-            + " corner=" + corner + " listed=" + listed + b;
+            + " corner=" + corner + " listed=" + listed + " row=" + Math.round(row) + b;
         if (!t.equals(traced)) {
             traced = t;
             MozkeyBridge.trace(t);

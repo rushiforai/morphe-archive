@@ -7,7 +7,7 @@
 package app.morphe.extension.pinedrama.featuregatelab;
 
 /**
- * Generated from PineDrama 48.3.3 (version code 2024803030), from the player setting registry.
+ * Generated from PineDrama 48.3.4 (version code 2024803040), from the player setting registry.
  * The rows every build has are stored once; each build's other rows follow, in
  * GeneratedGateCatalogBuilds.BUILDS order, and a build's rows are the shared ones then its own.
  * Do not edit: ./gradlew :patches:generateGateCatalog writes it again.

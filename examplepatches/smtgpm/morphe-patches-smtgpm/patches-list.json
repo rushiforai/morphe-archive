@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "patches": [
     {
       "name": "Add link to read full article under paywalls",
@@ -167,37 +167,6 @@
       "options": []
     },
     {
-      "name": "Clear all AN1 Repack additions",
-      "description": "Removes the AN1.com update check, toast and string encryption library.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.playstack.balatro.android",
-          "name": "Balatro (AN1 build)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#C0392B",
-          "signatures": [
-            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.9",
-              "versionCodes": {
-                "ARM64_V8A": 48
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "balatro_1.9-an1.com.apk only."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Disable AI features",
       "description": "Hides the AI assistant chat, its suggestions and its consent screen.",
       "default": true,
@@ -256,6 +225,35 @@
               "version": "3.3.2",
               "versionCodes": {
                 "ARM64_V8A": 50000036
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Single APK, available on apkpure.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
+            }
+          ]
+        },
+        {
+          "packageName": "com.eryodsoft.android.cards.coinche.lite",
+          "name": "French Coinche",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "36d9f9b1c1043305643e5964c006270693d6a5afe92e26ce0621f7df437d23e2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 50000032
               },
               "isExperimental": false,
               "minSdk": null,
@@ -537,18 +535,19 @@
     },
     {
       "name": "In-game mods",
-      "description": "Adds a Mods tab to Settings with independent gameplay, touch and animation controls.",
+      "description": "Adds a Mods tab to Settings with gameplay controls and optional content packs.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.playstack.balatro.android",
-          "name": "Balatro (AN1 build)",
+          "name": "Balatro (AN1 or APKVision)",
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#C0392B",
           "signatures": [
-            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
+            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98",
+            "a54b28d5675941c1d39d6937b4f8e4c69966dede417aca2785bd8dc840c8d1d8"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -559,7 +558,7 @@
               },
               "isExperimental": false,
               "minSdk": null,
-              "description": "balatro_1.9-an1.com.apk only."
+              "description": "AN1 or APKVision repack, build 48."
             }
           ]
         }
@@ -688,12 +687,13 @@
       "compatiblePackages": [
         {
           "packageName": "com.playstack.balatro.android",
-          "name": "Balatro (AN1 build)",
+          "name": "Balatro (AN1 or APKVision)",
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#C0392B",
           "signatures": [
-            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
+            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98",
+            "a54b28d5675941c1d39d6937b4f8e4c69966dede417aca2785bd8dc840c8d1d8"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -704,7 +704,39 @@
               },
               "isExperimental": false,
               "minSdk": null,
-              "description": "balatro_1.9-an1.com.apk only."
+              "description": "AN1 or APKVision repack, build 48."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pokermon (experimental)",
+      "description": "Downloads and verifies Pokermon and Steamodded from GitHub (55 MB) for the in-game Mods catalog.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playstack.balatro.android",
+          "name": "Balatro (AN1 or APKVision)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C0392B",
+          "signatures": [
+            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98",
+            "a54b28d5675941c1d39d6937b4f8e4c69966dede417aca2785bd8dc840c8d1d8"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9",
+              "versionCodes": {
+                "ARM64_V8A": 48
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "AN1 or APKVision repack, build 48."
             }
           ]
         }
@@ -821,6 +853,35 @@
               "description": "Untested version."
             }
           ]
+        },
+        {
+          "packageName": "com.eryodsoft.android.cards.coinche.lite",
+          "name": "French Coinche",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "36d9f9b1c1043305643e5964c006270693d6a5afe92e26ce0621f7df437d23e2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 50000032
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Single APK, available on apkpure.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
+            }
+          ]
         }
       ],
       "options": []
@@ -893,6 +954,38 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version: patches check every target and stop if one is missing."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove potential malicious code (AN1 or APKVision)",
+      "description": "Removes the AN1 updater and toast or the APKVision startup loader, plus the shared string library.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.playstack.balatro.android",
+          "name": "Balatro (AN1 or APKVision)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C0392B",
+          "signatures": [
+            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98",
+            "a54b28d5675941c1d39d6937b4f8e4c69966dede417aca2785bd8dc840c8d1d8"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9",
+              "versionCodes": {
+                "ARM64_V8A": 48
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "AN1 or APKVision repack, build 48."
             }
           ]
         }
@@ -983,12 +1076,13 @@
       "compatiblePackages": [
         {
           "packageName": "com.playstack.balatro.android",
-          "name": "Balatro (AN1 build)",
+          "name": "Balatro (AN1 or APKVision)",
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#C0392B",
           "signatures": [
-            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98"
+            "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98",
+            "a54b28d5675941c1d39d6937b4f8e4c69966dede417aca2785bd8dc840c8d1d8"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -999,7 +1093,7 @@
               },
               "isExperimental": false,
               "minSdk": null,
-              "description": "balatro_1.9-an1.com.apk only."
+              "description": "AN1 or APKVision repack, build 48."
             }
           ]
         }

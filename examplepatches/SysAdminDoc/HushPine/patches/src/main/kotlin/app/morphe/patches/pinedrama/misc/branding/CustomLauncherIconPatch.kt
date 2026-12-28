@@ -48,7 +48,7 @@ private const val MAX_PICTURE_MEGABYTES = 8
 private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
 
 /**
- * The looks this patch offers. PineDrama's icon is a picture of its mascot (on 48.3.3 the
+ * The looks this patch offers. PineDrama's icon is a picture of its mascot (on 48.3.4 the
  * adaptive icon's foreground is a 432 pixel WebP in full color, and its background is one color),
  * so there's no flat shape to draw alone in one color or as a themed icon, and the styles only
  * change what's behind the mascot. Each one only rewrites the adaptive icon, so it shows on
@@ -204,7 +204,7 @@ private fun Element.layer(tag: String): Element? = childNodes.elements().firstOr
 
 /**
  * The icon references the launcher can show: the application's icon and round icon, and the
- * icon of any launcher entry that names its own. On 48.3.3 both are `@mipmap/c`.
+ * icon of any launcher entry that names its own. On 48.3.4 both are `@mipmap/c`.
  */
 internal fun launcherIconReferences(manifest: Document): Set<String> {
     val application = manifest.getElementsByTagName("application").item(0) as? Element

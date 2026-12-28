@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3862
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-10-24 and 2026-11-20
  */
 
@@ -19,6 +20,8 @@ import app.morphe.patches.youtube.utils.extension.Constants.FEED_PATH
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.feedcards.feedVideoCardsHookPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.FEED_VIEW_COUNT
+import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
+import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.Utils.printWarn
@@ -48,12 +51,16 @@ val feedViewCountPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
-        if (!hookFeedSubtitle()) {
-            printWarn("Feed view count: the subtitle text hook was not found; keeping the original subtitles.")
-            return@execute
+        if (is_21_49_or_greater) {
+            // Read the original metadata before Classic joins the channel, count and date into one text.
+            hookElement("$FEED_PATH/NativeFeedMetadata;->onElementLoaded([B)[B", first = true)
         }
-
-        hookTextComponent(EXTENSION_CLASS)
+        if (hookFeedSubtitle()) {
+            hookTextComponent(EXTENSION_CLASS)
+        } else {
+            printWarn("Feed view count: the Litho subtitle hook was not found; keeping Litho subtitles.")
+            if (!is_21_49_or_greater) return@execute
+        }
         setExtensionIsPatchIncluded(EXTENSION_CLASS)
 
         addPreference(

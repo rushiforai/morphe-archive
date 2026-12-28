@@ -70,6 +70,7 @@ echo "=== Checking API level floor (lint NewApi) ==="
     :extensions:extension:lintDebug \
     :extensions:rambler-enhancements:lintDebug \
     :extensions:gintype:lintDebug \
+    :extensions:voice:lintDebug \
     --console=plain
 
 echo "=== Building Gboard extension dex ==="
@@ -80,6 +81,9 @@ echo "=== Building Rambler Enhancements extension dex ==="
 
 echo "=== Building GinType extension dex ==="
 "${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:gintype:syncExtension --console=plain
+
+echo "=== Building Voice extension dex ==="
+"${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:voice:syncExtension --console=plain
 
 # A stale dex is invisible: Gradle can leave dexBuilder up to date after new sources land, so
 # syncExtension copies a dex that predates them and the bundle ships without the runtime classes
@@ -99,6 +103,7 @@ COVERAGE_MODULES=(
     "extension/extensions/extension/src/main/java:extensions/extension/build/morphe/extensions/gboard-patches.rve"
     "extension/extensions/rambler-enhancements/src/main/java:extensions/rambler-enhancements/build/morphe/extensions/rambler-enhancements.rve"
     "extension/extensions/gintype/src/main/java:extensions/gintype/build/morphe/extensions/gintype.rve"
+    "extension/extensions/voice/src/main/java:extensions/voice/build/morphe/extensions/gboard-voice.rve"
 )
 for mapping in "${COVERAGE_MODULES[@]}"; do
     "${JAVA_BIN}" "${REPO_DIR}/tools/bindings/ExtensionDexCoverage.java" \
@@ -111,6 +116,7 @@ MODULES=(
     "extensions/extension/build/morphe/extensions/gboard-patches.rve:src/main/extensions/gboard-patches.rve"
     "extensions/rambler-enhancements/build/morphe/extensions/rambler-enhancements.rve:src/main/extensions/rambler-enhancements.rve"
     "extensions/gintype/build/morphe/extensions/gintype.rve:src/main/extensions/gintype.rve"
+    "extensions/voice/build/morphe/extensions/gboard-voice.rve:src/main/extensions/gboard-voice.rve"
 )
 
 # `python` on Windows may be the Store alias stub, which exists but cannot run.

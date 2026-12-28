@@ -135,8 +135,8 @@ public final class Shapes {
     /** Off by default, unlike the others: it costs battery. */
     public static volatile boolean HIGH_REFRESH = false;
     public static volatile boolean BETTER_OFFLINE = betterOfflinePatched();
-    /** When the speeding chime sounds, one of SpeedAlerts' choices. */
-    public static volatile int SPEEDING_CHIME = speedingChimePatched() ? SpeedAlerts.RED : SpeedAlerts.OFF;
+    /** When the speeding chime sounds, one of SpeedAlerts' choices (off by default). */
+    public static volatile int SPEEDING_CHIME = SpeedAlerts.OFF;
 
     /** Set right before an account-sheet row opens something of ours, so the sheet's tap
      *  dispatcher returns NO_DISMISS once instead of closing the sheet behind it. */
@@ -286,7 +286,7 @@ public final class Shapes {
     public static final String KEY_SPEEDING_CHIME = "speeding_chime";
 
     public static int speedingChime(Context c) {
-        return speedingChimePatched() ? prefs(c).getInt(KEY_SPEEDING_CHIME, SpeedAlerts.RED) : SpeedAlerts.OFF;
+        return speedingChimePatched() ? prefs(c).getInt(KEY_SPEEDING_CHIME, SpeedAlerts.OFF) : SpeedAlerts.OFF;
     }
 
     public static void setSpeedingChime(Context c, int mode) {
@@ -1385,10 +1385,10 @@ public final class Shapes {
     // survives. Measured: a test tile added this way rendered and persisted
     // across the whole navigation session.
     public static final String KEY_NAV_ZOOM = "nav_zoom_buttons";
-    public static volatile boolean NAV_ZOOM_BUTTONS = navZoomPatched();
+    public static volatile boolean NAV_ZOOM_BUTTONS = false;
 
     public static boolean navZoomEnabled(Context c) {
-        return navZoomPatched() && c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NAV_ZOOM, true);
+        return navZoomPatched() && c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NAV_ZOOM, false);
     }
 
     public static void setNavZoomEnabled(Context c, boolean on) {

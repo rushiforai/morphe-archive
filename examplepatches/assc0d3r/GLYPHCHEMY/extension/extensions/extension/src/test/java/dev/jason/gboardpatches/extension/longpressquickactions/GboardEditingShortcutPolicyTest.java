@@ -14,8 +14,10 @@ public final class GboardEditingShortcutPolicyTest {
                 GboardEditingShortcutPolicy.Shortcut.CUT);
         assertShortcut("C", TYPING_PULSE,
                 GboardEditingShortcutPolicy.Shortcut.COPY);
-        assertShortcut("v", 'v', GboardEditingShortcutPolicy.Shortcut.PASTE);
+        assertShortcut("v", 'v', GboardEditingShortcutPolicy.Shortcut.PASTE_PLAIN);
         assertShortcut("Y", 'Y', GboardEditingShortcutPolicy.Shortcut.REDO);
+        assertShortcut("g", 'g', GboardEditingShortcutPolicy.Shortcut.GEMINI_ACTION_1);
+        assertShortcut("q", 'q', GboardEditingShortcutPolicy.Shortcut.GEMINI_ACTION_2);
     }
 
     @Test

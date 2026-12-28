@@ -146,4 +146,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">Questo dispositivo non supporta il feedback aptico a clic; Gboard mantiene la vibrazione originale</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Cambia maiuscole solo con testo selezionato così Shift funziona normalmente durante la scrittura</string>
     <string name="gboard_patches_shift_case_selection_only_title">Solo per il testo selezionato</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Imposta la chiave API e i prompt per le scorciatoie con pressione prolungata di Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Chiave API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Tocca per impostare o cambiare la chiave API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Salvata · tocca per cambiare</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Incolla la tua chiave API Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Prompt azione 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Prompt per il testo selezionato o modificato. Usa --- per separare il testo dall\'istruzione.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Prompt azione 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Prompt per una risposta da appunti o testo modificato.</string>
 </resources>

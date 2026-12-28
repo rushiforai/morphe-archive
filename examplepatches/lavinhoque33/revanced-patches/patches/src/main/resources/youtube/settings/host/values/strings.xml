@@ -447,10 +447,8 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_feed_card_layout_entry_2">Cards</string>
     <string name="morphe_feed_card_layout_entry_3">Cards with like, comment and save buttons</string>
     <string name="morphe_feed_card_layout_title">Feed card layout</string>
-    <string name="morphe_feed_view_count_summary">
-        Show view counts at the bottom left of feed thumbnails. Some cards also keep the count below the title.
-        Thumbnails in shelves may not show a count.
-    </string>
+    <string name="morphe_feed_view_count_summary"
+        >Show view counts at the bottom left of feed thumbnails. Some shelves may not show counts.</string>
     <string name="morphe_feed_view_count_title">Show view count on thumbnails</string>
     <string name="morphe_feed_glass_badges_title">Glass thumbnail badges</string>
     <string name="morphe_feed_glass_badges_summary">Draws the duration, view and like counts, and Watch later and queue buttons on feed thumbnails as frosted glass.</string>
@@ -474,6 +472,9 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_force_animations_entry_always_on">Always on</string>
     <string name="morphe_force_animations_entry_default">Default</string>
     <string name="morphe_force_animations_title">Force animations</string>
+    <string name="morphe_animate_search_cursor_title">Animate search bar cursor</string>
+    <string name="morphe_animate_search_cursor_summary"
+        >The cursor glides while typing and fades instead of blinking</string>
     <string name="morphe_fix_status_bar_layout_summary">Keeps the layout of the status bar consistent, so it does not cover the top bars and leaves no empty space above the player. Turn this off if the app crashes or the top bars look wrong</string>
     <string name="morphe_fix_status_bar_layout_title">Fix status bar covering the top bars</string>
     <string name="morphe_force_original_audio_not_available">To use this feature, change \'Spoof video streams\' to any client except \'Android Studio\' and \'Android VR Downgraded\'</string>
@@ -627,6 +628,13 @@ Limitations:
     <string name="morphe_hide_youtube_works_menu_title">Hide \'How YouTube works\' menu</string>
     <string name="morphe_light_theme_custom_color_title">Custom light theme color</string>
     <string name="morphe_light_theme_title">Light theme</string>
+    <string name="morphe_comment_translate_exclude_summary"
+        >Skip comments in these languages. Separate language codes with commas, for example id,en</string>
+    <string name="morphe_comment_translate_screen_summary">Translate comments and replies</string>
+    <string name="morphe_comment_translate_screen_title">Comment translation</string>
+    <string name="morphe_comment_translate_summary"
+        >Sends the text of visible comments to the selected provider for translation</string>
+    <string name="morphe_comment_translate_title">Translate comments</string>
     <string name="morphe_live_chat_translate_bold_summary">Shows the translated text in bold</string>
     <string name="morphe_live_chat_translate_bold_title">Bold translated text</string>
     <string name="morphe_live_chat_translate_color_summary">Set the hex color of the translated text</string>
@@ -701,7 +709,48 @@ Info: The next queued video only starts while YouTube is on screen"</string>
     <string name="morphe_navigation_bar_glass_size_title">Glass navigation bar size</string>
     <string name="morphe_navigation_bar_glass_size_width">Maximum width</string>
     <string name="morphe_navigation_bar_glass_summary">Shows the navigation bar as a floating, rounded, translucent capsule. Not available with the Opaque navigation bar style</string>
+    <string name="morphe_liquid_glass_title">Liquid glass</string>
+    <string name="morphe_liquid_glass_screen_summary"
+        >Choose where to use liquid glass instead of frosted glass</string>
+    <string name="morphe_liquid_glass_summary"
+        >Enable glass for each item in its own settings first. Android 13 and later support the full effect.</string>
+    <string name="morphe_liquid_glass_tint_opacity_title">Liquid glass tint</string>
+    <string name="morphe_liquid_glass_tint_opacity_summary"
+        >Increase the tint to make text and icons easier to read</string>
+    <string name="morphe_liquid_glass_navigation_bar_title">Navigation bar</string>
+    <string name="morphe_liquid_glass_navigation_bar_summary">Requires the glass navigation bar</string>
+    <string name="morphe_liquid_glass_surfaces_title">Where to use it</string>
+    <string name="morphe_liquid_glass_studio_preview_tab_subscriptions">Subs</string>
+    <string name="morphe_liquid_glass_miniplayer_title">Miniplayer</string>
+    <string name="morphe_liquid_glass_miniplayer_summary"
+        >Requires the glass miniplayer and glass navigation bar</string>
+    <string name="morphe_liquid_glass_menus_title">Menus and pop-ups</string>
+    <string name="morphe_liquid_glass_menus_summary">Requires Glass menus</string>
+    <string name="morphe_liquid_glass_snackbar_summary">Requires Glass snack bars in Glass menus</string>
+    <string name="morphe_liquid_glass_badges_title">Thumbnail badges</string>
+    <string name="morphe_liquid_glass_badges_summary">Requires Glass thumbnail badges in Feed</string>
+    <string name="morphe_liquid_glass_player_buttons_title">Player controls and seek heatmap</string>
+    <string name="morphe_liquid_glass_player_buttons_summary"
+        >Requires Glass player controls in Player buttons. Includes miniplayer buttons.</string>
+    <string name="morphe_glass_player_control_buttons_title">Glass player controls</string>
+    <string name="morphe_glass_player_control_buttons_summary"
+        >Show glass behind player and miniplayer buttons and the heatmap while seeking</string>
+    <string name="morphe_glass_player_control_buttons_edge_title">Highlight glass edges</string>
+    <string name="morphe_glass_player_control_buttons_tint_title">Control tint</string>
+    <string name="morphe_glass_player_control_buttons_tint_custom_color_title">Custom control tint</string>
+    <string name="morphe_glass_player_control_buttons_tint_intensity_title">Control tint strength</string>
+    <string name="morphe_glass_tint_ambient">Match video colors</string>
+    <string name="morphe_glass_tint_blue">Blue</string>
+    <string name="morphe_glass_tint_red">Red</string>
+    <string name="morphe_glass_tint_green">Green</string>
+    <string name="morphe_glass_tint_purple">Purple</string>
     <string name="morphe_navigation_bar_glass_title">Enable glass navigation bar</string>
+    <string name="morphe_navigation_bar_liquid_glass_hold_drag_summary"
+        >Hold or drag to lift the lens. Release to open the tab under it</string>
+    <string name="morphe_navigation_bar_liquid_glass_hold_drag_title">Hold and drag the liquid glass</string>
+    <string name="morphe_navigation_bar_liquid_glass_search_summary"
+        >Shows Search beside the navigation bar, except in Shorts or when space is limited</string>
+    <string name="morphe_navigation_bar_liquid_glass_search_title">Show liquid glass search button</string>
     <string name="morphe_navigation_bar_style_entry_2">Translucent</string>
     <string name="morphe_navigation_bar_style_title">Navigation bar style</string>
     <string name="morphe_navigation_bar_style_user_dialog_message">This style may not be supported by your device or YouTube version, and can cause layout issues or crashes</string>
@@ -2444,6 +2493,16 @@ Info:
     <string name="revanced_hide_shorts_dimming_summary_off">Top and bottom dimming on Shorts is shown</string>
     <string name="revanced_hide_shorts_dimming_summary_on">Top and bottom dimming on Shorts is hidden</string>
     <string name="revanced_hide_shorts_dimming_title">Hide Shorts dimming</string>
+    <string name="morphe_shorts_seekbar_position_title">Shorts seekbar</string>
+    <string name="morphe_shorts_seekbar_position_summary_default">Default position and side margins</string>
+    <string name="morphe_shorts_seekbar_position_summary_height">Height %1$d%% · Side margins %2$d dp</string>
+    <string name="morphe_shorts_seekbar_studio_height_title">Height</string>
+    <string name="morphe_shorts_seekbar_studio_height_summary"
+        >Drag the seekbar in the preview or move the slider from bottom (0%) to top (100%)</string>
+    <string name="morphe_shorts_seekbar_studio_preview_label">%1$d%% (about %2$d dp)</string>
+    <string name="morphe_shorts_seekbar_studio_side_margin_title">Side margins</string>
+    <string name="morphe_shorts_seekbar_studio_side_margin_summary"
+        >Keep the ends away from rounded corners. Set to 0 to use the default margins</string>
     <string name="revanced_shorts_overlay_opacity_title">Shorts overlay opacity</string>
     <string name="revanced_shorts_overlay_opacity_summary">Adjust the opacity of Shorts controls, including the toolbar and progress bar. 100% uses the original opacity. Does not change video brightness.</string>
     <string name="revanced_shorts_immersive_status_bar_title">Immersive status bar</string>
@@ -2901,6 +2960,9 @@ Info:
     <string name="revanced_overlay_button_speed_dialog_summary">"Tap to open speed dialog
 Tap and hold to reset playback speed to 1.0x. Tap and hold again to reset back to default speed"</string>
     <string name="revanced_overlay_button_speed_dialog_title">Show speed dialog button</string>
+    <string name="revanced_overlay_button_speed_label_title">Show exact playback speed</string>
+    <string name="revanced_overlay_button_speed_label_summary">Replace the speed icon with the current speed</string>
+    <string name="revanced_overlay_button_speed_label_current">Playback speed: %s</string>
     <string name="revanced_overlay_button_speed_dialog_type_title">Speed dialog type (player button)</string>
     <string name="revanced_overlay_button_video_quality_current">Video quality: %1$dp</string>
     <string name="revanced_overlay_button_video_quality_label">Video quality</string>

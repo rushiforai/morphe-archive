@@ -1,3 +1,7 @@
+/*
+ * Modified by lavin33, 2026-12-04.
+ */
+
 package app.morphe.extension.shared.patches;
 
 import android.app.Activity;
@@ -16,6 +20,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
@@ -72,6 +77,14 @@ public final class NavigationSwipe {
         }
         swipe.tabs.removeIf(ref -> ref.get() == null);
         swipe.tabs.add(new WeakReference<>(tab));
+    }
+
+    /** Leaves the rest of the current touch to a view that handles horizontal drags itself. */
+    public static void stopTracking(View view) {
+        View root = view.getRootView();
+        for (Map.Entry<Window, NavigationSwipe> entry : windows.entrySet()) {
+            if (entry.getKey().peekDecorView() == root) entry.getValue().tracking = false;
+        }
     }
 
     private static boolean selected(View view) {

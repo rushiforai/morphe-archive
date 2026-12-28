@@ -81,6 +81,7 @@ https://2chmate.jp.uptodown.com/android/dw/1024004246
 
 | 機能 | 指定するファイル | 補足 |
 |---|---|---|
+| したらばStormバックアップの復元 | `haiagaru-storm-realm-runtime.zip` | 追加ライブラリを選択した場合だけStormバックアップを復元できます。ほかの機能には影響しません。 |
 | 191の自動NG画像判定の修正 | `haiagaru-image-ng.zip` | 191のみ。修正ファイルがない場合、既知のJNIクラッシュを避けるため標準Image NGの推論を保護停止します。226／242には不要です。 |
 | 成人向け・グロ画像の追加検出 | `haiagaru-image-moderation.zip` | 任意パッチ。モデル・4 ABIのONNX Runtime・191用修正をまとめたZIPです。Android 7以降。 |
 | 画像判定と画像取得専用VPN | `haiagaru-image-moderation-vpn.zip` | 「成人向け・グロ画像の自動検出」と「画像取得専用VPN」の両方のオプションで同じZIPを選択します。 |

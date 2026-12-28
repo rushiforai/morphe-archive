@@ -58,16 +58,19 @@ public class RamblerSettingsSearchTest {
     private boolean writingTools;
     private boolean rotation;
     private boolean pause;
+    private boolean livePreview;
 
     @Before
     public void setUp() {
         writingTools = RamblerDynamicConfig.FEATURE_WRITING_TOOLS;
         rotation = RamblerDynamicConfig.FEATURE_ROTATION_GRACE;
         pause = RamblerDynamicConfig.FEATURE_PAUSE_RESUME;
+        livePreview = RamblerDynamicConfig.FEATURE_LIVE_PREVIEW;
         RamblerEnhancementsTest.setAllFeatureFlagsForUiTest(true);
         RamblerDynamicConfig.FEATURE_WRITING_TOOLS = true;
         RamblerDynamicConfig.FEATURE_ROTATION_GRACE = true;
         RamblerDynamicConfig.FEATURE_PAUSE_RESUME = true;
+        RamblerDynamicConfig.FEATURE_LIVE_PREVIEW = true;
     }
 
     @After
@@ -77,6 +80,7 @@ public class RamblerSettingsSearchTest {
         RamblerDynamicConfig.FEATURE_WRITING_TOOLS = writingTools;
         RamblerDynamicConfig.FEATURE_ROTATION_GRACE = rotation;
         RamblerDynamicConfig.FEATURE_PAUSE_RESUME = pause;
+        RamblerDynamicConfig.FEATURE_LIVE_PREVIEW = livePreview;
     }
 
     private RamblerEnhancementsActivity open(Intent intent) {
@@ -225,8 +229,7 @@ public class RamblerSettingsSearchTest {
                         RamblerWritingToolsByokClient.PROVIDER_GEMINI,
                         "gskverysecretvalue",
                         RamblerWritingToolsByokClient.DEFAULT_GEMINI_BASE_URL,
-                        "gemini-2.5-flash",
-                        true)));
+                        "gemini-2.5-flash")));
         RamblerEnhancementsActivity hub = openPage(null);
         assertFalse(first(hub, "api key").entry.title.isEmpty());
         RamblerSettingsSearch.Result result = hub.searchForTesting("gskverysecretvalue");

@@ -153,7 +153,16 @@ internal fun BytecodePatchContext.patchProgrammableNgModern(
         invoke-static/range {$reg .. $reg}, Lapp/morphe/extension/chmate/FirstResponseNg;->modernFlags(Ljava/util/Map;)Ljava/util/Map;
         move-result-object $reg
     """.trimIndent() else ""
+    val revealFull = if (packageMetadata.versionName == "0.8.10.242 dev") """
+        move-object/from16 v0, p4
+        move/from16 v1, p1
+        invoke-static {v0, v1}, Lapp/morphe/extension/chmate/RedIdAutoNg;->setReveal242(Ljava/lang/Object;Z)V
+    """ else ""
+    val revealCompact = if (packageMetadata.versionName == "0.8.10.242 dev") """
+        invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/RedIdAutoNg;->setReveal242(Ljava/lang/Object;Z)V
+    """ else ""
     full.addInstructionsWithLabels(0, """
+        $revealFull
         invoke-static/range {p4 .. p4}, $PROGRAMMABLE_NG->pendingModernResponses(Ljava/lang/Object;)V
         invoke-static/range {p9 .. p9}, $PROGRAMMABLE_NG->applyPendingModernResponseFlags(Ljava/lang/Object;)Ljava/util/Map;
         move-result-object p9
@@ -161,6 +170,7 @@ internal fun BytecodePatchContext.patchProgrammableNgModern(
         ${firstResponseFlags("p9")}
     """)
     compact.addInstructionsWithLabels(0, """
+        $revealCompact
         invoke-static/range {p0 .. p0}, $PROGRAMMABLE_NG->pendingModernResponses(Ljava/lang/Object;)V
         invoke-static/range {p2 .. p2}, $PROGRAMMABLE_NG->applyPendingModernResponseFlags(Ljava/lang/Object;)Ljava/util/Map;
         move-result-object p2

@@ -1,3 +1,34 @@
+## [1.12.0](https://github.com/erobertsme/shatteredpixel-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-28)
+
+### ✨ New Features
+
+* add an Undo Last Action tag ([c9ac3d0](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/c9ac3d0b89a8071445785121398733731a26ac17))
+* add Screen blocks to stop taps reaching the dungeon ([d0248a3](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/d0248a35cd95f32a6943b9decd32af1f805607fd))
+* choose the tile to teleport to on a map of the floor, without going there first ([88419b0](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/88419b066270867e288e8cdea1aad7d361ea035a))
+
+### 🐛 Bug Fixes
+
+* revealed creatures no longer leave patches of the map uncovered after you act ([6b43b86](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/6b43b86cc6a355dc14dc79822f97751a414cdc2b))
+
+## [1.12.0-dev.2](https://github.com/erobertsme/shatteredpixel-morphe-patches/compare/v1.12.0-dev.1...v1.12.0-dev.2) (2026-11-29)
+
+### ✨ New Features
+
+* add an Undo Last Action tag ([c9ac3d0](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/c9ac3d0b89a8071445785121398733731a26ac17))
+* add Screen blocks to stop taps reaching the dungeon ([d0248a3](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/d0248a35cd95f32a6943b9decd32af1f805607fd))
+
+## [1.12.0-dev.1](https://github.com/erobertsme/shatteredpixel-morphe-patches/compare/v1.11.1-dev.1...v1.12.0-dev.1) (2026-11-27)
+
+### ✨ New Features
+
+* choose the tile to teleport to on a map of the floor, without going there first ([88419b0](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/88419b066270867e288e8cdea1aad7d361ea035a))
+
+## [1.11.1-dev.1](https://github.com/erobertsme/shatteredpixel-morphe-patches/compare/v1.11.0...v1.11.1-dev.1) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* revealed creatures no longer leave patches of the map uncovered after you act ([6b43b86](https://github.com/erobertsme/shatteredpixel-morphe-patches/commit/6b43b86cc6a355dc14dc79822f97751a414cdc2b))
+
 ## [1.11.0](https://github.com/erobertsme/shatteredpixel-morphe-patches/compare/v1.10.1...v1.11.0) (2026-11-27)
 
 ### ✨ New Features

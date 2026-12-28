@@ -4,8 +4,8 @@
   "generated_at": "2026-12-16T17:02:17Z",
   "repositories_probed": 400,
   "active_external_providers": 21,
-  "portfolio_apps_count": 6,
-  "total_live_kazexor_patches": 275,
+  "portfolio_apps_count": 7,
+  "total_live_kazexor_patches": 410,
   "total_unique_external_candidates": 269,
   "global_status_counts": {
     "EXCLUDED": 105,
@@ -201,20 +201,8 @@
       "rationale": "Removed from active portfolio by repository owner directive."
     },
     {
-      "app_name": "CapCut",
-      "package_name": "com.lemon.lvoverseas",
-      "status": "EXCLUDED",
-      "rationale": "Removed in a9ea2658. Research retained under research/apps/capcut."
-    },
-    {
       "app_name": "1.1.1.1 WARP",
       "package_name": "com.cloudflare.onedotonedotonedotone",
-      "status": "REMOVED_BY_OWNER",
-      "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
-    },
-    {
-      "app_name": "Booking",
-      "package_name": "com.booking",
       "status": "REMOVED_BY_OWNER",
       "rationale": "Owner narrowed repository strictly to Zalo and Locket (PR #341)."
     },
@@ -298,7 +286,7 @@
       "target_version": "2.6.2",
       "target_version_code": 688,
       "apk_sha256": "1b7b2868c935472312e6373013adf2e58762a803b83b8cb4d7a33c2793972c47",
-      "our_patch_count": 60,
+      "our_patch_count": 150,
       "external_providers_count": 4,
       "external_providers": [
         {
@@ -2226,7 +2214,45 @@
             "Locket Biometric & PIN Vault Lock"
           ]
         }
-      ]
+      ],
+      "native_688_controls": {
+        "Camera Torch Hold": {
+          "scope": "CameraX torch control follows the bound camera and stops on pause or detach.",
+          "device_verified": false
+        },
+        "Viewfinder Tools": {
+          "scope": "A popup on the camera preview exposes installed controls.",
+          "device_verified": false
+        },
+        "Square Video Import": {
+          "scope": "Eligible square H.264 clips use the existing local remux path with an encoder fallback.",
+          "device_verified": false
+        },
+        "Motion Photo Still": {
+          "scope": "The gallery picker skips motion extraction when still import is enabled.",
+          "device_verified": false
+        },
+        "Double Tap Like": {
+          "scope": "A Compose gesture invokes the existing reaction callback for an eligible History photo.",
+          "device_verified": false
+        },
+        "History Search and Bookmarks": {
+          "scope": "Search and filtering use loaded authorized History rows. Bookmarks are scoped to the account.",
+          "device_verified": false
+        },
+        "Widget Double Tap Like": {
+          "scope": "An immutable widget intent distinguishes taps and checks the current moment before reacting.",
+          "device_verified": false
+        },
+        "Widget Friend Filter": {
+          "scope": "The widget renderer hides unselected or unidentified owners behind a placeholder.",
+          "device_verified": false
+        },
+        "Chat Peek": {
+          "scope": "Long press a message bubble for a text preview. The original menu is available from the preview.",
+          "device_verified": false
+        }
+      }
     },
     "com.zing.zalo": {
       "app_name": "Zalo",
@@ -2234,7 +2260,7 @@
       "target_version": "26.12.01",
       "target_version_code": 261201901,
       "apk_sha256": "ed05c24edb0fc3ce3e752a9cf3ebe0bd6d89ab1bbbde47467f0b3857b5fa6b20",
-      "our_patch_count": 85,
+      "our_patch_count": 88,
       "external_providers_count": 6,
       "external_providers": [
         {
@@ -4338,7 +4364,7 @@
       "target_version": "8.4.0.1038368332",
       "target_version_code": 52841733,
       "apk_sha256": "1771d384d9ec1e61e082dcb67491191aafdc76868331d2fc499cc48a63b1e512",
-      "our_patch_count": 35,
+      "our_patch_count": 36,
       "external_providers_count": 13,
       "external_providers": [
         {
@@ -4965,7 +4991,7 @@
           "kazexor_patch_names": [
             "Photos Phenotype & Dynamic Flag Lab"
           ],
-          "rationale": "Engineered for Google Photos 8.4.0.1038368332. Spec: Enhances PhotosPhenotypeLabPatch with up to 15 local timestamped JSON snapshots, color-coded diff viewer with domain risk badges (UI / VIEWER / EDITOR / SYNC), 1-tap JSON import/export, and automatic last-known-good rollback if CrashGuard detects 2 consecutive startup crashes."
+          "rationale": "In Photos Phenotype & Dynamic Flag Lab: keeps the latest 10 snapshots on the phone, lists added, removed and changed flags, and restores only the overrides the user set. Not included: risk colours, file import/export and automatic rollback after crashes."
         },
         {
           "external_patch_name": "[photos_lockfree_scanner_moov_parser] Lock-Free Background Scanner Snapshot & O(1) ISO-BMFF Video Header Indexer",
@@ -4985,9 +5011,9 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "GPL-3.0",
           "kazexor_patch_names": [
-            "RAW retention & Locked Folder readiness"
+            "Photos Aurora Settings Hub"
           ],
-          "rationale": "Engineered for Google Photos 8.4.0.1038368332. Spec: Read-only local storage simulator estimating reclaimable GB across custom retention rules (Keep last 30/90 days on-device, Protect RAW/DNG & Favorites, Flag 4K videos > 200MB) and verifying SHA-256 presence on USB OTG or Immich/WebDAV LAN backup before moving anything to Android 11+ reversible System Trash."
+          "rationale": "Storage Rescue Planner in the backup repair menu: read-only estimate of local originals that have a confirmed, active cloud copy, largest first, keeping the last 30 days. It never removes a file. Not included: checking copies on USB or a NAS."
         },
         {
           "external_patch_name": "[photos_flyingsky_lifestory_declutter] Granular FlyingSky LifeStory, Suggestion Bottom-Sheet & Photo-Puzzle Declutter",
@@ -5338,24 +5364,24 @@
         }
       ]
     },
-    "com.lemon.lvoverseas": {
-      "app_name": "CapCut",
-      "package_name": "com.lemon.lvoverseas",
-      "target_version": "20.8.0",
-      "target_version_code": 20800100,
-      "apk_sha256": "0d14ffb2247378382f48ab290de98dc88a79162a6edbd783b6d7415b0c9bb024",
-      "our_patch_count": 2,
-      "external_providers_count": 0,
-      "external_providers": [],
-      "candidates": []
-    },
     "com.facebook.orca": {
       "app_name": "Messenger",
       "package_name": "com.facebook.orca",
       "target_version": "591.1.0.72.94",
       "target_version_code": 348119500,
       "apk_sha256": "c86fbb8f11d259b5236fa6d823a28c922e5f185431f1bb251375fb883155b84f",
-      "our_patch_count": 60,
+      "our_patch_count": 62,
+      "external_providers_count": 0,
+      "external_providers": [],
+      "candidates": []
+    },
+    "com.booking": {
+      "app_name": "Booking",
+      "package_name": "com.booking",
+      "target_version": "71.8.1",
+      "target_version_code": 32257,
+      "apk_sha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+      "our_patch_count": 9,
       "external_providers_count": 0,
       "external_providers": [],
       "candidates": []

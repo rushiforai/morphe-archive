@@ -1,0 +1,82 @@
+{
+  "name": "pdga-live-scorecard",
+  "author": "tedcook94",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "PDGA Live",
+    "uuid": "6f0b6c1e-3a52-4f0e-9d57-8f2f4b1c7a90",
+    "sdkVersion": "3",
+    "targetPlatforms": [
+      "aplite",
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": {
+      "MSG_TYPE": 0,
+      "HOLE_COUNT": 1,
+      "CURRENT_HOLE": 2,
+      "PARS": 3,
+      "DISTANCES": 4,
+      "HOLE_LABELS": 5,
+      "FLAGS": 6,
+      "PLAYER_NAMES": 7,
+      "PLAYER_SCORES": 8,
+      "PLAYER_COUNT": 11,
+      "STARTING_HOLE": 12,
+      "ROUND_ID": 13,
+      "LAYOUT_COUNT": 14,
+      "PLAYER_LAYOUTS": 15,
+      "PLAYER_FLAGS": 16,
+      "HOLE_NOTES": 17,
+      "PLAYER_ID": 20,
+      "HOLE": 21,
+      "SCORE": 22,
+      "TEXT": 23,
+      "MESSAGE_IDS": 24,
+      "MESSAGE_FLAGS": 25,
+      "TEXT_LIMIT": 26,
+      "PLAYER_IDS": 27,
+      "CONFLICT_HOLES": 28
+    },
+    "companionApp": {
+      "android": {
+        "url": "https://github.com/tedcook94/pebble-patches#how-to-use-these-patches",
+        "apps": [
+          {
+            "package": "com.pdga.mobile"
+          }
+        ]
+      }
+    },
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true,
+          "targetPlatforms": ["basalt", "chalk", "diorite", "emery", "flint", "gabbro"]
+        },
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon_1bit.png",
+          "memoryFormat": "1Bit",
+          "targetPlatforms": ["aplite"]
+        }
+      ]
+    }
+  }
+}

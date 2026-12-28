@@ -32,8 +32,12 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import kotlin.jvm.functions.Function1;
+import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
@@ -41,7 +45,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Accounts screen in Locket Extra, and the start-up step that puts the chosen account in place. */
+/** Accounts screen in Locket Extra and the Danger Zone, and the start-up step that puts the chosen account in place. */
 public final class LocketAccounts {
     private static final String TAG = "LocketAccounts";
     private static final long TOKEN_TIMEOUT_SECONDS = 6L;
@@ -86,6 +90,50 @@ public final class LocketAccounts {
                 }
             });
         }, "locket-accounts").start();
+    }
+
+    /** Hook: the row above "Delete account" in the Danger Zone of Locket's own menu. */
+    public static boolean showMenuRow() {
+        return LocketSettings.ACCOUNT_MENU_ROW.isActive();
+    }
+
+    public static String menuTitle() {
+        return LocketStrings.t("locket.account_menu_row");
+    }
+
+    public static Function1<Object, Object> menuAction() {
+        return ignored -> {
+            Activity activity = LocketExtraEntry.getResumedActivity();
+            if (activity != null) {
+                showManager(activity);
+            }
+            return null;
+        };
+    }
+
+    /** Saved accounts with a login, other than the open one. The callback runs on the main thread. */
+    static void loadSavedLogins(Activity activity, Consumer<List<JSONObject>> callback) {
+        new Thread(() -> {
+            try {
+                List<JSONObject> saved = savedLogins(files(activity).index());
+                onMain(() -> callback.accept(saved));
+            } catch (Throwable error) {
+                LocketLogger.w(TAG, "Could not read accounts", error);
+            }
+        }, "locket-accounts-saved").start();
+    }
+
+    static List<JSONObject> savedLogins(JSONObject index) {
+        List<JSONObject> saved = new ArrayList<>();
+        JSONArray accounts = index.optJSONArray("accounts");
+        for (int i = 0; accounts != null && i < accounts.length(); i++) {
+            JSONObject entry = accounts.optJSONObject(i);
+            if (entry != null && !entry.optString("uid").isEmpty()
+                    && !entry.optString("id").equals(index.optString("active"))) {
+                saved.add(entry);
+            }
+        }
+        return saved;
     }
 
     /** Adds the signed-in account on first use and keeps its name up to date. */
@@ -144,6 +192,19 @@ public final class LocketAccounts {
         return entry;
     }
 
+    /** A saved slot nobody is signed in to, or a new one, so cancelled sign-ups do not pile up. */
+    static JSONObject unused(JSONObject index) throws JSONException {
+        JSONArray accounts = index.getJSONArray("accounts");
+        for (int i = 0; i < accounts.length(); i++) {
+            JSONObject entry = accounts.getJSONObject(i);
+            if (entry.optString("uid").isEmpty() && entry.optString("nickname").isEmpty()
+                    && !entry.optString("id").equals(index.optString("active"))) {
+                return entry;
+            }
+        }
+        return add(index);
+    }
+
     static void remove(JSONObject index, String id) throws JSONException {
         JSONArray kept = new JSONArray();
         JSONArray accounts = index.getJSONArray("accounts");
@@ -181,12 +242,14 @@ public final class LocketAccounts {
                 labels.add((active.equals(entry.optString("id")) ? "\u2713  " : "     ") + label(entry));
             }
         }
-        labels.add("+  " + LocketStrings.t("locket.account_add"));
+        labels.add("+  " + LocketStrings.t("locket.account_log_in"));
+        labels.add("+  " + LocketStrings.t("locket.account_register"));
         LocketUiKit.showIfAlive(activity, new AlertDialog.Builder(activity)
                 .setTitle(LocketStrings.t("locket.accounts"))
                 .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    if (which == entries.size()) {
-                        confirmAdd(activity);
+                    if (which >= entries.size()) {
+                        confirmAdd(activity, which == entries.size()
+                                ? LocketAccountWelcome.START_LOG_IN : LocketAccountWelcome.START_REGISTER);
                     } else {
                         JSONObject entry = entries.get(which);
                         if (active.equals(entry.optString("id"))) {
@@ -251,16 +314,18 @@ public final class LocketAccounts {
                 .create());
     }
 
-    private static void confirmAdd(Activity activity) {
-        LocketUiKit.showConfirmDialog(activity, LocketStrings.t("locket.account_add"),
-                LocketStrings.t("locket.account_add_note"), LocketStrings.t("locket.account_continue"), false,
-                () -> switchTo(activity, null));
+    private static void confirmAdd(Activity activity, String start) {
+        boolean logIn = LocketAccountWelcome.START_LOG_IN.equals(start);
+        LocketUiKit.showConfirmDialog(activity,
+                LocketStrings.t(logIn ? "locket.account_log_in" : "locket.account_register"),
+                LocketStrings.t(logIn ? "locket.account_log_in_note" : "locket.account_register_note"),
+                LocketStrings.t("locket.account_continue"), false, () -> switchTo(activity, null, start));
     }
 
-    private static void confirmSwitch(Activity activity, String id) {
+    static void confirmSwitch(Activity activity, String id) {
         LocketUiKit.showConfirmDialog(activity, LocketStrings.t("locket.account_switch"),
                 LocketStrings.t("locket.account_switch_note"), LocketStrings.t("locket.account_switch"), false,
-                () -> switchTo(activity, id));
+                () -> switchTo(activity, id, null));
     }
 
     private static void confirmRemove(Activity activity, String id, String label) {
@@ -283,8 +348,8 @@ public final class LocketAccounts {
                 }, "locket-account-remove").start());
     }
 
-    /** {@code id} null adds an empty account, which opens Locket's own sign-in screen. */
-    private static void switchTo(Activity activity, String id) {
+    /** {@code id} null adds an empty account; {@code start} is the Locket flow it then opens. */
+    private static void switchTo(Activity activity, String id, String start) {
         if (busy) {
             return;
         }
@@ -299,11 +364,11 @@ public final class LocketAccounts {
                 JSONObject index = files.index();
                 String target = id;
                 if (target == null) {
-                    target = add(index).getString("id");
+                    target = unused(index).getString("id");
                     files.saveIndex(index);
                 }
                 files.requestSwitch(index.getString("active"), target);
-                onMain(() -> restart(activity));
+                onMain(() -> restart(activity, start));
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Could not switch accounts", error);
                 onMain(() -> {
@@ -328,9 +393,12 @@ public final class LocketAccounts {
         }
     }
 
-    private static void restart(Activity activity) {
+    private static void restart(Activity activity, String start) {
         Intent launch = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
         if (launch != null) {
+            if (start != null) {
+                launch.putExtra(LocketAccountWelcome.EXTRA_START, start);
+            }
             activity.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         }
         LocketLogger.flushQuietly(500L);

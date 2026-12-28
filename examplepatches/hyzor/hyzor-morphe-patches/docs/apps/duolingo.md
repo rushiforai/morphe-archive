@@ -1,34 +1,36 @@
 # Duolingo
 
 Package `com.duolingo`, supported targets `6.110.2` (beta, APKM, versionCode 2523, minSdk 29)
-and `6.107.4` (stable fallback, APKM, versionCode 2510, minSdk 29).
+and `6.109.5` (stable, APKM, versionCode 2520, minSdk 29).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/duolingo/`](../../patches/src/main/kotlin/dev/hyzor/patches/duolingo/).
 
 *Enable Premium* and *Disable tracking* are on by default; the other five patches are off. The patches
 are ported from [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches)' 6.98.4 set, plus
 the AMOLED dark theme from [hxreborn/morphe-patches](https://github.com/hxreborn/morphe-patches).
 
-6.110.2 is a beta, so `6.107.4` stays in `Constants.kt` as the stable fallback.
+APKMirror's 403 can block the download script; the operator then saves the arm64-v8a, 480+640dpi APKM by hand.
+APKMirror showed no stable 6.107 build, so check the beta label before picking a stable target.
 
 ## Port notes
 
 The same structural fingerprints cover both targets; only the obfuscated names differ:
 
-| Hook | 6.107.4 | 6.110.2 |
+| Hook | 6.109.5 | 6.110.2 |
 |---|---|---|
-| Email login builder | `ahn.b(String, String, String)` (static) | `Lf8n;->b(String, String, String)` (static) |
-| `LoggedIn` state constructor | `bhc0.<init>(User)` | `Lese0.<init>(User)` |
-| debug `BuildTarget` class | `ku3`, field `a` | `Lux3`, field `a` |
-| login signal / empty singleton | `Lfe20;` / `Lce20;.a` | `Lga40;` / `Lda40;.a` |
-| dark palette `<clinit>` | `Lo0m;` | `Ld1n;` |
-| dark scrim `<clinit>` | `Lse5;` | `Lcl5;` |
-| dark/light page ternaries | `Lhe90;`, `Lq3e;` | `Lzre;->b`, `Lg9f;->c` |
+| Email login builder | `q5o.a(String, String, String)` (static) | `Lf8n;->b(String, String, String)` (static) |
+| `LoggedIn` state constructor | `Lgae0.<init>(User)` | `Lese0.<init>(User)` |
+| debug `BuildTarget` class | `Luv3;`, field `a` | `Lux3`, field `a` |
+| login signal / empty singleton | `Luv30;` / `Lrv30;.a` | `Lga40;` / `Lda40;.a` |
+| dark palette `<clinit>` | `Lwqm;` | `Ld1n;` |
+| dark scrim `<clinit>` | `Lcj5;` | `Lcl5;` |
+| dark/light page ternaries | `Lche;->b`, `Lkye;->c` | `Lzre;->b`, `Lg9f;->c` |
 
-- The `User` premium fields (`U0`, `z`, `E0`, `T0`) are the same in both and are resolved through
-  `User.toString()` labels and field-usage shapes. `MaxHooksUserData` is matched by its
+- The `User` premium fields differ: paid / `hasPlus` / level / MAX are `T0`, `z`, `D0`, `S0` in 6.109.5 and
+  `U0`, `z`, `E0`, `T0` in 6.110.2. `T0` is the paid bit in one and the MAX bit in the other, so never
+  hard-code them; they are resolved through `User.toString()` labels and field-usage shapes. `MaxHooksUserData` is matched by its
   `MaxHooksUserData(isAdmin=` literal, and the `EnergyConfig` constructors by their parameter lists.
 - `EmailLoginBuilderFingerprint` must match the static three-`String` method. A `(String, String)` wrapper
-  that only delegates to it (`mwo.k` in 6.107.4) has no signal load and would break the empty-signal
+  that only delegates to it has no signal load and would break the empty-signal
   lookup.
 - The few `app.morphe.util` helpers the patches need are local, in `dev.hyzor.patches.util` (`Dex.kt`) and
   `duolingo/shared/ToString.kt`.
@@ -36,7 +38,7 @@ The same structural fingerprints cover both targets; only the obfuscated names d
 ## How the app decides you are premium
 
 Duolingo keeps the decision on the device, on the `User` model
-(`com.duolingo.data.user.User`) that comes back with the session:
+(`com.duolingo.data.user.User`) that comes back with the session (field names from 6.110.2):
 
 | Field | Serialized name | Meaning |
 |---|---|---|
@@ -50,7 +52,7 @@ the helpers that read them (the paid-bit field-usage shape for `U0`, the `MaxHoo
 constructor for `T0`) instead of through `toString()`.
 
 The values are written into the `User` instance that the `LoggedIn` state wraps
-(`Lese0.<init>(User)` in 6.110.2, `bhc0.<init>(User)` in 6.107.4), so only the signed-in account is
+(`Lese0.<init>(User)` in 6.110.2, `Lgae0.<init>(User)` in 6.109.5), so only the signed-in account is
 affected — opening a friend's profile still shows their real state — and the fields are set
 again every time the state is rebuilt from a fresh server user. `EnergyConfig`'s primary
 constructor gets `move p1, p2` and its Kotlinx default-args constructor gets `move p2, p3`
@@ -90,9 +92,9 @@ patch into its in-app patch-settings screen, which this bundle does not have.
 
 ## Disable tracking
 
-Duolingo 6.110.2's third-party tracking surface (same SDK set as 6.107.4), all covered by one
+Duolingo 6.110.2's third-party tracking surface (6.109.5 has the same hooks), all covered by one
 default-on patch. The SDK anchors (`SentryAndroid.init`, `AdjustInstance.initSdk`) are
-unobfuscated and unchanged; the app-side caller names in the table are from 6.107.4:
+unobfuscated and unchanged; the app-side caller names in the table are from 6.107.4 and were not looked up again:
 
 | SDK | What it is | Hook |
 |---|---|---|
@@ -137,14 +139,14 @@ version-check hook described there: without it, tapping the button did nothing v
 - **Verified 2026-12-25** on 6.110.2 on the `Pixel_9_20GB` emulator (Android 16, x86_64) with
   MicroG 8.0.0. The default set alone was refused as above. With the patch, MicroG's account sheet
   opened and Duolingo answered "There's no Duolingo profile with this Google account", so Google
-  had accepted the sign-in. 6.107.4 only had the patch applied with `--validate`.
+  had accepted the sign-in. 6.109.5 only had the patch applied with `--validate`.
 - **Not exercised:** creating a profile, an existing Google-linked profile, push notifications and
   purchases through MicroG, and Android 13 and older.
 
 ## Push registration on a re-signed build
 
 `disableLoginIntegrityPatch`, the base of every other patch, depends on `spoofCertificateHeaderPatch`
-([why](../architecture.md#signing-and-what-it-breaks)). The stock SHA-1 is in the patched 6.110.2 DEX.
+([why](../architecture.md#signing-and-what-it-breaks)). The stock SHA-1 is in the patched DEX of both targets.
 
 Device A/B on the Pixel 9 emulator (Android 16, 2026-12-24) with 6.107.4: without the fix, every launch
 logged `403 Forbidden` (`PERMISSION_DENIED`, reason `ACCESS_DENIED`) from
@@ -153,13 +155,17 @@ Delivery of an actual push was not tested.
 
 ## Verification
 
-**Static.** The six patches other than *GmsCore support* apply with `--validate` to both targets (Morphe
-Desktop 2.8.0 for 6.110.2). Super makes 14 of 92,714 classes mutable on 6.110.2, MAX 30. The patched DEX
-and manifest were read back on both: login signal swap, premium fields, `EnergyConfig`, RampUp timer
-(`const p1, 0xe10` in both `RampupTimerState` constructors), debug flag, AMOLED literals and resources,
-and the tracking hooks, permissions and components. On 6.110.2, *Disable dynamic app icon* takes the
-manifest from 218 `activity-alias` entries to 4, and the MAX build has `T0`/`GOLD` set, the three
-`VIDEO_CALL_IN_*` checks forced and the two upsell flags cleared.
+`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, 6.110.2 Super, signed in): every check passes. It
+covers the Super Dashboard with **Unlimited energy**, Analytics and the ad permissions.
+The unpatched app was not run, because replacing the installed app would erase its data.
+
+**Static** (2026-12-27, Morphe Desktop 2.8.0). All seven patches apply with `--validate` to both targets with
+Super, and to 6.109.5 with MAX. The default set makes 8 of 92,207 classes mutable on 6.109.5; all seven make 77
+with Super (77 of 92,714 on 6.110.2) and 93 with MAX. The 6.109.5 DEX and manifest were compared with stock: login
+signal swap, premium fields, `EnergyConfig`, RampUp timer (3600 in both `RampupTimerState` constructors), debug
+flag, AMOLED literals and tracking hooks and permissions. *Disable dynamic app icon* takes the manifest from 218
+`activity-alias` entries to 4, and the MAX build has `S0`/`GOLD` set, the three `VIDEO_CALL_IN_*` checks forced and
+the two upsell flags cleared.
 
 **6.110.2, physical Pixel 9** (Android 17), Super variant, clean install:
 
@@ -171,11 +177,12 @@ manifest from 218 `activity-alias` entries to 4, and the MAX build has `T0`/`GOL
   initialized" warnings. `dumpsys package` has no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer
   permission. Home and a lesson still work.
 
-**6.107.4, Android 16 emulator**, Super variant, updated in place from an earlier patched build: the
-session survived, and the same surfaces and tracking checks passed.
+**6.109.5, physical Pixel 9** (Android 17, 2026-12-27), default patches with Super, clean install: email login works,
+and every `tools/device_test.py` check passes (Super Dashboard, **Unlimited energy**, no crash, Analytics off, no ad
+permissions).
 
-**Not exercised:** a clean-install email login on 6.107.4, the MAX variant on a device, the RampUp timer
-(the test account has no challenge), and the dynamic-icon patch on a device.
+**Not exercised:** the optional patches on a device with 6.109.5, the MAX variant on a device, the RampUp timer (the test account has no
+challenge), and the dynamic-icon patch on a device.
 
 ## Limitations
 

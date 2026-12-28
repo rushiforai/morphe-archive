@@ -2,41 +2,50 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync, spawnSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const repo = path.resolve(__dirname, '../..');
-const source = path.resolve(process.argv[2] || path.join(repo, 'build/joplin-source-3.7.8'));
-const candidate = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3], 'utf8')) : {
-  version: '3.7.8', commit: '949d10476f1b88b3fe7277b7f1c8eaf5c574984b',
-  originalSha256: 'fe2a5a92c3b2870c22d3023e42b8c53b31da3ebf20921b3f7a8a91dd11b0461c',
-};
+if (!process.argv[2] || !process.argv[3]) throw Error('Run update-release.cjs, which supplies the source and the release');
+const source = path.resolve(process.argv[2]);
+const candidate = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(candidate.version) || !/^[a-f0-9]{40}$/.test(candidate.commit)
     || !/^[a-f0-9]{64}$/.test(candidate.originalSha256)) throw Error('Invalid release target');
 const commit = candidate.commit;
 const run = (command, args, cwd = source) => execFileSync(command, args, { cwd, stdio: 'inherit' });
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: source, encoding: 'utf8' }).trim();
-if (head !== commit) throw Error('Requires official Joplin android-v3.7.8 source commit ' + commit);
-const patch = path.join(__dirname, 'source-3.7.8.patch');
-const applyAppearance = require('./appearance-transform.cjs')(source);
-const exclude = '--exclude=packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx';
-if (spawnSync('git', ['apply', exclude, '--reverse', '--check', patch], { cwd: source }).status !== 0) {
-  run('git', ['apply', exclude, '--check', patch]);
-  run('git', ['apply', exclude, patch]);
-}
-applyAppearance();
-require('./pink-themes.cjs')(source)();
-// Exact guarded dependency edits; reinstalling dependencies is safe to repeat.
+if (head !== commit) throw Error('Requires the official Joplin ' + candidate.version + ' source commit ' + commit);
+const sourceEdits = require('./source-edits.cjs');
+sourceEdits.reset(source);
+// Adapters before the patches were split wrapped React Native's Text and TextInput here.
 const rnEntry = path.join(source, 'packages/app-mobile/node_modules/react-native/index.js');
-let entry = fs.readFileSync(rnEntry, 'utf8');
-for (const file of ['./Libraries/Text/Text', './Libraries/Components/TextInput/TextInput']) {
-  const before = `return require('${file}').default;`;
-  const after = `return require('../../utils/morpheFont').wrapText(require('${file}').default);`;
-  if (entry.includes(after)) continue;
-  if (entry.split(before).length !== 2) throw Error('Unsupported React Native getter: ' + file);
-  entry = entry.replace(before, after);
-}
-fs.writeFileSync(rnEntry, entry);
-run('corepack', ['yarn', 'workspace', '@joplin/app-mobile', 'tsc']);
-const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'joplin-font-bundle-'));
+const entry = fs.readFileSync(rnEntry, 'utf8');
+const official = entry.replace(/require\('\.\.\/\.\.\/utils\/morpheFont'\)\.wrapText\((require\('[^']+'\)\.default)\)/g, '$1');
+if (official.includes('morphe')) throw Error('Unknown edits in ' + rnEntry);
+if (official !== entry) fs.writeFileSync(rnEntry, official);
+
+const edits = sourceEdits(source);
+edits.copy('morpheFeatures.ts', 'lib/morpheFeatures.ts');
+require('./appearance-transform.cjs')(edits, source);
+require('./pink-themes.cjs')(edits);
+require('./highlight-transform.cjs')(edits);
+edits.apply();
+
+const workspace = (name, ...args) => run('corepack', ['yarn', 'workspace', name, ...args]);
+const tests = {
+  'markdownHighlight.test.ts': 'CodeMirror/editorCommands/morpheMarkdownHighlight.test.ts',
+  'richTextHighlight.test.ts': 'ProseMirror/commands/morpheRichTextHighlight.test.ts',
+};
+const placed = Object.values(tests).map(file => path.join(source, 'packages/editor', file));
+try {
+  for (const [from, to] of Object.entries(tests)) fs.copyFileSync(path.join(__dirname, 'tests', from), path.join(source, 'packages/editor', to));
+  workspace('@joplin/editor', 'jest', ...Object.values(tests));
+} finally { for (const file of placed) fs.rmSync(file, { force: true }); }
+if (process.argv.includes('--test-only')) process.exit();
+// The editors run in WebViews: their scripts are built first and become strings in the bundle.
+// The version details the app shows, which would otherwise stay those of the previous checkout.
+workspace('@joplin/app-mobile', 'gulp', 'compilePackageInfo');
+workspace('@joplin/app-mobile', 'tsc');
+workspace('@joplin/app-mobile', 'buildInjectedJs');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'joplin-theme-bundle-'));
 const js = path.join(temp, 'index.js');
 // Same steps as the official Gradle build: unminified JS, then hermesc with the release flags.
 run('corepack', ['yarn', 'workspace', '@joplin/app-mobile', 'react-native', 'bundle',

@@ -749,6 +749,8 @@
   "settings.packages_only_your_self_recorded_audio": "Packages only your self-recorded audio; it does not include built-in voices or chosen files.",
   "settings.packaging_the_report": "Packaging the report…",
   "settings.paused": "PAUSED",
+  "settings.permanent_hazard_alerts": "Permanent hazard alerts",
+  "settings.permanent_hazard_sound_on_familiar_routes": "Always play sound on familiar routes",
   "settings.permission_granted_no_camera_image_yet": "Permission granted, no camera image yet",
   "settings.permission_needed": "Permission needed",
   "settings.pill": "Pill",

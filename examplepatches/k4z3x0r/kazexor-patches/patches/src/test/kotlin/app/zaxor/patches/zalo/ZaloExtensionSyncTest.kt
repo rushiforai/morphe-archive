@@ -193,7 +193,7 @@ class ZaloExtensionSyncTest {
         val research = File(patchesRoot, "ZaloResearchLab.kt")
         val declarations = patchDeclRe.findAll(research.readText()).map { it.groupValues[1] }.toList()
         assertTrue(declarations == listOf("floatingCallWindowPatch", "glassRimPatch", "labAlerts", "labInbox", "labDrafts", "labArchive", "labOA", "labNetwork", "labComposer", "labColors", "labAudio", "labProfile", "labOcr", "labMaps"), "Unexpected Zalo research declarations")
-        val expected = 85
+        val expected = 88
         assertTrue(totalNamed == expected, "Expected $expected Zalo patches, found $totalNamed")
         assertTrue(
             foundOff == allowedOptInVars,

@@ -23,6 +23,8 @@ final class CallRecordingRow {
     private final List<RadioButton> scopes = new ArrayList<>();
     private final List<RadioButton> formats = new ArrayList<>();
     private final List<RadioButton> trackChoices = new ArrayList<>();
+    private final List<RadioButton> bitrates = new ArrayList<>();
+    private final List<RadioButton> videoQualities = new ArrayList<>();
     private TextView folder;
     private Button useDefault;
 
@@ -80,13 +82,84 @@ final class CallRecordingRow {
             formats.add(choice);
         }
         page.ui.add(content, group, 4);
-        if (!CallOpus.available()) {
+        if (!CallEncoder.available()) {
             TextView without = page.ui.text(page.text.get("call_recording_format_unavailable"), 13, page.ui.muted, false);
             without.setTag("call_recording_format_unavailable");
             page.ui.add(content, without, 4);
         }
         page.ui.add(content, page.ui.text(page.text.get("call_recording_format_help"), 13, page.ui.muted, false), 8);
         fill();
+    }
+
+    /** How many kilobits a second Opus, M4A and the screen video's sound take, each with what a minute comes to (#432). */
+    void addBitrateTo(LinearLayout content) {
+        page.ui.add(content, page.ui.text(page.text.get(CallRecordings.BITRATE), 15, page.ui.text, true), 8);
+        RadioGroup group = new RadioGroup(page);
+        group.setTag("call_recording_bitrate_choices");
+        group.setOrientation(LinearLayout.VERTICAL);
+        for (String bitrate : CallRecordings.BITRATES) {
+            RadioButton choice = page.radio(CallRecordings.BITRATE + "_" + bitrate, page.text.display(bitrateLabel(page.text, bitrate)));
+            choice.setOnClickListener(clicked -> pickBitrate(bitrate));
+            group.addView(choice, new RadioGroup.LayoutParams(-1, -2));
+            bitrates.add(choice);
+        }
+        page.ui.add(content, group, 4);
+        page.ui.add(content, page.ui.text(page.text.get("call_recording_bitrate_help"), 13, page.ui.muted, false), 8);
+        fill();
+    }
+
+    /**
+     * "32 kbps, about 0.2 MB a minute", or Automatic, as text to place inside other text. A minute takes 60 seconds of
+     * bits, eight to the byte.
+     */
+    static String bitrateLabel(SettingsText text, String bitrate) {
+        if (CallRecordings.AUTOMATIC.equals(bitrate)) return text.format("call_recording_bitrate_auto");
+        int kilobits = Integer.parseInt(bitrate);
+        return text.format("call_recording_bitrate_kbps", rate(text, bitrate), text.megabytes(kilobits * 1000L * 60 / 8));
+    }
+
+    /** "32 kbps" or Automatic, short enough for the toast's two lines. */
+    private static String rate(SettingsText text, String bitrate) {
+        return CallRecordings.AUTOMATIC.equals(bitrate) ? text.format("call_recording_bitrate_auto")
+            : text.format("call_recording_bitrate_rate", Integer.parseInt(bitrate));
+    }
+
+    private void pickBitrate(String bitrate) {
+        if (Settings.preferences != null) Settings.preferences.edit().putString(CallRecordings.BITRATE, bitrate).apply();
+        fill();
+        page.feedback(page.text.get("call_recording_bitrate_picked", rate(page.text, bitrate)), Toast.LENGTH_SHORT);
+    }
+
+    /** How big and smooth Record the screen too's video is (#432). */
+    void addVideoQualityTo(LinearLayout content) {
+        page.ui.add(content, page.ui.text(page.text.get(CallRecordings.VIDEO_QUALITY), 15, page.ui.text, true), 8);
+        RadioGroup group = new RadioGroup(page);
+        group.setTag("call_recording_video_quality_choices");
+        group.setOrientation(LinearLayout.VERTICAL);
+        for (String quality : CallRecordings.VIDEO_QUALITIES) {
+            RadioButton choice = page.radio(CallRecordings.VIDEO_QUALITY + "_" + quality,
+                page.text.display(videoQualityLabel(page.text, quality)));
+            choice.setOnClickListener(clicked -> pickVideoQuality(quality));
+            group.addView(choice, new RadioGroup.LayoutParams(-1, -2));
+            videoQualities.add(choice);
+        }
+        page.ui.add(content, group, 4);
+        page.ui.add(content, page.ui.text(page.text.get("call_recording_video_quality_help"), 13, page.ui.muted, false), 8);
+        fill();
+    }
+
+    /** "720p, 30 frames a second", or Automatic, as text to place inside other text. */
+    static String videoQualityLabel(SettingsText text, String quality) {
+        if (CallRecordings.AUTOMATIC.equals(quality)) return text.format("call_recording_bitrate_auto");
+        int split = quality.indexOf('_');
+        return text.format("call_recording_video_quality_size",
+            Integer.parseInt(quality.substring(0, split)), Integer.parseInt(quality.substring(split + 1)));
+    }
+
+    private void pickVideoQuality(String quality) {
+        if (Settings.preferences != null) Settings.preferences.edit().putString(CallRecordings.VIDEO_QUALITY, quality).apply();
+        fill();
+        page.feedback(page.text.get("call_recording_video_quality_picked", videoQualityLabel(page.text, quality)), Toast.LENGTH_SHORT);
     }
 
     /** Whether the two sides share a track or get one each. */
@@ -176,6 +249,11 @@ final class CallRecordingRow {
         String tracks = CallRecordings.tracksPicked();
         for (RadioButton choice : trackChoices)
             choice.setChecked(choice.getTag().equals(CallRecordings.TRACKS + "_" + tracks));
+        String bitrate = CallRecordings.bitratePicked();
+        for (RadioButton choice : bitrates) choice.setChecked(choice.getTag().equals(CallRecordings.BITRATE + "_" + bitrate));
+        String quality = CallRecordings.videoQualityPicked();
+        for (RadioButton choice : videoQualities)
+            choice.setChecked(choice.getTag().equals(CallRecordings.VIDEO_QUALITY + "_" + quality));
     }
 
     private String label(String days) {

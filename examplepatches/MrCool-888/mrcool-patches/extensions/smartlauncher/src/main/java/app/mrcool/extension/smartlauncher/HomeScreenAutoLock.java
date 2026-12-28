@@ -28,6 +28,7 @@ public final class HomeScreenAutoLock extends BroadcastReceiver
     private static final String UNLOCKED_AT = "unlockedAt";
     private static final String BOOT_COUNT = "bootCount";
     private static final String ENABLED = "enabled";
+    private static final String ALLOW_APP_MENUS_WHILE_LOCKED = "allowAppMenusWhileLocked";
     private static final String TIMEOUT_MINUTES = "timeoutMinutes";
     private static final String LOCK_ON_SCREEN_OFF = "lockOnScreenOff";
     private static HomeScreenAutoLock instance;
@@ -41,10 +42,15 @@ public final class HomeScreenAutoLock extends BroadcastReceiver
     private boolean enabled;
     private int timeoutMinutes;
     private boolean lockOnScreenOff;
+    private boolean allowAppMenusWhileLocked;
     private long unlockedAt;
 
     public static void install(Context context, int timeoutMinutes, boolean lockOnScreenOff) {
         instance = new HomeScreenAutoLock(context, timeoutMinutes, lockOnScreenOff);
+    }
+
+    public static boolean allowAppMenusWhileLocked() {
+        return instance != null && instance.allowAppMenusWhileLocked && instance.isLocked();
     }
 
     private HomeScreenAutoLock(Context context, int timeoutMinutes, boolean lockOnScreenOff) {
@@ -53,6 +59,7 @@ public final class HomeScreenAutoLock extends BroadcastReceiver
         power = context.getSystemService(PowerManager.class);
         this.timeoutMinutes = sessionPrefs.getInt(TIMEOUT_MINUTES, timeoutMinutes);
         this.lockOnScreenOff = sessionPrefs.getBoolean(LOCK_ON_SCREEN_OFF, lockOnScreenOff);
+        this.allowAppMenusWhileLocked = sessionPrefs.getBoolean(ALLOW_APP_MENUS_WHILE_LOCKED, false);
         enabled = sessionPrefs.getBoolean(ENABLED, this.timeoutMinutes > 0 || this.lockOnScreenOff);
         bootCount = Settings.Global.getInt(context.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
 
@@ -137,14 +144,17 @@ public final class HomeScreenAutoLock extends BroadcastReceiver
         }
     }
 
-    private void saveSettings(boolean enabled, int timeoutMinutes, boolean lockOnScreenOff) {
+    private void saveSettings(boolean enabled, int timeoutMinutes, boolean lockOnScreenOff,
+                              boolean allowAppMenusWhileLocked) {
         this.enabled = enabled;
         this.timeoutMinutes = timeoutMinutes;
         this.lockOnScreenOff = lockOnScreenOff;
+        this.allowAppMenusWhileLocked = allowAppMenusWhileLocked;
         sessionPrefs.edit()
                 .putBoolean(ENABLED, enabled)
                 .putInt(TIMEOUT_MINUTES, timeoutMinutes)
                 .putBoolean(LOCK_ON_SCREEN_OFF, lockOnScreenOff)
+                .putBoolean(ALLOW_APP_MENUS_WHILE_LOCKED, allowAppMenusWhileLocked)
                 .apply();
 
         if (!enabled || isLocked()) {
@@ -192,6 +202,15 @@ public final class HomeScreenAutoLock extends BroadcastReceiver
         help.setText("Set to 0 to turn off the timer.");
         form.addView(help);
 
+        Switch appMenus = new Switch(theme);
+        appMenus.setText("Allow app menus while locked");
+        appMenus.setMinHeight(touchHeight);
+        appMenus.setChecked(allowAppMenusWhileLocked);
+        form.addView(appMenus);
+        TextView appMenusHelp = new TextView(theme);
+        appMenusHelp.setText("Long-press apps on the home screen or in the app drawer. The layout stays locked.");
+        form.addView(appMenusHelp);
+
         screenOff.setEnabled(enabled);
         minutes.setEnabled(enabled);
         automatic.setOnCheckedChangeListener((button, checked) -> {
@@ -226,7 +245,8 @@ public final class HomeScreenAutoLock extends BroadcastReceiver
                     return;
                 }
             }
-            saveSettings(automatic.isChecked(), selectedMinutes, screenOff.isChecked());
+            saveSettings(automatic.isChecked(), selectedMinutes, screenOff.isChecked(),
+                    appMenus.isChecked());
             dialog.dismiss();
         });
     }

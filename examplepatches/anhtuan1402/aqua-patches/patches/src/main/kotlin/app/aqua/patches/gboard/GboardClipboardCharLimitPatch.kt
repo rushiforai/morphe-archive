@@ -11,6 +11,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -21,7 +22,7 @@ private const val TV = "Landroid/widget/TextView;"
 @Suppress("unused")
 val gboardClipboardCharLimitPatch = patch(
     name = "Clipboard Custom Character Limit",
-    description = "Configure text length, unpinned clip expiry and preview lines in Aqua Settings.",
+    description = "Configure text length, history, preview lines and encrypted clipboard backups in Aqua Settings.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
@@ -67,6 +68,15 @@ val gboardClipboardCharLimitPatch = patch(
                     return-wide v0
                 """.trimIndent(), ExternalLabel("stock", ttl.getInstruction(0)))
                 enable("hasRetention")
+                val loader = methods(if (provider == "Lfsi;") "Lfre;" else "Lfrc;").singleOrNull {
+                    it.name == "call" && it.containsText("timestamp DESC limit %d")
+                }
+                val alternate = methods(provider).singleOrNull {
+                    it.name == "k" && it.containsText("(%s OR %s OR %s)")
+                }
+                val prune = methods(capture).singleOrNull { it.containsText("deleteExpiredItemsInternal") }
+                if (loader != null && alternate != null && prune != null &&
+                    installHistoryHooks(loader, alternate, prune)) enable("hasHistory")
             }
 
             val initializer = methods(flag).singleOrNull {
@@ -132,6 +142,18 @@ val gboardClipboardCharLimitPatch = patch(
             }
             enable("hasPreview")
         }
+        // Provider writes may overwrite p0. Notify at entry, then debounce on the
+        // worker so the transaction completes before reading the clipboard.
+        val mutations = methods("Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardContentProvider;")
+            .filter { it.name in setOf("insert", "delete", "update") &&
+                it.parameterTypes.firstOrNull()?.toString() == "Landroid/net/Uri;" }
+        if (mutations.map { it.name }.toSet().size == 3) {
+            mutations.forEach {
+                it.addInstructions(0, "invoke-static/range {p0 .. p0}, " +
+                    "Ldev/coloros17/gboard/extension/settings/AutoBackup;->clipboard(Landroid/content/ContentProvider;)V")
+            }
+            enable("hasAutoBackup")
+        }
         enable("isInstalled")
     }
 }
@@ -140,3 +162,57 @@ private data class ClipLayout(
     val provider: String, val flag: String, val capture: String,
     val lengthHelper: String, val adapter: String, val holder: String,
 )
+
+// Validate all paths before editing. In particular, the UI and cleanup must agree
+// on capacity. These registers are the results of existing instructions.
+private fun installHistoryHooks(loader: MutableMethod, alternate: MutableMethod, prune: MutableMethod): Boolean {
+    val edits = mutableListOf<() -> Unit>()
+    for (method in listOf(loader, alternate, prune)) {
+        val code = method.implementation!!.instructions.toList()
+        fun matches(i: Int, op: Opcode, value: Long) =
+            code.getOrNull(i)?.opcode == op && (code[i] as? WideLiteralInstruction)?.wideLiteral == value
+        fun after(i: Int, name: String, wide: Boolean = false) {
+            val r = (code[i] as OneRegisterInstruction).registerA
+            val end = if (wide) r + 1 else r
+            val type = if (wide) "J" else "I"
+            val move = if (wide) "move-result-wide" else "move-result"
+            edits.add {
+                method.addInstructions(i + 1, """
+                    invoke-static/range {v$r .. v$end}, $RUNTIME->$name($type)$type
+                    $move v$r
+                """.trimIndent())
+            }
+        }
+        if (method === prune) {
+            val start = code.indices.singleOrNull { matches(it, Opcode.CONST_16, 120) } ?: return false
+            if (!matches(start + 6, Opcode.CONST_16, 99) ||
+                !matches(start + 17, Opcode.ADD_INT_LIT8, -100)) return false
+            after(start, "expand")
+            after(start + 6, "expand")
+            after(start + 17, "shrink")
+            continue
+        }
+        val max = code.indices.singleOrNull {
+            (code[it] as? ReferenceInstruction)?.reference?.toString() == "Ljava/lang/Math;->max(JJ)J"
+        } ?: return false
+        if (max < 2 || code[max - 1].opcode != Opcode.MOVE_RESULT_WIDE ||
+            (code[max - 2] as? ReferenceInstruction)?.reference?.toString()?.endsWith("->m(IJ)J") != true)
+            return false
+        after(max - 1, "threshold", true)
+        val limits = code.indices.filter {
+            matches(it, Opcode.CONST_16, 100) || matches(it, Opcode.RSUB_INT_LIT8, 100)
+        }
+        if (limits.size != (if (method === loader) 4 else 2) || limits.first() <= max) return false
+        limits.forEach { after(it, "expand") }
+        if (method === loader) {
+            // The loader also stops after five distinct clip timestamps.
+            val group = code.indices.singleOrNull {
+                it > limits.last() && matches(it, Opcode.CONST_4, 5) &&
+                    code.getOrNull(it + 1)?.opcode == Opcode.IF_GT
+            } ?: return false
+            after(group, "groups")
+        }
+    }
+    edits.asReversed().forEach { it() }
+    return true
+}

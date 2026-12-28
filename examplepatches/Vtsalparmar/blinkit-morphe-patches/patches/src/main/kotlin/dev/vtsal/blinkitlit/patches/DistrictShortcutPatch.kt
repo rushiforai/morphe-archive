@@ -37,8 +37,8 @@ val hideDistrictShortcut = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
         apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.45.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.49.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {
@@ -53,7 +53,13 @@ val hideDistrictShortcut = patch(
         }
         val tabs = calls(BAR,"setTabsUI").single()
         val sticker = calls(BAR,"setStickerUI").single()
-        check(calls("Landroid/view/ViewGroup;", "removeAllViews").single() < tabs && tabs < sticker)
+        val clears = bind.indices.filter { i ->
+            val ins = bind[i]
+            val r = (ins as? ReferenceInstruction)?.reference as? FieldReference
+            ins.opcode == Opcode.IPUT_OBJECT && r?.definingClass == BAR && r.name == "h" && r.type == IMAGE
+        }
+        check(clears.size == 1 && clears.single() < tabs && tabs < sticker)
+        check(calls("Landroid/view/ViewGroup;","removeAllViews").single() < tabs)
         check(bind[sticker].opcode == Opcode.INVOKE_DIRECT)
         // The renderer's first move overwrites v0, so v0 is a safe scratch
         // register on entry. The stock path remains byte-for-byte intact.

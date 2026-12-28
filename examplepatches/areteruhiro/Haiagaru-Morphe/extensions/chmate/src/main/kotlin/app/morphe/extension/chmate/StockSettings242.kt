@@ -114,10 +114,12 @@ internal class StockSettings242(host: Activity, fragment: Any, screen: Any) {
             else toggles[key]?.get()?.preferences(original) ?: original
 
         fun model(screen: Any, rendered: Any) {
+            if (screens.isEmpty()) return
             screens[screen]?.let { models[rendered] = it }
         }
 
         fun list(model: Any, state: Any) {
+            if (models.isEmpty()) return
             models[model]?.get()?.listState = WeakReference(state)
         }
     }

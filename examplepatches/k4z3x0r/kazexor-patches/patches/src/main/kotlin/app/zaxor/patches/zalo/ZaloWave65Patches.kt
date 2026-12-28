@@ -27,7 +27,7 @@ internal val callAutomationPatch = patch {
         registerApplied(PatchId.CALL_AUTOMATION, selfReportedHook = true)
         attachZaxorSettings("attachCallAutomation")
         val route = resolveMuteBinding()
-        if (route.isNotEmpty()) bakeStringStub("Lapp/zaxor/extension/zalo/call/CallMute;", "binding", route)
+        bakeStringStub("Lapp/zaxor/extension/zalo/call/CallMute;", "binding", route)
     }
 }
 

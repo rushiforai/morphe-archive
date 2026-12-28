@@ -124,6 +124,14 @@
    keeps its place unseen where the story's steps look it up, and one the story acts on stays, dimmed */
 [data-part-now="gone"] { visibility: hidden !important; }
 [data-part-now="lent"] { opacity: .6; outline: 1px dashed var(--yt-red); outline-offset: -1px; } /* as a lent part of the live previews (.c.ghost, preview.css) */
+/* Narrow navigation buttons and the glass bar: every button takes the same room (navBox7, stories/kit-more.js) */
+.dev [data-snug] > * { flex: 0 1 auto !important; width: var(--nb) !important; min-width: 0; }
+/* Video action bar layout, Minimal: an icon above its text (acts7, stories/kit-more.js) */
+.dev .min7 { gap: 1.5px !important; }
+.dev .min7 > * { flex: 1 1 auto !important; min-width: 0; font-size: 5px; }
+.dev .min7 > .gone7 { flex: 0 0 0 !important; }
+.dev .min7 > span:not(:has(.pl7)), .dev .min7 .pl7, .dev .min7 .lkp7 > span { display: grid !important; flex: 1 1 auto !important; justify-items: center; gap: 1.5px !important; padding: 0 !important; border: 0 !important; background: none !important; color: #f1f1f1 !important; font-size: 5px !important; line-height: 1.2; text-box: normal; }
+.dev .min7 .lkp7 { background: none !important; width: auto !important; }
 /* a Short's own parts sit at the bottom when the navigation bar under them is hidden (shortsNav7) */
 .dev:has([data-part~="morphe_hide_shorts_navigation_bar"][data-part-now="gone"]) { --sb: 3px; }
 .tgt7.mark7.in7, .tgt7.mark7.in7 > :only-child { outline-offset: -2px; } /* fills the phone: outline inside (atEdges7) */

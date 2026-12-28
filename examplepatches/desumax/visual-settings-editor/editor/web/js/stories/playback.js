@@ -2,23 +2,24 @@
 // Stories: playback.
 import "./screens-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, ART, AV, V } from "../core.js";
+import { P, ART, AV, PREF, V } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, duo7, part7, device, playerArea, devScale, scStretch, situation, buzz, later, at, KEEP,
   fingerTo, tapF, miniVideo } from "./kit.js";
 import { keepPillIn, flash7, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, NAV_ORDER, barNow, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage,
-  feed7, pb7, player7, chat7 } from "./kit-more.js";
+import { ico7, NAV_ORDER, barNow, tab7, tabName7, top7, row7, big7, item7, menu7, chip7, tgt7, x7, check7, fingerOn,
+  hidePage, feed7, pb7, player7, next7, acts7, chat7 } from "./kit-more.js";
 import { ghostQuick7 } from "./screens-icons.js";
 
 // ---------- Playback
-const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
+const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats"));
 scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
   // the button is a text button in the player's bottom row, beside fullscreen (Morphe: AutoplayControlPatch adds it with
   // addPlayerBottomButton, AutoplayButton shows the mode as text; found by reading Morphe's code)
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><div class="ap7" style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:1px 3px;border-radius:5px;background:rgba(0,0,0,.6)">Auto</span>` : ""}${ico7("full", 8)}</div>`));
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><div class="ap7" style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:1px 3px;border-radius:5px;background:rgba(0,0,0,.6)">Auto</span>` : ""}${pb7("full", 8)}</div>`));
   const dev = box.querySelector(".dev");
   toast7(dev, on ? "No suggested video starts" : "Next video starts automatically", "86%"); // (a suggested video never plays: Morphe's rule; two lines at most, the engine's pill-lines check)
   return on ? "A player button and a rule decide what plays next" : "YouTube decides (stock)";
@@ -37,7 +38,7 @@ scen("playback", "disable_playlist_autoplay", (box, on) => {
 SCN_HOLD.morphe_disable_player_popup_panels = 8400;
 scen("playback", "disable_player_popup_panels", (box) => {
   situation("1 · You open a video from a playlist"); // no blue line
-  const desc = `<div class="ds7" style="display:grid;gap:3px"><b style="font-size:7px" class="tt7">Night train to Bodø</b><div style="display:flex;gap:3px">${chip7("Like")}${chip7("Share")}${chip7("Save")}</div><div style="font-size:6px;color:#aaa">Comments 312</div>${chat7([[1, "ola", "this view!"], [2, "mia", "take me there"], [3, "ken", "pure calm"]])}</div>`;
+  const desc = `<div class="ds7" style="display:grid;gap:3px"><b style="font-size:7px" class="tt7">Night train to Bodø</b>${acts7(["Like", "Share", "Save"].map(t => [t.toLowerCase(), chip7(t)]))}${part7(PARTS.watch.comments, `<div style="display:grid;gap:3px"><div style="font-size:6px;color:#aaa">Comments 312</div>${chat7([[1, "ola", "this view!"], [2, "mia", "take me there"], [3, "ken", "pure calm"]])}</div>`)}</div>`;
   const feed = `<div class="fd7" style="display:grid;gap:5px">${top7()}${row7(2, "Road trip mix", "", "Playlist · 12 videos")}${row7(4, "Lo-fi beats")}${row7(1, "Northern lights LIVE", `<span style="position:absolute;left:1px;bottom:1px;font-size:4.5px;background:#f03;padding:0 2px;border-radius:2px">LIVE</span>`, "1.2K watching")}${row7(5, "Cabin build")}</div>`;
   const sides = duoValues("morphe_disable_player_popup_panels");
   box.innerHTML = duo7(pageRows(feed), pageRows(feed), sides);
@@ -80,7 +81,7 @@ SCN_HOLD.morphe_continue_watching_prompt = 5200;
 scen("playback", "continue_watching_prompt", (box, v) => {
   situation("Autoplay runs for hours, nobody touches the phone"); // no blue line
   const vids = [[3, "Building a tiny cabin"], [2, "Night train to Bodø"], [4, "Lo-fi beats to relax"], [5, "Rain on a tin roof"]];
-  box.innerHTML = device("port", pageRows(player7(3, `<span class="tm7" style="position:absolute;left:3px;bottom:3px;font-size:5.5px;background:rgba(0,0,0,.6);padding:0 3px;border-radius:3px">0:58</span><span class="pz7" style="position:absolute;left:0;bottom:0;height:2px;background:#f03;width:0"></span>`) + `<b class="tt7" style="font-size:7px">Building a tiny cabin</b><div class="run7" style="display:flex;gap:2px;align-items:center;font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden">${ico7("clock", 7, "#aaa")}<span class="hrs7">0 h idle</span></div>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats")));
+  box.innerHTML = device("port", pageRows(player7(3, `<span class="tm7" style="position:absolute;left:3px;bottom:3px;font-size:5.5px;background:rgba(0,0,0,.6);padding:0 3px;border-radius:3px">0:58</span><span class="pz7" style="position:absolute;left:0;bottom:0;height:2px;background:#f03;width:0"></span>`) + `<b class="tt7" style="font-size:7px">Building a tiny cabin</b><div class="run7" style="display:flex;gap:2px;align-items:center;font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden">${ico7("clock", 7, "#aaa")}<span class="hrs7">0 h idle</span></div>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats")));
   const dev = box.querySelector(".dev"), pv = dev.querySelector(".pg7 > div"), pz = dev.querySelector(".pz7"), hrs = dev.querySelector(".hrs7"), run = dev.querySelector(".run7");
   const play = (i, ms) => { const [art, t] = vids[i]; pv.style.background = ART[art]; dev.querySelector(".tt7").textContent = t; hrs.textContent = `${i + 1} h idle`; run.insertAdjacentHTML("beforeend", `<span style="width:7px;height:4px;border-radius:1px;background:${ART[art]};animation:pop .2s"></span>`); pz.style.transition = "none"; pz.style.width = "0"; void pz.offsetWidth; pz.style.transition = `width ${ms}ms linear`; pz.style.width = "100%"; };
   const prompt = (ghost) => `<div class="pr7" style="position:absolute;left:8px;right:8px;top:62%;background:#212121;border-radius:6px;padding:5px;font-size:6.5px;display:grid;gap:4px;z-index:5;animation:pop .25s;${ghost ? "color:#999;filter:grayscale(1);outline:1.5px dashed #888;outline-offset:1px" : ""}"><b>Video paused. Continue watching?</b><div style="text-align:right;color:#3ea6ff">Yes</div></div>`;
@@ -113,7 +114,7 @@ scen("playback", "continue_watching_prompt", (box, v) => {
 });
 SCN_HOLD.morphe_do_not_remember_loop_video = 3800;
 scen("playback", "do_not_remember_loop_video", (box, on) => {
-  box.innerHTML = device("port", watch7(`<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span><i class="lb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="le7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:0"></span>`));
+  box.innerHTML = device("port", watch7(`${part7(PARTS.player.loop, `<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span>`, false, true)}<i class="lb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="le7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:0"></span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   const bar = dev.querySelector(".lb7"), mid = dev.querySelector(".le7"), run = (to, ms) => { bar.style.transition = `width ${ms * scStretch}ms linear`; bar.style.width = to; };
   at(300, () => fingerTo(f, W * .5, H * .45)); at(600, () => tapF(f));
@@ -209,12 +210,12 @@ P.copy = "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 
 const seek7 = (dir, sz) => `<span style="position:relative;display:grid;place-items:center;width:${sz}px;height:${sz}px">${ico7(dir, sz)}<b style="position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:${(sz * .3).toFixed(1)}px">10</b></span>`;
 SCN_HOLD.morphe_on_the_go = 3200;
 scen("playback", "on_the_go", (box, on) => {
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px">${ico7("gear", 9)}</span>`));
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px">${pb7("gear", 9)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
-  const menu = `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:6px 7px;display:grid;gap:6px;font-size:7.5px;z-index:4;animation:sheetup .25s var(--ease)">${item7("tune", "Quality")}${item7("speed", "Playback speed")}${item7("gesture", "On-the-go", "og7")}${item7("cc", "Captions")}</div>`;
+  const menu = `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:6px 7px;display:grid;gap:6px;font-size:7.5px;z-index:4;animation:sheetup .25s var(--ease)">${menu7("tune", "Quality")}${menu7("speed", "Playback speed")}${menu7("gesture", "On-the-go", "og7", true)}${menu7("cc", "Captions")}</div>`;
   at(300, () => fingerTo(f, W - 7, 7)); at(600, () => tapF(f));
   at(800, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", menu); });
-  at(1150, () => fingerTo(f, 30, H - 33)); at(1450, () => { tapF(f); const o = dev.querySelector(".og7"); if (o) o.style.background = "rgba(255,255,255,.12)"; });
+  at(1150, () => fingerOn(dev, f, dev.querySelector(".og7"), .27)); at(1450, () => { tapF(f); const o = dev.querySelector(".og7"); if (o) o.style.background = "rgba(255,255,255,.12)"; });
   if (!on) {
     at(1700, () => {
       f.classList.remove("show"); dev.querySelector(".fm7")?.remove();
@@ -222,7 +223,7 @@ scen("playback", "on_the_go", (box, on) => {
     });
     return "";
   }
-  const pnl = `<div class="og8" style="position:absolute;left:0;right:0;top:46px;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 7px 6px;display:flex;flex-direction:column;gap:3px;z-index:4;transition:top .4s var(--ease);animation:sheetup .3s var(--ease)">
+  const pnl = `<div class="og8" data-part="" style="position:absolute;left:0;right:0;top:46px;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 7px 6px;display:flex;flex-direction:column;gap:3px;z-index:4;transition:top .4s var(--ease);animation:sheetup .3s var(--ease)">
     <i style="width:14px;height:2px;border-radius:1px;background:#666;align-self:center"></i>
     <div style="display:flex;align-items:center"><b style="flex:1;font-size:8.5px">On-the-go</b>${ico7("close", 8)}</div>
     <i style="height:1px;background:#3a3a3a;margin:0 -7px"></i>
@@ -245,7 +246,7 @@ hidePage("feed", "feed_download_flyout_button", "", () => feed7(big7(3, "Buildin
 scen("miniplayer", "seek_notification_media_prev_next", (box, on) => {
   box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:#1b1b1b"></div><div style="position:absolute;left:4px;right:4px;top:10px;padding:4px;border-radius:6px;background:#2a2a2a;font-size:6px;display:grid;gap:3px"><b>Building a tiny cabin</b><div style="display:flex;justify-content:space-around" class="nb7"></div></div>`);
   const dev = box.querySelector(".dev");
-  at(300, () => { dev.querySelector(".nb7").innerHTML = (on ? ["prev", "pause", "next"] : ["prev", "pause", "next"]).map((n, i) => `<span style="display:grid;justify-items:center;font-size:5px">${ico7(n, 9)}${on && i !== 1 ? (i ? "+10 s" : "−10 s") : ""}</span>`).join(""); });
+  at(300, () => { dev.querySelector(".nb7").innerHTML = (on ? ["prev", "pause", "next"] : ["prev", "pause", "next"]).map((n, i) => `<span style="display:grid;justify-items:center;font-size:5px">${ico7(n, 9)}${on && i !== 1 ? (i ? "+10 s" : "−10 s") : ""}</span>`).map((h, i) => (i === 1 ? h : part7(PARTS.notification.prevNext, h, false, true))).join(""); });
   return on ? "Previous and next seek back and forward instead" : "Previous and next change the video (stock)";
 });
 // Morphe: YouTube leaves 1440p and 4K out of the download qualities when it decides this device can't
@@ -263,9 +264,13 @@ scen("playback", "download_force_4k", (box, on) => {
 // short lines: with its translation each message has to fit the phone (the last one ran out of it)
 const LC_MSGS = [[1, "yuki", "綺麗！", "Pretty!"], [2, "lars", "Så fint!", "So nice!"], [3, "ana", "¡Qué bonito!", "Lovely!"]];
 const cssColor = c => { c = String(c || ""); return /^#[0-9a-f]{8}$/i.test(c) ? "#" + c.slice(3) + c.slice(1, 3) : c; };
+// Morphe 2.9's Translated text color (ChatTranslator.getTextColor): one list in place of the switch and its color. none:
+// the message's own color, custom: the color chosen with the list, else the color itself
+const lcPick = v => v === "none" ? "" : cssColor(v === "custom" ? V("morphe_live_chat_translate_color") || "#38BDF8" : v);
 function lcChat(o = {}) {
   const tr = !!o.tr, bold = o.bold ?? !!V("morphe_live_chat_translate_bold"), copy = o.copy ?? !!V("morphe_live_chat_translate_copy_button");
-  const color = (o.color ?? !!V("morphe_live_chat_translate_use_color")) ? cssColor(o.hex || V("morphe_live_chat_translate_color") || "#38BDF8") : "";
+  const list = o.pick ?? (PREF.morphe_live_chat_translate_text_color && o.color === undefined ? V("morphe_live_chat_translate_text_color") : null);
+  const color = list != null ? lcPick(String(list)) : (o.color ?? !!V("morphe_live_chat_translate_use_color")) ? cssColor(o.hex || V("morphe_live_chat_translate_color") || "#38BDF8") : "";
   const style = String(o.style ?? V("morphe_live_chat_translate_style") ?? "ORIGINAL_AND_TRANSLATED");
   return `<div class="lc7" style="display:grid;gap:6px">${LC_MSGS.map(([c, n, orig, t]) => {
     const tt = `<span class="lt8" style="${color ? `color:${color};` : ""}${bold ? "font-weight:700;" : ""}">${style === "TRANSLATED_ONLY" ? t : `(${t})`}</span>`;
@@ -367,7 +372,7 @@ scen("playback", "loop_count", (box, on) => {
   box.innerHTML = device("port", watch7(`<i class="pb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i>`));
   const dev = box.querySelector(".dev"), th = dev.querySelector(".pb7").parentElement, pb = dev.querySelector(".pb7");
   const step = `<span style="margin-left:auto;display:inline-flex;gap:4px;align-items:center;padding:0 4px;border-radius:6px;background:#333">−<b>3</b>+</span>`;
-  at(200, () => { sheet7(dev, `<div style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop video<span style="margin-left:auto;color:#3ea6ff">On</span></div>` + (on ? `<div class="new7" style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop count${step}</div>` : "") + sheetRows([["speed", "Playback speed"]])); });
+  at(200, () => { sheet7(dev, part7(PARTS.menu.loop, `<div style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop video<span style="margin-left:auto;color:#3ea6ff">On</span></div>`) + (on ? `<div class="new7" style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop count${step}</div>` : "") + menu7("speed", "Playback speed")); });
   at(1300, () => dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove()));
   const play = (t, i) => { at(t, () => { pb.style.transition = "none"; pb.style.width = "0"; }); at(t + 40, () => { pb.style.transition = "width .7s linear"; pb.style.width = "100%"; }); };
   [0, 1, 2].forEach(i => play(1400 + i * 800, i));
@@ -382,7 +387,7 @@ scen("playback", "loop_count", (box, on) => {
 // Tap and hold opens its quick settings (VOTBottomSheet), not shown here. Off: no button. CC and settings stay stock.
 scen("playback", "vot_enabled", (box, on) => {
   const vb = on ? `<span class="vb7" style="width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .2s">${ico7("translate", 7)}</span>` : "";
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center">${vb}${ico7("full", 8)}</span>`));
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center">${vb}${pb7("full", 8)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".vb7");
   if (!on) return "";
   const ic = b.querySelector("svg"); ic.style.opacity = .5; ic.style.transition = "opacity .25s";
@@ -459,7 +464,7 @@ hidePage("dearrow", "dearrow_connection_toast", "DeArrow can't reach its server"
 SCN_HOLD.morphe_narrow_navigation_buttons = 1800;
 scen("nav", "narrow_navigation_buttons", (box, on) => {
   const tabs = [["home", "Home"], ["shorts", "Shorts"], ["plus", ""], ["subs", "Subs"], ["you", "You"]];
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Night train"))) + part7("hide_navigation_bar", `<div class="chg7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:center;align-items:center">${barNow(NAV_ORDER, tabs.map(([n, t]) => [n, `<span class="nb7" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;line-height:1;flex:1 1 0;min-width:0;transition:flex .52s var(--ease)">${ico7(n, 8)}<span>${t}</span></span>`])).join("")}</div>`, true, true)); // (the bar is the story's subject: lent when hidden, its buttons as the settings leave them)
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Night train"))) + part7(PARTS.app.navBar, `<div class="chg7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:center;align-items:center">${barNow(NAV_ORDER, tabs.map(([n, t]) => [n, `<span class="nb7" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;line-height:1;flex:1 1 0;min-width:0;transition:flex .52s var(--ease)">${ico7(tab7(n), 8)}<span>${tabName7(t)}</span></span>`])).join("")}</div>`, true, true)); // (the bar is the story's subject: lent when hidden, its buttons as the settings leave them)
   // Nov 24 (broken): 16 px buttons filled nearly the whole 92 px bar, so both sides looked the same.
   // The narrow side starts spread like stock and its buttons pull together to the middle, leaving
   // clear space at both ends.
@@ -485,7 +490,7 @@ SCN_HOLD.morphe_ghost_play_player_button = 4600;
 scen("player", "ghost_play_player_button", (box, on) => {
   situation("Tapping, then holding the player's ghost button");
   const gb = on ? `<span class="gb7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ghostIco7(false, 9)}</span>` : "";
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center">${gb}${ico7("full", 8)}</span>`));
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center">${gb}${pb7("full", 8)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".gb7");
   if (!on) return "";
   at(0, () => {}); // the opening wait is part of the story (LEAD_MS trims a late first step)
@@ -502,8 +507,8 @@ scen("player", "ghost_play_player_button", (box, on) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { watch7, ghostIco7 };
+export { watch7, cssColor, lcChat, lcPage, ghostIco7 };
 expose({ watch7: () => watch7, panel7: () => panel7, ART_DAY: () => ART_DAY, seek7: () => seek7, dlMenu7: () => dlMenu7,
-  LC_MSGS: () => LC_MSGS, cssColor: () => cssColor, lcChat: () => lcChat, lcPage: () => lcPage,
+  LC_MSGS: () => LC_MSGS, cssColor: () => cssColor, lcPick: () => lcPick, lcChat: () => lcChat, lcPage: () => lcPage,
   STILL_AT: () => STILL_AT, ghostOff7: () => ghostOff7, ghostIco7: () => ghostIco7 },
   { lcChat: v => (lcChat = v) });

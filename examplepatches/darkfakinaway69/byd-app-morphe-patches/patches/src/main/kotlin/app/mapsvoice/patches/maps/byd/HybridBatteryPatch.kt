@@ -6,25 +6,31 @@ import app.mapsvoice.patches.maps.mutable
 import app.mapsvoice.patches.maps.stringRef
 import app.mapsvoice.patches.settings.addToBydSettings
 import app.mapsvoice.patches.maps.fieldRef
+import app.mapsvoice.patches.maps.methodRef
+import app.mapsvoice.patches.maps.registerList
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import java.util.logging.Logger
 
 // Maps' own electric-car planner for a BYD plug-in hybrid (owner, 2026-12-19: only the stock planner's look and
 // elements). Three parts, each in BYD Settings → EV/Hybrid (Off, EV or Hybrid):
 // - the car's battery for Maps' planner (EnergyFeedHooks.kt): Maps sees an electric car and reads its energy model from
-//   this app, built from BYD Destroyer Services' battery_energy and battery_capacity;
-// - Hybrid: battery on arrival never below the level a DM-i keeps. Maps shows every battery-on-arrival percentage
+//   this app, built from what BYD Destroyer Services says (get_arrivals);
+// - Hybrid: battery and fuel on arrival as Services says. Maps shows every battery-on-arrival percentage
 //   (guidance card, stops, search and place rows) through one value, BatteryOnArrivalInfo, made by one constructor taking
 //   the icon and the percentage text first; at its end the text passes through HybridBattery.arrivalText. Found by its
-//   toString ("BatteryOnArrivalInfo(icon=");
+//   toString ("BatteryOnArrivalInfo(icon="). With the fuel beside it the battery comes first, with an icon of its own, and
+//   Maps' icon (which it draws after the text) is left out: Maps' layouts skip a missing one, and only the value's
+//   hashCode needs it (learned from fangkampanat's Battery icon patch, GPLv3), so that one call becomes null-safe;
 // - Hybrid: no automatic charging stops unless chosen (ChargingStopsHooks.kt);
 // - the search card's shortcut: fuel stations or charging stations, as chosen (StationShortcutHooks.kt);
 // - Hybrid: the place card's "Arrive with" / "Return with" sentences too (ArrivalSentenceHooks.kt).
@@ -129,10 +135,35 @@ val hybridBatteryPatch = patch(
                     invoke-static/range { p1 .. p2 }, $HYBRID_BATTERY->arrivalText($OBJECT$CHAR_SEQUENCE)$CHAR_SEQUENCE
                     move-result-object p2
                     iput-object p2, p0, $text
+                    invoke-static/range { p1 .. p2 }, $HYBRID_BATTERY->arrivalIcon($OBJECT$CHAR_SEQUENCE)$OBJECT
+                    move-result-object p1
+                    check-cast p1, $iconType
+                    iput-object p1, p0, $icon
                 """,
             )
         }
+        allowNoIcon(classDef, icon)
         logger.info("BYD battery planner: battery on arrival in $type's constructor")
     }
 }
 
+/** The value's hashCode calls hashCode() on its icon right after reading it: that call becomes Objects.hashCode (none: 0). */
+private fun allowNoIcon(classDef: ClassDef, icon: FieldReference) {
+    val hash = classDef.methods.singleOrNull { it.name == "hashCode" && it.parameterTypes.isEmpty() && it.returnType == "I" }
+        ?: throw PatchException("${classDef.type} has no hashCode")
+    val code = hash.implementation?.instructions?.toList() ?: throw PatchException("$hash has no code")
+    val read = code.indices.filter {
+        code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldRef()?.let { f -> f.definingClass == icon.definingClass && f.name == icon.name } == true
+    }.singleOrNull() ?: throw PatchException("$hash does not read the icon once")
+    val register = (code[read] as TwoRegisterInstruction).registerA
+    val call = code.getOrNull(read + 1)
+    val called = call?.methodRef()
+    // Already so when another patch has done it.
+    if (call?.opcode == Opcode.INVOKE_STATIC && called?.definingClass == "Ljava/util/Objects;" && called.name == "hashCode") return
+    if (call?.opcode != Opcode.INVOKE_VIRTUAL || called?.name != "hashCode" || called.parameterTypes.isNotEmpty() ||
+        call.registerList() != listOf(register) || register > 15
+    ) {
+        throw PatchException("$hash does not call hashCode() on the icon right after reading it")
+    }
+    mutable(classDef, hash).replaceInstruction(read + 1, "invoke-static { v$register }, Ljava/util/Objects;->hashCode(Ljava/lang/Object;)I")
+}

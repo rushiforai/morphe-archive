@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0b11">
+  <meta name="description" content="Add a Skip Intro button to Stremio. Find intros, recaps and credits while you watch. Install on Windows, macOS, Linux, Android phones or Stremio Enhanced.">
+  <meta property="og:title" content="Skip Intro for Stremio">
+  <meta property="og:description" content="Skip openings, recaps and credits. Try the player demo and install the free community plugin.">
+  <meta property="og:image" content="https://stremio-skip-intro.vercel.app/spring-descent.jpg">
+  <meta property="og:image:alt" content="A girl and her dog look over a valley full of clouds.">
+  <title>Skip Intro for Stremio · Install the player plugin</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="plus-jakarta-sans.woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <noscript><style>.actions, .transport, .copy, #hint { display: none }</style></noscript>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="ic-down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="ic-external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="ic-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.4c0-1.1 1.2-1.8 2.1-1.2l12.3 7.6c.9.5.9 1.9 0 2.4L8.1 20.8A1.4 1.4 0 0 1 6 19.6z"/></symbol>
+    <symbol id="ic-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="ic-replay" viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 1 7M3.5 4v6h6"/></symbol>
+    <symbol id="ic-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="ic-close" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="ic-win" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 3h9v8H2zm11 0h9v8h-9zM2 13h9v8H2zm11 0h9v8h-9z"/></symbol>
+    <symbol id="ic-mac" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.88 1.4c.15 2.52-1.92 5.05-4.51 4.96-.29-2.05 1.57-4.58 4.51-4.96ZM20.96 16.73c-.41 1.26-1.21 2.64-1.98 3.6-1.44 1.84-2.23 2.42-4.16 1.58-1.84-.76-2.7-.67-4.51.04-1.55.67-2.64.38-3.93-1.26C2.69 16 1.42 9.2 6.22 7.04c1.86-.86 3.29-.42 4.84.23.94.41 1.6.45 2.7-.04 2.59-1.15 5.05-1.1 6.95 1.38-3.28 2.1-3.08 6.45.25 8.12Z"/></symbol>
+    <symbol id="ic-linux" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
+    <symbol id="ic-android" viewBox="0 0 24 24"><path d="M7 7 5 4m12 3 2-3"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 18a11 11 0 0 1 22 0ZM6 13a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0Zm9.6 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0Z"/></symbol>
+    <symbol id="ic-enhanced" viewBox="0 0 24 24"><path d="m12 2-9 5 9 5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+  </svg>
+  <a class="skip-link" href="#install">Go to installation</a>
+  <header id="top">
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt="">Skip Intro</a>
+      <a class="nav-link" href="#install">Install</a>
+      <a class="nav-link" href="#timings">How it works</a>
+      <a class="nav-link" href="#faq">FAQ</a>
+      <a class="repo" href="https://github.com/lazargugleta/stremio-skip-intro">GitHub <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="intro">
+        <h1 id="headline">Skip intros in Stremio</h1>
+        <p>Jump past openings, recaps and credits with one click. Skip Intro checks each video as you watch, even outside your Jellyfin library.</p>
+        <div class="cta">
+          <a class="primary" href="#install" id="start"><span>Get Skip Intro</span><svg class="icon" aria-hidden="true"><use href="#ic-down"/></svg></a>
+          <a class="link" id="other" href="#timings">How it works</a>
+        </div>
+      </div>
+      <figure id="see">
+        <div class="screen" id="player" role="group" aria-label="Interactive player demo">
+          <img src="spring-title.jpg" width="2048" height="858" class="art" alt="Title card of the film Spring, in carved wooden letters." fetchpriority="high">
+          <img src="spring-descent.jpg" width="1920" height="835" class="art story" alt="" decoding="async">
+          <div class="episode"><span>Spring</span><small>S1 E3</small></div>
+          <div class="actions">
+            <button class="skip" id="undo" type="button" hidden>Undo skip</button>
+            <button class="skip" id="skip" type="button">Skip Intro</button>
+            <button class="skip" id="next" type="button" hidden>Next Episode</button>
+          </div>
+          <div class="transport">
+            <div class="seek">
+              <span id="time">00:30</span>
+              <input aria-label="Episode time" id="timeline" type="range" min="0" max="1440" value="30">
+              <span>24:00</span>
+            </div>
+            <div class="controls">
+              <button id="play" type="button" aria-label="Play demo" title="Play demo"><svg class="icon" aria-hidden="true"><use href="#ic-play"/></svg></button>
+              <button id="replay" type="button" title="Replay opening" aria-label="Replay opening"><svg class="icon" aria-hidden="true"><use href="#ic-replay"/></svg></button>
+              <button id="expand" type="button" title="Full screen" aria-label="Full screen"><svg class="icon" aria-hidden="true"><use href="#ic-expand"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <figcaption><span aria-live="polite" id="hint">Try it here. Click <strong>Skip Intro</strong> to jump ahead.</span>
+          <small>Pictures cropped from <a href="https://studio.blender.org/films/spring/">Spring</a> by Blender Foundation and Andy Goralczyk: <a href="https://commons.wikimedia.org/wiki/File:Blender_Foundation_-_Spring_-_Closing_title_card.jpg">title</a> <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://commons.wikimedia.org/wiki/File:SpringOpenMovie-desend.jpg">scene</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="setup" aria-labelledby="install">
+      <div class="wrap">
+        <h2 id="install">Install Skip Intro</h2>
+        <p class="subhead">Choose where you watch Stremio.</p>
+        <div class="os" aria-label="Device or app">
+          <a id="tab-win" data-os="win" href="#win"><svg class="icon" aria-hidden="true"><use href="#ic-win"/></svg>Windows</a>
+          <a id="tab-mac" data-os="mac" href="#mac"><svg class="icon" aria-hidden="true"><use href="#ic-mac"/></svg>macOS</a>
+          <a id="tab-linux" data-os="linux" href="#linux"><svg class="icon" aria-hidden="true"><use href="#ic-linux"/></svg>Linux</a>
+          <a id="tab-android" data-os="android" href="#android"><svg class="icon" aria-hidden="true"><use href="#ic-android"/></svg>Android</a>
+          <a id="tab-enhanced" data-os="enhanced" href="#enhanced"><svg class="icon" aria-hidden="true"><use href="#ic-enhanced"/></svg>Enhanced</a>
+        </div>
+        <div class="panels">
+          <section id="win" aria-labelledby="tab-win">
+            <div>
+              <h3>Windows <small>Stremio 5</small></h3>
+              <ol>
+                <li>Install <a href="https://www.stremio.com/downloads">Stremio 5 for Windows</a>. Finish any playback first. Setup restarts Stremio.</li>
+                <li>Open <strong>PowerShell</strong>, paste the command and press <strong>Enter</strong>. You can also download the installer.</li>
+                <li>Approve the Windows prompt. Play an episode and open <strong>Skip settings</strong> in the player bar.</li>
+              </ol>
+            </div>
+            <div>
+            <div class="command">
+              <div class="cap">PowerShell<button class="copy" type="button" data-copy="cmd-win"><svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copy command</span></button></div>
+              <code class="cmd" id="cmd-win">irm https://stremio-skip-intro.vercel.app/install.ps1 | iex</code>
+            </div>
+            <div class="minor"><a href="install.bat" download><svg class="icon" aria-hidden="true"><use href="#ic-download"/></svg> Download .bat</a><a href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/docs/install.ps1">Read the script <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a></div>
+            <p class="note">Setup starts a helper when you sign in to Windows. It enables a local WebView2 debugging port for Stremio. It includes <a href="#subs">subtitle</a> and <a href="#audio">audio</a> tools.</p>
+            </div>
+          </section>
+          <section id="mac" aria-labelledby="tab-mac">
+            <div>
+              <h3>macOS <small>Desktop app</small></h3>
+              <ol>
+                <li>Put the <a href="https://www.stremio.com/downloads">official Stremio app</a> in <strong>Applications</strong>. Quit Stremio before setup.</li>
+                <li>Open <strong>Terminal</strong>. Paste the command and press <strong>Return</strong>.</li>
+                <li>Open <strong>Stremio Skip Intro</strong> to launch the player. Keep that launcher in your Dock.</li>
+              </ol>
+            </div>
+            <div>
+            <div class="command">
+              <div class="cap">Terminal<button class="copy" type="button" data-copy="cmd-mac"><svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copy command</span></button></div>
+              <code class="cmd" id="cmd-mac">curl -fsSL https://stremio-skip-intro.vercel.app/install-mac.sh | bash</code>
+            </div>
+            <div class="minor"><a href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/docs/install-mac.sh">Read the script <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a></div>
+            <p class="note">The launcher loads the plugin and checks for updates. Opening the original app directly leaves the plugin off.</p>
+            </div>
+          </section>
+          <section id="linux" aria-labelledby="tab-linux">
+            <div>
+              <h3>Linux <small>Flatpak</small></h3>
+              <ol>
+                <li>Install the <a href="https://flathub.org/apps/com.stremio.Stremio">Stremio Flatpak</a> and close the player.</li>
+                <li>Paste the command into a terminal and press <strong>Enter</strong>. Run it as your usual user.</li>
+                <li>Open Stremio from your app menu and play a video. The helper loads automatically.</li>
+              </ol>
+            </div>
+            <div>
+            <div class="command">
+              <div class="cap">Terminal<button class="copy" type="button" data-copy="cmd-linux"><svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copy command</span></button></div>
+              <code class="cmd" id="cmd-linux">curl -fsSL https://stremio-skip-intro.vercel.app/install-linux.sh | bash</code>
+            </div>
+            <div class="minor"><a href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/docs/install-linux.sh">Read the script <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a></div>
+            <p class="note">The installer sets a per-user Flatpak override and an update timer. Use the current Flatpak on x86-64 or ARM64. Older Qt packages are unsupported.</p>
+            </div>
+          </section>
+          <section id="android" aria-labelledby="tab-android">
+            <div>
+              <h3>Android <small>Phones only</small></h3>
+              <ol>
+                <li>Install <a href="https://morphe.software/">Morphe Manager</a> and download the original <a href="https://www.stremio.com/downloads">Stremio Android Mobile 2.3.2 APK</a>.</li>
+                <li>Tap <strong>Add to Morphe</strong> and confirm <strong>Add</strong>. In Morphe, turn on <strong>Settings → Expert mode</strong>.</li>
+                <li>Open <strong>Apps → Stremio</strong>. Choose <strong>2.3.2</strong> for Auto and Undo. Tap <strong>No, I already have it</strong> and pick the APK.</li>
+                <li>Tap the gear beside <strong>Skip Intro</strong> to set <a href="#devices">audio and skip options</a>. Tap <strong>Patch</strong>, install and use the built-in player.</li>
+              </ol>
+              <p class="note"><a href="#morphe-help">Can’t see Skip Intro in Morphe?</a></p>
+              <p class="note"><strong>Before replacing Stremio</strong>, save your local settings and check your sign-in details. Android may require you to uninstall the original app, which clears its local data.</p>
+              <p class="note"><strong>Already patched?</strong> Refresh the source in Morphe. Patch the original APK again with the same signing key to get version 0.4.1.</p>
+            </div>
+            <div class="phone">
+              <img src="morphe.svg" alt="Scan with your Android phone to add the Morphe source." width="171" height="171">
+              <a class="primary" id="add-source" href="https://morphe.software/add-source?github=lazargugleta/stremio-skip-intro&amp;app=com.stremio.one&amp;name=Skip%20Intro%20for%20Stremio">Add to Morphe <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a>
+              <p>If the link stays in your browser, go to <strong>Sources → +</strong> in Morphe and paste this repository.</p>
+              <code id="source">https://github.com/lazargugleta/stremio-skip-intro</code>
+              <button type="button" class="copy" data-copy="source"><svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copy source</span></button>
+            </div>
+          </section>
+          <section id="enhanced" aria-labelledby="tab-enhanced">
+            <div>
+              <h3>Stremio Enhanced <small>Desktop</small></h3>
+              <ol>
+                <li>Open <a href="https://github.com/REVENGE977/stremio-enhanced/releases/latest">Stremio Enhanced</a>. Choose <strong>Settings → Plugins → Open plugins folder</strong>.</li>
+                <li>Save <code>skip-intro.plugin.js</code> in that folder. Replace the previous copy if you are updating.</li>
+                <li>Restart Enhanced. Turn on <strong>Skip Intro</strong> in the plugin list, then play a video.</li>
+              </ol>
+            </div>
+            <div class="enhanced">
+              <a id="plugin" class="primary" href="https://raw.githubusercontent.com/lazargugleta/stremio-skip-intro/main/skip-intro.plugin.js" download="skip-intro.plugin.js">Download plugin <svg class="icon" aria-hidden="true"><use href="#ic-download"/></svg></a>
+              <p class="note">If your browser shows the code, save the file with the <code>.js</code> extension. Enhanced has its own plugin loader. You can skip the desktop installer.</p>
+              <a class="link" href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/skip-intro.plugin.js">View source <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a>
+            </div>
+          </section>
+        </div>
+        <p class="versions" id="where">Desktop 0.7.1 <span>·</span> <a href="https://github.com/lazargugleta/stremio-skip-intro/releases/tag/android-v0.4.1">Android patches 0.4.1</a> <span>·</span> <a href="#remove">Uninstall</a></p>
+      </div>
+    </section>
+    <section class="wrap how" aria-labelledby="timings">
+      <h2 id="timings">How it works</h2>
+      <div class="methods">
+        <div>
+          <h3>Read the chapters</h3>
+          <p>The plugin recognizes chapter names like “Opening” and “Previously on” in 12 languages. It also checks AniSkip and TheIntroDB for skip times.</p>
+          <a class="link" href="https://github.com/lazargugleta/stremio-skip-intro#chapter-names-in-your-library">Supported languages <svg class="icon" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+        </div>
+        <div>
+          <h3>Compare episodes</h3>
+          <p>Play two episodes from one season on the same device. Auto can skip the first audio match on desktop and Stremio Android Mobile 2.3.2. Select <strong>Undo skip</strong> within five seconds to go back.</p>
+          <a class="link" href="https://github.com/lazargugleta/stremio-skip-intro#automatic-playback-scans">About local scans <svg class="icon" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+        </div>
+        <div>
+          <h3>Set your own times</h3>
+          <p>Open <strong>Skip settings</strong> on desktop to edit a time or set a countdown. Skipped too far? Select <strong>Undo skip</strong> within five seconds to go back.</p>
+          <a class="link" href="https://github.com/lazargugleta/stremio-skip-intro#skip-settings-and-jellyfin-times">Player controls <svg class="icon" aria-hidden="true"><use href="#ic-arrow"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap questions" aria-labelledby="faq">
+      <h2 id="faq">Common questions</h2>
+      <div>
+        <details id="addon">
+          <summary>Can I install it from Stremio’s Community Addons?</summary>
+          <p>No. A regular addon can receive playback events, but the <a href="https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/protocol.md">Stremio addon protocol</a> has no way to add a button or seek in the player. <a href="#install">Install the plugin</a> on each device where you want to skip.</p>
+        </details>
+        <details id="jellyfin">
+          <summary>Do I need Jellyfin or a file with timestamps?</summary>
+          <p>No. To use results from <a href="https://github.com/intro-skipper/intro-skipper">Intro Skipper for Jellyfin</a>, you can <a href="https://github.com/lazargugleta/stremio-skip-intro#automatic-jellyfin-timings">pair your server once</a>. The desktop plugin then reads matching times automatically. You can also <a href="https://github.com/lazargugleta/stremio-skip-intro#detect-repeated-segments-in-local-files">scan local files</a>.</p>
+        </details>
+        <details id="missing">
+          <summary>Why is there no skip button?</summary>
+          <p>Use the built-in player. A button appears only during a known segment. If there are no times, the first episode can give the scanner a reference. Play another episode from that season on the same device. A new theme, a different cut or an unsupported audio track can prevent a match.</p>
+          <p>On desktop, open <strong>Skip settings → Edit skip times</strong> to add a range. Use <strong>Now</strong> at each end and select <strong>Add</strong>. Your edits stay on this device.</p>
+        </details>
+        <details id="data">
+          <summary>What data does scanning use?</summary>
+          <p>Desktop scans use the Stremio streaming service on your computer. It may fetch extra audio and video data, which can slow torrents or use a metered connection. Turn off <strong>Scan playback on this device</strong> to stop these checks.</p>
+          <p>The desktop cache holds audio fingerprints for up to 16 episodes for 30 days. Clear it in <strong>Skip settings → Local scans</strong>. Online timing services use media IDs. You can turn those services off separately on desktop.</p>
+          <p>On Android, an audio scan reads up to 48 MiB from the playing file on an unmetered connection. The phone keeps up to 32 short fingerprints in the app cache. It discards entries older than 30 days on the next comparison. Audio stays on your device. Chapter and online lookups still work on metered connections.</p>
+        </details>
+        <details id="morphe-help">
+          <summary>Where is Skip Intro in Morphe?</summary>
+          <p><a href="#android">Add our source</a> first. In <strong>Sources → Skip Intro for Stremio → Apps</strong>, check <strong>Stremio</strong>. If you use several sources, long-press <strong>Stremio</strong> under <strong>Apps</strong> and select <strong>Patch sources</strong>. Choose the source from <strong>lazargugleta</strong>. Use one Skip Intro source at a time.</p>
+          <p>Enable <strong>Expert mode</strong> in Settings. Select <strong>2.3.2</strong> even if Morphe recommends 2.6.1. The patch list appears after you choose the original phone APK. All six options are inside one patch. Open the gear beside <strong>Skip Intro</strong>.</p>
+          <p>If Android asks for access to all files, turn off <strong>Custom file picker</strong> in Morphe settings to select just the APK.</p>
+        </details>
+        <details id="devices">
+          <summary>What works on mobile and TV?</summary>
+          <p>The <a href="#android">Morphe phone patch</a> checks named chapters and online times. <strong>Compare episode audio</strong> and <strong>Land on a quiet pause</strong> are on by default. They use the first audio track in compatible MP4 and MKV streams with byte ranges. You can turn either option off before patching.</p>
+          <p>On Stremio 2.3.2, choose <strong>Button</strong>, <strong>Auto</strong> or <strong>Off</strong> for each type. To skip repeated audio, leave <strong>Compare episode audio</strong> on and set <strong>Intro action</strong> or <strong>Credits action</strong> to <strong>Auto</strong>. A match with less than five seconds left after the jump waits for a tap. Tap <strong>Undo skip</strong> within five seconds to return to the point you skipped from. Replaying the same segment won’t trigger Auto again.</p>
+          <p>Stremio 2.6.1 uses its own controls. Repeated audio can identify openings only. The timing editor and visual credit checks are desktop features. External players, iPhone, iPad and Android TV are unsupported.</p>
+        </details>
+        <details id="extras">
+          <summary>What else does the Windows installer add?</summary>
+          <p id="subs"><strong>Add subtitles</strong> opens a local file or searches OpenSubtitles. You can <a href="https://github.com/lazargugleta/stremio-skip-intro#subtitles-windows">sync the subtitles to the audio</a>.</p>
+          <p id="audio"><strong>Add audio</strong> lets you <a href="https://github.com/lazargugleta/stremio-skip-intro#audio-in-another-language-windows">choose a different language</a>. Streaming a second copy can use several extra gigabytes. You can <a href="https://github.com/lazargugleta/stremio-skip-intro#turning-a-plugin-on-or-off-windows">turn off each tool separately</a>.</p>
+        </details>
+        <details id="remove">
+          <summary>How do I uninstall Skip Intro?</summary>
+          <div>
+            <p>Finish playback and close Stremio. If you used a desktop installer, run the matching command in PowerShell on Windows or Terminal on macOS and Linux. Select the system name to read the script first.</p>
+            <div class="command">
+              <div class="cap"><a href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/docs/uninstall.ps1">Windows <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a><button type="button" class="copy" data-copy="remove-windows"><svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copy command</span></button></div>
+              <code class="cmd" id="remove-windows">irm https://stremio-skip-intro.vercel.app/uninstall.ps1 | iex</code>
+            </div>
+            <div class="command">
+              <div class="cap"><a href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/docs/uninstall-mac.sh">macOS <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a><button type="button" class="copy" data-copy="remove-macos"><svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copy command</span></button></div>
+              <code class="cmd" id="remove-macos">curl -fsSL https://stremio-skip-intro.vercel.app/uninstall-mac.sh | bash</code>
+            </div>
+            <div class="command">
+              <div class="cap"><a href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/docs/uninstall-linux.sh">Linux <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a><button type="button" class="copy" data-copy="remove-linux"><svg class="icon" aria-hidden="true"><use href="#ic-copy"/></svg><span>Copy command</span></button></div>
+              <code class="cmd" id="remove-linux">curl -fsSL https://stremio-skip-intro.vercel.app/uninstall-linux.sh | bash</code>
+            </div>
+            <p><strong>Stremio Enhanced</strong> users can remove <code>skip-intro.plugin.js</code> from the plugins folder and restart the app.</p>
+            <p>On <strong>Android</strong>, save your settings and check that you can sign in. Remove the patched copy, then install the official app from Google Play. Removing the app clears its local data.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#top"><img src="mark.svg" width="30" height="30" alt="">Skip Intro</a>
+      <p>An independent community fork of <a href="https://github.com/OsamuDazai666/stremio-skip-intro">OsamuDazai666’s project</a>.</p>
+      <a href="https://github.com/lazargugleta/stremio-skip-intro/blob/main/CONTRIBUTING.md">Contribute <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a>
+      <a href="https://github.com/lazargugleta/stremio-skip-intro">GitHub <svg class="icon" aria-hidden="true"><use href="#ic-external"/></svg></a>
+    </div>
+  </footer>
+</body>
+</html>

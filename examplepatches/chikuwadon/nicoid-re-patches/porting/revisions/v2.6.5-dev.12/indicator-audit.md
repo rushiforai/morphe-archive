@@ -1,0 +1,39 @@
+# v2.6.5 candidate: R03/R05/R06 evidence
+
+Baseline: verified v2.6.5-dev.11 (`ed7669abd9cd34276ed764b660046757add6306b`); stock 6.49. Do not equate JVM results, static call edges, or assembly with screen/device verification. No resources, Gradle dependencies or application network requests were added by this lane.
+
+## R03: playback projection, not a second player state
+
+The queue/player owner alone publishes confirmed ID and playing/paused/cleared state. Binding a row, selecting a pending item, changing sort, moving a tab or requesting playback does not start the indicator. A serial at update ingress discards delayed posted notifications older than an already applied notification. Rejection of callbacks from obsolete player/receiver *owners* is separately the queue lane's upstream responsibility.
+
+| Surface | Effective row owner |
+| --- | --- |
+| Native lists: result/ranking, mylist, device/account history, related videos | Patched `b0.getView` calls `ListActions.bind` on all three returns (verified in applied dev.11 classes2.dex), then `VideoRows191.bind → VideoMarks119.bind`. The latter already has the normalized watch ID and native thumbnail. Account/history auxiliary binder is not an alternate view creator |
+| Local playlists and channel lists | `LocalPlaylists$Page$2` and `ChannelPage$1` explicitly call the same common binder; no second registration |
+| Creator uploads, series and video content-tree entries | `CreatorPage` / `VideoDetails$SeriesPage` → four-argument `VideoDetails.videoRow`; distinguish actual watch target from non-video links |
+| NicoRepo | `FollowFeed$Rows.getView`: one shared route after normal/compact layout selection. Empty/footer uses a separate text view |
+| Shorts | `ShortsBrowser$Card.bind`: rebind ID, retain existing paid and duration/metadata |
+| Session queue | Existing thumbnail, owner, duration and title are retained; the overlay is bound to the currently playing occurrence only. Other queued copies of the same video keep their own status/position. Ordinary video lists mark every visible matching video ID |
+| Not video match targets | Search-history suggestions, sort spinners, layout labels, followed-user rows, comments, live-program IDs, non-video content-tree links and download/job progress rows are not playable-video list items. Do not equate job progress or live program IDs with the active on-demand video |
+
+The mutable helper inventory contains 19 actual `getView` implementations under `e/e/a`, checked in addition to patched native adapters and programmatically assembled rows. The common native mark adds **one title lookup per native bind**, not a traversal on every playback update. Only weakly indexed old/new IDs receive events; no adapter invalidation or full rebind. A detach removes membership, clears semantics/overlays and unschedules frames. A hidden-but-attached current row clears its presentation; one passive visibility observer permits restoration on reveal. Other rows do not install that observer. Draw uses the actual view bounds and one retained Paint. Animated artwork is only eligible on a visible, playing matching row (180 ms per step; no per-frame item scan); reduced motion/TalkBack/power save uses static glyphs. Color is not the sole cue. Accent contrast selects black/white; text-only queue follows first line direction and baseline. The selected row adds no child, margin, padding, text line, bitmap or changing text width.
+
+## R05/R06: effective UI inventory and changes
+
+The counts below are **static invoke sites in the 2,798 mutable e/e/a helper smalis**, not screens, frame times, or app-wide totals. Includes internal calls. Baseline: ExpressiveControl264 14 invokes/8 owner classes; ExpressiveMotion264 85/24; PressFeedback 128/37; UiDialogs 966/159; PageGlass257 64/7; DrawerGlassD4 37/2; PlaylistGlassD4 16/4; LoadingMotion314 95/18; RefreshMotion264 27/5. Reuse these owners rather than duplicate libraries.
+
+| Group | Baseline / action |
+| --- | --- |
+| Compact NicoRepo, Shorts and list multi-selection entry | Old selectable-background, independent ripple or fixed-color fallback. Three actual ImageButton factories now use `ExpressiveControl264.toolbarCommand265` → existing `action`/`MorphCommand264` (flat rested background; original accent-aware press/keyboard focus/motion policy). No changes to listeners, labels, icon tints, hit target, order or selection semantics. Replacing existing ImageButtons with MaterialButton instances would break their concrete return/consumer contracts. This is an expansion of the existing compatible component, **not** a new official AAR |
+| Settings, multi-select bars, playlist controls, drawers | Keep current official switch/checkbox/slider donors and existing shared selection surfaces, Split behavior and insets. Shared multi-select entry gains the above focus/press response, without changing the resting surface |
+| Playback/mini/related, viewer and tab gestures | Keep existing seek geometry (linear bar with round thumb), toolbar actions, Surface ownership, current M3 motion and reduced-motion fallbacks. New indicators are behind no interactive controls |
+| Dialogs, registration, nested popup menus, search | Keep UiDialogs, existing window/root safety and theme tokens; registration-specific rows/actions are independently handled by the registration lane. No parallel glass implementation or extra scrim/blur capture introduced |
+| Refresh/loading | Preserve existing outline + dot loader, activation threshold and tap timing. No new progress style |
+| Glass drawer root pre-draw | Hidden-but-attached pane no longer resolves preferences or capture source on each callback: a cheap shared visibility check enters its existing release/dirty path **before** expensive work. Visible branch retains the original safe-window/FLAG_SECURE, source, sample and dispose/cleanup paths. This is an operation-path reduction, not proof of a measured FPS/battery improvement |
+| Artwork frame, Shorts, playlist, ranking and history rows | Use an overlay only on the artwork of a matching ID; preserve native rank/duration/paid/watched decorations, multi-select layout and theme. Artwork badge uses the upper middle; text-only queue uses existing title draw area. Physical overlap on OEM fonts, narrow bounds and unusual content remains a device acceptance item |
+
+## Reproduction / acceptance
+
+- `python tests/test_indicator_host.py --cache <locked deps>`: compile and execute the actual production Java projection against host view/drawable/looper stubs. **536 passing assertions**, including 500 recycle/rebind cycles, duplicate rows, an unrelated row, paused/stop, lossless accessibility descriptions, cached hidden/revealed row, delayed worker→newer main order, static glyph and no extents changes.
+- `python tests/check_indicator_routes.py <baseline/e/e/a> <candidate/e/e/a>`: actual Google-smali signatures; original layout/input/semantics call sequence equal for 4 row hooks + 3 icon button routes. Original drawer safe/source/dispose/detach bodies unchanged. Changed 9 owner types successfully assemble with pinned Google smali 3.0.10. Full applied candidate DEX edges and ownership are an independent integration QA gate.
+- On device: play/pause/next/stop using foreground/fullscreen/popup/background; retain two different list tabs containing the same item. Verify only previously/currently playing rows change; rapidly scroll, switch tab, recycle cards; inspect NicoRepo in both layouts and queue titles in LTR/RTL. No changed row height/number of lines, badge or selection overlap. Repeat on light/dark/AMOLED with custom accent, glass off/on, system animator scale zero and TalkBack. Drawer close → hidden tab → reopen should restore current content, never another window. No measured physical FPS, jank, power or ART results claimed here.

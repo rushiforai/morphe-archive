@@ -45,7 +45,10 @@ class SearchTabNamesAnchorsTest {
             val code = method.implementation!!
             assertTrue("${apk.name}: p0 must be the tab index", AccessFlags.STATIC.isSet(method.accessFlags))
             val firstParameter = code.registerCount - 2
-            assertTrue("${apk.name}: the rewrite needs two locals", firstParameter >= 2)
+            // The rewrite borrows v0 or v1 beside the title. With one local v1 is the tab index,
+            // which nothing reads after a return. It can never be the Context, which the added
+            // calls still read.
+            assertTrue("${apk.name}: the rewrite needs a local", firstParameter >= 1)
             assertTrue("${apk.name}: the added calls can't sit inside a try block", code.tryBlocks.isEmpty())
             val context = firstParameter + 1
             val returns = code.instructions.filter { it.opcode == Opcode.RETURN_OBJECT }.toList()

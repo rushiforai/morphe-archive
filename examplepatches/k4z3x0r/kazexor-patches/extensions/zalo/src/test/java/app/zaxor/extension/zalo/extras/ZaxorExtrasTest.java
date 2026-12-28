@@ -107,6 +107,7 @@ public class ZaxorExtrasTest {
     @Test
     public void profileVisitKeepsNativeGateBeforeAppContextIsReady() {
         assertTrue(ZaxorExtras.filterZStyleVisitEnabled(true));
+        assertEquals(1, ZaxorExtras.filterTabMeFullZinstant(1));
         assertFalse(ZaxorExtras.filterZStyleVisitEnabled(false));
     }
 

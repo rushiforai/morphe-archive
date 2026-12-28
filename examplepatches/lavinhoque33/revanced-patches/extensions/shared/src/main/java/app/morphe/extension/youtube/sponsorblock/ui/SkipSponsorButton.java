@@ -1,3 +1,10 @@
+/*
+ * Portions ported from Morphe. Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches/pull/6539
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
+ */
+
 package app.morphe.extension.youtube.sponsorblock.ui;
 
 import static app.morphe.extension.shared.utils.ResourceUtils.getColor;
@@ -9,6 +16,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +28,7 @@ import androidx.annotation.NonNull;
 
 import java.util.Objects;
 
+import app.morphe.extension.youtube.patches.GlassPlayerControlsPatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.sponsorblock.SegmentPlaybackController;
 import app.morphe.extension.youtube.sponsorblock.objects.SponsorSegment;
@@ -36,6 +45,7 @@ public class SkipSponsorButton extends FrameLayout {
     private final LinearLayout skipSponsorBtnContainer;
     private final TextView skipSponsorTextView;
     private final Paint background;
+    private final GradientDrawable glassBackground;
     private final Paint border;
     private SponsorSegment segment;
 
@@ -61,6 +71,13 @@ public class SkipSponsorButton extends FrameLayout {
         background = new Paint();
         background.setColor(getColor("skip_ad_button_background_color"));  // color:skip_ad_button_background_color);
         background.setStyle(Paint.Style.FILL);
+        if (GlassPlayerControlsPatch.ENABLED) {
+            glassBackground = new GradientDrawable();
+            glassBackground.setColor(background.getColor());
+            skipSponsorBtnContainer.setBackground(GlassPlayerControlsPatch.toGlass(glassBackground));
+        } else {
+            glassBackground = null;
+        }
 
         border = new Paint();
         border.setColor(getColor("skip_ad_button_border_color"));  // color:skip_ad_button_border_color);
@@ -80,6 +97,13 @@ public class SkipSponsorButton extends FrameLayout {
 
     @Override  // android.view.ViewGroup
     protected final void dispatchDraw(@NonNull Canvas canvas) {
+        if (glassBackground != null) {
+            float radius = Settings.SB_SQUARE_LAYOUT.get() ? 0 : skipSponsorBtnContainer.getHeight() / 2f;
+            if (glassBackground.getCornerRadius() != radius) glassBackground.setCornerRadius(radius);
+            super.dispatchDraw(canvas);
+            return;
+        }
+
         final int left = skipSponsorBtnContainer.getLeft();
         final int top = skipSponsorBtnContainer.getTop();
         final int right = left + skipSponsorBtnContainer.getWidth();

@@ -187,7 +187,14 @@ On a Pixel 9 emulator (Android 16, x86_64, Play Store image), installed over an 
   by firebase_crashlytics_collection_enabled manifest flag`, and no consent, `MobileAds` or ad request
   lines.
 
+`tools/device_test.py` on a physical Pixel 9 (arm64, 2026-12-27):
+
+- The patched build, from a clean install, passes every check: **Premium** returns to the main screen, Analytics
+  reports itself disabled and the ad permissions are gone. The app isn't killed by its native check.
+- The unpatched app opens its purchase page instead, and fails all the tracking checks.
+
+The main screen lists the TVs on the network. Tapping one connects to it, so the flow never does.
+
 Not exercised: a connected Android TV/Fire TV device, opening a Pro tool (*Apps control*, *Screen
-mirror*, *Permissions*, …) end to end, the restore toast, a clean-install first run with the tracking
-patch, the tracking-only build at runtime (blocked by the native check), and the arm32/arm64 native
-paths on real hardware.
+mirror*, *Permissions*, …) end to end, the restore toast, the tracking-only build at runtime (blocked by
+the native check), and the arm32 native path.

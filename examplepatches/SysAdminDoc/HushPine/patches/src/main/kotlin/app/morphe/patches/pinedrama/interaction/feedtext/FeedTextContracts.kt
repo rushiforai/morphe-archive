@@ -37,8 +37,8 @@ private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val PAINT = "Landroid/graphics/Paint;"
 private const val VIDEO_ITEM_PARAMS = "Lcom/ss/android/ugc/aweme/feed/model/VideoItemParams;"
 private const val WHAT = "Feed text sizes"
-// PineDrama 48.3.3's ids for the caption text (`desc`), the creator name (`title`) and the post date
-// beside it. PineDrama renames the date's id (`mqo` on 48.3.3), so it is read off the author row:
+// PineDrama 48.3.4's ids for the caption text (`desc`), the creator name (`title`) and the post date
+// beside it. PineDrama renames the date's id (`mqo` on 48.3.4), so it is read off the author row:
 // the TuxTextView VideoAuthorInfoRelationAssem.onViewCreated stores before the name, which the
 // title inflater builds and which takes the name's tux font.
 internal val DESCRIPTION_IDS = setOf(0x7f0a0f85)
@@ -110,7 +110,7 @@ private fun Method.loadedView(ids: Set<Int>): Pair<Int, FieldReference> {
 
 /**
  * All discoveries follow the native owner's calls. No obfuscated class name is an input. The build
- * numbers in the notes below are TikTok's, where Hushfeed followed these shapes; PineDrama 48.3.3
+ * numbers in the notes below are TikTok's, where Hushfeed followed these shapes; PineDrama 48.3.4
  * has the 48.0.2 shapes (read off its dex, 2026-12-18).
  */
 internal fun resolveFeedText(classOf: (String) -> ClassDef?): FeedTextMembers {

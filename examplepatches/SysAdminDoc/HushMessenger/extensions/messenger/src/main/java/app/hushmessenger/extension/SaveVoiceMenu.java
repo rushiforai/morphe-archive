@@ -122,6 +122,16 @@ public final class SaveVoiceMenu {
         }
     }
 
+    /**
+     * Whether the held message's More sheet gets a row from here, so its menu keeps More even when Messenger would fit
+     * every action in the bar (#428).
+     */
+    static boolean sheetRows(Object hold) {
+        if (hold == null) return false;
+        if (Build.VERSION.SDK_INT >= 29 && Settings.enabled(KEY) && menu.voiceUri(hold) != null) return true;
+        return Settings.enabled(COPY_KEY) && hasWords(menu.transcript(hold));
+    }
+
     /** The More sheet asks this first. False for its own rows, which it then handles as before. True for ours. */
     public static boolean sheetClicked(Object tap, Object item) {
         if (copyRow(item)) {

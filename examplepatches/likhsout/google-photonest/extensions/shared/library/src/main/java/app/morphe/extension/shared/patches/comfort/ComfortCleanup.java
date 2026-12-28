@@ -42,7 +42,22 @@ public final class ComfortCleanup {
             FLAG_BLUE_AURA_RING
     };
 
+    private static final String SETTINGS_PREFS = "morphe_settings";
+    /** Per-filter time the user switched it on. Written only by a toggle; device-bound, so not exported. */
+    public static final String PREF_KEY_HIDDEN_SINCE_PREFIX = "morphe_comfort_hidden_since_";
+
     private ComfortCleanup() {
+    }
+
+    /** When this filter was switched on, or 0 when it is off or the time was not recorded. Read-only. */
+    public static long hiddenSince(Context context, String flagId) {
+        if (!isQuiet(context, flagId)) return 0L;
+        try {
+            return context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE)
+                    .getLong(PREF_KEY_HIDDEN_SINCE_PREFIX + flagId, 0L);
+        } catch (ClassCastException e) {
+            return 0L;
+        }
     }
 
     /**
@@ -62,10 +77,17 @@ public final class ComfortCleanup {
 
     public static void setQuiet(Context context, String flagId, boolean quiet) {
         SharedPreferences prefs = PhenotypeFlagManager.getPrefs(context);
+        SharedPreferences settings = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE);
+        String sinceKey = PREF_KEY_HIDDEN_SINCE_PREFIX + flagId;
         if (quiet) {
+            // Keep the original start when the filter is already on.
+            if (!isQuiet(context, flagId) || !settings.contains(sinceKey)) {
+                settings.edit().putLong(sinceKey, System.currentTimeMillis()).apply();
+            }
             prefs.edit().remove(flagId).putBoolean(flagId, false).apply();
         } else {
             prefs.edit().remove(flagId).apply();
+            settings.edit().remove(sinceKey).apply();
         }
     }
 
@@ -89,6 +111,11 @@ public final class ComfortCleanup {
             edit.remove(flag);
         }
         edit.apply();
+        SharedPreferences.Editor since = context.getSharedPreferences(SETTINGS_PREFS, Context.MODE_PRIVATE).edit();
+        for (String flag : ALL_DECLUTTER_FLAGS) {
+            since.remove(PREF_KEY_HIDDEN_SINCE_PREFIX + flag);
+        }
+        since.apply();
     }
 
     public static String getSummary(Context context) {

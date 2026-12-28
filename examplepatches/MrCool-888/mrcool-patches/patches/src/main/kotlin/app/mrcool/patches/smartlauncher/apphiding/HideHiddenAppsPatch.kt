@@ -3,7 +3,6 @@ package app.mrcool.patches.smartlauncher.apphiding
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.mrcool.patches.smartlauncher.shared.addBridge
@@ -17,14 +16,14 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION = "Lapp/mrcool/extension/smartlauncher/HiddenApps;"
 private const val DRAWER_PANEL = "Lginlemon/flower/panels/drawer/DrawerPanel;"
-private const val GET_APP = "Llw9;->I()Lginlemon/flower/App;"
+private const val GET_APP = "Lzz9;->L()Lginlemon/flower/App;"
 private const val IS_ENABLED = "$EXTENSION->isEnabled(Landroid/content/Context;)Z"
 private const val LIST = "Ljava/util/List;"
-private const val FILTER_NAME = "filterSection032"
+private const val FILTER_NAME = "filterSection"
 private const val FILTER_SECTION = "$EXTENSION->$FILTER_NAME($LIST)$LIST"
-private const val LEGACY_FILTER_SECTION =
+private const val FILTER_WITH_CONTEXT =
     "$EXTENSION->$FILTER_NAME(Landroid/content/Context;$LIST)$LIST"
-private const val ATTACH_TITLE = "$EXTENSION->attachTitle032(Landroid/view/View;)V"
+private const val ATTACH_TITLE = "$EXTENSION->attachTitle(Landroid/view/View;)V"
 private const val OPEN_HIDDEN_APPS = "$DRAWER_PANEL->W()V"
 private const val INSTALL_TOGGLE = "$EXTENSION->installToggle(Landroid/app/Activity;)V"
 
@@ -33,7 +32,7 @@ val hideHiddenAppsPatch = smartLauncherUiPatch(
     name = "True app hiding",
     description = "Adds a switch under Manage hidden apps. While enabled, the App page menu entry is hidden and a 2-second hold on the All apps title opens Hidden apps.",
 ) {
-    val sectionItems = "Lu29;->a:Ljava/util/List;"
+    val sectionItems = "La69;->a:Ljava/util/List;"
 
     execute {
         // The three-dot button normally opens the native quick settings sheet.
@@ -64,10 +63,10 @@ val hideHiddenAppsPatch = smartLauncherUiPatch(
             )
         }
 
-        // Morphe retains the extension class from an already-patched APK.
+        // Resolve the app inside the bridge so Compose only needs the list register.
         val hiddenApps = mutableClassDefBy(EXTENSION)
         if (hiddenApps.methods.none { it.toString() == FILTER_SECTION }) {
-            if (hiddenApps.methods.none { it.toString() == LEGACY_FILTER_SECTION }) {
+            if (hiddenApps.methods.none { it.toString() == FILTER_WITH_CONTEXT }) {
                 throw PatchException("Hidden apps list filter not found")
             }
             hiddenApps.addBridge(
@@ -76,7 +75,7 @@ val hideHiddenAppsPatch = smartLauncherUiPatch(
                     invoke-static {}, $GET_APP
                     move-result-object v0
                     if-eqz v0, :original_items
-                    invoke-static {v0, p0}, $LEGACY_FILTER_SECTION
+                    invoke-static {v0, p0}, $FILTER_WITH_CONTEXT
                     move-result-object p0
                     :original_items
                     return-object p0
@@ -96,19 +95,7 @@ val hideHiddenAppsPatch = smartLauncherUiPatch(
                 if (sectionIndex < 0) throw PatchException("Compose menu section not found")
                 val listRegister = (method.instructions[sectionIndex] as TwoRegisterInstruction).registerA
                 val insertionIndex = sectionIndex + 1
-                val instructions = method.instructions
 
-                // Older builds used a second register for the context. In the popup that
-                // register is part of a live long, so remove the entire old hook.
-                if (instructions.getOrNull(insertionIndex + 2)?.references(LEGACY_FILTER_SECTION) == true) {
-                    if (!instructions[insertionIndex].references(GET_APP) ||
-                        instructions[insertionIndex + 1].opcode != Opcode.MOVE_RESULT_OBJECT ||
-                        instructions.getOrNull(insertionIndex + 3)?.opcode != Opcode.MOVE_RESULT_OBJECT
-                    ) {
-                        throw PatchException("Unexpected existing Hidden apps menu hook")
-                    }
-                    method.removeInstructions(insertionIndex, 4)
-                }
                 if (method.instructions.getOrNull(insertionIndex)?.references(FILTER_SECTION) == true) return@apply
 
                 method.addInstructions(

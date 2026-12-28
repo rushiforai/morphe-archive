@@ -133,8 +133,7 @@ val microGSupportPatch = bytecodePatch(
     description = "Routes Google Play services calls to Morphe MicroG so Google Drive " +
         "sign-in works in the re-signed build. Only enable this if Morphe MicroG is " +
         "installed and signed in to your Google account; without it, Google " +
-        "sign-in will not work at all. If the consent screen repeats when " +
-        "adding another Drive account, force-quit Morphe MicroG and try again.",
+        "sign-in will not work at all.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_FILE_MANAGER)

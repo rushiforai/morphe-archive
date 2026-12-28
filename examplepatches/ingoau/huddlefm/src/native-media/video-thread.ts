@@ -1,4 +1,5 @@
 import type { Lyric } from "@braccato/core";
+import type { DoomButtonId } from "../doom.ts";
 import type { LyricsCredits } from "./lyrics-view.ts";
 import { UnitRing } from "./unit-ring.ts";
 import type { CardProgress, DisplayMode } from "./video-card.ts";
@@ -38,6 +39,9 @@ export type ToVideoWorker =
   | { type: "captions"; on: boolean }
   | { type: "progress_bar"; on: boolean }
   | { type: "share_keyframe" }
+  // Shows the game with these frames on the tile, or the card again.
+  | { type: "doom"; frames?: SharedArrayBuffer }
+  | { type: "doom_press"; name: string; button: DoomButtonId }
   | { type: "stop" };
 
 /** What the video worker tells the audio thread. */
@@ -95,6 +99,7 @@ export class VideoThread {
     source?: VideoSource;
     captions: boolean;
     progressBar: boolean;
+    doom?: SharedArrayBuffer;
   } = { video: false, share: false, captions: false, progressBar: true };
 
   constructor(
@@ -205,6 +210,17 @@ export class VideoThread {
     this.send({ type: "share_keyframe" });
   }
 
+  /** Shows a game of Doom on the tile in place of the card, or the card. */
+  setDoom(frames: SharedArrayBuffer | undefined) {
+    this.state.doom = frames;
+    this.send({ type: "doom", frames });
+  }
+
+  /** Shows who pressed what under the game. */
+  doomPress(name: string, button: DoomButtonId) {
+    this.send({ type: "doom_press", name, button });
+  }
+
   /** Stops the encoders, then the worker. */
   stop() {
     this.stopping ??= (async () => {
@@ -260,6 +276,7 @@ export class VideoThread {
       source,
       captions,
       progressBar,
+      doom,
     } = this.state;
     if (mode) worker.postMessage({ type: "display_mode", mode });
     if (track) worker.postMessage(track);
@@ -268,6 +285,7 @@ export class VideoThread {
     if (captions) worker.postMessage({ type: "captions", on: true });
     if (!progressBar) worker.postMessage({ type: "progress_bar", on: false });
     if (source) worker.postMessage({ type: "share_source", source });
+    if (doom) worker.postMessage({ type: "doom", frames: doom });
     if (video) worker.postMessage({ type: "video", on: true });
     if (share) worker.postMessage({ type: "share", on: true });
   }

@@ -1,0 +1,69 @@
+{
+  "input": "NewX 12.53.0-prod.01, already Piko-patched",
+  "tool": "Morphe Desktop 2.8.0 / Patcher 2.9.1",
+  "phone_tested": false,
+  "fresh_stock_plus_piko_tested": false,
+  "results": [
+    {
+      "mask": 1,
+      "patches": [
+        "Hide own follower count"
+      ],
+      "build": "PASS",
+      "bytecode": "PASS"
+    },
+    {
+      "mask": 2,
+      "patches": [
+        "Hide own following count"
+      ],
+      "build": "PASS",
+      "bytecode": "PASS"
+    },
+    {
+      "mask": 3,
+      "patches": [
+        "Hide own follower count",
+        "Hide own following count"
+      ],
+      "build": "PASS",
+      "bytecode": "PASS"
+    },
+    {
+      "mask": 4,
+      "patches": [
+        "Hide Follows you indicator"
+      ],
+      "build": "PASS",
+      "bytecode": "PASS"
+    },
+    {
+      "mask": 5,
+      "patches": [
+        "Hide Follows you indicator",
+        "Hide own follower count"
+      ],
+      "build": "PASS",
+      "bytecode": "PASS"
+    },
+    {
+      "mask": 6,
+      "patches": [
+        "Hide Follows you indicator",
+        "Hide own following count"
+      ],
+      "build": "PASS",
+      "bytecode": "PASS"
+    },
+    {
+      "mask": 7,
+      "patches": [
+        "Hide Follows you indicator",
+        "Hide own follower count",
+        "Hide own following count"
+      ],
+      "build": "PASS",
+      "bytecode": "PASS"
+    }
+  ]
+}

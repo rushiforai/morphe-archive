@@ -285,13 +285,13 @@ public final class ResponseArchive {
     static JSONObject json(ResponseArchiveEntry e) throws Exception {
         return new JSONObject().put("version", 1).put("url", e.url).put("title", e.title)
                 .put("number", e.number).put("name", e.name).put("date", e.date).put("body", e.body).put("mail", e.mail)
-                .put("savedAt", System.currentTimeMillis());
+                .put("savedAt", System.currentTimeMillis()).put("storm", e.storm);
     }
 
     static ResponseArchiveEntry decode(JSONObject j) throws Exception {
         if (j.getInt("version") != 1) throw new IOException("Unknown response archive version");
         return new ResponseArchiveEntry(j.getString("url"), j.getString("title"), j.getInt("number"),
-                j.getString("name"), j.getString("date"), j.getString("body"), j.optString("mail", ""));
+                j.getString("name"), j.getString("date"), j.getString("body"), j.optString("mail", ""), j.optJSONObject("storm"));
     }
 
     static void save(Context context, ResponseArchiveEntry entry) throws Exception {
@@ -326,7 +326,25 @@ public final class ResponseArchive {
     static final class Collection {
         final String id, title;
         final long created;
-        Collection(String id, String title, long created) { this.id = id; this.title = title; this.created = created; }
+        final JSONObject storm;
+
+        Collection(String id, String title, long created) { this(id, title, created, null); }
+
+        Collection(String id, String title, long created, JSONObject storm) {
+            this.id = id; this.title = title; this.created = created; this.storm = storm;
+        }
+
+        long pinnedAt() { return storm == null ? 0 : storm.optLong("pinnedAt", 0); }
+
+        CharSequence label() {
+            String label = pinnedAt() == 0 ? title : "📌 " + title;
+            if (storm == null || !storm.has("color") || storm.isNull("color")) return label;
+            android.text.SpannableString marked = new android.text.SpannableString("●  " + label);
+            int color = storm.optInt("color") | 0xff000000;
+            marked.setSpan(new android.text.style.ForegroundColorSpan(color), 0, 1,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return marked;
+        }
     }
 
     private static File collectionRoot(Context c) throws IOException {
@@ -352,6 +370,37 @@ public final class ResponseArchive {
         return collection;
     }
 
+    static void importCollection(Context context, String id, String title, long created, JSONObject storm) throws Exception {
+        File directory = collectionDirectory(context,id);
+        File metadata = new File(directory,"collection.json");
+        if (metadata.exists()) {
+            Collection existing = readCollection(context, id);
+            if (existing.storm == null) writeCollection(directory, new Collection(id, existing.title, existing.created, storm));
+            return;
+        }
+        if (!directory.isDirectory() && !directory.mkdir()) throw new IOException("保存レスのフォルダを作成できません");
+        writeCollection(directory,new Collection(id,collectionTitle(title),Math.max(0,created),storm));
+    }
+
+    static void importResponse(Context context,String collection,ResponseArchiveEntry entry,long saved,JSONObject storm) throws Exception {
+        File target = collection == null ? file(context,entry.url) : fileIn(collectionDirectory(context,collection),entry.url);
+        boolean existing = target.isFile() || new File(target.getPath()+".bak").isFile();
+        JSONObject value = existing ? readJson(target, 6_500_000) : json(entry);
+        JSONObject combined = value.optJSONObject("storm");
+        if (combined == null) combined = new JSONObject();
+        boolean changed = !existing;
+        for (Iterator<String> keys = storm.keys(); keys.hasNext();) {
+            String key = keys.next();
+            if (combined.has(key)) continue;
+            combined.put(key, storm.get(key));
+            changed = true;
+        }
+        if (!changed) return;
+        if (!existing && saved > 0) value.put("savedAt",saved);
+        value.put("storm", combined);
+        writeJson(target,value);
+    }
+
     private static String collectionTitle(String title) {
         if (title == null || title.trim().isEmpty() || title.trim().length() > 200)
             throw new IllegalArgumentException("保存用スレの名前を1～200文字で入力してください");
@@ -360,13 +409,13 @@ public final class ResponseArchive {
 
     private static void writeCollection(File dir, Collection collection) throws Exception {
         writeJson(new File(dir, "collection.json"), new JSONObject().put("version", 1)
-                .put("title", collection.title).put("created", collection.created));
+                .put("title", collection.title).put("created", collection.created).put("storm", collection.storm));
     }
 
     static Collection readCollection(Context c, String id) throws Exception {
         JSONObject value = readJson(new File(collectionDirectory(c, id), "collection.json"), 16384);
         if (value.getInt("version") != 1) throw new IOException("Unknown archive thread version");
-        return new Collection(id, collectionTitle(value.getString("title")), value.getLong("created"));
+        return new Collection(id, collectionTitle(value.getString("title")), value.getLong("created"), value.optJSONObject("storm"));
     }
 
     static List<Collection> collections(Context c) throws Exception {
@@ -377,7 +426,13 @@ public final class ResponseArchive {
             try { result.add(readCollection(c, dir.getName())); }
             catch (Exception e) { report(e); }
         }
-        Collections.sort(result, (x, y) -> Long.compare(y.created, x.created));
+        Collections.sort(result, (x, y) -> {
+            int pins = Long.compare(y.pinnedAt(), x.pinnedAt());
+            if (pins != 0) return pins;
+            if (x.storm != null && y.storm != null) return Long.compare(x.storm.optLong("order"), y.storm.optLong("order"));
+            if ((x.storm != null) != (y.storm != null)) return x.storm == null ? -1 : 1;
+            return Long.compare(y.created, x.created);
+        });
         return result;
     }
 
@@ -609,8 +664,8 @@ public final class ResponseArchive {
                 List<Collection> stored = collections(a);
                 int end = Math.min(stored.size(), offset + 100);
                 List<Collection> page = new ArrayList<>(stored.subList(offset, end));
-                ArrayList<String> labels = new ArrayList<>();
-                for (Collection collection : page) labels.add(collection.title);
+                ArrayList<CharSequence> labels = new ArrayList<>();
+                for (Collection collection : page) labels.add(collection.label());
                 int create = labels.size(); labels.add("＋ 新しい保存用スレを作成");
                 int manage = labels.size(); if (entry == null) labels.add("保存用スレを管理（編集・削除）");
                 int legacy = labels.size(); if (entry == null) labels.add("従来の保存レスを見る");
@@ -622,7 +677,7 @@ public final class ResponseArchive {
                     // Keep selection and scrolling in one native ListView. A saved
                     // thread must not depend on nested Compose scroll/input state.
                     new android.app.AlertDialog.Builder(a).setTitle(entry == null ? "保存用スレ" : "保存先のスレを選択")
-                            .setItems(labels.toArray(new String[0]), (d, which) -> {
+                            .setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
                                 if (which < page.size()) {
                                     if (entry == null) showCollection(a, page.get(which), 0);
                                     else confirmSave(a, entry, page.get(which));
@@ -668,7 +723,7 @@ public final class ResponseArchive {
                     if (existing == null) saved = createCollection(a, title);
                     else {
                         Collection current = readCollection(a, existing.id);
-                        saved = new Collection(current.id, title, current.created);
+                        saved = new Collection(current.id, title, current.created, current.storm);
                         writeCollection(collectionDirectory(a, saved.id), saved);
                     }
                     MAIN.post(() -> {
@@ -812,13 +867,35 @@ public final class ResponseArchive {
         });
     }
 
+    private static String stormDetails(ResponseArchiveEntry entry) {
+        if (entry.storm == null) return "";
+        StringBuilder details = new StringBuilder();
+        String[] keys = {"level", "host", "be"};
+        String[] labels = {"レベル", "ホスト", "BE"};
+        for (int i = 0; i < keys.length; i++) {
+            String value = entry.storm.optString(keys[i]);
+            if (!value.isEmpty()) details.append('\n').append(labels[i]).append(" ").append(plain(value));
+        }
+        org.json.JSONArray marks = entry.storm.optJSONArray("marks");
+        if (marks != null) for (int i = 0; i < marks.length(); i++) {
+            switch (marks.optString(i)) {
+                case "Bookmark": details.append("\nしおり"); break;
+                case "Reply": details.append("\n返信"); break;
+                case "ThreadMaster": details.append("\nスレ主"); break;
+                case "DetectedAA": details.append("\nAA検出"); break;
+            }
+        }
+        return details.toString();
+    }
+
     private static void detail(Activity a, ResponseArchiveEntry e, Collection collection, int offset) {
         ScrollView scroll = new ScrollView(a);
         TextView text = new TextView(a);
         int pad = (int) (16 * a.getResources().getDisplayMetrics().density);
         text.setPadding(pad, pad, pad, pad); text.setTextIsSelectable(true);
         // No WebView, image getter or automatic URL fetch: offline viewing only.
-        text.setText(e.number + " " + plain(e.name) + "\n" + plain(e.date) + "\n\n" + plain(e.body) + "\n\n" + e.url);
+        text.setText(e.number + " " + plain(e.name) + "\n" + plain(e.date) + stormDetails(e)
+                + "\n\n" + plain(e.body) + "\n\n" + e.url);
         LinearLayout contents = new LinearLayout(a); contents.setOrientation(LinearLayout.VERTICAL);
         Button copy = new Button(a); copy.setText("ヘッダー＋本文をコピー");
         copy.setOnClickListener(v -> {

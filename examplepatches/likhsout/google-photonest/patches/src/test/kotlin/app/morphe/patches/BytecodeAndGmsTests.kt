@@ -433,7 +433,7 @@ class BytecodeAndGmsTests {
             }
         }
 
-        // Package name option lives on GmsCore support (not Custom branding)
+        // Package name option lives on MicroG support (not Custom branding)
         assertFalse("package-name" in customBrandingPatch.options)
         val pkgOption = gmsCoreSupportPatch.options["package-name"]
         assertNotNull(pkgOption)

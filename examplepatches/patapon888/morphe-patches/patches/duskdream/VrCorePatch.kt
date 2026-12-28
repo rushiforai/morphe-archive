@@ -74,6 +74,9 @@ val vrCorePatch = patch(
         method("Lcom/google/vr/vrcore/base/api/BuildUtils;", "isDebugBuild", listOf("Landroid/content/Context;")).returnConstant(false)
         method("Lcom/google/vr/vrcore/base/api/BuildUtils;", "computeIsDebugBuild", listOf("Landroid/content/Context;")).returnConstant(false)
 
+        // Play services' list of Google certificates isn't in MicroG: Cardboard couldn't save headsets.
+        hookReplace(method("Lamr;", "a", listOf("Ljava/lang/String;")), "VrCore;->googleSigned")
+
         queueFrames()
 
         // Device: no NFC needed, any headset, the O menu's dashboard.

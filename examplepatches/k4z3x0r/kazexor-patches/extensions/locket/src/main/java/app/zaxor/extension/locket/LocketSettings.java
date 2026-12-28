@@ -101,8 +101,29 @@ public final class LocketSettings {
             case UPDATE_BYPASS:
             case GOLD_SUITE:
             case RECALL_VAULT:
+            case PHOTO_FIT:
+            case LONG_CAPTIONS:
             case GHOST_MODE:
             case HISTORY_SOUND:
+            case PRIVATE_UPLOAD:
+            case STREAK_DISPLAY:
+            case HISTORY_REACTION_FIX:
+            case HISTORY_SWIPE_FIX:
+            case STREAK_SILENCER:
+            case GOLD_ACCENT:
+            case UPLOAD_NOTICE:
+            case WEATHER_LOCATION:
+            case TIME_OFFSET:
+            case BATTERY_CAPTION:
+            case KEEP_FLASH:
+            case VIEWFINDER_TOOLS:
+            case SKIP_CROP:
+            case MOTION_STILL:
+            case FEED_LIKE:
+            case HISTORY_LIBRARY:
+            case WIDGET_LIKE:
+            case WIDGET_FRIENDS:
+            case DEFAULT_BACK_CAMERA:
             case VOLUME_ZOOM:
             case WIDGET_BATTERY:
             case WIDGET_IMAGE_STYLE:
@@ -149,9 +170,76 @@ public final class LocketSettings {
             case RECENTS_PUSH:
             case EXIF_SCRUBBER:
             case FRIEND_DND:
+            case GALLERY_VIDEO:
+            case AUTO_SAVE:
+            case CHAT_PEEK:
             case AMOLED_THEME:
             case CUSTOM_FONT:
             case REFRESH_AWAKE:
+            case FLAG_CAM_QUALITY:
+            case FLAG_SELFIE_SETTING:
+            case FLAG_HAPTICS:
+            case FLAG_FRIEND_CARD:
+            case FLAG_QR_TIPS:
+            case FLAG_WIDGET_FRAME:
+            case FLAG_HORSE_ICON:
+            case FLAG_PRIVACY_CHOICES:
+            case FLAG_USERNAME_SUGGESTIONS:
+            case FLAG_USERNAME_TIP:
+            case FLAG_HISTORY_ADS:
+            case FLAG_HIDE_GOLD_BTN:
+            case FLAG_POPUPS_OFF:
+            case FLAG_REVIEW_OFF:
+            case FLAG_FRESH_CACHE:
+            case FLAG_HISTORY_SIZE:
+            case FLAG_THUMBNAIL_QUALITY:
+            case FLAG_GROUPS_HEARTBEAT:
+            case FLAG_QR_SCANNER:
+            case FLAG_ALL_SHARE:
+            case FLAG_SCREEN_BRIGHT:
+            case FLAG_KEEP_SENT:
+            case FLAG_HIDE_BIRTHDAY:
+            case FLAG_HIDE_CAPTION_TIPS:
+            case GOLD_BADGE:
+            case GOLD_ENTITLEMENTS:
+            case GOLD_UPSELL_BLOCK:
+            case GOLD_PAYWALL_BLOCK:
+            case GOLD_OVERLAY_ITEMS:
+            case GOLD_ROLLCALL:
+            case GOLD_LONGER_VIDEO:
+            case GOLD_FRIEND_LIMIT:
+            case GOLD_DAILY_REMINDERS:
+            case AD_EARLY_HISTORY:
+            case AD_REPORTING_BLOCK:
+            case AD_REFERRAL_POPUP:
+            case DISPLAY_120HZ:
+            case DISPLAY_KEEP_AWAKE:
+            case DISPLAY_MUTE_HAPTICS:
+            case PRIVACY_SCREENSHOT:
+            case PRIVACY_NOTIF_SHIELD:
+            case GHOST_MOMENT_VIEWS:
+            case GHOST_CHAT_RECEIPTS:
+            case CAM_GRID_OVERLAY:
+            case CAM_LEVEL_LINE:
+            case TELEMETRY_APPSFLYER:
+            case TELEMETRY_SENTRY:
+            case TLS_SSL_PINNING:
+            case TLS_RECAPTCHA_BYPASS:
+            case AMOLED_STATUS_BAR:
+            case AMOLED_NAV_BAR:
+            case TIMER_VOLUME_UP:
+            case TIMER_VOLUME_DOWN:
+            case POCKET_TOUCH_LOCK:
+            case CAM_ROTATE_LOCK:
+            case WIDGET_REFRESH_GUARD:
+            case WIDGET_BATTERY_GUARD:
+            case WIDGET_CORNER_STYLE:
+            case WIDGET_NIGHT_DIM:
+            case SYS_QUICK_TILE:
+            case SYS_LAUNCHER_SHORTCUT:
+            case FLAG_DISCOVERY_POPUP:
+            case FLAG_HISTORY_WINDOW:
+            case FLAG_PROFILE_CACHE:
                 return true;
             default:
                 return false;
@@ -198,7 +286,8 @@ public final class LocketSettings {
 
     public static boolean isEnabled(LocketPatchFeature feature) {
         if (feature == null) return false;
-        return getBool("feat_" + feature.id, feature.defaultEnabled);
+        return getBool("feat_" + feature.id, feature == LocketPatchFeature.MOTION_STILL
+                ? "1".equals(getString("locket_motion_still", "0")) : feature.defaultEnabled);
     }
 
     public static void setEnabled(LocketPatchFeature feature, boolean enabled) {
@@ -381,6 +470,98 @@ public final class LocketSettings {
         }
     }
 
+    /** Minutes added to the time caption; 0 leaves it alone. */
+    public static int getTimeShiftMinutes() {
+        Integer value = parseTimeShift(getString("locket_time_shift_minutes", "0"));
+        return value == null ? 0 : value;
+    }
+
+    static Integer parseTimeShift(String raw) {
+        try {
+            int value = Integer.parseInt(raw == null ? "" : raw.trim());
+            return value >= -525_600 && value <= 525_600 ? value : null;
+        } catch (NumberFormatException invalid) {
+            return null;
+        }
+    }
+
+    public static boolean setTimeShiftMinutes(String raw) {
+        Integer value = parseTimeShift(raw);
+        if (value != null) setString("locket_time_shift_minutes", value.toString());
+        return value != null;
+    }
+
+    public static String getWeatherLocation() {
+        return getString("locket_weather_location", "");
+    }
+
+    /** "latitude,longitude" in range, or null. */
+    static double[] parseLocation(String raw) {
+        String[] parts = raw == null ? new String[0] : raw.split(",", -1);
+        if (parts.length != 2) return null;
+        try {
+            double latitude = Double.parseDouble(parts[0].trim());
+            double longitude = Double.parseDouble(parts[1].trim());
+            return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? new double[] {latitude, longitude} : null;
+        } catch (NumberFormatException invalid) {
+            return null;
+        }
+    }
+
+    public static boolean setWeatherLocation(String raw) {
+        if (parseLocation(raw) == null) return false;
+        setString("locket_weather_location", raw.trim());
+        return true;
+    }
+
+    /** Sub-option of the library video switch: keep a Motion Photo as its still image. */
+    public static boolean isMotionPhotoStill() {
+        return isEnabled(LocketPatchFeature.MOTION_STILL);
+    }
+
+    public static void setMotionPhotoStill(boolean still) {
+        setEnabled(LocketPatchFeature.MOTION_STILL, still);
+    }
+
+    /** Persisted, because the host rebuilds old failed sends on every launch. */
+    static synchronized boolean firstFailureReport(String id) {
+        if (id == null || id.trim().isEmpty() || id.length() > 256 || id.indexOf('|') >= 0) return false;
+        String seen = getString("locket_failed_sends", "|");
+        if (seen.contains("|" + id + "|")) return false;
+        seen += id + "|";
+        if (seen.length() > 4000) seen = seen.substring(seen.indexOf('|', seen.length() - 4000));
+        setString("locket_failed_sends", seen);
+        return true;
+    }
+
+    /** "RRGGBB", or empty for the stock accent. */
+    public static String getAccentColour() {
+        return getString("locket_accent_colour", "");
+    }
+
+    public static boolean setAccentColour(String raw) {
+        String value = raw == null ? "" : raw.trim().replace("#", "");
+        if (!value.matches("[0-9a-fA-F]{6}")) return false;
+        setString("locket_accent_colour", value);
+        return true;
+    }
+
+    /** 0 keeps the real streak. */
+    public static int getStreakDisplay() {
+        try {
+            return Math.max(0, Integer.parseInt(getString("locket_streak_display", "0")));
+        } catch (NumberFormatException invalid) {
+            return 0;
+        }
+    }
+
+    public static boolean setStreakDisplay(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        if (!value.matches("[0-9]{1,5}")) return false;
+        setString("locket_streak_display", value);
+        return true;
+    }
+
     public static String getZoomStops() {
         return getString(KEY_ZOOM_STOPS, "0.5,1.0,2.0,3.0,5.0");
     }
@@ -458,7 +639,7 @@ public final class LocketSettings {
         static UiFlag[] group(boolean additional) {
             java.util.ArrayList<UiFlag> group = new java.util.ArrayList<>();
             for (UiFlag flag : values()) {
-                if (flag.additional == additional) group.add(flag);
+                if (flag.additional == additional && (flag != TORCH || !isApplied(LocketPatchFeature.KEEP_FLASH))) group.add(flag);
             }
             return group.toArray(new UiFlag[0]);
         }

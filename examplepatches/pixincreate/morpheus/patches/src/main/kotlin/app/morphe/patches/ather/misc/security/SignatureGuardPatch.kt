@@ -7,6 +7,7 @@
 package app.morphe.patches.ather.misc.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
@@ -38,7 +39,7 @@ val signatureGuardPatch = bytecodePatch(
     description = "Stops the native signature check that closes the app when the APK is " +
         "not signed by Ather.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     execute {
         // Ather 13.5.0 has no such class, so the patch only applies where it exists.

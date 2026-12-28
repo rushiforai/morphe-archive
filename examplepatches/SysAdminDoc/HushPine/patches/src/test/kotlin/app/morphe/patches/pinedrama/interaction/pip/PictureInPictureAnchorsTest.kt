@@ -63,8 +63,8 @@ class PictureInPictureAnchorsTest {
                 assertTrue("${apk.name}: no window change hook above $window: $chain",
                     hooks.modeChanges.any { it.definingClass in chain })
             }
-            // Read off 48.3.3: both windows share PineDrama's renamed base activity's
-            // onUserLeaveHint (LX/0ZPa), and nothing below androidx overrides the window change.
+            // Read off 48.3.4: both windows share PineDrama's renamed base activity's
+            // onUserLeaveHint (LX/0ckA), and nothing below androidx overrides the window change.
             assertEquals("${apk.name}: leave hooks ${hooks.leaveHints.map { it.definingClass }}", 1, hooks.leaveHints.size)
             assertEquals(apk.name, listOf(COMPONENT_ACTIVITY), hooks.modeChanges.map { it.definingClass })
 

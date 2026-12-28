@@ -54,8 +54,17 @@ and `SessionLifecycleService`, and removes the `AD_ID`,
 
 ## First-run onboarding
 
-Applies to 13.2.0 on a clean install (verified 2026-12-08, Pixel 9 emulator, Android
-16/Play-Store image, patched build):
+Applies to 13.2.0 on a clean install. The first screen differs between devices or installs.
+
+On a physical Pixel 9 (Android 17, 2026-12-27) it is one page with a checkbox for the terms:
+
+1. Tick **I accept Terms of Use & Privacy Policy**. The two buttons do nothing before that.
+2. **Set Location Manually** opens a city search, so the app needs no location permission.
+3. Pick a city, then answer the **notifications** prompt. The patched build shows the premium icon sheet described
+   below; the stock build shows the ad-consent dialog.
+4. On the second start, the app asks the launcher to add a widget. Tap **Cancel**.
+
+On a Pixel 9 emulator (Android 16, Play Store image, 2026-12-08):
 
 1. The app opens on the **1Weather — Own the day** welcome video with two enabled
    toggles (**Terms of Use**, **Location Permission**) and a **Get Started** button.
@@ -105,6 +114,11 @@ Every patch depends on `spoofCertificateHeaderPatch`
 SHA-1 is in the patched DEX. Whether the API key is restricted, and push delivery, were not tested.
 
 ## Verification
+
+`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, clean installs): the patched build passes every
+check, and the Premium screen shows **Lifetime Plan**. The stock build fails the consent, Analytics and ad permission
+checks. The flow stops at the consent dialog there, so the plan check has not run on the stock build. The flow doesn't
+cover the News feed, Shorts or ad banners.
 
 `patches-1.20.0.mpp` (2026-12-08), all four patches applied with `--validate`, 14 of 134,850 classes
 mutable. Clean installs on a Pixel 9 emulator (Android 16, Play Store image):

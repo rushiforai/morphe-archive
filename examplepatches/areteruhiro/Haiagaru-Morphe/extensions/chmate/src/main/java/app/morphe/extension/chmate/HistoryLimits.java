@@ -120,6 +120,11 @@ public final class HistoryLimits {
             unlimited.setOnCheckedChangeListener((button, checked) -> retained.setEnabled(!checked));
             displayed = field(layout, "最近見たスレの表示数（0で無制限）", oldDisplayed);
             searches = field(layout, "検索履歴の保存数（0で無制限）", oldSearches);
+            track(grouped,"groupBrowsingHistoryByBoard",oldGrouped,true);
+            track(historyDays,"browsingHistoryDays",oldHistoryDays,0);
+            track(unlimited,"unlimitedThreadHistory",oldUnlimited,false);
+            track(displayed,"recentThreadDisplayCount",oldDisplayed,defaultDisplay());
+            track(searches,"searchHistoryCount",oldSearches,50);
             TextView description = new TextView(activity);
             description.setText("閲覧スレ履歴の無制限は、古い履歴・DATの件数による自動削除を止めます。"
                     + "手動削除は維持します。有限の保存数はChMate標準の自動整理タイミングで適用されます。"
@@ -128,6 +133,10 @@ public final class HistoryLimits {
                     + "変更は自動で保存され、次に一覧を開くと反映されます。削除済みの履歴は復元できません。");
             description.setTextSize(13);
             layout.addView(description);
+        }
+        private void track(android.view.View view,String key,Object value,Object initial) {
+            view.setTag(SettingLinkEntry.KEY_TAG,key);
+            SettingsProfiles.observeRowSetting(key,value,initial);
         }
         private EditText field(LinearLayout layout, String label, int value) {
             TextView title = new TextView(activity); title.setText(label); layout.addView(title);
@@ -166,6 +175,11 @@ public final class HistoryLimits {
                     .putInt("browsingHistoryDays", grouped.isChecked() ? number(historyDays) : prefs().getInt("browsingHistoryDays",0))
                     .putInt("recentThreadDisplayCount", display).putInt("searchHistoryCount", search).apply();
             if (retention != nativePrefs().getInt("autoDelete",300)) nativePrefs().edit().putInt("autoDelete", retention).apply();
+            SettingsProfiles.observeRowValue("unlimitedThreadHistory",unlimited.isChecked());
+            SettingsProfiles.observeRowValue("groupBrowsingHistoryByBoard",grouped.isChecked());
+            SettingsProfiles.observeRowValue("browsingHistoryDays",prefs().getInt("browsingHistoryDays",0));
+            SettingsProfiles.observeRowValue("recentThreadDisplayCount",display);
+            SettingsProfiles.observeRowValue("searchHistoryCount",search);
             return oldUnlimited != unlimited.isChecked() || oldRetained != retention
                     || oldDisplayed != display || oldSearches != search || oldGrouped != grouped.isChecked()
                     || grouped.isChecked() && oldHistoryDays != number(historyDays);

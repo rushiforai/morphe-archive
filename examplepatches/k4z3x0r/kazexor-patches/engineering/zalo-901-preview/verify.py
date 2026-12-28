@@ -89,6 +89,9 @@ DEFAULT_PREVIEW_SELECTIONS = {
     "Visible Profile Image Export",
     "Voice Note Mic Gain & Noise Gate DSP",
     "Zalo Core & Aurora Hub",
+    "Custom Location Picker (Map, Search & Coordinates)",
+    "Per-Conversation Notifications & Inbox Typing",
+    "Smartwatch Call Notice & Bluetooth Audio Guard",
 }
 PREVIEW_SELECTIONS = UI_SELECTIONS.keys() | {
     "Wristwatch Video Speaker Routing",
@@ -162,7 +165,7 @@ def verify_catalog(catalog, *, require_preview=False):
     }
     zalo = [p for p in catalog["patches"] if any(c["packageName"] == "com.zing.zalo" for c in p["compatiblePackages"])]
     names = {p["name"] for p in zalo}
-    expected_count = 79 + len(UI_SELECTIONS)
+    expected_count = 82 + len(UI_SELECTIONS)
     if len(zalo) != expected_count or len(names) != expected_count or not (extra | UI_SELECTIONS.keys()) <= names:
         raise ValueError("Missing or duplicate Zalo research entries")
     opt_in = {"Wristwatch Video Speaker Routing", "Personal Maps SDK Credential", "True-Black OLED Static Theme",

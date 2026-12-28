@@ -28,6 +28,7 @@ export type MentionCommand =
   | { type: "now-playing" }
   | { type: "queue" }
   | { type: "host" }
+  | { type: "doom" }
   | { type: "add"; url: string };
 
 /** How far `volume up` and `volume down` move it, in percent. */
@@ -171,6 +172,9 @@ phrase(
   "take over",
 );
 
+// An easter egg, so the help leaves it out.
+phrase({ type: "doom" }, "iddqd");
+
 /** Lowercase, without the punctuation and politeness around a command. */
 export function normalizeCommand(text: string) {
   let normalized = text
@@ -187,9 +191,14 @@ export function normalizeCommand(text: string) {
 // own: "add <link> and <song>" is the agent's.
 const linkPattern = /^<?(https?:\/\/[^\s|>]+)(?:\|[^>]*)?>?$/i;
 
-// Typos in these could do something that can't be undone, so they have to be
-// typed exactly; a near miss goes to the agent instead.
-const exactOnly = new Set<MentionCommand["type"]>(["end", "clear", "host"]);
+// Typos in these could do something that can't be undone, or start Doom, so
+// they have to be typed exactly; a near miss goes to the agent instead.
+const exactOnly = new Set<MentionCommand["type"]>([
+  "end",
+  "clear",
+  "host",
+  "doom",
+]);
 
 /**
  * How many typos a word of this length may have. Short words have to be exact:
@@ -557,6 +566,15 @@ async function runCommand(
       return result.ok
         ? { ok: true, text: "You're the host." }
         : failure(result);
+    }
+    case "doom": {
+      const result = await coordinator.startDoom(userId);
+      if (!result.ok) return failure(result);
+      const where = result.channelId ? ` in <#${result.channelId}>` : "";
+      return {
+        ok: true,
+        text: `Doom is on my tile. Play it with the buttons${where}.`,
+      };
     }
     case "add": {
       // As the Add dialog reads a pasted link, so a playlist link adds the

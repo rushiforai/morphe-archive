@@ -213,6 +213,18 @@ def load_settings():
     for s in settings.values():
         a = s.get("availability")
         if not a: continue
+        # one source for both apps (`IS_YOUTUBE_MUSIC ? parent(COMMENT_TRANSLATE) : null`): YouTube's side is the rule
+        a = re.sub(r'\bIS_YOUTUBE_MUSIC\s*\?.*?\s:\s', '', a, flags=re.S)
+        # parentNot(LIST, Enum.A): any choice but A. Read as "LIST is off", which a list never is, it locked the row for good
+        # (Morphe 2.9 made lists of switches: Avoid the display cutout under Hide status bar, Dec 27)
+        not_value = r'parentNot\(\s*([A-Z][A-Z0-9_]+)\s*,\s*(?:\w+\.)*(\w+)\s*\)'
+        rules = []
+        def take(m):
+            found = [(field_to_key[f], v) for f, v in re.findall(not_value, m.group(0)) if f in field_to_key]
+            if found: rules.append({"js": " || ".join('S("%s") !== "%s"' % x for x in found), "parents": [k for k, _ in found]})
+            return "()"
+        a = re.sub(r'parentsAny\(\s*%s(?:\s*,\s*%s)*\s*\)' % (not_value, not_value), take, a)
+        a = re.sub(not_value, take, a)
         deps = []
         for kind, inner in re.findall(r'(parentsAll|parentsAny|parentNot|parent)\(([^()]*(?:\([^()]*\))?[^()]*)\)', a):
             for tok in re.findall(r'\b[A-Z][A-Z0-9_]+\b', inner):
@@ -221,8 +233,10 @@ def load_settings():
         s["parents"] = deps
         # SETTING.availability(Enum.A, Enum.B): available while that list setting holds one of those values
         # (Custom font file needs Font set to "Custom font file"; the download menus need a download mode)
-        s["valueRules"] = [{"key": field_to_key[f], "values": [v.split(".")[-1] for v in re.findall(r'[\w.]+', vals)]}
+        s["valueRules"] = rules + [{"js": " || ".join('S("%s") === "%s"' % (field_to_key[f], v.split(".")[-1]) for v in re.findall(r'[\w.]+', vals)), "parents": [field_to_key[f]]}
                            for f, vals in re.findall(r'\b([A-Z][A-Z0-9_]+)\.availability\(([^()]*)\)', a) if f in field_to_key]
+        s["lambdas"] = [x.strip().split("->", 1)[1].strip() for part in re.findall(r'parentsAll\((.*)\)\s*$', strip_comments(s["availability"]), re.S)
+                        for x in (y.replace("\u2192", "->") for y in split_top(part.replace("->", "\u2192"))) if re.match(r'\(\)\s*->', x.strip())]
         s["customAvailability"] = re.findall(r'new (?:\w+\.)*(\w+Availability)', a)
         s["availabilityArgs"] = {m.group(1): m.group(2).split(".")[-1] for m in re.finditer(r'new (?:\w+\.)*(\w+Availability)\(\s*([\w.]+)\s*\)', a)}
     return settings, field_to_key, renames
@@ -386,6 +400,23 @@ def load_availability():
 
 AVAILABILITY = load_availability()
 
+# A rule written in place, in a parentsAll(..., () -> !LiquidGlassSettings.isNavbarActive()): Match glass player controls edge
+# stayed open while Liquid glass draws the bar, and changed nothing (Max, Dec 27). A method asked by name is read from its
+# class: what it returns, with the fields it loaded from settings (enabled = Settings.LIQUID_GLASS.get()) spelled out.
+def lambda_rule(expr):
+    def method(m):
+        text = next((f.read_text(encoding="utf-8") for f in (ROOT / "extensions").rglob(m.group(1) + ".java")), "")
+        r = re.search(r'static boolean %s\(\)\s*\{\s*return ([^;]+);\s*\}' % m.group(2), text)
+        if not r: return m.group(0)
+        body = re.sub(r'\bisPatchIncluded\(\)', "true", r.group(1))
+        loaded = dict(re.findall(r'\b(\w+) = (Settings\.[A-Z0-9_]+\.get\(\));', text))
+        return "(" + re.sub(r'\b[a-z]\w*\b(?!\()', lambda w: loaded.get(w.group(0), w.group(0)), body) + ")"
+    e = re.sub(r'\b([A-Z]\w+)\.(is\w+)\(\)', method, expr)
+    e = re.sub(r'(!?)("[^"]*")\.equals\(((?:\w+\.)*[A-Z0-9_]+\.get\(\))\)', lambda m: "%s %s %s" % (m.group(3), "!=" if m.group(1) else "==", m.group(2)), e)
+    unknown = []
+    js = _java_expr_to_js(e, {}, {}, unknown)
+    return {"js": "true" if unknown else js.replace("true && ", ""), "parents": re.findall(r'S\("([^"]+)"\)', js), "unknown": unknown, "param": None}
+
 # --------------------------------------------------------------- version guards in patches
 # A preference registered inside `if (is_21_29_or_greater) { ... }` (or its else branch) only
 # exists on those YouTube versions. guard_at() returns that condition as a JS expression over V().
@@ -462,6 +493,7 @@ PREF_TYPES = {"SwitchPreference", "ListPreference", "TextPreference", "NonIntera
               "IntentPreference", "PreferenceScreenPreference", "PreferenceCategory"}
 SCREEN_HELPERS = {
     "addPlayerOverlayPreferences": ("PLAYER", "morphe_overlay_buttons_screen"),
+    "addPlayerOverlayAppearancePreferences": ("PLAYER", "morphe_overlay_buttons_screen"),
     "addPlayerFlyoutMenuPreferences": ("PLAYER", "morphe_hide_player_flyout"),
     "addShortsPlayerPreferences": ("SHORTS", "morphe_shorts_player_screen"),
 }
@@ -659,7 +691,8 @@ def expand_helpers(text, shared={}):
 def load_prefs():
     prefs = {}
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
-    files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
+    # (in a fixed order, the same catalogue on every system; DeArrow last: the user ID it shares with SponsorBlock is SponsorBlock's row)
+    files = [f for d in ("youtube", "shared") for f in sorted((kt_root / d).rglob("*.kt"), key=lambda f: (f.parent.name == "dearrow", f))]
     raw = {f: expand_ranges(f.read_text(encoding="utf-8")) for f in files}
     helpers = {k: v for x in raw.values() for k, v in helper_defs(x).items() if re.search(r'\binternal fun %s\(' % k, x)}
     texts = {f: expand_helpers(x, helpers) for f, x in raw.items()}
@@ -1148,7 +1181,8 @@ for key, p in PREFS.items():
             item["when"] = item.get("when") or " || ".join("(" + v["when"] + ")" for v in sv)
     rules = [(a, AVAILABILITY[a]) for a in s.get("customAvailability", []) if a in AVAILABILITY]
     for vr in s.get("valueRules", []):
-        rules.append((None, {"js": " || ".join('S("%s") === "%s"' % (vr["key"], v) for v in vr["values"]), "parents": [vr["key"]], "unknown": [], "param": None}))
+        rules.append((None, {**vr, "unknown": [], "param": None}))
+    rules += [(None, lambda_rule(x)) for x in s.get("lambdas", [])]
     def bind(a, r):
         js, arg = r["js"], s.get("availabilityArgs", {}).get(a)
         # (a number handed over stays a number: LauncherSlotAvailability(3) compares the action count with 3)
@@ -1363,7 +1397,8 @@ if SINCE:
                                 "extensions", "patches/src/main"], capture_output=True, text=True, timeout=120)
             days = r.stdout.split(); return days[0] if days else None
         except Exception: return None
-    added = {k: had_k.get(k) or first_day('"%s"' % k) or first_day('"%s"' % k[len("morphe_"):]) or first_day('name="%s_' % k) or today for k in sorted(new_keys)}
+    # (approved ones keep their day: a release still lists them until their week is over, core.js newSince)
+    added = {k: had_k[k] for k in reviewed if k in had_k} | {k: had_k.get(k) or first_day('"%s"' % k) or first_day('"%s"' % k[len("morphe_"):]) or first_day('name="%s_' % k) or today for k in sorted(new_keys)}
     added_vals = {k: {v: (had_v.get(k) or {}).get(v) or first_day(v) or today for v in vs} for k, vs in sorted(new_vals.items())}
     out["newSince"] = {"source": base_src, "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed,
                        "added": added, "addedValues": added_vals}

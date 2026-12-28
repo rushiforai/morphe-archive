@@ -33,7 +33,7 @@ import java.util.zip.ZipFile
 class PushDeliveryDiagnosticsTest {
     private val classes: List<ClassDef> by lazy {
         val owners = PUSH_NATIVE_METHODS.map { it.substringBefore("->") }.toSet()
-        ZipFile(Fixtures.apkOf("48.3.3")).use { apk ->
+        ZipFile(Fixtures.apkOf("48.3.4")).use { apk ->
             apk.entries().toList().map { it.name }
                 .filter { it.matches(Regex("classes\\d*\\.dex")) }
                 .sortedBy { it.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 1 }
@@ -54,10 +54,10 @@ class PushDeliveryDiagnosticsTest {
     }
 
     @Test fun onlyTheExactPineDramaProfileUsesNativeAnchors() {
-        assertTrue(supportsNativePushProfile("com.ss.android.ttmd.video", "48.3.3"))
-        assertFalse(supportsNativePushProfile("com.zhiliaoapp.musically", "48.3.3"))
+        assertTrue(supportsNativePushProfile("com.ss.android.ttmd.video", "48.3.4"))
+        assertFalse(supportsNativePushProfile("com.zhiliaoapp.musically", "48.3.4"))
         assertFalse(supportsNativePushProfile("com.ss.android.ttmd.video", "48.0.3"))
-        assertFalse(supportsNativePushProfile(null, "48.3.3"))
+        assertFalse(supportsNativePushProfile(null, "48.3.4"))
         assertFalse(supportsNativePushProfile("com.ss.android.ttmd.video", null))
     }
 
@@ -137,8 +137,10 @@ class PushDeliveryDiagnosticsTest {
     }
 
     @Test fun missingAndDuplicateOwnersCannotQualify() {
-        assertThrows(PatchException::class.java) { planNativePushDiagnostics(classes.drop(1)) }
-        assertThrows(PatchException::class.java) { planNativePushDiagnostics(classes + classes.first()) }
+        // Read first: without the fixture folder this skips the test, and assertThrows would call the skip a failure.
+        val owners = classes
+        assertThrows(PatchException::class.java) { planNativePushDiagnostics(owners.drop(1)) }
+        assertThrows(PatchException::class.java) { planNativePushDiagnostics(owners + owners.first()) }
     }
 
     private fun addresses(instructions: List<Instruction>): List<Int> {

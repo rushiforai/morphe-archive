@@ -3,9 +3,10 @@ package app.aqua.patches.zalo
 import app.aqua.patches.shared.Constants.COMPATIBILITY_ZALO
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -46,8 +47,46 @@ private fun formatGuardedCall(ins: Instruction): String {
     }
 }
 
-/** Minimal pure-Kotlin PNG writer (Android-safe, no java.awt dependency). */
-private object SimplePng {
+private object ZaloIcons {
+    // The background fills any space outside the rounded artwork under the launcher's mask.
+    val vectorPresets = mapOf(
+        "ocean" to "#008CD9",
+        "sunset" to "#FD664F",
+        "midnight" to "#1F2460",
+        "sakura" to "#FFAACF",
+        "monochrome" to "#121214",
+    )
+
+    fun writeVectorIcon(key: String, background: String) {
+        val name = "aqua_icon_$key"
+        val ns = "http://schemas.android.com/apk/res/android"
+        fun resource(dir: String) = resourceFile("res/$dir/$name.xml", copy = false).apply {
+            parentFile?.mkdirs()
+        }
+        checkNotNull(javaClass.getResourceAsStream("/zalo/icons/$key.xml")) {
+            "Missing Zalo launcher icon: $key"
+        }.use { resource("drawable").writeBytes(it.readBytes()) }
+
+        // Reuse the picker artwork on Android 7 and fit it into the 72dp viewport
+        // of a 108dp adaptive icon layer on Android 8 and later.
+        resource("mipmap").writeText(
+            """<inset xmlns:android="$ns" android:drawable="@drawable/$name" android:inset="0dp" />"""
+        )
+        resource("mipmap-anydpi-v26").writeText(
+            """
+            <adaptive-icon xmlns:android="$ns">
+                <background>
+                    <shape><solid android:color="$background" /></shape>
+                </background>
+                <foreground>
+                    <inset android:drawable="@drawable/$name" android:inset="16%" />
+                </foreground>
+            </adaptive-icon>
+            """.trimIndent()
+        )
+    }
+
+    /** Minimal pure-Kotlin PNG writer (Android-safe, no java.awt dependency). */
     fun solidRoundedIcon(size: Int, argbTop: Int, argbBottom: Int, glyphColor: Int, style: String): ByteArray {
         val raw = ByteArray(size * (1 + size * 4))
         val rTop = (argbTop ushr 16) and 0xFF
@@ -185,7 +224,7 @@ private object SimplePng {
     }
 }
 
-private val zaloAppIconResourcesPatch = resourcePatch {
+private val zaloAppIconResourcesPatch = patch {
     val customForeground = stringOption(
         key = "customForeground",
         title = "Biểu tượng tùy chỉnh · Lớp trước",
@@ -198,19 +237,25 @@ private val zaloAppIconResourcesPatch = resourcePatch {
     )
 
     execute {
-        val drawableDir = get("res/drawable-xxhdpi").apply { mkdirs() }
-        val presets = listOf(
+        val drawableDir = resourceFile("res/drawable-xxhdpi", copy = false).apply { mkdirs() }
+        val pngPresets = listOf(
             Triple("nature", 0xFF43A047.toInt(), 0xFF1B5E20.toInt()),
             Triple("glitch", 0xFFFF1744.toInt(), 0xFF304FFE.toInt()),
             Triple("pixel", 0xFF7C4DFF.toInt(), 0xFF311B92.toInt()),
         )
-        for ((key, top, bot) in presets) {
+        for ((key, top, bot) in pngPresets) {
             File(drawableDir, "aqua_icon_$key.png").writeBytes(
-                SimplePng.solidRoundedIcon(192, top, bot, 0xFFFFFFFF.toInt(), key),
+                ZaloIcons.solidRoundedIcon(192, top, bot, 0xFFFFFFFF.toInt(), key),
             )
-            File(drawableDir, "aqua_notif_icon_$key.png").writeBytes(
-                SimplePng.monoNotifIcon(96),
-            )
+        }
+        for ((key, background) in ZaloIcons.vectorPresets) {
+            ZaloIcons.writeVectorIcon(key, background)
+        }
+
+        val iconKeys = pngPresets.map { it.first } + ZaloIcons.vectorPresets.keys
+        val notificationIcon = ZaloIcons.monoNotifIcon(96)
+        for (key in iconKeys) {
+            File(drawableDir, "aqua_notif_icon_$key.png").writeBytes(notificationIcon)
         }
 
         val customFgPath = customForeground.value?.trim().orEmpty()
@@ -221,7 +266,7 @@ private val zaloAppIconResourcesPatch = resourcePatch {
             val notifBytes = if (customNotifPath.isNotEmpty() && File(customNotifPath).isFile) {
                 File(customNotifPath).readBytes()
             } else {
-                SimplePng.monoNotifIcon(96)
+                notificationIcon
             }
             File(drawableDir, "aqua_notif_icon_custom.png").writeBytes(notifBytes)
         }
@@ -229,14 +274,7 @@ private val zaloAppIconResourcesPatch = resourcePatch {
         document("AndroidManifest.xml").use { doc ->
             val app = doc.getElementsByTagName("application").item(0) as? Element ?: return@use
             val ns = "http://schemas.android.com/apk/res/android"
-            val aliasesToAdd = mutableListOf(
-                "com.zing.zalo.ui.SplashNature" to "@drawable/aqua_icon_nature",
-                "com.zing.zalo.ui.SplashGlitch" to "@drawable/aqua_icon_glitch",
-                "com.zing.zalo.ui.SplashPixel" to "@drawable/aqua_icon_pixel",
-            )
-            if (hasCustom) {
-                aliasesToAdd += "com.zing.zalo.ui.SplashCustom" to "@drawable/aqua_icon_custom"
-            }
+            val aliasKeys = if (hasCustom) iconKeys + "custom" else iconKeys
 
             val existingNames = mutableSetOf<String>()
             val existing = app.getElementsByTagName("activity-alias")
@@ -245,8 +283,11 @@ private val zaloAppIconResourcesPatch = resourcePatch {
                 existingNames += el.getAttributeNS(ns, "name")
             }
 
-            for ((aliasName, iconRef) in aliasesToAdd) {
+            for (key in aliasKeys) {
+                val aliasName = "com.zing.zalo.ui.Splash" + key.replaceFirstChar { it.uppercaseChar() }
                 if (aliasName in existingNames) continue
+                val type = if (key in ZaloIcons.vectorPresets) "mipmap" else "drawable"
+                val iconRef = "@$type/aqua_icon_$key"
                 val alias = doc.createElement("activity-alias")
                 alias.setAttributeNS(ns, "android:name", aliasName)
                 alias.setAttributeNS(ns, "android:targetActivity", "com.zing.zalo.ui.ZaloLauncherActivity")
@@ -273,7 +314,7 @@ private val zaloAppIconResourcesPatch = resourcePatch {
 @Suppress("unused")
 val zaloAppIconPatch = patch(
     name = "Đổi biểu tượng Zalo",
-    description = "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
+    description = "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel, Đại dương, Hoàng hôn, Đêm khuya, Hoa anh đào, Đơn sắc hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ZALO)

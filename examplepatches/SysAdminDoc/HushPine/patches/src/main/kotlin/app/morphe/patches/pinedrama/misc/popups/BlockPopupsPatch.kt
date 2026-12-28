@@ -223,7 +223,7 @@ internal fun MutableMethod.passRatingPromptToChecklist() {
 }
 
 /**
- * PineDrama's offer to put a drama widget on the home screen (X.0YBq on 48.3.3), named by the
+ * PineDrama's offer to put a drama widget on the home screen (X.0dUp on 48.3.4), named by the
  * action its pin receiver waits for. The task is queued with neither a label nor a trigger.
  */
 internal object WidgetPromptFingerprint : Fingerprint(
@@ -233,7 +233,7 @@ internal object WidgetPromptFingerprint : Fingerprint(
     strings = listOf("com.ss.android.ugc.aweme.action.PINE_DRAMA_WIDGET_PIN_SUCCESS"),
 )
 
-/** The same offer as TikTok makes it (X.0YBh on 48.3.3), which PineDrama still carries. */
+/** The same offer as TikTok makes it (X.0dUo on 48.3.4), which PineDrama still carries. */
 internal object SharedWidgetPromptFingerprint : Fingerprint(
     name = "showPopup",
     returnType = "V",

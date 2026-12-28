@@ -156,6 +156,19 @@ val LocketCertDigestFingerprint = Fingerprint(
 internal object LocketProfilePrivacySectionFingerprint : Fingerprint(definingClass = "Lti4;", name = "invoke",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
 
+// Rows under "Danger Zone" in the profile menu: Delete account and Sign out.
+internal object LocketDangerZoneSectionFingerprint : Fingerprint(definingClass = "Ljo8;", name = "invoke",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
+
+// Content of the signed-out welcome screen; its last two functions are "Create an account" and "Sign in".
+internal object LocketWelcomeContentInitFingerprint : Fingerprint(definingClass = "Ljsg;", name = "<init>",
+    parameters = listOf("Lv11;", "La60;", "Lc5b;", "Ljava/util/List;", "Z", "Lkotlin/jvm/functions/Function0;",
+        "Z", "Lkotlin/jvm/functions/Function0;", "Lkotlin/jvm/functions/Function0;"), returnType = "V")
+
+// Full-screen white light shown while the front camera shoots with flash (front flash on, photo in review).
+internal object LocketFrontFlashOverlayFingerprint : Fingerprint(definingClass = "Ljo9;", name = "s",
+    parameters = listOf("Z", "Z", "Lso6;", "I"), returnType = "V")
+
 internal object LocketMainActivityOnResumeFingerprint : Fingerprint(definingClass = "Lcom/locket/app/MainActivity;",
     name = "onResume", parameters = emptyList(),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
@@ -887,6 +900,25 @@ internal object LocketSendReactorInitFingerprint : Fingerprint(
 )
 
 /**
+ * Two-value effect construction (`Li6.<init>`). Byte kind 17 is the
+ * camera screen's effect that reports its draft to the page around it,
+ * which only loads the recipients while it holds one. Its first
+ * argument is that report function. Quick snap captures it.
+ */
+internal object LocketDraftReportInitFingerprint : Fingerprint(
+    definingClass = "Li6;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/Object;",
+        "Ljava/lang/Object;",
+        "Lem3;",
+        "B",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR, AccessFlags.SYNTHETIC),
+)
+
+/**
  * Video-mode sync effect construction (`Loj2.<init>`
  * carrying the capture-mode state holders). Its mode holder is
  * synced into the capture controller by a stock effect; the
@@ -1504,3 +1536,11 @@ internal object LocketHistoryStateInitFingerprint : Fingerprint(definingClass = 
 internal object LocketFriendRowFingerprint : Fingerprint(definingClass = "Li12;", name = "d",
     parameters = listOf("Lgd6;", "Z", "Ldc3;", "Ljava/lang/String;", "Lcpf;", "La5a;", "F", "F", "J", "Z",
         "Ldc3;", "Lso6;", "I", "I"), returnType = "V")
+
+/** Full constructor of the queued upload: (6 strings, J, recipients, selfOnly, sentToAll, ...). */
+internal object LocketQueuedUploadInitFingerprint : Fingerprint(definingClass = "Ly3e;", name = "<init>",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
+        "Ljava/lang/String;", "Ljava/lang/String;", "J", "Ljava/util/List;", "Z", "Z", "Ljava/lang/String;",
+        "Ljava/lang/String;", "Lt4e;", "Lt4e;", "Ljava/lang/String;", "Ljava/lang/String;", "Li3e;", "I", "I",
+        "Ljava/lang/Long;", "Z", "Lj67;", "Ljava/lang/Long;", "Lhig;", "Ljava/lang/String;", "Lp6a;", "Z",
+        "Lre2;", "Lzib;", "Z", "Lz39;", "Ljava/lang/Integer;", "Ln7e;", "Z"), returnType = "V")

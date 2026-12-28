@@ -1,82 +1,21 @@
 # Dual VoT Patches
 
-An unofficial patch bundle that keeps the built-in Google/other voice-over
-translation and adds Yandex voice-over translation alongside it.
-
 > [!IMPORTANT]
-> This is an independent community project. It is not developed, endorsed, or
-> supported by the Morphe team, Google, YouTube, or Yandex.
+> **Active maintenance has ended.** The official Morphe development releases
+> now offer Yandex in the YouTube **Voice over translation** patch, starting
+> with [Morphe Patches v2.9.0-dev.2](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.9.0-dev.2).
+> Use the [official Morphe Patches releases](https://github.com/MorpheApp/morphe-patches/releases)
+> for future updates.
+>
+> Scheduled Dual VoT updates have been stopped. The source code and published
+> releases remain available for reference.
 
-## Add to Morphe Manager
+Dual VoT Patches was an independent patch bundle that added Yandex voice-over
+translation alongside Morphe's built-in translation. Thank you to everyone who
+used it, tested it, reported issues, or contributed to the project.
 
-[**Add Dual VoT Patches to Morphe Manager**](https://morphe.software/add-source?github=sashade8-ship-it/dual-vot-patches)
-
-If the button does not open the Manager:
-
-1. Open **Sources** in Morphe Manager and tap **+**.
-2. Select **Remote**.
-3. Paste:
-   `https://github.com/sashade8-ship-it/dual-vot-patches`
-4. Add the source, select **Dual VoT Patches**, and patch YouTube normally.
-
-The source updates automatically through Morphe Manager. Do not combine this
-bundle with another patch source for the same YouTube build: use Dual VoT
-Patches as the source when you need both translation engines.
-
-The currently tested YouTube version is **21.26.360**. Other compatible
-versions are listed in the generated patch catalogue below.
-
-## What is different
-
-- Two independent player buttons: Google/other services and Yandex.
-- Enabling one translation engine stops the other one.
-- Separate settings and volume controls for both engines.
-- New Yandex translation requests resolve a dedicated low-bitrate YouTube
-  audio-only stream and upload it in validated bounded chunks instead of
-  relying on an empty-audio fallback.
-- Original video audio is reduced only after translated audio is ready to play,
-  not while Yandex is still generating it.
-- Fine adjustment buttons and coarse slider steps in the built-in translation
-  controls.
-- Based on stable Morphe Patches `1.37.0`.
-
-## Notes and known limitations
-
-- Generating a Yandex translation for a previously untranslated video happens
-  on Yandex servers. The displayed estimate may restart or take longer than
-  expected.
-- Original audio stays at normal volume while a new translation is being
-  generated. The configured original-audio level is applied only when
-  translated playback is ready.
-- If you switch to another video, the active Google/other or Yandex translation
-  is stopped and the original audio state is restored.
-- You use modified applications and third-party translation services at your
-  own risk. Never publish account cookies, OAuth data, logs containing tokens,
-  or other private data in an issue.
-
-## Downloads and changelog
-
-- [Latest release](https://github.com/sashade8-ship-it/dual-vot-patches/releases/latest)
-- [Full changelog](CHANGELOG.md)
-- [Report a bug](https://github.com/sashade8-ship-it/dual-vot-patches/issues/new?template=bug_report.yml)
-
-When reporting a translation problem, include the YouTube URL, YouTube version,
-patch bundle version, translation engine, exact error text, and reproduction
-steps.
-
-## Update channels
-
-- The `main` branch follows stable Morphe Patches releases.
-- The `dev` branch follows Morphe Patches pre-releases.
-- Enable **Pre-release patches** for this source in Morphe Manager to receive
-  the `dev` channel. Leave it disabled for the stable channel.
-
-Both channels are checked automatically at least every two hours through two
-staggered GitHub schedules. An update is published only after the bundle
-compiles and the Dual VoT integration passes structural checks. Merge conflicts
-or failed builds stop publication and open an issue without replacing the
-previous working release. See
-[automatic upstream updates](AUTOMATION.md) for details.
+- [Past releases](https://github.com/sashade8-ship-it/dual-vot-patches/releases)
+- [Changelog](CHANGELOG.md)
 
 ## Credits and license
 

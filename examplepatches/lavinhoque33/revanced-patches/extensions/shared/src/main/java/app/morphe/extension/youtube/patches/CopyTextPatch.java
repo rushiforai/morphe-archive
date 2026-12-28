@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Ported to RVX by lavinhoque33, 2026-10-16.
  * Modified by lavinhoque33, 2026-11-05: select text of descriptions and posts, from upstream.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -30,8 +31,8 @@ import com.facebook.litho.TextContent;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.patches.CommentTranslatePatch;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
@@ -65,12 +66,6 @@ public final class CopyTextPatch {
      */
     private static final int MIN_POST_TEXT_LENGTH = 8;
     private static final int MAX_SELECTABLE_TEXTS = 300;
-
-    /**
-     * The comment text is nested deeper in the comment than the time and the "Pinned by" text.
-     */
-    private static final Pattern COMMENT_TEXT_PATH_PATTERN =
-            Pattern.compile("^(ContainerType\\|){7,}TextType\\|$");
 
     private static final int MAX_COMMENTS = 200;
 
@@ -154,7 +149,8 @@ public final class CopyTextPatch {
                 synchronized (selectableTexts) {
                     selectableTexts.put(key, trimmed);
                 }
-            } else if (COPY_COMMENTS && isCommentText(contextInterface.patch_getPathBuilder())) {
+            } else if (COPY_COMMENTS
+                    && CommentTranslatePatch.isCommentTextPath(contextInterface.patch_getPathBuilder())) {
                 synchronized (commentTexts) {
                     commentTexts.put(trimmed, Boolean.TRUE);
                 }
@@ -225,20 +221,6 @@ public final class CopyTextPatch {
             builder.append(c);
         }
         return builder.toString();
-    }
-
-    /**
-     * Comments, replies and the comment above the replies all nest the same comment component.
-     */
-    private static boolean isCommentText(StringBuilder path) {
-        final int commentStart = path.lastIndexOf("|comment.e");
-        if (commentStart < 0) {
-            return false;
-        }
-        // Skip the name and the hash of the comment component.
-        final int nameEnd = path.indexOf("|", commentStart + 1);
-        final int hashEnd = nameEnd < 0 ? -1 : path.indexOf("|", nameEnd + 1);
-        return hashEnd >= 0 && COMMENT_TEXT_PATH_PATTERN.matcher(path.substring(hashEnd + 1)).matches();
     }
 
     /**
@@ -330,9 +312,11 @@ public final class CopyTextPatch {
             }
             if (COPY_COMMENTS) {
                 // The full comment of the text, which can be a collapsed comment.
-                String comment;
-                synchronized (commentTexts) {
-                    comment = findShownText(itemText, commentTexts.keySet());
+                String comment = CommentTranslatePatch.getTranslatedComment(text);
+                if (comment == null) {
+                    synchronized (commentTexts) {
+                        comment = findShownText(itemText, commentTexts.keySet());
+                    }
                 }
                 if (comment != null) {
                     setTouchedText(comment, "revanced_copy_comments_success", false);

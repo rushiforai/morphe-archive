@@ -1,3 +1,32 @@
+## [1.6.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0...v1.6.0) (2026-12-27)
+
+### ✨ New Features
+
+* **Laftel - Auto brightness switch:** 전체 화면 플레이어에 자동 밝기를 켜고 끄는 스위치 추가 ([d1c252f](https://github.com/hanabi-flex/laftel-patches/commit/d1c252f1747571cd47fccfdfff8c877125bad577))
+* **Laftel - Brightness and volume gestures:** 가로 전체 화면을 위아래로 쓸어 밝기와 볼륨을 조절하는 제스처 추가 ([9c2a6f2](https://github.com/hanabi-flex/laftel-patches/commit/9c2a6f2770369d72496e40475bb2962feeb01ee5))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Seek buttons:** 태블릿에서 영상을 끌어내렸다 놓으면 에피소드 목록 아래 이동 버튼이 사라지던 문제 수정 ([d6bcf19](https://github.com/hanabi-flex/laftel-patches/commit/d6bcf19ee9e21fd9a95c48397e190cb2dc2a2221))
+* **Laftel:** 전체 화면에서 전송 창을 닫으면 플레이어의 패치 버튼과 제스처가 사라지던 문제 수정 ([ea9841b](https://github.com/hanabi-flex/laftel-patches/commit/ea9841b5c33e2b8a2beb9c38ff9aff79c602eb4c))
+
+## [1.6.0-dev.2](https://github.com/hanabi-flex/laftel-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **Laftel:** 전체 화면에서 전송 창을 닫으면 플레이어의 패치 버튼과 제스처가 사라지던 문제 수정 ([ea9841b](https://github.com/hanabi-flex/laftel-patches/commit/ea9841b5c33e2b8a2beb9c38ff9aff79c602eb4c))
+
+## [1.6.0-dev.1](https://github.com/hanabi-flex/laftel-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* **Laftel - Auto brightness switch:** 전체 화면 플레이어에 자동 밝기를 켜고 끄는 스위치 추가 ([d1c252f](https://github.com/hanabi-flex/laftel-patches/commit/d1c252f1747571cd47fccfdfff8c877125bad577))
+* **Laftel - Brightness and volume gestures:** 가로 전체 화면을 위아래로 쓸어 밝기와 볼륨을 조절하는 제스처 추가 ([9c2a6f2](https://github.com/hanabi-flex/laftel-patches/commit/9c2a6f2770369d72496e40475bb2962feeb01ee5))
+
+### 🐛 Bug Fixes
+
+* **Laftel - Seek buttons:** 태블릿에서 영상을 끌어내렸다 놓으면 에피소드 목록 아래 이동 버튼이 사라지던 문제 수정 ([d6bcf19](https://github.com/hanabi-flex/laftel-patches/commit/d6bcf19ee9e21fd9a95c48397e190cb2dc2a2221))
+
 ## [1.5.0](https://github.com/hanabi-flex/laftel-patches/compare/v1.4.0...v1.5.0) (2026-12-24)
 
 ### ✨ New Features

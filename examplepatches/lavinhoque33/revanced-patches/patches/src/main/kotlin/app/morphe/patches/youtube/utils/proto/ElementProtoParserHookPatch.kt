@@ -84,9 +84,9 @@ internal fun elementProtoParserMessageMethod(): MutableMethod? {
     }
 }
 
-fun hookElement(methodDescriptor: String) {
+fun hookElement(methodDescriptor: String, first: Boolean = false) {
     elementProtoParserMethod.addInstructions(
-        elementprotoParserInsertIndex,
+        if (first) elementprotoParserInsertIndexStep else elementprotoParserInsertIndex,
         """
             invoke-static { p0 }, $methodDescriptor
             move-result-object p0

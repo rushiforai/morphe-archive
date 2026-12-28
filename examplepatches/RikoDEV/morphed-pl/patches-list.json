@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "Auto Shakeomat",
@@ -215,6 +215,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "26.09.02 (G)",
+              "versionCodes": {
+                "ARM64_V8A": 1042
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -243,6 +252,70 @@
                 "ARMEABI_V7A": 8411,
                 "X86_64": 8411,
                 "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry",
+      "description": "Blocks proxi.cloud location tracking, Kochava, CleverTap, TikTok, Facebook, Firebase Analytics, Crashlytics, Performance and Sessions, the tracking pixels in leaflets and the ad blocker check, and removes the advertising ID permissions. Marketing messages sent through CleverTap stop as well.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gazetki.gazetki",
+          "name": "Blix",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E2001A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.63.1",
+              "versionCodes": {
+                "ARM64_V8A": 1377,
+                "ARMEABI_V7A": 1377,
+                "X86_64": 1377,
+                "X86": 1377
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry",
+      "description": "Blocks Firebase Analytics, Crashlytics, Sessions and the ML Kit usage logs, stops the reports about delivered push notifications (network type, charging state, GG number) and removes the advertising ID permissions. Push notifications are left on.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.gadugadu",
+          "name": "GG",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E42028",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.39.18.20779",
+              "versionCodes": {
+                "ARM64_V8A": 20779,
+                "ARMEABI_V7A": 20779,
+                "X86_64": 20779,
+                "X86": 20779
               },
               "isExperimental": false,
               "minSdk": null,
@@ -622,6 +695,38 @@
                 "ARMEABI_V7A": 1402082630,
                 "X86_64": 1402082630,
                 "X86": 1402082630
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry",
+      "description": "Blocks AppsFlyer, Firebase Analytics, Sentry and the usage events sent to User.com and Redlink, and removes the advertising ID permissions. Push notifications keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1182,6 +1287,38 @@
                 "ARMEABI_V7A": 42500001,
                 "X86_64": 42500001,
                 "X86": 42500001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide FriKasy",
+      "description": "Removes the FriKasy, FriKasowa oferta dnia and other loyalty campaign sections from the home screen.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1889,6 +2026,38 @@
       "options": []
     },
     {
+      "name": "Hide leaflets",
+      "description": "Removes the leaflet carousel from the home screen. The leaflets tab stays.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide loyalty card",
       "description": "Removes the loyalty (Moja Biedronka card and points) section from the home screen.",
       "default": false,
@@ -2234,6 +2403,70 @@
       "options": []
     },
     {
+      "name": "Hide online shop tab",
+      "description": "Removes the online shop (E-zakupy) from the bottom navigation bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide popups",
+      "description": "Stops the popups that the server shows at startup, on chosen screens and after chosen actions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide premium promotions",
       "description": "Hides the banner and the panel in the message list that advertise the paid premium mailbox. Premium can still be bought in the app.",
       "default": true,
@@ -2349,6 +2582,38 @@
       "options": []
     },
     {
+      "name": "Hide product carousels",
+      "description": "Removes the product carousels (weekly hits, offers with the app or POLOkarta) from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide product of the day",
       "description": "Removes the online shop Deal of the Day card from the home screen.",
       "default": true,
@@ -2453,6 +2718,38 @@
                 "ARMEABI_V7A": 8411,
                 "X86_64": 8411,
                 "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide promo banners",
+      "description": "Removes the promotional and partner offer banners from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2592,6 +2889,38 @@
                 "ARMEABI_V7A": 42500001,
                 "X86_64": 42500001,
                 "X86": 42500001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide recipes",
+      "description": "Removes the recipe sections from the home screen. They stay in the menu under \"Na szlaku smaku\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2790,6 +3119,38 @@
               "version": "17.14.25",
               "versionCodes": {
                 "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide store brands",
+      "description": "Removes the store brands carousel from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3280,6 +3641,70 @@
     },
     {
       "name": "Remove ads",
+      "description": "Removes the ad pages inserted into leaflets, the banners on the home screen, the sponsored search suggestions and products, and the Google and Blix banner ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gazetki.gazetki",
+          "name": "Blix",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E2001A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.63.1",
+              "versionCodes": {
+                "ARM64_V8A": 1377,
+                "ARMEABI_V7A": 1377,
+                "X86_64": 1377,
+                "X86": 1377
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes the banners in the contact list, chats and Lucky Pick (Szczęśliwy traf), the full screen ads and the ads in the people directory, and stops the Google and Meta ad SDKs from starting with the app. The optional button that resets the message limit after watching an ad keeps working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.gadugadu",
+          "name": "GG",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E42028",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.39.18.20779",
+              "versionCodes": {
+                "ARM64_V8A": 20779,
+                "ARMEABI_V7A": 20779,
+                "X86_64": 20779,
+                "X86": 20779
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes the banner ads (WP ads / Google Ad Manager) and the interstitial ads, and stops the ad SDK from starting at launch.",
       "default": true,
       "category": null,
@@ -3449,6 +3874,38 @@
               "version": "26.11.0",
               "versionCodes": {
                 "ARM64_V8A": 6012229
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip offer of the day animation",
+      "description": "Reveals the FriKasowa oferta dnia at once, without the video and shaking the phone.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.polomarket.android",
+          "name": "POLOmarket",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#ED1C24",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.3",
+              "versionCodes": {
+                "ARM64_V8A": 919,
+                "ARMEABI_V7A": 919,
+                "X86_64": 919,
+                "X86": 919
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3821,6 +4278,15 @@
               "version": "26.09.01 (G)",
               "versionCodes": {
                 "ARM64_V8A": 1037
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.09.02 (G)",
+              "versionCodes": {
+                "ARM64_V8A": 1042
               },
               "isExperimental": false,
               "minSdk": null,

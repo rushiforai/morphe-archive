@@ -21,7 +21,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * a release build tag.
  */
 private object SiftDevicePropertiesInitFingerprint : Fingerprint(
-    definingClass = "Lk16/c;",
+    definingClass = "Lk24/d;",
     name = "<init>",
     parameters = listOf(
         "Ljava/lang/String;",
@@ -41,23 +41,23 @@ private object SiftDevicePropertiesInitFingerprint : Fingerprint(
 
 /**
  * Device-signal lambdas registered by hex key into the Sift signal
- * registry. Byte cases 10 = ADB enabled, 11 = device secure (keyguard),
- * 12 = VPN transport present, 13 = default proxy present, 14 = SIM state.
+ * registry. Byte cases 11 = ADB enabled, 12 = device secure (keyguard),
+ * 13 = VPN transport present, 14 = default proxy present, 15 = SIM state.
  * The patch answers with clean values for these cases only; every other
  * case runs the stock probe.
  */
-private object DeviceSignalsFingerprint : Fingerprint(definingClass = "Ld42/fn;", name = "invoke",
+private object DeviceSignalsFingerprint : Fingerprint(definingClass = "Ld42/fm;", name = "invoke",
     parameters = emptyList(), returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("adb_enabled"))
 
 /**
- * Companion signal lambdas. Byte cases 25 = su binary present, 26 = qemu
- * emulator artefacts present, 27 = debugger connected. Cases are answered
+ * Companion signal lambdas. Byte cases 18 = su binary present, 19 = qemu
+ * emulator artefacts present, 20 = debugger connected. Cases are answered
  * clean (false); the remaining identity probes (Build fields, CPU info,
  * codecs) keep their real values.
  */
 private object BuildSignalsFingerprint : Fingerprint(
-    definingClass = "Lh4/c7;",
+    definingClass = "Lh44/l;",
     name = "invoke",
     parameters = emptyList(),
     returnType = "Ljava/lang/Object;",
@@ -69,7 +69,7 @@ private object BuildSignalsFingerprint : Fingerprint(
 )
 
 /**
- * Signal lambda branch: runs raw `getprop` (dispatched as byte case 11).
+ * Signal lambda branch: runs raw `getprop` (dispatched as byte case 4).
  * Answered null.
  */
 private object GetpropDumpFingerprint : Fingerprint(definingClass = "Lh47/p;", name = "invoke",
@@ -77,7 +77,7 @@ private object GetpropDumpFingerprint : Fingerprint(definingClass = "Lh47/p;", n
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("getprop"))
 
 /**
- * Shell-dump companion lambda: byte case 12 runs raw `service list`.
+ * Shell-dump companion lambda: byte case 5 runs raw `service list`.
  * Answered null.
  */
 private object ServiceListDumpFingerprint : Fingerprint(definingClass = "Lh47/p;", name = "invoke",
@@ -98,7 +98,7 @@ private fun fakeBooleanReturnSmali(owner: String, field: String, case: Int, valu
 
 private fun cleanPropertiesSmali(owner: String): String =
     """
-        sget-object v0, Lq05/b8;->CH:Lq05/b8;
+        sget-object v0, Lq32/b8;->CH:Lq32/b8;
         iput-object v0, p0, $owner->N:Ljava/util/List;
         iput-object v0, p0, $owner->P:Ljava/util/List;
         iput-object v0, p0, $owner->Q:Ljava/util/List;
@@ -109,12 +109,12 @@ private fun cleanPropertiesSmali(owner: String): String =
 
 private fun deviceSignalsSmali(owner: String): String =
     """
-        ${fakeBooleanReturnSmali(owner, "CH", 10, false, "adb")}
-        ${fakeBooleanReturnSmali(owner, "CH", 11, true, "secure")}
-        ${fakeBooleanReturnSmali(owner, "CH", 12, false, "vpn")}
-        ${fakeBooleanReturnSmali(owner, "CH", 13, false, "proxy")}
+        ${fakeBooleanReturnSmali(owner, "CH", 11, false, "adb")}
+        ${fakeBooleanReturnSmali(owner, "CH", 12, true, "secure")}
+        ${fakeBooleanReturnSmali(owner, "CH", 13, false, "vpn")}
+        ${fakeBooleanReturnSmali(owner, "CH", 14, false, "proxy")}
         iget-byte v0, p0, $owner->CH:B
-        const/16 v1, 0xe
+        const/16 v1, 0xf
         if-ne v0, v1, :not_sim
         const/4 v0, 0x5
         invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
@@ -125,15 +125,15 @@ private fun deviceSignalsSmali(owner: String): String =
 
 private fun buildSignalsSmali(owner: String): String =
     """
-        ${fakeBooleanReturnSmali(owner, "CH", 25, false, "su")}
-        ${fakeBooleanReturnSmali(owner, "CH", 26, false, "qemu")}
-        ${fakeBooleanReturnSmali(owner, "CH", 27, false, "debugger")}
+        ${fakeBooleanReturnSmali(owner, "CH", 18, false, "su")}
+        ${fakeBooleanReturnSmali(owner, "CH", 19, false, "qemu")}
+        ${fakeBooleanReturnSmali(owner, "CH", 20, false, "debugger")}
     """.trimIndent()
 
 private fun getpropDumpSmali(owner: String): String =
     """
         iget-byte v0, p0, $owner->CH:B
-        const/16 v1, 0xb
+        const/16 v1, 0x4
         if-ne v0, v1, :not_getprop
         const/4 v0, 0x0
         return-object v0
@@ -143,7 +143,7 @@ private fun getpropDumpSmali(owner: String): String =
 private fun serviceListDumpSmali(owner: String): String =
     """
         iget-byte v0, p0, $owner->CH:B
-        const/16 v1, 0xc
+        const/16 v1, 0x5
         if-ne v0, v1, :not_services
         const/4 v0, 0x0
         return-object v0

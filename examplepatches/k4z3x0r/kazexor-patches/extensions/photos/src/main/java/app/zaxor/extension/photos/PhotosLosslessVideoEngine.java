@@ -29,6 +29,9 @@ public final class PhotosLosslessVideoEngine {
 
     private static final int BUFFER_SIZE = 1024 * 1024;
 
+    /** Pass as the orientation hint to keep the rotation the source video already has. */
+    static final int KEEP_ROTATION = -1;
+
     private PhotosLosslessVideoEngine() {
     }
 
@@ -58,11 +61,20 @@ public final class PhotosLosslessVideoEngine {
             }
 
             Map<Integer, Integer> trackMap = new HashMap<>();
+            int bufferSize = BUFFER_SIZE;
             for (int i = 0; i < trackCount; i++) {
                 MediaFormat fmt = extractor.getTrackFormat(i);
                 String mime = fmt.getString(MediaFormat.KEY_MIME);
                 if (mime != null && (mime.startsWith("video/") || mime.startsWith("audio/"))) {
                     extractor.selectTrack(i);
+                    // 4K keyframes are larger than the default buffer and would abort the whole copy.
+                    if (fmt.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                        bufferSize = Math.max(bufferSize, fmt.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE));
+                    }
+                    if (orientationHintDegrees == KEEP_ROTATION && mime.startsWith("video/")
+                            && fmt.containsKey(MediaFormat.KEY_ROTATION)) {
+                        muxer.setOrientationHint(fmt.getInteger(MediaFormat.KEY_ROTATION));
+                    }
                     trackMap.put(i, muxer.addTrack(fmt));
                 }
             }
@@ -72,7 +84,7 @@ public final class PhotosLosslessVideoEngine {
             if (startUs > 0) {
                 extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
             }
-            ByteBuffer buf = ByteBuffer.allocate(BUFFER_SIZE);
+            ByteBuffer buf = ByteBuffer.allocate(bufferSize);
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             long basePts = -1L;
             while (true) {

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T20:26:24",
-  "description": "## [1.0.1](https://github.com/mahfujarr/morphe-google-photos/compare/v1.0.0...v1.0.1) (2026-12-25)\n\n### \ud83d\udc1b Bug Fixes\n\n* **Google Photos:** update Morphe repository link ([9956c07](https://github.com/mahfujarr/morphe-google-photos/commit/9956c07e94f511e6da158449c605cc5bedb925c8))",
-  "download_url": "https://github.com/mahfujarr/morphe-google-photos/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-27T14:19:00",
+  "description": "## [1.0.2](https://github.com/mahfujarr/morphe-google-photos/compare/v1.0.1...v1.0.2) (2026-12-27)\n\n### \ud83d\udc1b Bug Fixes\n\n* **Google Photos:** restore subscriber avatar ring and add classic four-color style toggle ([31f2cfc](https://github.com/mahfujarr/morphe-google-photos/commit/31f2cfc184b048c78a6670bb52ec1e526c2c5839))",
+  "download_url": "https://github.com/mahfujarr/morphe-google-photos/releases/download/v1.0.2/patches-1.0.2.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.0.2"
 }

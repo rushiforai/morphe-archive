@@ -425,6 +425,14 @@ public final class VideoQualityControl {
         return action == MotionEvent.ACTION_UP && pending && !moved;
     }
 
+    static void restoreFullHdIfAborted(boolean fullHdGesture, boolean commit,
+            boolean savedPreferFullHd, long savedAutoRowSelectedAt) {
+        if (fullHdGesture && !commit) {
+            preferFullHd = savedPreferFullHd;
+            autoRowSelectedAt = savedAutoRowSelectedAt;
+        }
+    }
+
     static int registeredPlayerCount() {
         PLAYERS.removeIf(ref -> ref.get() == null);
         return PLAYERS.size();
@@ -486,6 +494,9 @@ public final class VideoQualityControl {
         private float downX;
         private float downY;
         private boolean moved;
+        private boolean fullHdGesture;
+        private boolean savedPreferFullHd;
+        private long savedAutoRowSelectedAt;
 
         TouchCallback(Window.Callback delegate, Activity activity) {
             this.delegate = delegate;
@@ -504,7 +515,10 @@ public final class VideoQualityControl {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 pendingFullHd = false;
+                savedPreferFullHd = preferFullHd;
+                savedAutoRowSelectedAt = autoRowSelectedAt;
                 Rect target = observeTap(activity, event);
+                fullHdGesture = pendingFullHd;
                 redirecting = target != null;
                 downX = event.getRawX();
                 downY = event.getRawY();
@@ -534,11 +548,14 @@ public final class VideoQualityControl {
                     // A scroll that starts on a quality row is not a choice,
                     // so the FullHD limits are only committed for a real tap.
                     boolean commit = shouldCommitFullHd(action, pendingFullHd, moved);
+                    boolean wasFullHdGesture = fullHdGesture;
                     pendingFullHd = false;
+                    fullHdGesture = false;
                     redirecting = false;
                     if (commit) {
                         applyToAll(FULL_HD_WIDTH, FULL_HD_HEIGHT);
                     }
+                    restoreFullHdIfAborted(wasFullHdGesture, commit, savedPreferFullHd, savedAutoRowSelectedAt);
                 }
             }
         }

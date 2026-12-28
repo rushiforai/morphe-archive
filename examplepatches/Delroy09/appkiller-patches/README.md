@@ -3,12 +3,14 @@
 [![Add to Morphe](.github/assets/add-to-morphe.svg)](https://morphe.software/add-source?github=Delroy09%2Fappkiller-patches)
 
 An independent collection of [Morphe](https://morphe.software/) patches for App Killer
-(`com.killapps.closeapps.closerunningapps`), targeting version `1.0.63`.
+(`com.killapps.closeapps.closerunningapps`), targeting versions `1.0.63` and `1.0.66`.
 
 ## Patches
 
 - **Strip all ads** — disables ad initialization and loading, hides ad containers, suppresses the
   feedback/rating prompts and cross-promotion, and shortens the splash's ad/consent wait.
+- **Remove tracking & force offline** — strips ad/telemetry permissions and SDK components,
+  disables tracking initializers, returns a zeroed advertising ID, and enforces offline operation.
 - **Dark mode & Material You** — offers Android 12+ dynamic colors or an AMOLED dark theme.
 
 The dark theme patch has a `themeMode` option:

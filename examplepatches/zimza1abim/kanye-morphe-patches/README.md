@@ -7,7 +7,7 @@
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 ![Morphe](https://img.shields.io/badge/for%20use%20with-Morphe-7C4DFF)
-![Apps](https://img.shields.io/badge/apps-9-orange)
+![Apps](https://img.shields.io/badge/apps-8-orange)
 
 <a href="https://morphe.software/add-source?github=zimza1abim/blue-morphe-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
@@ -32,8 +32,7 @@
 | 🌐 | **Bare Browser** | `org.barebrowser` | Custom webpage fonts · Auto-hiding address and bottom bars · Skip welcome screens |
 | 🔐 | **Bitwarden** | `com.x8bit.bitwarden` | Passphrase length · Custom special characters · Passkeys in patched browsers |
 | 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar · Search engine icons · Dark theme colors · External downloader · No ads popup or telemetry · Origin premium · Stable new tab background |
-| 🗒️ | **Joplin** | `net.cozic.joplin` | Flash-free custom font · Blush Pink theme |
-| 📓 | **Notesnook** | `com.streetwriters.notesnook` | App-wide custom font |
+| 🗒️ | **Joplin** | `net.cozic.joplin` | Flash-free custom font · Pink themes · Highlight colors |
 | 🤖 | **OpenBot** | `run.openbot.mobile` | App-wide custom font · System default · Installed fonts |
 | 🐋 | **Orca** | `dev.orca.app` | App-wide font · Installed fonts · TTF import · Bot pictures on Home |
 | 🛰️ | **Titanium Browser** | `io.github.jqssun.helium` | Custom webpage fonts · Auto-hiding address bar · No tab-close undo bar |
@@ -45,7 +44,6 @@ Get the original APKs from each app's official GitHub releases.
 | Brave | [brave/brave-browser](https://github.com/brave/brave-browser/releases) (`Release v…`) | `Bravearm64Universal.apk` |
 | Bare | [BareBrowser/bare-browser](https://github.com/BareBrowser/bare-browser/releases) | `Bare-<version>-arm64-v8a.apk` |
 | Titanium | [jqssun/android-titanium-browser](https://github.com/jqssun/android-titanium-browser/releases) | `…-arm64-v8a.apk` |
-| Notesnook | [streetwriters/notesnook](https://github.com/streetwriters/notesnook/releases) (`Notesnook Android v…`) | `notesnook-arm64-v8a.apk` |
 | Joplin | [laurent22/joplin-android](https://github.com/laurent22/joplin-android/releases) | `joplin-v<version>.apk` |
 | Anytype | [anyproto/anytype-kotlin](https://github.com/anyproto/anytype-kotlin/releases) | `anytype-<version>-arm64-v8a.apk` |
 | OpenBot | [nightly-labs/openbot](https://github.com/nightly-labs/openbot/releases) (`OpenBot for Android …`) | `OpenBot-<version>.apk` |
@@ -64,7 +62,7 @@ Get the original APKs from each app's official GitHub releases.
 <table>
 <tr>
 <th width="33%">🌍 Browsers (Brave · Bare · Titanium)</th>
-<th width="33%">📝 Notes (Notesnook · Joplin)</th>
+<th width="33%">🗒️ Joplin</th>
 <th width="33%">🧩 Anytype · 🤖 OpenBot · 🐋 Orca</th>
 </tr>
 <tr valign="top">
@@ -144,8 +142,9 @@ flowchart LR
 | Brave | <kbd>Settings</kbd> → <kbd>Downloads</kbd> → <kbd>External downloader</kbd> | Off by default |
 | Bare | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Look & feel</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
 | Titanium | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
-| Notesnook | <kbd>Settings</kbd> → <kbd>Customization</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd><br>or long-press the app icon → <kbd>Font</kbd> | Tap <kbd>Restart</kbd> to redraw open screens |
-| Joplin | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | Blush Pink is in the theme list |
+| Joplin | Long-press the app icon → <kbd>Font</kbd>, or <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | Tap <kbd>Restart Joplin</kbd> to apply. The settings entry comes with the theme or highlight patch |
+| Joplin | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Theme</kbd> | Blush Pink, Baby Pink, Baby Pink Night, Baby Pink OLED |
+| Joplin | Note editor toolbar → marker button | Pick a color; the same color again removes it. With a customized toolbar, add <kbd>Highlight</kbd> in its settings first |
 | Anytype | <kbd>Settings</kbd> → <kbd>Application</kbd> → <kbd>Font</kbd> → <kbd>Choose custom font…</kbd> | TTF or OTF files |
 | OpenBot | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd> | System default follows the phone font |
 | Orca | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd> | Tap <kbd>Restart Orca</kbd> to redraw open screens |
@@ -190,8 +189,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Bare Browser | `org.barebrowser` | `2.1.1` `2.2.0` `2.3.0` |
 | Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` `2026.12.0` |
 | Brave Browser | `com.brave.browser` | `1.101.62` `1.101.63` `1.102.72` |
-| Joplin | `net.cozic.joplin` | `3.7.11` `3.7.12` `3.7.15` |
-| Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
+| Joplin | `net.cozic.joplin` | `3.7.15` |
 | OpenBot | `run.openbot.mobile` | `1.4.15` `1.4.18` `1.4.19` |
 | Orca | `dev.orca.app` | `0.0.82` `0.0.83` `0.0.84` |
 | Titanium Browser | `io.github.jqssun.helium` | `159.0.8154.58` `159.0.8154.107` `159.0.8154.112` |
@@ -203,7 +201,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.7.6](../../releases/tag/v0.7.6)**&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
+> **[v0.8.0](../../releases/tag/v0.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;27 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -279,32 +277,19 @@ Each listed version passed patching and verification. Other versions may fail to
 </details>
 
 <details>
-<summary>📦 Joplin&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 Joplin&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 3.7.11 | 3.7.12 | 3.7.15 |
-| :---: | :---: | :---: |
+| 3.7.15 |
+| :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Joplin zero-flash custom font](#joplin-zero-flash-custom-font) | Flash-free custom font for all Joplin text, plus the Blush Pink theme. |  |
-
-</details>
-
-<details>
-<summary>📦 Notesnook&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 3.4.16 | 3.4.17 | 3.4.18 |
-| :---: | :---: | :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Notesnook custom font](#notesnook-custom-font) | Use a device font or a TTF, OTF or TTC file across Notesnook. Icons, emoji and math keep theirs. |  |
+| [Joplin highlight colors](#joplin-highlight-colors) | Adds a highlight button with six colors to the editor toolbar. |  |
+| [Joplin pink themes](#joplin-pink-themes) | Adds Blush Pink, Baby Pink, Baby Pink Night and Baby Pink OLED to Settings > Appearance > Theme. |  |
+| [Joplin zero-flash custom font](#joplin-zero-flash-custom-font) | Flash-free custom font for all Joplin text. Hold the app icon and tap Font to choose one. |  |
 
 </details>
 
@@ -440,7 +425,6 @@ No. The patch code makes no network requests. The font you choose is stored only
 |---|---|---|
 | [ShadowHook](https://github.com/bytedance/android-inline-hook) (ByteDance) | MIT | `libshadowhook.so`, `native/brave/font/include/shadowhook.h` |
 | [Joplin](https://github.com/laurent22/joplin) | AGPL-3.0 | `patches/src/main/resources/joplin/` adapters (deltas against the official bundle), built from the official `android-v<version>` tags with `scripts/joplin/` |
-| [Notesnook](https://github.com/streetwriters/notesnook) | GPL-3.0 | `patches/src/main/resources/notesnook/` adapters (deltas against the official bundle), built from the official `<version>-android` tags with `scripts/notesnook/` |
 | [Orca](https://github.com/stablyai/orca) | MIT | `patches/src/main/resources/orca/adapters/` adapters (deltas against the official bundle), built from the official `android-v<version>` tags with `orca/build-bundle.cjs` |
 | [Pretendard](https://github.com/orioncactus/pretendard) | OFL-1.1 | `patches/src/main/resources/orca/fonts/`, unmodified, with `OFL.txt` |
 

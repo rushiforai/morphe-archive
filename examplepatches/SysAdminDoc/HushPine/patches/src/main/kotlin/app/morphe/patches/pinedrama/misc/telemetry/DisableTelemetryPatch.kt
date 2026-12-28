@@ -96,7 +96,7 @@ val disableTelemetryPatch = bytecodePatch(
         )
 
         // TikTok's AppLog flush, flushAsync and onActivityPause wrappers are gone from PineDrama
-        // 48.3.3. Nothing new is queued with the event entry points guarded, and the pack send
+        // 48.3.4. Nothing new is queued with the event entry points guarded, and the pack send
         // guard below drops what was queued before.
         listOf(
             AppLogOnEventFingerprint,
@@ -126,7 +126,7 @@ val disableTelemetryPatch = bytecodePatch(
                 .returnEarlyIfTelemetryDisabled { "return-void" }
         }
 
-        // TikTok's BDLocation upload switches have no class in PineDrama 48.3.3, so that part of
+        // TikTok's BDLocation upload switches have no class in PineDrama 48.3.4, so that part of
         // Hushfeed's patch isn't here.
 
         FirebaseSetCurrentScreenFingerprint.method.returnEarlyIfTelemetryDisabled { "return-void" }

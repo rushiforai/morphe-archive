@@ -16,7 +16,6 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
@@ -52,8 +51,39 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
 public final class ZaloMicroGSupport {
 
     private static final String TAG = "ZaloMicroGSupport";
-    static final String PACKAGE = "app.revanced.android.gms";
-    static final String ACCOUNT_TYPE = "app.revanced";
+    private static boolean enabled(Context context, MicroGProvider provider) {
+        if (context == null) return false;
+        try {
+            return context.getPackageManager().getApplicationInfo(provider.packageName, 0).enabled;
+        } catch (PackageManager.NameNotFoundException | SecurityException unavailable) {
+            return false;
+        }
+    }
+
+    static MicroGProvider provider(Context context) {
+        boolean modern = enabled(context, MicroGProvider.MORPHE);
+        return MicroGProvider.select(modern, !modern && enabled(context, MicroGProvider.REVANCED));
+    }
+
+    // The original constant sites have no Context register. Availability is enforced before binding.
+    static String providerPackage(Context context) {
+        MicroGProvider selected = provider(context);
+        return (selected == null ? MicroGProvider.MORPHE : selected).packageName;
+    }
+
+    public static String providerPackage() {
+        return providerPackage(ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG));
+    }
+
+    public static String providerAccountType() {
+        return accountType(ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG));
+    }
+
+    static String accountType(Context context) {
+        MicroGProvider selected = provider(context);
+        return (selected == null ? MicroGProvider.MORPHE : selected).accountType;
+    }
+
     static final int REQUEST_CODE_DRIVE_AUTH = 1003;
     static final long PENDING_ACCOUNT_TTL_MS = 5L * 60L * 1000L;
 
@@ -103,7 +133,7 @@ public final class ZaloMicroGSupport {
     /**
      * Zero-register-bloat replacement for Zalo's Sync/Manage Drive account picker methods.
      * Resolves the host {@link Activity}, verifies microG-RE readiness, and launches the Android
-     * system account chooser filtered to {@link #ACCOUNT_TYPE}.
+     * system account chooser filtered to the selected provider.
      */
     public static void openAccountPicker(Object viewHost) {
         Activity host = extractActivity(viewHost);
@@ -118,7 +148,7 @@ public final class ZaloMicroGSupport {
             Intent chooser = AccountManager.newChooseAccountIntent(
                 null,
                 null,
-                new String[] { ACCOUNT_TYPE },
+                new String[] { accountType(host) },
                 null,
                 null,
                 null,
@@ -160,22 +190,9 @@ public final class ZaloMicroGSupport {
      */
     public static boolean ensureMicroGAvailable(Context context) throws IOException {
         if (context == null) return false;
-        try {
-            PackageInfo info = context.getPackageManager().getPackageInfo(PACKAGE, 0);
-            boolean enabled = info != null && (info.applicationInfo == null || info.applicationInfo.enabled);
-            if (classifyMicroGState(info != null, enabled) == MicroGState.READY) {
-                DriveTokenRecovery.wakeMicroGIfStopped(context);
-                return true;
-            }
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE (" + PACKAGE + ") is disabled");
-            throw new IOException("microG-RE (" + PACKAGE + ") is disabled; enable it to use Google Drive backup.");
-        } catch (PackageManager.NameNotFoundException missing) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE (" + PACKAGE + ") is not installed");
-            throw new IOException("microG-RE (" + PACKAGE + ") is not installed; install it to use Google Drive backup.", missing);
-        } catch (RuntimeException err) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Package query fault; proceeding to microG bind", err);
-            return true;
-        }
+        if (provider(context) == null) throw new IOException("No enabled MicroG-RE provider for Drive backup");
+        DriveTokenRecovery.wakeMicroGIfStopped(context);
+        return true;
     }
 
     public static boolean checkGmsCore(Activity activity) {
@@ -183,17 +200,8 @@ public final class ZaloMicroGSupport {
         ZaloEnv.ensureActivityTracking(activity);
         DriveTokenRecovery.resetConsentNotifyThrottle(activity);
         LAST_CONSENT_DISPATCH_MS.set(0L);
-        try {
-            PackageInfo pkg = activity.getPackageManager().getPackageInfo(PACKAGE, 0);
-            boolean ready = pkg != null && (pkg.applicationInfo == null || pkg.applicationInfo.enabled);
-            if (ready) {
-                scheduleAccountVisibilityProbe(activity);
-                return true;
-            }
-        } catch (PackageManager.NameNotFoundException notInstalled) {
-            ZaxorLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE not present on device");
-        } catch (RuntimeException err) {
-            ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG-RE probe error; continuing", err);
+        if (provider(activity) != null) {
+            scheduleAccountVisibilityProbe(activity);
             return true;
         }
         promptInstallMicroG(activity);
@@ -244,7 +252,7 @@ public final class ZaloMicroGSupport {
         try {
             AccountManager am = AccountManager.get(appCtx);
             if (am == null) return -1;
-            Account[] list = am.getAccountsByType(ACCOUNT_TYPE);
+            Account[] list = am.getAccountsByType(accountType(appCtx));
             return list == null ? -1 : list.length;
         } catch (Throwable ignored) {
             return -1;
@@ -253,7 +261,7 @@ public final class ZaloMicroGSupport {
 
     private static void launchMicroGSettings(Activity host) {
         try {
-            Intent launch = host.getPackageManager().getLaunchIntentForPackage(PACKAGE);
+            Intent launch = host.getPackageManager().getLaunchIntentForPackage(providerPackage(host));
             if (launch != null) {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 host.startActivity(launch);
@@ -262,7 +270,7 @@ public final class ZaloMicroGSupport {
         } catch (Throwable ignored) { }
         try {
             Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", PACKAGE, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                Uri.fromParts("package", providerPackage(host), null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             host.startActivity(details);
         } catch (Throwable ignored) { }
     }
@@ -353,7 +361,7 @@ public final class ZaloMicroGSupport {
         try {
             AccountManager am = AccountManager.get(context);
             if (am == null) return null;
-            Account[] accounts = am.getAccountsByType(ACCOUNT_TYPE);
+            Account[] accounts = am.getAccountsByType(accountType(context));
             if (accounts != null && accounts.length == 1 && accounts[0] != null) {
                 return accounts[0].name;
             }
@@ -414,31 +422,20 @@ public final class ZaloMicroGSupport {
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         );
-        String selfPkg = context.getPackageName();
-        if (clean.getComponent() != null) {
-            String targetPkg = clean.getComponent().getPackageName();
-            if ((selfPkg != null && selfPkg.equals(targetPkg)) || !TRUSTED_CONSENT_PROVIDERS.contains(targetPkg)) {
-                return null;
-            }
-        } else if (clean.getPackage() != null) {
-            String targetPkg = clean.getPackage();
-            if ((selfPkg != null && selfPkg.equals(targetPkg)) || !TRUSTED_CONSENT_PROVIDERS.contains(targetPkg)) {
-                return null;
-            }
-        }
+        if (clean.getSelector() != null) return null;
+        String target = clean.getComponent() == null ? clean.getPackage() : clean.getComponent().getPackageName();
+        if (target != null && (!TRUSTED_CONSENT_PROVIDERS.contains(target) || target.equals(context.getPackageName()))) return null;
+        if (clean.getPackage() != null && !clean.getPackage().equals(target)) return null;
         try {
-            PackageManager pm = context.getPackageManager();
-            if (pm != null) {
-                ResolveInfo ri = pm.resolveActivity(clean, 0);
-                if (ri != null && ri.activityInfo != null) {
-                    String resolvedPkg = ri.activityInfo.packageName;
-                    if ((selfPkg != null && selfPkg.equals(resolvedPkg))
-                            || !TRUSTED_CONSENT_PROVIDERS.contains(resolvedPkg)) {
-                        return null;
-                    }
-                }
-            }
-        } catch (Throwable ignored) { }
+            ResolveInfo result = context.getPackageManager().resolveActivity(clean, PackageManager.MATCH_DEFAULT_ONLY);
+            if (result == null || result.activityInfo == null || !result.activityInfo.exported || !result.activityInfo.enabled) return null;
+            String resolved = result.activityInfo.packageName;
+            if (!TRUSTED_CONSENT_PROVIDERS.contains(resolved) || resolved.equals(context.getPackageName())
+                    || (target != null && !target.equals(resolved))) return null;
+            clean.setClassName(resolved, result.activityInfo.name);
+        } catch (RuntimeException unavailable) {
+            return null;
+        }
         return clean;
     }
 

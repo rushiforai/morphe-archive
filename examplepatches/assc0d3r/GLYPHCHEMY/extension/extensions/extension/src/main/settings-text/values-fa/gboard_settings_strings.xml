@@ -146,4 +146,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">این دستگاه از بازخورد لمسی کلیک پشتیبانی نمی‌کند؛ Gboard لرزش اصلی خود را حفظ می‌کند</string>
     <string name="gboard_patches_shift_case_selection_only_summary">تغییر حروف بزرگ و کوچک فقط در صورت انتخاب متن تا Shift هنگام تایپ عادی کار کند</string>
     <string name="gboard_patches_shift_case_selection_only_title">فقط برای متن انتخاب‌شده</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">کلید API و دستورها را برای میانبرهای نگه‌داشتن Gemini تنظیم کنید</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">کلید API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">برای تنظیم یا تغییر کلید API Gemini ضربه بزنید</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">ذخیره شد · برای تغییر ضربه بزنید</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">کلید API Gemini خود را جای‌گذاری کنید</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">دستور اقدام ۱ (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">دستور برای متن انتخاب‌شده یا ویرایش‌شده. برای جدا کردن متن از دستورالعمل از --- استفاده کنید.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">دستور اقدام ۲ (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">دستور برای پاسخ از کلیپ‌بورد یا متن ویرایش‌شده.</string>
 </resources>

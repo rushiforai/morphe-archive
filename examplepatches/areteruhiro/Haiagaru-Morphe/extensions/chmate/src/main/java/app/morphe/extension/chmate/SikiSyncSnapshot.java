@@ -27,6 +27,15 @@ final class SikiSyncSnapshot {
     private static final java.util.regex.Pattern THREAD = java.util.regex.Pattern.compile(
             "^/(test|bbs)/read\\.cgi/((?:(?<=/bbs/read\\.cgi/)[A-Za-z0-9_-]+/)?[A-Za-z0-9_-]+)/([0-9]{1,18})(?:/([0-9]+))?/?$");
 
+    private static final java.util.regex.Pattern MACHI_THREAD = java.util.regex.Pattern.compile(
+            "^/(bbs)/read\\.cgi/([A-Za-z0-9_-]+)/([0-9]{1,18})(?:/([0-9]+))?/?$");
+
+    private static java.util.regex.Matcher threadMatcher(URI uri) {
+        String host=uri.getHost();
+        boolean machi=host!=null&&(host.equalsIgnoreCase("machi.to")||host.toLowerCase(Locale.ROOT).endsWith(".machi.to"));
+        return (machi?MACHI_THREAD:THREAD).matcher(uri.getRawPath());
+    }
+
     static final class Entry {
         final String url, title;
         final long lastOpenedAtMs, positionUpdatedAtMs;
@@ -110,7 +119,7 @@ final class SikiSyncSnapshot {
     private static String boardUrl(String thread) {
         if (thread == null) return null;
         URI uri = URI.create(thread);
-        java.util.regex.Matcher match = THREAD.matcher(uri.getRawPath());
+        java.util.regex.Matcher match = threadMatcher(uri);
         return match.matches() ? uri.getScheme() + "://" + syncHost(uri.getHost()) + "/" + match.group(2) + "/" : null;
     }
 
@@ -173,14 +182,17 @@ final class SikiSyncSnapshot {
         return rows;
     }
 
+    static boolean nativeRegistrationHost(String host) {
+        return host != null && host.matches("(?i)(?:[a-z0-9-]+\\.)*(?:5ch\\.io|5ch\\.net|bbspink\\.com|2ch\\.sc|open2ch\\.net|next2ch\\.net|machi\\.to|shitaraba\\.net|eddibb\\.cc|kenmo\\.org|00c\\.org|jpnkn\\.com|2ch2\\.net)");
+    }
+
     /** Register a recognized native board only after the native ID round-trips to the same public URL. */
     private static Board registerBoard(Context context, String version, SQLiteDatabase db, String sample, int star) {
         if (sample == null) return null;
         try {
             URI uri = URI.create(sample);
             String host = uri.getHost();
-            if (!host.matches("(?i)(?:[a-z0-9-]+\\.)*(?:5ch\\.io|5ch\\.net|bbspink\\.com|2ch\\.sc|open2ch\\.net|next2ch\\.net|machi\\.to|shitaraba\\.net|eddibb\\.cc|kenmo\\.org|00c\\.org|jpnkn\\.com|2ch2\\.net)"))
-                return null;
+            if (!nativeRegistrationHost(host)) return null;
             Class<?> type = Class.forName("jp.syoboi.a2chMate.client.BBSUrlInfo", false, context.getClassLoader());
             Object info = type.getMethod(version.contains("191") || version.contains("226") ? "c" : "d", String.class).invoke(null, sample);
             if (info == null) return null;
@@ -533,7 +545,7 @@ final class SikiSyncSnapshot {
     private static Parts parts(String url) {
         try {
             URI uri = URI.create(url);
-            java.util.regex.Matcher match = THREAD.matcher(uri.getRawPath());
+            java.util.regex.Matcher match = threadMatcher(uri);
             if (uri.getHost() == null || !match.matches()
                     || "test".equals(match.group(1)) && match.group(2).contains("/")) return null;
             String host = uri.getHost().toLowerCase(Locale.ROOT);
@@ -559,7 +571,7 @@ final class SikiSyncSnapshot {
     static String canonicalUrl(String value) {
         if (!publicUrl(value)) return null;
         URI uri = URI.create(value);
-        java.util.regex.Matcher match = THREAD.matcher(uri.getRawPath());
+        java.util.regex.Matcher match = threadMatcher(uri);
         if (!match.matches()) return null;
         String host = syncHost(uri.getHost());
         String scheme = host.endsWith(".5ch.io") ? "https" : uri.getScheme();

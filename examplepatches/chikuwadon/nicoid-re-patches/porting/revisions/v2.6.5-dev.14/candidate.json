@@ -1,0 +1,84 @@
+{
+  "families": {
+    "DestinationIndex265": "helper",
+    "QueueDialog265": "helper",
+    "QueueMetadata265": "helper",
+    "QueueSession265": "helper",
+    "Registration265": "helper",
+    "WebResourcePolicy265": "tls"
+  },
+  "parts": {
+    "helper": {
+      "replace": [
+        "Le/e/a/PatchVersion237;",
+        "Le/e/a/PlaylistQueueD6;",
+        "Le/e/a/PlaylistTabD5;",
+        "Le/e/a/QueueDialog265$0;",
+        "Le/e/a/QueueDialog265$2;",
+        "Le/e/a/QueueDialog265$3;",
+        "Le/e/a/QueueDialog265$4;",
+        "Le/e/a/QueueDialog265$5;",
+        "Le/e/a/QueueDialog265$8;",
+        "Le/e/a/QueueDialog265$9;",
+        "Le/e/a/QueueDialog265$QueueList;",
+        "Le/e/a/QueueDialog265;",
+        "Le/e/a/QueueSession265;",
+        "Le/e/a/Registration265$1;",
+        "Le/e/a/Registration265$Tile;",
+        "Le/e/a/Registration265;",
+        "Le/e/a/VideoDetails;"
+      ],
+      "add": [
+        "Le/e/a/QueueDialog265$10;",
+        "Le/e/a/QueueMetadata265$Cached;",
+        "Le/e/a/QueueMetadata265$Meta;",
+        "Le/e/a/QueueMetadata265$Resolver$0;",
+        "Le/e/a/QueueMetadata265$Resolver$1;",
+        "Le/e/a/QueueMetadata265$Resolver$2;",
+        "Le/e/a/QueueMetadata265$Resolver$3;",
+        "Le/e/a/QueueMetadata265$Resolver$4;",
+        "Le/e/a/QueueMetadata265$Resolver;",
+        "Le/e/a/QueueMetadata265;"
+      ]
+    },
+    "tls": {
+      "replace": [
+        "Le/e/a/MyPageBrowse266;",
+        "Le/e/a/MyPageSite299$Guard;",
+        "Le/e/a/MyPageWebPolicy299;",
+        "Le/e/a/MyPageWebProbe302;",
+        "Le/e/a/MyPageWebTrace300;"
+      ],
+      "add": [
+        "Le/e/a/WebResourcePolicy265;"
+      ]
+    }
+  },
+  "added": [
+    "Le/e/a/QueueDialog265$10;",
+    "Le/e/a/QueueMetadata265$Cached;",
+    "Le/e/a/QueueMetadata265$Meta;",
+    "Le/e/a/QueueMetadata265$Resolver$0;",
+    "Le/e/a/QueueMetadata265$Resolver$1;",
+    "Le/e/a/QueueMetadata265$Resolver$2;",
+    "Le/e/a/QueueMetadata265$Resolver$3;",
+    "Le/e/a/QueueMetadata265$Resolver$4;",
+    "Le/e/a/QueueMetadata265$Resolver;",
+    "Le/e/a/QueueMetadata265;",
+    "Le/e/a/WebResourcePolicy265;"
+  ],
+  "material": {
+    "bytes": 332776,
+    "sha256": "e437395ba8220bfa3ce8884988187183c956e5428d3c478d50c950616974cd98"
+  },
+  "members": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/MaterialPilotExtension.class",
+    "classes.dex",
+    "nicoid/helpers.mpe",
+    "nicoid/material-slider.mpe"
+  ],
+  "raw": "64668e631a27eebcb391e77a95e5cfd9adf63fda2779c3f5fb4c900c0dd73c82",
+  "mpp": "1fec780206f0c8555c43b18059491cdef145c0211d0fe4b3385a4ea51be167a9"
+}

@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val UPDATE = "Lcom/blinkit/app/update/playstore/b;"
 private const val TYPE = "Lcom/blinkit/app/update/core/constants/AppUpdateType;"
 private object StartUpdate : Fingerprint(
-    definingClass = UPDATE, name = "d0",
+    definingClass = UPDATE, name = "s0",
     parameters = listOf("Ljava/lang/Integer;", "Lcom/google/android/play/core/appupdate/a;"),
     returnType = "V"
 )
@@ -29,8 +29,8 @@ val disableOptionalUpdateReminders = patch(
     compatibleWith(Compatibility(
         name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.45.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))
+        targets = listOf(AppTarget(version = "18.49.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))
     ))
     execute {
         document("AndroidManifest.xml").use { markInstalled(it, "optional_update") }
@@ -38,10 +38,10 @@ val disableOptionalUpdateReminders = patch(
         check(m.accessFlags == 17 && m.implementation?.registerCount == 13)
         check(checkNotNull(m.implementation).instructions.any {
             val ref = (it as? ReferenceInstruction)?.reference as? FieldReference
-            it.opcode == Opcode.IGET_OBJECT && ref?.definingClass == UPDATE && ref.name == "f" && ref.type == TYPE
+            it.opcode == Opcode.IGET_OBJECT && ref?.definingClass == UPDATE && ref.name == "h" && ref.type == TYPE
         })
         m.addInstructions(0, """
-            iget-object v0, p0, $UPDATE->f:$TYPE
+            iget-object v0, p0, $UPDATE->h:$TYPE
             sget-object v1, $TYPE->OPTIONAL:$TYPE
             if-ne v0, v1, :original_update
             return-void

@@ -264,15 +264,6 @@ final class LiquidGlassSettingsPage {
                 24f, 32f, 1f, 24f, 32f,
                 lg.iconSizeDp, "%.0f dp",
                 v -> MorphePrefs.putFloat(LiquidGlassConfig.K_ICON_SIZE, v), true);
-        host.addSwitchRow(barCard, LiquidGlassConfig.K_HIDE_PLUS_ICON,
-                s("morphe_lg_hide_plus", "Hide + button"),
-                s("morphe_lg_hide_plus_sub", "Remove Create/Upload tab (restart app to apply)"),
-                lg.hidePlusIcon,
-                on -> {
-                    MorphePrefs.putBoolean(LiquidGlassConfig.K_HIDE_PLUS_ICON, on);
-                    host.toast(s("morphe_lg_restart_hint", "Restart SoundCloud to apply"));
-                    if (preview != null) preview.onConfigChanged();
-                }, true);
         host.addSwitchRow(barCard, LiquidGlassConfig.K_SHOW_PLUS_CHIP,
                 s("morphe_lg_plus_chip", "Frosted + button pill"),
                 s("morphe_lg_plus_chip_sub", "Glass pill background behind the + icon"),

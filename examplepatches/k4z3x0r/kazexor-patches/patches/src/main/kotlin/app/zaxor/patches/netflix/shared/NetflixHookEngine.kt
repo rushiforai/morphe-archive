@@ -21,8 +21,10 @@ import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.zaxor.patches.netflix.shared.NetflixConstants.RUNTIME_CLASS
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.Method
@@ -34,12 +36,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import java.util.WeakHashMap
 
 private class NetflixPatchState {
     var applicationDescriptor: String? = null
-    var appOnCreateHooked: Boolean = false
+    var bootstrap: MutableMethod? = null
     var homeRowsHooked: Boolean = false
     var speedClampHooked: Boolean = false
     var orientationIntercepted: Boolean = false
@@ -75,28 +79,57 @@ internal fun getNetflixApplicationClass(): String {
     throw PatchException("Netflix Application class not resolved yet; ensure BypassTamperProtection / BundleTamperBypass ran first.")
 }
 
+private const val BOOTSTRAP_NAME = "initializeNetflixAurora"
+private const val CONTEXT_TYPE = "Landroid/content/Context;"
+
+// Feature configuration uses v0..v2. Keep those registers private to the helper,
+// since the host can have live locals across either super.onCreate() call.
+internal fun createNetflixBootstrap(host: MutableMethod): MutableMethod {
+    val calls = host.instructions.mapIndexedNotNull { index, insn ->
+        if (insn.opcode != Opcode.INVOKE_SUPER && insn.opcode != Opcode.INVOKE_SUPER_RANGE) {
+            return@mapIndexedNotNull null
+        }
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        index.takeIf { ref?.name == "onCreate" && ref.parameterTypes.isEmpty() && ref.returnType == "V" }
+    }
+    if (calls.isEmpty()) throw PatchException("Netflix Application missing super.onCreate()V")
+    val helper = ImmutableMethod(
+        host.definingClass, BOOTSTRAP_NAME, listOf(ImmutableMethodParameter(CONTEXT_TYPE, null, null)),
+        "V", AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
+        null, null, MutableMethodImplementation(4),
+    ).toMutable()
+    helper.addInstructions(
+        0,
+        """
+            invoke-static/range {p0 .. p0}, $RUNTIME_CLASS->onApplicationCreate($CONTEXT_TYPE)V
+            return-void
+        """.trimIndent(),
+    )
+    for (index in calls.asReversed()) {
+        host.addInstruction(
+            index + 1,
+            "invoke-static/range {p0 .. p0}, ${host.definingClass}->$BOOTSTRAP_NAME($CONTEXT_TYPE)V",
+        )
+    }
+    return helper
+}
+
 internal fun ensureApplicationOnCreateHooked(): MutableMethod {
     val state = currentState()
+    state.bootstrap?.let { return it }
     val appType = getNetflixApplicationClass()
     val cls = mutableClassDefByOrNull(appType)
         ?: throw PatchException("Netflix Application class $appType not found in DEX")
-    val onCreate = cls.methods.firstOrNull {
+    if (cls.methods.any { it.name == BOOTSTRAP_NAME }) {
+        throw PatchException("Netflix Application already declares $BOOTSTRAP_NAME")
+    }
+    val onCreate = cls.methods.singleOrNull {
         it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null
     } ?: throw PatchException("Netflix Application $appType missing onCreate()")
-
-    if (!state.appOnCreateHooked) {
-        val superIdx = onCreate.instructions.indexOfFirst {
-            it.opcode == Opcode.INVOKE_SUPER &&
-                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "onCreate"
-        }
-        val insertIdx = if (superIdx >= 0) superIdx + 1 else 0
-        onCreate.addInstruction(
-            insertIdx,
-            "invoke-static/range {p0 .. p0}, $RUNTIME_CLASS->onApplicationCreate(Landroid/content/Context;)V",
-        )
-        state.appOnCreateHooked = true
-    }
-    return onCreate
+    val helper = createNetflixBootstrap(onCreate)
+    cls.methods.add(helper)
+    state.bootstrap = helper
+    return helper
 }
 
 internal fun markNetflixFeatureApplied(featureId: String) {

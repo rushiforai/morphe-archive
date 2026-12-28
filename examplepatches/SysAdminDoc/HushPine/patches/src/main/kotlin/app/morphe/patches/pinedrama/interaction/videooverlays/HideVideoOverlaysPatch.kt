@@ -35,9 +35,9 @@ internal object FeedReportButtonGateFingerprint : Fingerprint(
 )
 
 /**
- * The part of Hushfeed's Hide video overlays that PineDrama 48.3.3 has a native hook for: the
+ * The part of Hushfeed's Hide video overlays that PineDrama 48.3.4 has a native hook for: the
  * Full screen pill's own slot, the regional Report button's gate and the list the badge renderer
- * draws. Hushfeed's location cards (PoiAnchorView2, PoiDealAnchorView) aren't in 48.3.3, and its
+ * draws. Hushfeed's location cards (PoiAnchorView2, PoiDealAnchorView) aren't in 48.3.4, and its
  * view-id hides (caption, music line, right column, surveys) were read off TikTok's live view
  * tree, which PineDrama's cells don't share, so neither is here.
  */

@@ -1,0 +1,392 @@
+{
+ "app-instagram": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/instagram.svg",
+  "label": "Instagram",
+  "tags": "✨ 🔑 🧪"
+ },
+ "app-instagram-instants-457": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/instagram-instants.svg",
+  "label": "Instagram Instants (457)",
+  "tags": "✨ 🧪"
+ },
+ "app-instaprime": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/instagram.svg",
+  "label": "InstaPrime",
+  "tags": "💎 🔕 🧪"
+ },
+ "app-telegraph": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/telegraph.svg",
+  "label": "Telegraph (Graph Messenger)",
+  "tags": "🚫 🛡️ 💎 🔕 ✨"
+ },
+ "app-tinder": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/tinder.svg",
+  "label": "Tinder",
+  "tags": "🚫 💎 🛡️ 🔕 🎨 ✨ 🧪"
+ },
+ "app-badoo": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/badoo.svg",
+  "label": "Badoo",
+  "tags": "🚫 🛡️ 🔕 ✨"
+ },
+ "app-buzzcast": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/buzzcast.svg",
+  "label": "BuzzCast",
+  "tags": "🚫 💎 🛡️ 🔕 🎨 ✨ 🧪"
+ },
+ "app-ometv": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/ometv.svg",
+  "label": "OmeTV",
+  "tags": "🛡️"
+ },
+ "app-preview-for-instagram-feed": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/preview-for-instagram-feed.svg",
+  "label": "Preview for Instagram Feed",
+  "tags": "🚫 💎"
+ },
+ "app-stickermaker-wasticker": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/stickermaker-wasticker.svg",
+  "label": "StickerMaker - WASticker",
+  "tags": "🚫 💎"
+ },
+ "app-sticker-ly": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/sticker-ly.svg",
+  "label": "Sticker.ly",
+  "tags": "🚫 💎 🧪"
+ },
+ "app-pinterest": {
+  "category": "💬 Social & messaging",
+  "icon": "assets/readme/app-icons/pinterest.svg",
+  "label": "Pinterest",
+  "tags": "🚫 🛡️ 🎨 ✨"
+ },
+ "app-picsart": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/picsart.svg",
+  "label": "Picsart",
+  "tags": "🚫 💎 🔕 🎨 🧪"
+ },
+ "app-lightroom": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/lightroom.svg",
+  "label": "Lightroom",
+  "tags": "💎 🔕"
+ },
+ "app-blackmagic-camera": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/blackmagic-camera.svg",
+  "label": "Blackmagic Camera",
+  "tags": "🛡️ 🔑 🔕 ✨"
+ },
+ "app-native-camera": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/native-camera.svg",
+  "label": "Native Camera",
+  "tags": "💎 🔑"
+ },
+ "app-xiaomi-camera": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/xiaomi-camera.svg",
+  "label": "Xiaomi Camera",
+  "tags": "🛡️ ✨ 📱"
+ },
+ "app-background-eraser": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/background-eraser.svg",
+  "label": "Background Eraser",
+  "tags": "🚫"
+ },
+ "app-background-eraser-remove-bg": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/background-eraser-remove-bg.svg",
+  "label": "Background Eraser - Remove BG",
+  "tags": "🚫 💎 📱"
+ },
+ "app-photo-search": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/photo-search.svg",
+  "label": "Photo Search",
+  "tags": "🚫 💎"
+ },
+ "app-image-video-date-fixer": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/image-video-date-fixer.svg",
+  "label": "Image & Video Date Fixer",
+  "tags": "💎"
+ },
+ "app-privary-secure-photo-vault": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/privary-secure-photo-vault.svg",
+  "label": "PRIVARY Secure Photo Vault",
+  "tags": "🚫 💎 📱"
+ },
+ "app-amnis": {
+  "category": "📺 Video & downloads",
+  "icon": "assets/readme/app-icons/amnis.svg",
+  "label": "Amnis",
+  "tags": "🚫 💎 📱"
+ },
+ "app-snaptube": {
+  "category": "📺 Video & downloads",
+  "icon": "assets/readme/app-icons/snaptube.svg",
+  "label": "Snaptube",
+  "tags": "🚫 🛡️ 🔕 📱"
+ },
+ "app-video-downloader": {
+  "category": "📺 Video & downloads",
+  "icon": "assets/readme/app-icons/video-downloader.svg",
+  "label": "Video Downloader",
+  "tags": "🚫 💎 🔕 🔑"
+ },
+ "app-torrent-stream": {
+  "category": "📺 Video & downloads",
+  "icon": "assets/readme/app-icons/torrent-stream.svg",
+  "label": "Torrent Stream",
+  "tags": "🚫 💎"
+ },
+ "app-plants-vs-zombies-free": {
+  "category": "🎮 Games",
+  "icon": "assets/readme/app-icons/plants-vs-zombies-free.svg",
+  "label": "Plants vs. Zombies FREE",
+  "tags": "🚫 ✨ 📱"
+ },
+ "app-hello-kitty-world": {
+  "category": "🎮 Games",
+  "icon": "assets/readme/app-icons/hello-kitty-world.svg",
+  "label": "Hello Kitty World",
+  "tags": "🚫 ✨"
+ },
+ "app-igames-ps2": {
+  "category": "🎮 Games",
+  "icon": "assets/readme/app-icons/igames-ps2.svg",
+  "label": "IGAMES+PS2",
+  "tags": "🚫 💎 ✨ 📱"
+ },
+ "app-payback-3": {
+  "category": "🎮 Games",
+  "icon": "assets/readme/app-icons/payback-3.svg",
+  "label": "Payback 3",
+  "tags": "🚫 💎"
+ },
+ "app-happymod": {
+  "category": "🎮 Games",
+  "icon": "assets/readme/app-icons/happymod.svg",
+  "label": "HappyMod",
+  "tags": "🚫 🛡️"
+ },
+ "app-colornote": {
+  "category": "📝 Productivity & notes",
+  "icon": "assets/readme/app-icons/colornote.svg",
+  "label": "ColorNote",
+  "tags": "💎 🔕"
+ },
+ "app-xiaomi-notes": {
+  "category": "📝 Productivity & notes",
+  "icon": "assets/readme/app-icons/xiaomi-notes.svg",
+  "label": "Xiaomi Notes",
+  "tags": "📱 ✨ 🧪"
+ },
+ "app-claude": {
+  "category": "📝 Productivity & notes",
+  "icon": "assets/readme/app-icons/claude.svg",
+  "label": "Claude",
+  "tags": "🛡️ ✨ 📱"
+ },
+ "app-google-translate": {
+  "category": "📝 Productivity & notes",
+  "icon": "assets/readme/app-icons/google-translate.svg",
+  "label": "Google Translate",
+  "tags": "🎨 📱"
+ },
+ "app-notifications-simulator": {
+  "category": "📝 Productivity & notes",
+  "icon": "assets/readme/app-icons/notifications-simulator.svg",
+  "label": "Notifications Simulator",
+  "tags": "🚫 🔕"
+ },
+ "app-car-scanner": {
+  "category": "🗺️ Maps, cars & outdoors",
+  "icon": "assets/readme/app-icons/car-scanner.svg",
+  "label": "Car Scanner",
+  "tags": "🚫 💎"
+ },
+ "app-drivvo": {
+  "category": "🗺️ Maps, cars & outdoors",
+  "icon": "assets/readme/app-icons/drivvo.svg",
+  "label": "Drivvo",
+  "tags": "🚫 💎 ✨"
+ },
+ "app-gps-speedometer": {
+  "category": "🗺️ Maps, cars & outdoors",
+  "icon": "assets/readme/app-icons/gps-speedometer.svg",
+  "label": "GPS SpeedoMeter",
+  "tags": "🛡️ 📱"
+ },
+ "app-fake-gps-location": {
+  "category": "🗺️ Maps, cars & outdoors",
+  "icon": "assets/readme/app-icons/fake-gps-location.svg",
+  "label": "Fake GPS Location",
+  "tags": "💎 🔕"
+ },
+ "app-rastreador-correios": {
+  "category": "🗺️ Maps, cars & outdoors",
+  "icon": "assets/readme/app-icons/rastreador-correios.svg",
+  "label": "Rastreador Correios (Rastreio Black)",
+  "tags": "🚫 💎"
+ },
+ "app-rastreio-correios": {
+  "category": "🗺️ Maps, cars & outdoors",
+  "icon": "assets/readme/app-icons/rastreio-correios.svg",
+  "label": "Rastreio Correios (Lardev)",
+  "tags": "🚫 💎 🔕"
+ },
+ "app-gb-clube": {
+  "category": "🗺️ Maps, cars & outdoors",
+  "icon": "assets/readme/app-icons/gb-clube.svg",
+  "label": "GB Clube",
+  "tags": "🚫 💎 🛡️"
+ },
+ "app-pixel-camera": {
+  "category": "📷 Photo & camera",
+  "icon": "assets/readme/app-icons/pixel-camera.svg",
+  "label": "Pixel Camera",
+  "tags": "🧪"
+ },
+ "app-pixel-launcher": {
+  "category": "🏠 Launchers",
+  "icon": "assets/readme/app-icons/pixel-launcher.svg",
+  "label": "Pixel Launcher",
+  "tags": "📱"
+ },
+ "app-f-droid": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/f-droid.svg",
+  "label": "F-Droid",
+  "tags": "🎨"
+ },
+ "app-mediafire": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/mediafire.svg",
+  "label": "MediaFire",
+  "tags": "🚫 💎 🎨"
+ },
+ "app-root-checker": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/root-checker.svg",
+  "label": "Root Checker",
+  "tags": "🚫 💎 🎨"
+ },
+ "app-zarchiver": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/zarchiver.svg",
+  "label": "ZArchiver",
+  "tags": "🎨 💎 🛡️"
+ },
+ "app-solid-explorer": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/solid-explorer.svg",
+  "label": "Solid Explorer",
+  "tags": "💎"
+ },
+ "app-mi-file-manager": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/mi-file-manager.svg",
+  "label": "Mi File Manager",
+  "tags": "🚫 🔕 📱"
+ },
+ "app-cpu-x": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/cpu-x.svg",
+  "label": "CPU X",
+  "tags": "💎 🎨"
+ },
+ "app-cpu-z": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/cpu-z.svg",
+  "label": "CPU-Z",
+  "tags": "🚫 💎 ✨"
+ },
+ "app-devcheck": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/devcheck.svg",
+  "label": "DevCheck",
+  "tags": "💎 🎨 ✨"
+ },
+ "app-morphe-manager": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/morphe-manager.svg",
+  "label": "Morphe Manager",
+  "tags": "🔕 ✨"
+ },
+ "app-speedtest": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/speedtest.svg",
+  "label": "Speedtest",
+  "tags": "🚫 💎 🛡️ 🎨"
+ },
+ "app-tdm": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/tdm.svg",
+  "label": "TDM",
+  "tags": "🚫 💎 🛡️"
+ },
+ "app-auto-transfer": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/auto-transfer.svg",
+  "label": "Auto Transfer",
+  "tags": "🚫 💎"
+ },
+ "app-auto-transfer-phone-to-sd-card": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/auto-transfer-phone-to-sd-card.svg",
+  "label": "Auto Transfer: Phone To SD Card",
+  "tags": "🚫 💎"
+ },
+ "app-hyperos-downloader": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/hyperos-downloader.svg",
+  "label": "HyperOS Downloader",
+  "tags": "🚫 💎 🔕 🔑"
+ },
+ "app-http-injector": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/http-injector.svg",
+  "label": "HTTP Injector",
+  "tags": "💎 ✨"
+ },
+ "app-glassify": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/glassify.svg",
+  "label": "Glassify",
+  "tags": "🚫 💎 🔑"
+ },
+ "app-yoosee": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/yoosee.svg",
+  "label": "Yoosee",
+  "tags": "🚫 🔕"
+ },
+ "app-icsee": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/icsee.svg",
+  "label": "iCSee",
+  "tags": "🚫 🔕 🧪"
+ },
+ "app-bisbi": {
+  "category": "🛠️ Tools & utilities",
+  "icon": "assets/readme/app-icons/bisbi.svg",
+  "label": "Bisbi",
+  "tags": "💎"
+ }
+}

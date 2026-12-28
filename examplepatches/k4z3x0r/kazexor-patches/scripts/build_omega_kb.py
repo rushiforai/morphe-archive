@@ -22,14 +22,13 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Set
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from repo_paths import ROOT, inventory_path
 OMEGA_RESEARCH_DIR = pathlib.Path.home() / ".kazexor" / "omega-research"
 OMEGA_OUT_DIR = ROOT / "engineering" / "omega"
 
 SLUG_TO_PKG: Dict[str, str] = {
     "warp1111": "com.cloudflare.onedotonedotonedotone",
     "booking": "com.booking",
-    "capcut": "com.lemon.lvoverseas",
     "duolingo": "com.duolingo",
     "facebook": "com.facebook.katana",
     "fblite": "com.facebook.lite",
@@ -136,9 +135,7 @@ def main() -> int:
     ap.add_argument("--state", default="IMPLEMENTED", help="Default lifecycle state for active portfolio patches")
     args = ap.parse_args()
 
-    inv = load_json(ROOT / "rea" / "APK_INVENTORY.json")
-    if not inv or not inv.get("apps"):
-        inv = load_json(ROOT / "research" / "reports" / "APK_INVENTORY.json")
+    inv = load_json(inventory_path())
     if not inv or not inv.get("apps"):
         print("ERROR: APK_INVENTORY.json not found.", file=sys.stderr)
         return 2

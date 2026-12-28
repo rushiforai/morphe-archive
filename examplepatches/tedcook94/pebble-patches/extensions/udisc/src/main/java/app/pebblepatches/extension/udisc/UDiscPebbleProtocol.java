@@ -23,9 +23,14 @@ final class UDiscPebbleProtocol {
     static final int KEY_COURSE_NAME = 10;
     static final int KEY_PLAYER_COUNT = 11;
     static final int KEY_STARTING_HOLE = 12;
+    static final int KEY_ROUND_ID = 13;
+    /** Position on the scorecard. Watchapps from 1.0.5 on also send KEY_PLAYER_ID, which wins. */
     static final int KEY_PLAYER = 20;
     static final int KEY_HOLE = 21;
     static final int KEY_SCORE = 22;
+    static final int KEY_PLAYER_ID = 23;
+    /** Little-endian int32 per player. */
+    static final int KEY_PLAYER_IDS = 24;
 
     // Phone to watch. Every scorecard message is a full snapshot, including the current hole.
     static final int MSG_SCORECARD = 1;

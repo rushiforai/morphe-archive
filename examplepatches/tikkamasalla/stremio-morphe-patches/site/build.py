@@ -60,6 +60,14 @@ MORE_INFO = {
     "Remember tracks per show": [("Per-show track memory", "index.html#per-show-track-memory"),
                                  ("Tracks and subtitles", "docs/features.html#tracks-and-subtitles")],
     "Hide spoilers": [("Spoiler shield", "index.html#spoiler-shield")],
+    "Player clock": [("Also included", "index.html#also-included"),
+                     ("Settings and playback extras", "docs/features.html#settings-and-playback-extras")],
+    "Block tracking": [("Also included", "index.html#also-included"),
+                       ("Settings and playback extras", "docs/features.html#settings-and-playback-extras")],
+    "Remove unneeded permissions": [("Also included", "index.html#also-included"),
+                                    ("Settings and playback extras", "docs/features.html#settings-and-playback-extras")],
+    "Skip broken styled subtitle lines": [("Also included", "index.html#also-included")],
+    "LiveEar tap": [("Fingerprint Lookahead", "index.html#fingerprint-lookahead")],
     "Smoother playback": [("Also included", "index.html#also-included"),
                           ("Settings and playback extras", "docs/features.html#settings-and-playback-extras")],
     "Mod settings": [("Open Mod settings", "index.html#install")],
@@ -361,7 +369,7 @@ LIST_RE = re.compile(r"^(\s*)([*+-]|\d+[.)])\s+(.*)$")
 # ---------------------------------------------------------------- page chrome
 
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
-           "%3Crect width='32' height='32' rx='7' fill='%235b67f1'/%3E"
+           "%3Crect width='32' height='32' rx='7' fill='%237b5bf5'/%3E"
            "%3Cpath d='M11 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E")
 
 
@@ -668,8 +676,11 @@ def build_index(readme, patches, apps, docs, version, release_url, mpp_url):
              '<h2 id="supported-apps">Supported apps</h2><div class="cards">']
     for app, plist in apps.items():
         pkg = plist[0]["package"]
-        vers = sorted({v for q in plist for v in q["versions"]})
-        extra = f"<p>Supports Vimu {esc(', '.join(vers))}.</p>" if vers else "<p>Android TV and phone builds, see the version table below.</p>"
+        vers = sorted(
+            {v for q in plist for v in q["versions"]},
+            key=lambda s: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", s)],
+        )
+        extra = f"<p>Supports {esc(app)} {esc(', '.join(vers))}.</p>" if vers else "<p>Android TV and phone builds, see the version table below.</p>"
         parts.append(f'<a class="card" href="patches/index.html#{slugify(app)}"><strong>{esc(app)}</strong>'
                      f"<span><code>{esc(pkg)}</code></span><span>{len(plist)} patches</span>{extra}</a>")
     parts.append("</div>")

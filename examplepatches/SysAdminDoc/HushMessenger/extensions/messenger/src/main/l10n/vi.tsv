@@ -148,9 +148,16 @@ call_recording_folder_refused	Không dùng được thư mục đó. Hãy chọn
 call_recording_format	Lưu cuộc gọi dưới dạng
 call_recording_format_wav	WAV, chất lượng tốt nhất
 call_recording_format_ogg	OGG Opus, nhẹ hơn khoảng mười lần
-call_recording_format_help	Một giờ gọi chiếm khoảng 115 MB ở dạng WAV và chừng 10 MB ở dạng Opus, giọng nói nghe gần như nhau. WAV mở được ở mọi nơi, còn vài trình phát cũ thì không biết Opus.
+call_recording_format_m4a	M4A (AAC), mở được ở mọi nơi
+call_recording_format_help	Một giờ gọi chiếm khoảng 115 MB ở dạng WAV, chừng 10 MB ở dạng Opus và khoảng 30 MB ở dạng M4A, giọng nói nghe gần như nhau. WAV và M4A mở được ở mọi nơi, còn vài trình phát cũ thì không biết Opus.
 call_recording_format_picked	Lưu cuộc gọi dưới dạng: %1$s
-call_recording_format_unavailable	Điện thoại này không có bộ mã hóa Opus, nên dù bạn chọn gì thì cuộc gọi vẫn được lưu ở dạng WAV.
+call_recording_format_unavailable	Điện thoại này không có bộ mã hóa Opus, nên OGG Opus được lưu ở dạng WAV.
+call_recording_bitrate	Chất lượng Opus và M4A
+call_recording_bitrate_auto	Tự động
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s, khoảng %2$s MB mỗi phút
+call_recording_bitrate_help	Cao hơn thì nghe rõ hơn một chút và tệp lớn hơn. Cuộc gọi đến dưới dạng giọng nói 16 kHz, nên trên 64 kbps không thêm được gì nghe thấy. Tự động dùng 24 kbps cho Opus và 64 kbps cho M4A. Khi mỗi bên một kênh, mỗi bên nhận mức này. WAV không nén nên không bị ảnh hưởng. Ghi cả màn hình dùng mức này cho tiếng của video, ở mức Tự động là 32 kbps.
+call_recording_bitrate_picked	Chất lượng Opus và M4A: %1$s
 call_recording_tracks	Hai bên
 call_recording_tracks_mixed	Chung một kênh
 call_recording_tracks_sides	Mỗi bên một kênh, bạn ở bên trái
@@ -165,9 +172,18 @@ call_recording_notify	Thông báo khi lưu xong cuộc gọi
 call_recording_notify_help	Một thông báo ngay khi bản ghi được ghi xuống, kèm tên tệp. Nhấn để nghe, chọn Gửi vào một đoạn chat để cất vào đoạn chat của chính bạn, hoặc Chia sẻ để gửi đi nơi khác.
 call_recording_hide_buttons	Ẩn Tạm dừng và Dừng khi đang ghi
 call_recording_hide_buttons_help	Tạm dừng và Dừng không hiện trên màn hình cuộc gọi khi cuộc gọi đang được ghi âm. Dừng ghi từ thông báo ghi âm hoặc bằng cách gác máy. Nếu Messenger không thể hiện thông báo, hoặc bạn vuốt bỏ thông báo đó, các nút sẽ hiện lại.
+call_recording_fold_buttons	Thu gọn Tạm dừng và Dừng
+call_recording_fold_buttons_help	Khi đang ghi cuộc gọi, Tạm dừng và Dừng thu gọn thành một nút nhỏ có dấu chấm và thời gian. Chạm vào để mở Tạm dừng và Dừng; sau 5 giây chúng tự thu gọn lại. Nếu Ẩn Tạm dừng và Dừng khi đang ghi cũng bật thì tùy chọn đó được ưu tiên.
+call_recording_folded_open	Đang ghi, %1$s. Chạm để Tạm dừng hoặc Dừng
 call_recording_video	Ghi cả màn hình
 call_recording_video_help	Khi bắt đầu ghi, Android cũng được yêu cầu ghi màn hình. Nếu bạn đồng ý, cuộc gọi được lưu thành một video duy nhất có âm thanh của cả hai bên, trong Movies/Messenger Calls hoặc thư mục bạn đã chọn, thay cho tệp âm thanh. Android hỏi mỗi lần, và từ Android 14 không gì có thể bỏ qua câu hỏi đó. Nếu bạn từ chối, hoặc không tạo được video, bạn vẫn nhận tệp âm thanh như thường lệ. Mọi thứ trên màn hình đều được ghi, kể cả thông báo. Cuộc gọi tự ghi khi Messenger đang chạy nền chỉ lưu âm thanh.
 call_recording_video_on	Đang ghi màn hình
+call_recording_video_quality	Chất lượng video màn hình
+call_recording_video_quality_size	%1$dp, %2$d khung hình mỗi giây
+call_recording_video_quality_help	Dành cho Ghi cả màn hình. Tự động giữ cạnh dài ở 1280 và 30 khung hình mỗi giây. Kích thước là cạnh ngắn của màn hình, không bao giờ lớn hơn chính màn hình hay vượt quá mức bộ mã hóa của điện thoại nhận được. Nhiều điểm ảnh và khung hình hơn thì tệp lớn hơn.
+call_recording_video_quality_picked	Video màn hình: %1$s
+call_recording_video_hevc	Video màn hình nhỏ hơn (H.265)
+call_recording_video_hevc_help	Ghi màn hình ở dạng H.265, giữ cùng hình ảnh trong tệp nhỏ hơn. Một số điện thoại, trình duyệt và máy tính cũ không phát được H.265. Điện thoại không có bộ mã hóa H.265 vẫn ghi H.264 như trước.
 call_recording_saved_channel	Bản ghi âm cuộc gọi đã lưu
 call_recording_saved_title	Đã lưu bản ghi âm cuộc gọi
 call_recording_share	Chia sẻ
@@ -1037,7 +1053,7 @@ mark_read	Đánh dấu là đã đọc
 mark_read_done	Đã đánh dấu là đã đọc
 mark_read_nothing	Không có tin nhắn mới nào để đánh dấu là đã đọc
 save_view_once	Nút Lưu trên nội dung xem một lần
-save_view_once_help	Thêm nút Lưu vào ảnh xem một lần và Quicksnap khi Cho phép chụp màn hình đang bật. Một lần chạm sẽ giữ những gì đang hiện trên màn hình vào ảnh của bạn trong Pictures/Messenger, nên bạn không mất nó khi ảnh đóng lại hoặc bị thu hồi. Với video, nó giữ khung hình bạn đang xem.
+save_view_once_help	Thêm nút Lưu vào ảnh xem một lần và Quicksnap khi Cho phép chụp màn hình đang bật. Một lần chạm sẽ giữ chính bức ảnh, không kèm các nút và ô tin nhắn của Messenger, vào ảnh của bạn trong Pictures/Messenger, nên bạn không mất nó khi ảnh đóng lại hoặc bị thu hồi. Với video, nó giữ khung hình bạn đang xem.
 save_view_once_button	Lưu
 save_view_once_saved	Đã lưu vào %1$s
 save_view_once_failed	Không lưu được mục đó.

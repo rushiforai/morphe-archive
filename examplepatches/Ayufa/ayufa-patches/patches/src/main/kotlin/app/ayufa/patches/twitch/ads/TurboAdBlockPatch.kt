@@ -17,12 +17,12 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import org.w3c.dom.Element
 import java.net.URI
 
-private const val DEFAULT_SERVER = "https://as.luminous.dev"
+private const val DEFAULT_SERVER = ""
 
 @Suppress("unused")
 val turboAdBlockPatch = bytecodePatch(
     name = "Turbo playlist proxy",
-    description = "Fetches ad-free live HLS playlists via a VideoAdBlockForTwitch-compatible proxy server instead of blocking ads in-app. Video segments stream directly from Twitch CDN. Includes /health monitoring; pair with the Auto fallback relay patch for automatic failover.",
+    description = "Blocks live HLS ads on-device by default via the built-in relay. Uses a VideoAdBlockForTwitch v6.1-style multi-session ad swap at full quality and falls back to a 360p relay when needed. Optional /health-monitored Turbo proxy server support. Video segments stream directly from Twitch CDN.",
     default = true,
 ) {
     category("Turbo")
@@ -33,7 +33,7 @@ val turboAdBlockPatch = bytecodePatch(
         key = "serverUrl",
         default = DEFAULT_SERVER,
         title = "Turbo Proxy Server URL",
-        description = "Base URL of a public ad-free proxy (luminous / VideoAdBlockForTwitch compatible, e.g. https://as.luminous.dev) or your own server. " +
+        description = "Optional base URL of your own VideoAdBlockForTwitch v6.1+ / Turbo sharing server. Leave empty (default) to block ads on-device without any external proxy. " +
             "Can also be changed anytime in Ayufa Settings.",
     ) { it.isNullOrBlank() || validateServerUrl(it.trim()) == null }
 

@@ -11,6 +11,7 @@
  * - Jav1x (https://github.com/Jav1x)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Written by lavinhoque33, 2026-11-24.
  *
@@ -219,6 +220,8 @@ public final class PlaybackSpeedControls {
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.width = 0;
             params.height = dipToPixels(44);
+            // Align the button bounds, not the different baselines of one- and two-line presets.
+            params.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, GridLayout.CENTER);
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
             params.setMargins(margin, margin, margin, margin);
             grid.addView(button, params);

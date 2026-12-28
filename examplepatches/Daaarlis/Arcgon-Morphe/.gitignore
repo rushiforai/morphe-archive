@@ -1,0 +1,15 @@
+*.apk
+*.apks
+*.aab
+*.mpp
+*.mpe
+*.dex
+*.so
+*.ja
+*.jks
+*.keystore
+*.pem
+*.key
+*.pass
+build/
+__pycache__/

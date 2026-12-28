@@ -150,9 +150,10 @@ Clean-install tap path on 2.4.1 (TV emulator, no sign-in or permission needed fi
    **Export configuration**, **Restore configuration**, **Done** (right-hand column).
 2. **Add new source** → source-type list: **Playlist (m3u)**, **Xtream Codes**, **HDHomeRun**,
    **Stalker Portal**, **Plex (Beta)**, **Tvheadend**, **Tvheadend (HTSP)**; **Next** / **Back**.
-3. Playlist → **Enter address** (or **Select local playlist**), authentication fields → **Next**.
+3. Playlist (press OK on it to pick it) → **Enter address** (the app loads it before it goes on, or **Select local playlist**), authentication fields → **Next**.
 4. **Add epg sources** page: **Add XMLTV epg** row → *Configure epg source* (**XMLTV epg url**,
-   **Select local epg**, **Time offset**) → **Done** / **Cancel**.
+   **Select local epg**, **Time offset**) → **Done** / **Cancel**. The first EPG source is free. The unpatched
+   app then renames the row to **Add XMLTV epg (Purchase Sparkle TV Plus)**.
 5. *Change source settings*: **Name**, **Color**, **Enable channels**, **Channel numbering** →
    **Add** / **Back**. Back on the overview the new source is listed under **Add new source**.
 6. **Done** → Finish screen (sync counts per source, e.g. *Channels: 1*) → **Close** →
@@ -179,11 +180,20 @@ local test m3u and XMLTV:
   line comes from Play services itself.) `dumpsys package` has no `AD_ID`, `ACCESS_ADSERVICES_*` or
   install-referrer permission.
 
+`tools/device_test.py` on the same emulator, now with Play but no Google account (2026-12-27), each time from a
+clean install:
+
+- The patched build passes every check: a second EPG source can be added, Analytics reports itself disabled and the
+  ad permissions are gone. Play billing failed in that run (*In-app billing API version 3 is not supported*), so the
+  billing-failure path keeps the setup unlocked too.
+- The unpatched app fails the EPG check and all the tracking checks. Its setup buttons do nothing for the first
+  seconds, until Google Play has answered.
+
 **Only exercised on 2.4.0**, with the same hooks: live playback, timeshift, VOD and the Movies/Series
 screens, DVR, multiview, category/EPG editing, and collection staying off with *Send diagnostic
 information* on.
 
-**Not exercised:** a physical TV, and the billing-failure path, which needs a device with Play installed.
+**Not exercised:** a physical TV, and a Play account with or without a Plus purchase.
 
 ## Known issues and limits
 

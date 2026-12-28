@@ -693,10 +693,11 @@ val settingsPatch = resourcePatch(
         ResourceUtils.writeUnsupportedSettings()
         ResourceUtils.writePatchInformation()
 
-        if (ResourceUtils.useSettingsSections) {
-            document(ResourceUtils.RVX_PREFERENCE_PATH).use { arrangeYouTubeSettings(it.documentElement) }
-            ResourceUtils.groupCairoSettingsEntry()
+        document(ResourceUtils.RVX_PREFERENCE_PATH).use {
+            pruneLiquidGlassSettings(it.documentElement)
+            if (ResourceUtils.useSettingsSections) arrangeYouTubeSettings(it.documentElement)
         }
+        if (ResourceUtils.useSettingsSections) ResourceUtils.groupCairoSettingsEntry()
 
         if (VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE.included == true) {
             applyVisualPreferenceIcons()

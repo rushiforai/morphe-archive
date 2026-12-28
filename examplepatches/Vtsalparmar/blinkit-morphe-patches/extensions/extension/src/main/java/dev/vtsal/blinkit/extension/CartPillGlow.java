@@ -36,7 +36,7 @@ public final class CartPillGlow {
     static void install(android.content.Context c){appContext=new WeakReference<>(c.getApplicationContext());}
     private static boolean dark(){android.content.Context c=appContext.get();return c==null||SettingsStyle.dark(c);}
     // Original cart_strip_v3.xml and cart_strip_3d.xml share this exact inner container.
-    private static final int NATIVE_PILL_ID=0x7f0b05aa;
+    private static final int NATIVE_PILL_ID=0x7f0b05af;
     private static String composeStage="Not bound",legacyStage="Not bound";
     static String diagnostic(){return "Compose: "+composeStage+" · Views: "+legacyStage;}
     private static void composeReport(String stage){if(!stage.equals(composeStage)){composeStage=stage;android.util.Log.i("BlinkitCartGlow","Compose: "+stage);}}
@@ -67,6 +67,23 @@ public final class CartPillGlow {
     private static final float[] distance=new float[W*H],power=new float[2*N],spread=new float[2*N],fall=new float[1025];
     private static Bitmap texture;
     private static float lastRatio;
+    private static long textureTime = -1;
+    private static boolean textureDark;
+    private static final class Shape {
+        final int[] phases=new int[W*H];
+        final float[] distances=new float[W*H];
+        final float ratio;
+        Shape(float r){ratio=r;}
+    }
+    private static volatile Shape ready;
+    private static volatile boolean preparing;
+    private static void prepareShape(float ratio) {
+        try {
+            Shape next=new Shape(ratio);
+            compute(next.phases,next.distances,ratio);
+            ready=next;
+        } finally { preparing=false; }
+    }
     private static final float[] hues=new float[8],levels=new float[8],widths=new float[8];
     private static float blend(float[] values,int index){
         float u=index*(8f/N);
@@ -84,7 +101,21 @@ public final class CartPillGlow {
             }
         }
         if(lastRatio==ratio)return;
-        lastRatio=ratio;
+        Shape next=ready;
+        if(next!=null){
+            ready=null;
+            System.arraycopy(next.phases,0,phase,0,phase.length);
+            System.arraycopy(next.distances,0,distance,0,distance.length);
+            lastRatio=next.ratio;
+            textureTime=-1;
+        }
+        if(lastRatio!=ratio && !preparing){
+            preparing=true;
+            try { android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(()->prepareShape(ratio)); }
+            catch(RuntimeException ignored){preparing=false;}
+        }
+    }
+    private static void compute(int[] phase,float[] distance,float ratio){
         for(int j=0,k=0;j<H;j++)for(int i=0;i<W;i++,k++){
             double x=((i+.5)/W-.5)*(ratio+1.5),y=((j+.5)/H-.5)*2.5;
             distance[k]=(float)(Math.hypot(Math.max(0,Math.abs(x)-(ratio-1)*.5),y)-.5);
@@ -127,8 +158,16 @@ public final class CartPillGlow {
     private static void border(Canvas c,float w,float h,float d,float pulse,float opacity,boolean dark){
         if(w<=0||h<=0)return;
         float ratio=Math.max(1,w/h);
+        // Keep drawing the last smooth texture during native width transitions.
+        ratio=Math.round(ratio*32f)/32f;
         geometry(ratio);
+        if(lastRatio==0){
+            if(!flowEnabled()){compute(phase,distance,ratio);lastRatio=ratio;}
+            else return;
+        }
         long time=flowEnabled()?SystemClock.uptimeMillis():0L;
+        if(textureTime<0||time<textureTime||time-textureTime>=FRAME_DELAY_MS||textureDark!=dark){
+        textureTime=time;textureDark=dark;
         int[] palette=dark?DARK_HALO:LIGHT_HALO;
         // Each region evolves locally. No common rotation or synchronized reset.
         for(int j=0;j<8;j++){
@@ -159,6 +198,7 @@ public final class CartPillGlow {
             pixels[k]=glowPixel(rgb[i],(int)fade);
         }
         texture.setPixels(pixels,0,W,0,0,W,H);
+        }
         float pad=.75f*h;
         dest.set(-pad,-pad,w+pad,h+pad);
         rim.setAlpha(Math.round(255*opacity));
@@ -170,7 +210,7 @@ public final class CartPillGlow {
         Class<?> scope=Class.forName("androidx.compose.ui.node.d0");
         modifierFactory=Class.forName("androidx.compose.ui.draw.h").getMethod("f",modifier,fn);
         drawContent=scope.getMethod("a");scopeSize=scope.getMethod("h");density=scope.getMethod("getDensity");
-        drawContext=scope.getMethod("s0");canvasGetter=drawContext.getReturnType().getMethod("t");
+        drawContext=scope.getMethod("s0");canvasGetter=drawContext.getReturnType().getMethod("s");
         nativeCanvas=Class.forName("androidx.compose.ui.graphics.c").getMethod("b",canvasGetter.getReturnType());
         // Obfuscated original APK uses Unit.a, not Unit.INSTANCE.
         unit=Class.forName("kotlin.Unit").getField("a").get(null);
@@ -259,16 +299,29 @@ public final class CartPillGlow {
         ViewTreeObserver tree;
         final OuterHalo bloom;
         final Rect visibleRect=new Rect();
+        final Rect hostVisible=new Rect();
         final int[] pillPos=new int[2],hostPos=new int[2];
         WeakReference<View> haloHost=new WeakReference<>(null);
         Legacy(View v,View l){pill=new WeakReference<>(v);label=new WeakReference<>(l);bloom=new OuterHalo(this);}
         void attach(View v){if(tree!=null&&tree.isAlive())return;tree=v.getViewTreeObserver();tree.addOnPreDrawListener(this);}
+        private String countLabel;
+        private boolean hasCount;
+        private Method labelGetter;
         boolean visible(){
             View v=pill.get(),l=label.get();
             if(v==null||!LiveCartValue.glowEnabled()||InsightsNavigation.coveringStockCart()||!v.isAttachedToWindow()||!v.isShown()||v.getWindowVisibility()!=View.VISIBLE||!v.getGlobalVisibleRect(visibleRect))return false;
             if(!dimensions(v.getWidth(),v.getHeight(),v.getResources().getDisplayMetrics().density))return false;
             for(View a=v;a!=null;a=a.getParent() instanceof View?(View)a.getParent():null)if(a.getAlpha()<.03f)return false;
-            try{Object text=l.getClass().getMethod("getText").invoke(l);return text instanceof CharSequence&&CartValuePolicy.count(text.toString())>0;}
+            if(l==null)return false;
+            try{
+                if(labelGetter==null)labelGetter=l.getClass().getMethod("getText");
+                Object text=labelGetter.invoke(l);
+                if(!(text instanceof CharSequence))return false;
+                if(countLabel==null||!countLabel.contentEquals((CharSequence)text)){
+                    countLabel=text.toString();hasCount=CartValuePolicy.count(countLabel)>0;
+                }
+                return hasCount;
+            }
             catch(ReflectiveOperationException|RuntimeException e){return false;}
         }
         // Find the nearest local ancestor with room for the halo. Never
@@ -278,7 +331,7 @@ public final class CartPillGlow {
             v.getLocationInWindow(pillPos);
             View best=null;
             View full=null;
-            Rect visible=new Rect();
+            Rect visible=hostVisible;
             for(View a=v.getParent() instanceof View?(View)v.getParent():null;
                 a!=null&&a!=v.getRootView()&&a.getId()!=android.R.id.content;
                 a=a.getParent() instanceof View?(View)a.getParent():null){
@@ -317,7 +370,7 @@ public final class CartPillGlow {
             Rect b=bloom.getBounds();
             if(b.left!=x-pad||b.top!=y-pad||b.right!=x+v.getWidth()+pad||b.bottom!=y+v.getHeight()+pad)
                 bloom.setBounds(x-pad,y-pad,x+v.getWidth()+pad,y+v.getHeight()+pad);
-            if(animating(SystemClock.uptimeMillis()))bloom.invalidateSelf();
+            // The drawable tick already schedules the next pulse frame.
         }
         void update(){
             View v=pill.get();if(v==null){removeBloom();return;}

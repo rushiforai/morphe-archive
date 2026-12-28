@@ -174,7 +174,7 @@ object NativeSettingsPage {
                 }
             }
             action("preset", if (en) "Choose a preset" else "プリセットを選び直す",
-                if (en) "Recommended or ads-only setup" else "おすすめ構成または広告削除だけの構成を選びます") {
+                "現在：${SettingsProfiles.currentPresetLabel(host)}") {
                 MinimalSetup.choose(host)
             }
             action("updates", if (en) "Haiagaru update history" else "Haiagaru更新履歴",

@@ -4,7 +4,7 @@
 
 ### Changes
 
-* Retargeted to PineDrama 48.3.3 (version code 2024803030). All 145 patches apply to it. 48.2.3 isn't a target anymore, so update PineDrama before you repatch.
+* Retargeted to PineDrama 48.3.4 (version code 2024803040). All 145 patches apply to it. 48.2.3 isn't a target anymore, so update PineDrama before you repatch.
 * Clean full screen keeps the progress bar out of sight in clear display along with the bottom bar. Both come back when you tap the video, and a finger still dragging the progress bar keeps it there (#15).
 * Portrait videos no longer stretch in clear display with Clean full screen on. Hiding Android's bars made the window taller than the video, so the whole video now fits it, unless you chose Fill the screen (#15).
 * With Clean full screen on, the title and uploader stay off a new episode in the full screen viewer whichever way the viewer gets there (#15).
@@ -62,7 +62,7 @@
 * Pick another order for a profile's videos and the grid you came from follows it when you go back. It used to keep the old order until you opened the profile again.
 * **Docs:** The README's install steps drop the note about 0.5.0's PineDrama 48.0.4 now that 0.6.0 is out.
 * **Docs:** `Show the progress bar` stops mentioning a seek bar on sound previews. PineDrama 48.2.3 and later have no sound page to put one on.
-* **Docs:** The README's patch table adds the 33 new patches, and its install steps and supported target name PineDrama 48.3.3 and 145 patches.
+* **Docs:** The README's patch table adds the 33 new patches, and its install steps and supported target name PineDrama 48.3.4 and 145 patches.
 * **Tooling:** Translations are generated as one shared key table plus a compressed blob per language, which takes about 36,000 lines out of the source. 53 strings nothing showed anymore are gone from every language.
 * **Tooling:** Dead code is gone: the Friends feed's mutuals-only hooks, and the seen-history Save, Restore and Import screens that no settings page opened.
 * **Tooling:** The LIVE recorder is out of the extension, along with other code no patch could reach on PineDrama.
@@ -73,6 +73,7 @@
 * **Tooling:** Builds with the Morphe patches plugin 2.3.1, which makes its tasks work with Gradle's configuration cache. It brings the same Android Gradle plugin and Kotlin as 2.3.0.
 * **Tooling:** The release step says the Morphe Manager floor once in the README's release line. v0.6.0's summary already ended with it, and the tool added it again.
 * **Tooling:** The Feature Gate Lab's preset preview test waits for the Lab's own catalog load before it swaps in its test catalog. On a busy machine that load could land between the test's two previews, and the second one only said "Still reading".
+* **Tooling:** The checks on GitHub get as far as the tests now. The Gradle wrapper had no executable bit, so every run stopped before it built anything. Three build files that only a fresh Linux machine downloads had no checksum on record either, and the translation checks could only open two of their tables on Windows.
 
 ## 0.6.0 (2026-12-12)
 

@@ -1,3 +1,28 @@
+# [1.23.1](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.23.1) (2026-12-28)
+
+### Bug Fixes
+
+* **Account switcher avatar long-press crash:** fixed `NoSuchFieldError` on R8-obfuscated `kotlin.Unit.INSTANCE` when holding the Home toolbar avatar by returning `null` from `Function0<Object>` (matching `ArrowsBar` and `LichessPuzzles`).
+* **README badges:** switched broken `shields.io` dynamic badges (HTTP 525) to `badgen.net` and removed a duplicate Lichess Puzzles highlight entry.
+
+# [1.23.0](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.23.0) (2026-12-28)
+
+### Highlights
+
+* **Account switcher (#5):** hold your profile picture on the Home screen (or open **More → Showshin's Patches → Account switcher**) to quickly switch between locally saved Chess.com accounts without manual logout/login.
+  * **100% local & encrypted:** sessions are stored in Android's `no_backup` directory encrypted with **Android Keystore (AES-256-GCM)**; passwords (`pref_password`) and third-party login tokens (`pref_google_token`, `pref_facebook_token`) are strictly stripped and never stored.
+  * **Automatic 24-hour session check:** inactive saved accounts are checked at most once every 24 hours (with silent OAuth token refresh when possible, respecting **Prefer IPv4**) and clearly flagged if a session expires.
+  * **Clean isolation:** switching clears Chess.com's local cache/DB/cookies while keeping your **Lichess** login and Showshin's Patches settings intact; fully localized across all **10 languages** (`419/419` keys synced).
+  * **Chess.com ToS notice:** Chess.com's Terms of Service allow **one account per person** unless approved — using multiple accounts is discouraged, and a reminder is shown before adding an account.
+
+# [1.22.0](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.22.0) (2026-12-27)
+
+### Highlights
+
+* **Offline Tactical Coach commentary (built into Unlimited Game Review):** replaces generic stock review phrases in Phone Stockfish, PC Stockfish, and Lichess Game Reviews with offline tactical explanations across 20+ motifs (missed mates, hung queens/pieces, forks, Danger Levels, sacrifices, tricky traps, en passant, underpromotions, opening book), board arrows/squares, and all **13 native animated coach expressions** in **10 languages** (< 1 ms per 80-ply game).
+* **Sync Elo & Lichess Login for Lichess Puzzles:** added a **Sync Elo** card inside **Lichess Puzzles** settings to log in to **Lichess** or automatically use your signed-in **Chess.com** account, syncing **Puzzle**, **Rapid**, or **Blitz** Elo directly into your offline Glicko-2 puzzle rating.
+* **Google sign-in (MicroG-RE):** added the `Google sign-in` patch (`default = true`) so signing in with Google works on non-root patched/cloned installs through MicroG-RE (while preserving native Google Play Services sign-in automatically on root mounts), with localized MicroG-RE setup prompt in all **10 languages**.
+
 # [1.21.1](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.21.1) (2026-12-27)
 
 ### Improvements

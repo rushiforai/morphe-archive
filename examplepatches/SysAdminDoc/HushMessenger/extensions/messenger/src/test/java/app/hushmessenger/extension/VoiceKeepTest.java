@@ -63,6 +63,23 @@ public class VoiceKeepTest {
     private static boolean unmount(Controller controller) { return controllerPause(controller); }
     private static boolean recordingStarts(Manager manager) { return managerPause(manager); }
 
+    /** The manager's stop (LX/79v;->A05()V), which stops and releases its player, asking first the way the patch has it. */
+    private static boolean managerStop(Manager manager) { return VoiceKeep.keep(manager); }
+    private static boolean accountSwitch(Manager manager) { return managerStop(manager); }
+
+    /**
+     * The chat's fragment (LX/1uQ): its onPause goes through a visibility tracker to the chat's pause handler
+     * (LX/8qK;->FD7()V), which stops the manager a few calls below onPause.
+     */
+    static final class ChatFragment {
+        final Manager manager;
+        boolean kept;
+        ChatFragment(Manager manager) { this.manager = manager; }
+        void onPause() { kept = tracker(); }
+        private boolean tracker() { return pauseHandler(); }
+        private boolean pauseHandler() { return managerStop(manager); }
+    }
+
     private Application app;
 
     @Before public void reset() {
@@ -92,6 +109,27 @@ public class VoiceKeepTest {
         VoiceKeep.kept = null;
         clip.playing = false;
         assertFalse("a paused clip has nothing to keep", onPause(new Manager(player)));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    /** 0.35.0 kept the clip at the composer's pause, then the chat's stop right after it killed the clip (#308). */
+    @Test public void theChatsStopKeepsTheClipToo() {
+        Settings.preferences.edit().putBoolean(VoiceKeep.KEY, true).commit();
+        Clip clip = new Clip();
+        Manager manager = new Manager(new Player(clip));
+        assertFalse("a stop that isn't the chat leaving still stops it", accountSwitch(manager));
+        assertNull(VoiceKeep.kept);
+
+        assertTrue(onPause(manager));
+        assertTrue("the stop after the composer's pause is skipped for the kept clip", managerStop(manager));
+        assertTrue(clip.playing);
+
+        VoiceKeep.resetForTests();
+        ChatFragment chat = new ChatFragment(manager);
+        chat.onPause();
+        assertTrue("the chat's pause handler stopping it first keeps it", chat.kept);
+        assertSame(clip, VoiceKeep.kept.target);
+        assertEquals(VoiceKeepService.class.getName(), shadowOf(app).getNextStartedService().getComponent().getClassName());
         assertTrue(Settings.hookErrors.isEmpty());
     }
 

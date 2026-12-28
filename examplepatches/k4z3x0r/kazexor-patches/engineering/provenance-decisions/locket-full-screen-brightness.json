@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Full Screen Brightness",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Granular split of existing KazeXor Locket control (FLAG_SCREEN_BRIGHT)."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Independent control wiring via LocketHooks.resolveSplitFlag(LocketPatchFeature.FLAG_SCREEN_BRIGHT).",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Registered Locket Full Screen Brightness (FLAG_SCREEN_BRIGHT) with live Hub control.",
+    "not_checked": "Individual standalone toggle isolation test on device."
+  }
+}

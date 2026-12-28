@@ -22,24 +22,47 @@ private const val GENERATED_NOTE =
         "your releases and break third party tools that use this file."
 
 fun main(args: Array<String>) {
-    require(args.size == 1) { "Usage: PatchCatalogExporter <bundle.mpp|jar>" }
+    require(args.size == 1 || (args.size == 4 && args[1] == "--exclude-packages")) {
+        "Usage: PatchCatalogExporter <bundle.mpp|jar> [--exclude-packages id,id <output.json>]"
+    }
+    val excluded = args.getOrNull(2)?.split(',')?.map { it.trim() }?.toSet().orEmpty()
+    require(excluded.all { '.' in it }) { "Expected package IDs" }
+    val catalog = File("../patches-list.json")
+    val destination = args.getOrNull(3)?.let { File(it) } ?: catalog
+    require(excluded.isEmpty() || destination.canonicalFile != catalog.canonicalFile) {
+        "A filtered export must use a separate output file"
+    }
     val bundleFile = File(args[0])
     val bundleVersion = JarFile(bundleFile).use { jar ->
         jar.manifest?.mainAttributes?.getValue("Version")
     } ?: error("Manifest Version attribute missing in $bundleFile")
 
     val loadedPatches = loadPatchesFromJar(setOf(bundleFile))
-    exportCatalogJson(bundleVersion, loadedPatches, File("../patches-list.json"))
+    exportCatalogJson(bundleVersion, loadedPatches, destination, excluded)
 }
 
 @Suppress("DEPRECATION")
-private fun exportCatalogJson(version: String, patches: Set<Patch>, destination: File) {
+private fun exportCatalogJson(version: String, patches: Set<Patch>, destination: File, excluded: Set<String>) {
     val gson = GsonBuilder()
         .serializeNulls()
         .disableHtmlEscaping()
         .setPrettyPrinting()
         .create()
 
+    // Verify the bundle against the same pinned Booking target used by the patch declarations.
+    if ("com.booking" !in excluded) {
+        val booking = patches.filter { patch -> patch.compatibility.orEmpty().any { it.packageName == "com.booking" } }
+        require(booking.size == 9 && booking.map { it.name }.distinct().size == booking.size) {
+            "Expected nine distinct Booking patches, found ${booking.size}"
+        }
+        booking.forEach { patch ->
+            val compat = requireNotNull(patch.compatibility).single()
+            val target = compat.targets.single()
+            require(compat.apkFileType?.name == "APKS" && target.version == "71.8.1" && target.minSdk == 32 &&
+                target.versionCodes?.mapKeys { it.key.name } == mapOf("ARM64_V8A" to 32257) &&
+                patch.default == (patch.name != "Booking Isolated Travel Profile")) { "Invalid Booking target: ${patch.name}" }
+        }
+    }
     val patchesArray = JsonArray()
     patches.sortedBy { it.name.orEmpty() }.forEach { patch ->
         val entry = JsonObject()
@@ -48,7 +71,8 @@ private fun exportCatalogJson(version: String, patches: Set<Patch>, destination:
         entry.addProperty("default", patch.default)
         entry.addNullableString("category", patch.category)
 
-        val compatList = patch.compatibility
+        val compatList = patch.compatibility?.filterNot { it.packageName in excluded }
+        if (compatList != null && compatList.isEmpty() && !patch.compatibility.isNullOrEmpty()) return@forEach
         if (compatList == null) {
             entry.add("compatiblePackages", JsonNull.INSTANCE)
         } else {
@@ -103,6 +127,8 @@ private fun exportCatalogJson(version: String, patches: Set<Patch>, destination:
     root.addProperty("version", version)
     root.add("patches", patchesArray)
 
+    require(patchesArray.size() > 0) { "Empty catalog scope" }
+    destination.parentFile?.mkdirs()
     destination.writeText(gson.toJson(root), Charsets.UTF_8)
 }
 

@@ -101,13 +101,14 @@ public final class HiddenIdNg {
     /** One scan per legacy adapter rebuild, including native-NG-disabled mode. */
     public static void prepare(Object owner) {
         MATCHES.put(owner, Collections.emptySet());
-        if (!enabled) return;
+        if (!enabled && !RedIdAutoNg.active()) return;
         try {
             boolean legacy = owner.getClass().getName().equals("o.m9ExternalSyntheticLambda1");
             Object board = field(field(owner, legacy ? "M" : "E"), legacy ? "f" : "j");
             List<?> rows = base(field(owner, legacy ? "K" : "J"));
             if (rows.isEmpty()) return;
             String url = origin(rows.get(0), board);
+            RedIdAutoNg.bind(rows, url);
             MATCHES.put(owner, matches(rows, url));
         } catch (ReflectiveOperationException | RuntimeException error) { report(error); }
     }
@@ -132,10 +133,11 @@ public final class HiddenIdNg {
             ORIGINS.remove(rows.get(0));
             String url = origin(rows.get(0), field(result, "d"));
             ORIGINS.put(rows.get(0), url);
+            RedIdAutoNg.bind(rows, url);
         } catch (ReflectiveOperationException | RuntimeException error) { report(error); }
     }
     public static void opened(Object fragment) {
-        if(!enabled)return;
+        if(!enabled && !RedIdAutoNg.active())return;
         try{
             android.app.Activity a=Haiagaru.toolbarActivity(fragment);if(a==null)return;
             String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
@@ -145,6 +147,7 @@ public final class HiddenIdNg {
             List<?> rows=base(field(loaded,"c"));if(rows.isEmpty())return;
             String url=origin(rows.get(0),NativeThreadContext.board(fragment,version));
             ORIGINS.put(rows.get(0),url);
+            RedIdAutoNg.bind(rows, url);
         }catch(Exception error){Log.w("HaiagaruHiddenId","Cached thread origin unavailable",error);}
     }
     public static void pending(Object list) { PENDING.set(list); }

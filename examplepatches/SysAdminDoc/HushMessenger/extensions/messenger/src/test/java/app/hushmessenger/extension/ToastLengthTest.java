@@ -121,6 +121,13 @@ public class ToastLengthTest {
             check(cut, "auto_reply_wait_picked " + pick, words.get("auto_reply_wait_picked", words.get(AutoReply.PICK + "_" + pick)));
         for (String volume : OwnChatSounds.VOLUMES)
             check(cut, "own_chat_sounds_volume_picked " + volume, words.get("own_chat_sounds_volume_picked", words.get(OwnChatSounds.VOLUME + "_" + volume)));
+        for (String bitrate : CallRecordings.BITRATES)
+            check(cut, "call_recording_bitrate_picked " + bitrate, words.get("call_recording_bitrate_picked",
+                CallRecordings.AUTOMATIC.equals(bitrate) ? words.format("call_recording_bitrate_auto")
+                    : words.format("call_recording_bitrate_rate", Integer.parseInt(bitrate))));
+        for (String quality : CallRecordings.VIDEO_QUALITIES)
+            check(cut, "call_recording_video_quality_picked " + quality, words.get("call_recording_video_quality_picked",
+                CallRecordingRow.videoQualityLabel(words, quality)));
         for (String size : TabIcons.SIZES)
             check(cut, "tab_icons_size_picked " + size, words.get("tab_icons_size_picked", words.percent(Integer.parseInt(size))));
         for (String size : BubbleCorners.SIZES)

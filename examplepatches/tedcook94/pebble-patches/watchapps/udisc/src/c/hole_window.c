@@ -8,6 +8,7 @@
 
 #define LONG_PRESS_MS 500
 #define TOAST_MS 1000
+#define WARNING_MS 4000
 // Ignore the phone's hole for a moment after navigating on the watch, so an older snapshot
 // doesn't jump back before the phone has caught up.
 #define LOCAL_NAVIGATION_HOLD_SECONDS 3
@@ -315,12 +316,16 @@ static void hide_toast(void *data) {
   redraw();
 }
 
-void hole_window_show_toast(const char *text) {
+static void show_toast(const char *text, uint32_t duration) {
   strncpy(s_toast, text, sizeof(s_toast) - 1);
   s_toast[sizeof(s_toast) - 1] = '\0';
   if (s_toast_timer) app_timer_cancel(s_toast_timer);
-  s_toast_timer = app_timer_register(TOAST_MS, hide_toast, NULL);
+  s_toast_timer = app_timer_register(duration, hide_toast, NULL);
   redraw();
+}
+
+void hole_window_show_toast(const char *text) {
+  show_toast(text, TOAST_MS);
 }
 
 static void enter_hole(int hole, bool notify_phone) {
@@ -487,6 +492,17 @@ void hole_window_scorecard_updated(int phone_current_hole) {
   }
   if (s_cursor >= g_round.player_count) s_cursor = 0;
   redraw();
+}
+
+// The scorecard event that follows then keeps the cursor on the same player.
+void hole_window_players_moved(const uint8_t *new_index) {
+  if (!s_showing_round) return;
+  for (int i = 0; i < g_round.player_count; i++) s_order[i] = new_index[s_order[i]];
+}
+
+void hole_window_score_dropped(void) {
+  vibes_long_pulse();
+  show_toast("Score not saved", WARNING_MS);
 }
 
 void hole_window_no_round(void) {

@@ -1,5 +1,6 @@
 package app.aqua.patches.gboard
 
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -38,12 +39,36 @@ val colorOs17UiPatch = patch(
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 
-    dependsOn(colorOs17SettingsResourcePatch)
-
-    extendWith("extensions/coloros17-gboard.mpe")
+    dependsOn(colorOs17SettingsResourcePatch, gboardAquaExtensionPatch)
 
     execute {
         // 1. InputView lifecycle hooks (live backdrop blur, contour glow, keycaps, Monet Enter, seamless nav)
+        // Resolve each lifecycle method independently across LatinIME's base classes.
+        val hooks = mutableMapOf(
+            "requestHideSelf(I)V" to "onEditorFinishing",
+            "onFinishInputView(Z)V" to "onEditorFinishing",
+            "onFinishInput()V" to "onEditorFinishing",
+            "onStartInputView(Landroid/view/inputmethod/EditorInfo;Z)V" to "onInputEditor",
+            "onWindowShown()V" to "onEditorStarted",
+        )
+        var imeType = "Lcom/android/inputmethod/latin/LatinIME;"
+        while (hooks.isNotEmpty() && imeType != "Landroid/inputmethodservice/InputMethodService;") {
+            if (classDefByOrNull { it.type == imeType } == null) break
+            val ime = mutableClassDefBy(imeType)
+            for (method in ime.methods) {
+                if (method.implementation == null) continue
+                val signature = method.name + "(" + method.parameterTypes.joinToString("") + ")" + method.returnType
+                val callback = hooks.remove(signature) ?: continue
+                val instruction = if (callback == "onInputEditor") {
+                    "invoke-static/range {p1 .. p1}, $KEYBOARD_RUNTIME->onInputEditor(Landroid/view/inputmethod/EditorInfo;)V"
+                } else {
+                    "invoke-static {}, $KEYBOARD_RUNTIME->$callback()V"
+                }
+                method.addInstructions(0, instruction)
+            }
+            imeType = ime.superclass ?: break
+        }
+
         val inputView = mutableClassDefBy(INPUT_VIEW_CLASS)
         hookOrAddOverride(
             targetClass = inputView,

@@ -11,6 +11,14 @@ internal fun BytecodePatchContext.patchReadingPosition(version: String) {
         val adapter=mutableClassDefBy("Lo/m9ExternalSyntheticLambda1;")
         adapter.methods.single{it.name=="c"&&it.parameterTypes==listOf("Z")&&it.returnType=="V"}
             .addInstructions(0,"invoke-static/range {p0 .. p0}, Lapp/morphe/extension/chmate/ReadingPosition;->beforeLegacyRebuild(Ljava/lang/Object;)V")
+        val displayOrder=mutableClassDefBy("Lo/pa;").methods.single{it.name=="b"&&it.parameterTypes==listOf("I")&&it.returnType=="V"}
+        displayOrder.addInstructions(0,
+            "invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/LegacyResponseOrderPosition;->before191(Ljava/lang/Object;I)V")
+        val orderReturns=displayOrder.implementation!!.instructions.withIndex()
+            .filter{it.value.opcode==Opcode.RETURN_VOID}.toList()
+        check(orderReturns.size==1){"191 response-order exit count changed (${orderReturns.size})"}
+        displayOrder.addInstructions(orderReturns.single().index,
+            "invoke-static/range {p0 .. p0}, Lapp/morphe/extension/chmate/LegacyResponseOrderPosition;->after191(Ljava/lang/Object;)V")
     }
     val owner = mutableClassDefBy(if (version == "0.8.10.191 dev") "Lo/pa;"
         else "Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;")

@@ -23,7 +23,7 @@ internal val skipSplashAdPatch = bytecodePatch {
         showSplashAdFingerprint.method.addInstructions(
             0,
             """
-                invoke-virtual { p0 }, Lcom/apkpure/aegon/main/activity/FirstSeemPageActivity;->k()V
+                invoke-virtual/range { p0 .. p0 }, Lcom/apkpure/aegon/main/activity/FirstSeemPageActivity;->k()V
                 const/4 v0, 0x0
                 return-object v0
             """,

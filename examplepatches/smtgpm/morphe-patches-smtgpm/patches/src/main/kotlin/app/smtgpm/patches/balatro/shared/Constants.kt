@@ -17,20 +17,21 @@ internal object Constants {
     const val VERSION = "1.9"
     const val VERSION_CODE = 48
 
-    val COMPATIBILITY_BALATRO_AN1 = Compatibility(
-        name = "Balatro (AN1 build)",
+    val COMPATIBILITY_BALATRO_REPACK = Compatibility(
+        name = "Balatro (AN1 or APKVision)",
         packageName = PACKAGE_NAME,
         apkFileType = ApkFileType.APK,
         appIconColor = 0xC0392B,
         signatures = setOf(
-            // SHA-256 of the certificate the AN1 repack is signed with (CN=A1, not Playstack).
+            // Repack signing certificates, not Playstack.
             "1cbd2d0548bb11026d9ab4dbad4a2c9405ce796235d4003bcf0a0aed8bfe0c98",
+            "a54b28d5675941c1d39d6937b4f8e4c69966dede417aca2785bd8dc840c8d1d8",
         ),
         targets = listOf(
             AppTarget(
                 version = VERSION,
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to VERSION_CODE),
-                description = "balatro_1.9-an1.com.apk only.",
+                description = "AN1 or APKVision repack, build 48.",
             ),
         ),
     )

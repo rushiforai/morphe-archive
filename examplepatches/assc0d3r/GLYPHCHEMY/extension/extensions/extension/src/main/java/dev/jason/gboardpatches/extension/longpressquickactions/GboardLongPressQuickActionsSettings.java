@@ -206,7 +206,7 @@ public final class GboardLongPressQuickActionsSettings {
         if (context == null) {
             return false;
         }
-        return writeWhatsAppEnterKey(GboardPatchesSettings.preferences(context), enabled);
+        return writeWhatsAppEnterKey(GboardPatchesSettings.preferencesOrNull(context), enabled);
     }
 
     public static boolean writeWhatsAppEnterKey(SharedPreferences preferences, boolean enabled) {

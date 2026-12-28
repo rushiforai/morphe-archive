@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T18:12:06",
-  "description": "## [1.9.1](https://github.com/RikoDEV/morphed-pl/compare/v1.9.0...v1.9.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* add Moja Biedronka 2.27.0 support ([08d2783](https://github.com/RikoDEV/morphed-pl/commit/08d2783f5b22ba75abf19f74011ecea8d9d2b2be))",
-  "download_url": "https://github.com/RikoDEV/morphed-pl/releases/download/v1.9.1/patches-1.9.1.mpp",
+  "created_at": "2026-12-27T12:46:04",
+  "description": "## [1.10.0](https://github.com/RikoDEV/morphed-pl/compare/v1.9.1...v1.10.0) (2026-12-27)\n\n### 🐛 Bug Fixes\n\n* add eduVULCAN 26.09.02 support ([e668cc0](https://github.com/RikoDEV/morphed-pl/commit/e668cc0bc96cb84e49833f2f09e15550a2963eed)), closes [#72](https://github.com/RikoDEV/morphed-pl/issues/72)\n\n### ✨ New Features\n\n* add GG, Blix and POLOmarket patches ([71a3600](https://github.com/RikoDEV/morphed-pl/commit/71a3600471f150b3bc25f08a524a6d51b81bc854))",
+  "download_url": "https://github.com/RikoDEV/morphed-pl/releases/download/v1.10.0/patches-1.10.0.mpp",
   "signature_download_url": "",
-  "version": "1.9.1"
+  "version": "1.10.0"
 }

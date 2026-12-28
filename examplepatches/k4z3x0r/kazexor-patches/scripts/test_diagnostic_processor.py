@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import json
 import pathlib
-import sys
 import tempfile
 import unittest
 import zipfile
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from diagnostic_processor import (
     aggregate_events,

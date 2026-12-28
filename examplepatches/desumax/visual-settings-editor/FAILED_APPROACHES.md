@@ -6,6 +6,12 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-27 · Glass: words painted for Morphe's shader
+- **Tried:** painting the control's words at the place `getClientRects` gives, and bending them as strongly as Morphe does.
+- **What happened:** words sat about 0.9 screen pixels too high at density 2, and beside a rim they folded into a mirrored white blob (dropdown pills).
+- **Why:** the page rounds a line's top and its font's ascent to whole layout pixels, a canvas does not; and a bend that reaches past the words' end reads them twice.
+- **Instead:** `lqUnit` rounds as the page does; less shift and a wider band, half the bend for `.selbtn`.
+
 ## 2026-12-25 · performance: drawing the page unseen before the first opening grows in
 - **Tried:** the page waits at opacity .004 instead of 0, so that its first drawing is done before the growth (first opening only).
 - **What happened:** emulator, 5 pairs: longest pause 420 to 323 ms, but the editor comes 0.9 s later. L-31 in OPTIMIZATION_LEDGER.md.

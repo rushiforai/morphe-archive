@@ -1,4 +1,4 @@
-## BYD Destroyer 05 Suite
+## BYD DESTROYER SUITE
 
 Apps, [Morphe](https://morphe.software) patches, and tools made to work together on BYD Destroyer 05 (DiLink) head units without Google services:
 
@@ -13,6 +13,7 @@ Apps, [Morphe](https://morphe.software) patches, and tools made to work together
 - **[YouTube Music & Spotify](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer)** — Adds Now playing live card & lyrics support for the patched Google Maps Automotive, and BYD Destroyer Assistant autoplay integration for BYD head units.
 - **[Files by Google](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer)** — MicroG-RE, Android 10, and USB drive support for Files by Google on DiLink head units.
 - **[Files (DocumentsUI)](https://github.com/darkfakinaway69/documentsui-for-byd-destroyer)** — Runs Google's Files (DocumentsUI) on Android 10 BYD head units with internal storage, Downloads, SD card, and USB drive support.
+- **[Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer)** — Google's text-to-speech voices in 81 languages and variants on head units without Google services, for the patched Google Maps Automotive, BYD Destroyer Assistant, BYD Destroyer Services, and other apps.
 
 **Tools**
 - **[LiveKit wake word maker](https://github.com/darkfakinaway69/livekit-wakeword-maker)** — Generates custom on-device `.onnx` wake word models on your own Windows PC, free, for BYD Destroyer Assistant 1.1.12 and newer. An NVIDIA graphics card is recommended; without one it takes many hours.
@@ -21,8 +22,9 @@ Apps, [Morphe](https://morphe.software) patches, and tools made to work together
 
 # Youtube Music & Spotify for BYD Destroyer
 
-[Morphe](https://morphe.software) patches for **Spotify** on **BYD head units** (DiLink), and the two patches
-**YouTube Music** needs for Maps' Live card and the BYD Destroyer Assistant.
+[Morphe](https://morphe.software) patches for **Spotify** on **BYD head units** (DiLink), and the patches
+**YouTube Music** needs for the instrument cluster, home screen widgets, Maps' Live card and the BYD Destroyer
+Assistant.
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/darkfakinaway69)
 
@@ -43,6 +45,8 @@ Apps, [Morphe](https://morphe.software) patches, and tools made to work together
 |---|---|
 | Package name | Renames Spotify so it installs next to another one (such as the car's own): `com.spotify.music.morphe` by default, as Morphe's Clone app. Use this or Clone app, not both. |
 | Sign-in on head units | **Experimental.** Turns off sign-in steps that can't work on a head unit without Google Play services or in a patched Spotify: reCAPTCHA, Credential Manager, passkeys and saved sign-ins. |
+| Song on the BYD instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster. |
+| Music widgets | Adds 11 home screen widgets: players, covers, lyrics, up next, quick picks and a dashboard. They fit any size, day and night, and BYD Destroyer Launcher's colours. |
 | Player location | Puts the player and its side panel on the left (default, for left-hand-drive cars) or the right. |
 | Assistant autoplay | Lets the BYD Destroyer Assistant play songs in the background, with no Spotify screen. |
 | Live card: Now playing support | Shows Spotify's song and lyrics on Maps' Live card. |
@@ -52,6 +56,8 @@ Apps, [Morphe](https://morphe.software) patches, and tools made to work together
 | Patch | What it does |
 |---|---|
 | Assistant autoplay | Lets the BYD Destroyer Assistant play songs in the background, with no YouTube Music screen, and plays the top result of its "play from search" requests. |
+| Song on the BYD instrument cluster | Shows the song, play / pause and its progress on the BYD instrument cluster. |
+| Music widgets | Adds 11 home screen widgets: players, covers, lyrics, up next, quick picks and a dashboard. They fit any size, day and night, and BYD Destroyer Launcher's colours. |
 | Live card: Now playing support | Shows YouTube Music's song and lyrics (from Morphe's Third-party lyrics, when selected) on Maps' Live card. |
 
 How each patch works: [docs/DETAILS.md](docs/DETAILS.md).
@@ -70,7 +76,8 @@ How each patch works: [docs/DETAILS.md](docs/DETAILS.md).
 
 ## Thanks
 
-- [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) by AR-D-R (MIT): the left-hand player.
+- [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher) by AR-D-R (MIT): the left-hand player
+  and the instrument cluster relay's player part.
 - [Morphe](https://github.com/MorpheApp/morphe-patches): Package name is its Clone app for Spotify.
 
 ## License

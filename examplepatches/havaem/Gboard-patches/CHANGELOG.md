@@ -1,3 +1,32 @@
+## [5.0.5](https://github.com/havaem/Gboard-patches/compare/v5.0.4...v5.0.5) (2026-12-27)
+
+### ✨ New Features
+
+* **Gboard:** add **Per-App Correction Off**. Turns off autocorrect in the apps you pick and keeps suggestions. No app is picked at first.
+* **Gboard:** add **Show All Emoji**. Gboard hides emoji that your system font can't draw; turn this on to keep them in the emoji panel. Its settings page downloads emoji images from Google Noto Emoji. (upstream)
+
+### 🐛 Bug Fixes
+
+* **Gboard / Select all when nothing is selected:** copy and cut now work on the first try. In some apps the first try only selected the text. This covers toolbar buttons, long-press shortcuts and globe-key drags. (upstream)
+  * A waiting copy or cut is canceled if you switch text fields, change the selection or do another edit.
+
+### ✨ Tính năng mới
+
+* **Gboard:** thêm **Per-App Correction Off**. Tắt tự động sửa lỗi trong các app bạn chọn và vẫn giữ gợi ý. Ban đầu chưa chọn app nào.
+* **Gboard:** thêm **Show All Emoji**. Gboard ẩn các emoji mà font hệ thống không vẽ được; bật tính năng này để giữ chúng trong bảng emoji. Trang cài đặt tải ảnh emoji từ Google Noto Emoji. (upstream)
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Tự chọn tất cả khi chưa chọn gì:** sao chép và cắt hoạt động ngay lần đầu. Trước đây ở một số app, lần đầu chỉ chọn văn bản. Áp dụng cho nút trên thanh công cụ, phím tắt nhấn giữ và thao tác kéo từ phím địa cầu. (upstream)
+  * Lệnh sao chép hoặc cắt đang chờ sẽ bị hủy nếu bạn chuyển ô nhập, đổi vùng chọn hoặc thực hiện thao tác sửa khác.
+
+## [5.0.5-dev.3](https://github.com/havaem/Gboard-patches/compare/v5.0.5-dev.2...v5.0.5-dev.3) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Gboard / Select all when nothing is selected:** copy and cut now work on the first try. In some apps the first try only selected the text. This covers toolbar buttons, long-press shortcuts and globe-key drags. (upstream)
+  * A waiting copy or cut is canceled if you switch text fields, change the selection or do another edit.
+
 ## [5.0.5-dev.2](https://github.com/havaem/Gboard-patches/compare/v5.0.5-dev.1...v5.0.5-dev.2) (2026-12-24)
 
 ### ✨ New Features

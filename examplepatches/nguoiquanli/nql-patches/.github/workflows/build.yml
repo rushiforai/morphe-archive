@@ -29,6 +29,8 @@ jobs:
       - name: Test Facebook viewer and pager transitions
         run: |
           src=extensions/extension/src/main/java/cv/nguoiquanli/fbbg
+          javac -d "$RUNNER_TEMP" "$src"/ViewerPolicy.java tests/ViewerPolicyTest.java
+          java -ea -cp "$RUNNER_TEMP" cv.nguoiquanli.fbbg.ViewerPolicyTest
           javac -d "$RUNNER_TEMP" "$src"/{PlaybackPolicy,PagerMotion}.java tests/Facebook{PlaybackPolicy,PagerMotion}Test.java
           java -cp "$RUNNER_TEMP" cv.nguoiquanli.fbbg.FacebookPlaybackPolicyTest
           java -cp "$RUNNER_TEMP" cv.nguoiquanli.fbbg.FacebookPagerMotionTest

@@ -1,5 +1,5 @@
 {
-  "version": "1.5.16",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -315,7 +315,6 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -644,7 +643,6 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -1010,7 +1008,6 @@
       ],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -1429,7 +1426,6 @@
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -1456,6 +1452,18 @@
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Shift + Backspace Forward Delete",
+      "description": "按住 Shift 再按退格鍵，會刪除游標右邊的字，作用等同電腦鍵盤的 Delete 鍵。\nHold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -1662,7 +1670,6 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -2387,6 +2394,37 @@
         ]
       },
       "options": []
+    },
+    {
+      "name": "GigaAM-Dev & Cloud Voice",
+      "description": "Lightweight offline GigaAM-Dev (transcribe.cpp), cloud ASR (ElevenLabs, Deepgram, Groq), dynamic dictation modal with pause/resume, and external offline YDIC dictionary for Gboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "package_name",
+          "title": "Package name override (optional)",
+          "description": "Rename the patched APK package, permissions, and provider authorities.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "app_display_name",
+          "title": "App display name override (optional)",
+          "description": "Override android:label on the patched application element.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     }
   ]
 }

@@ -46,11 +46,11 @@ private val PUSH_ACTIONS_USED = listOf(
 )
 
 /**
- * The type of a Google ID token credential. microG-RE (7.4.0) answers Credential Manager requests for it only under
+ * The type of a Google ID token credential. microG-RE 8 answers Credential Manager requests for it only under
  * its own name, and hands the credential back under it too, so an app keeping Google's gets "no credential".
  */
 private const val GOOGLE_ID_TYPE = "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"
-private const val GOOGLE_ID_TYPE_RE = "app.revanced.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"
+private const val GOOGLE_ID_TYPE_RE = "${MicrogRe.VENDOR}.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"
 
 /** microG-RE's name for a Play services name in Waze's code, its push actions included; null if it is none. */
 private fun route(value: String): String? =
@@ -111,7 +111,7 @@ private val wazeMicrogManifestPatch = resourcePatch(
 @Suppress("unused")
 val wazeMicrogSupportPatch = bytecodePatch(
     name = "Add microG-RE support for Waze",
-    description = "Signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore) instead of " +
+    description = "Signs in to your Google account through Morphe MicroG-RE 8.0.0 or newer instead of " +
         "Google Play services. Not for root installs; for original microG, use Add original microG support for Waze.",
     default = false,
 ) {

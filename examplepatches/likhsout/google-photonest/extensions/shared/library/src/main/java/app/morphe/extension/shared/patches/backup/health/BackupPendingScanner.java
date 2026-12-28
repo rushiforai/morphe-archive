@@ -31,6 +31,8 @@ public final class BackupPendingScanner {
     public static final class Result {
         public final List<BackupPendingPlanner.Item> items = new ArrayList<>();
         public int totalNotBackedUp;
+        /** Items in the local library (not trashed), for the history's "N of M". */
+        public int localTotal;
         public int accountId = -1;
         public String error = "";
         /** One line per DCIM subfolder other than Camera: how many of its items Photos has flagged as camera items. */
@@ -61,29 +63,18 @@ public final class BackupPendingScanner {
                 result.error = "This Google Photos version stores its library differently; the list is unavailable";
                 return result;
             }
-            String where = (local.contains("state") ? "(lm.state = 0 OR lm.state IS NULL)" : "1=1")
-                    + (local.contains("trash_timestamp") ? " AND (lm.trash_timestamp IS NULL OR lm.trash_timestamp = 0)" : "")
-                    + " AND lm.dedup_key IS NOT NULL AND NOT EXISTS (SELECT 1 FROM remote_media rm WHERE rm.dedup_key = lm.dedup_key"
-                    + (remote.contains("state") ? " AND rm.state = 0" : "")
-                    + (remote.contains("media_key") ? " AND rm.media_key IS NOT NULL AND rm.media_key NOT LIKE 'local:%'" : "")
-                    + ")";
-            // Photos records the cloud key of everything this device has uploaded in its own status
-            // table. Such an item is backed up even when its remote row is filed under another key
-            // (seen with large videos), so it must not be listed here.
-            Set<String> statusCols = columns(db, "backup_item_status");
-            if (statusCols.contains("dedup_key") && statusCols.contains("media_key_on_upload")) {
-                where += " AND NOT EXISTS (SELECT 1 FROM backup_item_status bs WHERE bs.dedup_key = lm.dedup_key"
-                        + " AND bs.media_key_on_upload IS NOT NULL AND bs.media_key_on_upload != ''"
-                        + (statusCols.contains("try_reupload_if_remote_exists") ? " AND bs.try_reupload_if_remote_exists = 0" : "")
-                        + ")";
-            }
+            String where = activeLocal(local) + " AND " + noCloudCopy(db, remote);
             try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM local_media lm WHERE " + where, null)) {
                 if (c != null && c.moveToFirst()) result.totalNotBackedUp = c.getInt(0);
             }
+            try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM local_media lm WHERE " + activeLocal(local), null)) {
+                if (c != null && c.moveToFirst()) result.localTotal = c.getInt(0);
+            } catch (Throwable ignored) {}
 
             String pathCol = first(local, "filepath", "_data", "file_path");
             String timeCol = first(local, "capture_timestamp", "utc_timestamp", "timestamp");
             String mimeCol = first(local, "mime_type", "content_type");
+            String uriCol = first(local, "content_uri");
             String sql = "SELECT lm.dedup_key, "
                     + (local.contains("filename") ? "lm.filename" : "NULL") + ", "
                     + (pathCol != null ? "lm." + pathCol : "NULL") + ", "
@@ -91,7 +82,8 @@ public final class BackupPendingScanner {
                     + (timeCol != null ? "COALESCE(lm." + timeCol + ", 0)" : "0") + ", "
                     + (local.contains("folder_name") ? "lm.folder_name" : "NULL") + ", "
                     + (local.contains("in_camera_folder") ? "COALESCE(lm.in_camera_folder, 0)" : "1") + ", "
-                    + (mimeCol != null ? "lm." + mimeCol : "NULL")
+                    + (mimeCol != null ? "lm." + mimeCol : "NULL") + ", "
+                    + (uriCol != null ? "lm." + uriCol : "NULL")
                     + " FROM local_media lm WHERE " + where
                     + (timeCol != null ? " ORDER BY lm." + timeCol + " DESC" : "")
                     + " LIMIT " + MAX_LISTED;
@@ -110,7 +102,8 @@ public final class BackupPendingScanner {
                     }
                     boolean exists = path == null || !path.startsWith("/") || new File(path).exists();
                     rows.add(new Object[]{key, name, folder, c.getLong(3), c.getLong(4), c.getInt(6) != 0,
-                            BackupPendingPlanner.isVideoName(name, c.isNull(7) ? null : c.getString(7)), exists});
+                            BackupPendingPlanner.isVideoName(name, c.isNull(7) ? null : c.getString(7)), exists,
+                            path, c.isNull(8) ? null : c.getString(8)});
                     keys.add(key);
                 }
             }
@@ -119,11 +112,14 @@ public final class BackupPendingScanner {
             Map<String, String> status = queueStatus(db, keys);
             // The status table keeps a row for finished items too; the real queue is backup_queue.
             Set<String> queued = queuedKeys(db, keys);
+            Map<String, Integer> cloudMatch = cloudNameMatches(db, remote, rows, "capture_timestamp".equals(timeCol));
             for (Object[] r : rows) {
                 String key = (String) r[0];
+                Integer match = cloudMatch.get(key);
                 result.items.add(new BackupPendingPlanner.Item(key, (String) r[1], (String) r[2], (Long) r[3], (Long) r[4],
                         (Boolean) r[5], (Boolean) r[6], (Boolean) r[7],
-                        queued != null ? queued.contains(key) : status.containsKey(key), status.get(key)));
+                        queued != null ? queued.contains(key) : status.containsKey(key), status.get(key),
+                        (String) r[8], (String) r[9], match != null ? match : BackupPendingPlanner.CLOUD_MATCH_NONE));
             }
         } catch (Throwable t) {
             result.error = "Scan failed: " + (t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
@@ -131,8 +127,64 @@ public final class BackupPendingScanner {
         return result;
     }
 
+    /** A local row that is live: not removed and not in the trash. */
+    private static String activeLocal(Set<String> local) {
+        return (local.contains("state") ? "(lm.state = 0 OR lm.state IS NULL)" : "1=1")
+                + (local.contains("trash_timestamp") ? " AND (lm.trash_timestamp IS NULL OR lm.trash_timestamp = 0)" : "");
+    }
+
+    /** The one definition of "this local row has no cloud copy", shared by the list and the history check. */
+    private static String noCloudCopy(SQLiteDatabase db, Set<String> remote) {
+        String where = "lm.dedup_key IS NOT NULL AND NOT EXISTS (SELECT 1 FROM remote_media rm WHERE rm.dedup_key = lm.dedup_key"
+                + (remote.contains("state") ? " AND rm.state = 0" : "")
+                + and(realKey(remote, "rm."))
+                + ")";
+        // Photos records the cloud key of everything this device has uploaded in its own status
+        // table. Such an item is backed up even when its remote row is filed under another key
+        // (seen with large videos), so it must not be listed here.
+        Set<String> statusCols = columns(db, "backup_item_status");
+        if (statusCols.contains("dedup_key") && statusCols.contains("media_key_on_upload")) {
+            where += " AND NOT EXISTS (SELECT 1 FROM backup_item_status bs WHERE bs.dedup_key = lm.dedup_key"
+                    + " AND bs.media_key_on_upload IS NOT NULL AND bs.media_key_on_upload != ''"
+                    + (statusCols.contains("try_reupload_if_remote_exists") ? " AND bs.try_reupload_if_remote_exists = 0" : "")
+                    + ")";
+        }
+        return where;
+    }
+
     /**
-     * Report-only detail: for items Photos treats as its own to upload (camera or queued), adds
+     * For the items of an earlier retry: {still on the device, of those still without a cloud
+     * copy}, or null when that cannot be read. Read-only, and refused while Backup Health is off.
+     */
+    public static int[] checkKeys(Context context, List<String> keys) {
+        if (context == null || keys == null || keys.isEmpty() || !BackupHealth.isEnabled(context)) return null;
+        try {
+            StorageScanner.AccountInfo account = StorageScanner.getActiveAccount(context);
+            if (account == null || account.dbPath == null) return null;
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(account.dbPath, null, SQLiteDatabase.OPEN_READONLY)) {
+                Set<String> local = columns(db, "local_media"), remote = columns(db, "remote_media");
+                if (!local.contains("dedup_key") || !remote.contains("dedup_key")) return null;
+                String pending = noCloudCopy(db, remote);
+                int present = 0, stillPending = 0;
+                for (int i = 0; i < keys.size(); i += STATUS_CHUNK) {
+                    String[] chunk = keys.subList(i, Math.min(i + STATUS_CHUNK, keys.size())).toArray(new String[0]);
+                    String in = "lm.dedup_key IN (" + marks(chunk.length) + ") AND " + activeLocal(local);
+                    try (Cursor c = db.rawQuery("SELECT COUNT(DISTINCT lm.dedup_key) FROM local_media lm WHERE " + in, chunk)) {
+                        if (c != null && c.moveToFirst()) present += c.getInt(0);
+                    }
+                    try (Cursor c = db.rawQuery("SELECT COUNT(DISTINCT lm.dedup_key) FROM local_media lm WHERE " + in + " AND " + pending, chunk)) {
+                        if (c != null && c.moveToFirst()) stillPending += c.getInt(0);
+                    }
+                }
+                return new int[]{present, stillPending};
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * Report-only detail: for up to {@link #MAX_PROBED} items, camera and queued ones first, adds
      * what the remote, merged and queue tables say about the same key (counts and flags only), so
      * a wrong "not backed up" can be explained. Runs when the user asks for the report, never when
      * the list opens. Read-only; returns the list unchanged when Backup Health is off or the
@@ -140,10 +192,13 @@ public final class BackupPendingScanner {
      */
     public static List<BackupPendingPlanner.Item> withProbe(Context context, List<BackupPendingPlanner.Item> items) {
         if (context == null || items == null || items.isEmpty() || !BackupHealth.isEnabled(context)) return items;
+        // Items Photos treats as its own to upload come first; the rest of the budget goes to the newest others.
         List<BackupPendingPlanner.Item> picked = new ArrayList<>();
-        for (BackupPendingPlanner.Item it : items) {
-            if (picked.size() >= MAX_PROBED) break;
-            if (it.inCameraFolder || it.hasQueueRow) picked.add(it);
+        for (int pass = 0; pass < 2; pass++) {
+            for (BackupPendingPlanner.Item it : items) {
+                if (picked.size() >= MAX_PROBED) break;
+                if ((it.inCameraFolder || it.hasQueueRow) == (pass == 0)) picked.add(it);
+            }
         }
         if (picked.isEmpty()) return items;
         try {
@@ -159,13 +214,53 @@ public final class BackupPendingScanner {
                 if (add == null) { out.add(it); continue; }
                 out.add(new BackupPendingPlanner.Item(it.dedupKey, it.filename, it.folder, it.sizeBytes, it.captureTimeMs,
                         it.inCameraFolder, it.isVideo, it.fileExists, it.hasQueueRow,
-                        it.statusDetail.isEmpty() ? add : it.statusDetail + "; " + add));
+                        it.statusDetail.isEmpty() ? add : it.statusDetail + "; " + add, it.localPath, it.contentUri, it.cloudMatch));
             }
             return out;
         } catch (Throwable t) {
             return items;
         }
     }
+
+    /**
+     * Listed items whose name (and, when comparable, capture time) matches a real cloud item filed
+     * under a different key: rows with a server key that are not trashed. filename has no index, so
+     * this is one read-only pass over remote_media for every listed name at once.
+     */
+    private static Map<String, Integer> cloudNameMatches(SQLiteDatabase db, Set<String> remote, List<Object[]> rows, boolean timeComparable) {
+        Map<String, Integer> out = new HashMap<>();
+        String real = realKey(remote, "");
+        if (rows.isEmpty() || !remote.contains("filename") || real.isEmpty()) return out;
+        boolean rTime = timeComparable && remote.contains("capture_timestamp");
+        Set<String> nameSet = new HashSet<>();
+        for (Object[] r : rows) if (r[1] != null && !((String) r[1]).isEmpty()) nameSet.add((String) r[1]);
+        if (nameSet.isEmpty()) return out;
+        String[] names = nameSet.toArray(new String[0]);
+        Set<String> byName = new HashSet<>(), byNameTime = new HashSet<>();
+        try (Cursor c = db.rawQuery("SELECT filename, " + (rTime ? "capture_timestamp" : "NULL") + " FROM remote_media"
+                + " WHERE filename IN (" + marks(names.length) + ")" + and(real)
+                + (remote.contains("state") ? " AND state = 0" : "") + " GROUP BY 1, 2", names)) {
+            while (c != null && c.moveToNext()) {
+                String name = c.getString(0);
+                byName.add(name);
+                if (rTime && !c.isNull(1)) byNameTime.add(name + '\n' + c.getLong(1));
+            }
+        } catch (Throwable t) { return out; }
+        for (Object[] r : rows) {
+            String name = (String) r[1];
+            if (name == null || !byName.contains(name)) continue;
+            long time = (Long) r[4];
+            out.put((String) r[0], rTime && time != 0L && byNameTime.contains(name + '\n' + time)
+                    ? BackupPendingPlanner.CLOUD_MATCH_NAME_AND_TIME : BackupPendingPlanner.CLOUD_MATCH_NAME);
+        }
+        return out;
+    }
+
+    private static String realKey(Set<String> remote, String alias) {
+        return BackupPendingPlanner.realCloudKeySql(alias, remote.contains("media_key"), remote.contains("remote_media_key"));
+    }
+
+    private static String and(String condition) { return condition.isEmpty() ? "" : " AND " + condition; }
 
     /** One grouped query per table for all picked keys, instead of a dozen queries per item. */
     private static Map<String, String> probe(SQLiteDatabase db, List<BackupPendingPlanner.Item> picked) {
@@ -178,6 +273,7 @@ public final class BackupPendingScanner {
         Set<String> remote = columns(db, "remote_media"), media = columns(db, "media"),
                 st = columns(db, "backup_item_status"), q = columns(db, "backup_queue");
         boolean rState = remote.contains("state"), rMediaKey = remote.contains("media_key");
+        String realKey = realKey(remote, "");
         boolean rName = remote.contains("filename"), rTime = rName && remote.contains("capture_timestamp");
         boolean mediaKey = media.contains("dedup_key"), mediaCloud = media.contains("canonical_media_key");
         boolean uploaded = st.contains("dedup_key") && st.contains("media_key_on_upload");
@@ -186,8 +282,9 @@ public final class BackupPendingScanner {
 
         Map<String, String[]> remoteRows = grouped(db, "SELECT dedup_key, COUNT(*), "
                 + (rState ? "GROUP_CONCAT(state)" : "NULL") + ", "
-                + (rMediaKey ? "SUM(CASE WHEN media_key LIKE 'local:%' THEN 1 ELSE 0 END)" : "NULL")
-                + " FROM remote_media" + inKeys + byKey, keys, 3);
+                + (rMediaKey ? "SUM(CASE WHEN media_key LIKE 'local:%' THEN 1 ELSE 0 END)" : "NULL") + ", "
+                + (realKey.isEmpty() ? "NULL" : "SUM(CASE WHEN " + realKey + " THEN 1 ELSE 0 END)")
+                + " FROM remote_media" + inKeys + byKey, keys, 4);
         // filename has no index, so this is one pass over remote_media for every name at once.
         Map<String, Long> sameName = null, sameNameTime = null;
         if (rName) {
@@ -221,6 +318,7 @@ public final class BackupPendingScanner {
             sb.append("remote_rows=").append(cell(remoteRows, key, 0, "0"));
             if (rState) sb.append(" remote_states=").append(cell(remoteRows, key, 1, "-"));
             if (rMediaKey) sb.append(" remote_local_keys=").append(cell(remoteRows, key, 2, "0"));
+            if (!realKey.isEmpty()) sb.append(" remote_server_keys=").append(cell(remoteRows, key, 3, "0"));
             if (rTime) {
                 Long n = sameNameTime.get(it.filename + '\n' + it.captureTimeMs);
                 sb.append(" remote_same_name_time=").append(n != null ? n : 0L);

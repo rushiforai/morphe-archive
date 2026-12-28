@@ -121,7 +121,7 @@ internal val disableSponsoredAdsPatch = patch {
             patched += method
         }
 
-        QrPromoteTransferFingerprint.matchAll(0..2).forEach { match ->
+        QrPromoteTransferFingerprint.matchAll(1..2).forEach { match ->
             val method = match.method
             val moveIndex = match.instructionMatches[2].index
             val moveIns = method.implementation!!.instructions.toList()[moveIndex] as OneRegisterInstruction
@@ -130,7 +130,7 @@ internal val disableSponsoredAdsPatch = patch {
             patched += method
         }
 
-        ProfilePromoteAvatarFrameFingerprint.matchAll(0..2).forEach { match ->
+        ProfilePromoteAvatarFrameFingerprint.matchAll(1..2).forEach { match ->
             val method = match.method
             val moveIndex = match.instructionMatches[2].index
             val moveIns = method.implementation!!.instructions.toList()[moveIndex] as OneRegisterInstruction

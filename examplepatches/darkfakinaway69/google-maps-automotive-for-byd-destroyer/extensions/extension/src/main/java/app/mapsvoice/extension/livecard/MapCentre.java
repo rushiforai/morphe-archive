@@ -53,6 +53,129 @@ public final class MapCentre {
     private MapCentre() {
     }
 
+    // Portrait (owner, 2026-12-26): the open cards lie at the bottom of the map (see BottomDock), so the map and the car
+    // move up instead of aside. Maps' buttons keep their places: the cards go beside them.
+
+    /** The top of the cards at the bottom of Maps' window (px), or -1: none there. */
+    private static volatile int cardsTop = -1;
+    /** How far Maps' trip card and buttons are moved up ({@link MapsLift}), px. */
+    private static volatile int liftedBy;
+    /** The cards are at the bottom: Maps' wide panels count too (there a panel can be as wide as the screen). */
+    private static volatile boolean atBottom;
+
+    /** Injection point: the map's bottom edge, at the cards' top while they are at the bottom. */
+    public static int mapBottom(int top, int bottom) {
+        int at = cardsTop;
+        if (at >= 0 && liftedBy > 0) at = Math.min(at, bottom - liftedBy);   // over what was moved up, as it was before
+        // Never under a quarter of the map: then Maps keeps its own centre.
+        return at < 0 || at >= bottom || (long) (at - top) * 4 < bottom - top ? bottom : at;
+    }
+
+    /** The cards go to the bottom of the screen ([on]) or to its side. */
+    public static void atBottom(boolean on) {
+        if (atBottom == on) return;
+        atBottom = on;
+        panelsAt = 0;   // look again: other panels count
+    }
+
+    /** What the cards at the bottom keep off: Maps' panels, lists and every button on the map, in the window (px). */
+    public static List<Rect> taken(View view) {
+        takenViews.clear();
+        List<Rect> out = new ArrayList<>();
+        panels(view);
+        for (int i = 0; i < panels.size(); i++) {
+            View v = panelViews.get(i);
+            Rect r = new Rect(panels.get(i));
+            r.offset(0, MapsLift.of(v));   // its own place, wherever it is shown
+            out.add(r);
+            takenViews.add(isList(v) ? null : v);
+        }
+        for (Rect r : lists) {
+            out.add(r);
+            takenViews.add(null);
+        }
+        View root = view.getRootView();
+        if (root == null || root.getWidth() == 0) return out;
+        int found = out.size();
+        try {
+            buttons(root, root.getWidth(), root.getHeight(), view.getResources().getDisplayMetrics().density, out, 0);
+        } catch (Throwable error) {
+            Log.w(TAG, "buttons", error);
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = found; i < out.size(); i++) text.append(' ').append(out.get(i).toShortString());
+        if (!text.toString().equals(buttonsLogged)) {
+            buttonsLogged = text.toString();
+            Log.i(TAG, "Maps' buttons:" + buttonsLogged);
+        }
+        return out;
+    }
+
+    private static String buttonsLogged;
+    /** The view of each place {@link #taken} gave last; null for a list, which is never moved. */
+    private static final List<View> takenViews = new ArrayList<>(), panelViews = new ArrayList<>();
+
+    public static List<View> takenViews() {
+        return takenViews;
+    }
+
+    /** Whether the place at [i] is one of Maps' panels (else a list or a button). */
+    public static boolean takenPanel(int i) {
+        return i < panels.size();
+    }
+
+    /**
+     * Everything on the map that can be tapped (found by that, not by name, so new buttons count too), and what only
+     * shows something: the speed and its limit, Re-center, the Google logo.
+     */
+    private static void buttons(View v, int width, int height, float density, List<Rect> out, int depth) {
+        if (depth > 60 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f) return;
+        if (v.getClass().getName().startsWith("app.mapsvoice.")) return;
+        int w = v.getWidth(), h = v.getHeight();
+        if (w >= 20 * density && h >= 12 * density && (w <= width * 0.6f && h <= height * 0.5f && (v.isClickable() || shows(v))
+                || v.isClickable() && h <= height * 0.3f)) {   // a strip across the screen
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            Rect r = new Rect(at[0], at[1], at[0] + w, at[1] + h);
+            if (r.intersect(0, 0, width, height)) {
+                r.offset(0, MapsLift.of(v));
+                out.add(r);
+                takenViews.add(v);
+            }
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) buttons(group.getChildAt(i), width, height, density, out, depth + 1);
+        }
+    }
+
+    /** Known by their ids: whether each is one of those that only show something. */
+    private static final android.util.SparseBooleanArray showing = new android.util.SparseBooleanArray();
+
+    private static boolean shows(View v) {
+        int id = v.getId();
+        if (id == View.NO_ID || (id >>> 24) == 0) return false;
+        int known = showing.indexOfKey(id);
+        if (known < 0) {
+            String name = name(v).toLowerCase(java.util.Locale.ROOT);
+            showing.put(id, name.contains("speed") || name.contains("recenter") || name.contains("watermark"));
+            known = showing.indexOfKey(id);
+        }
+        if (!showing.valueAt(known)) return false;
+        // An empty holder isn't there: it must have something in it that shows.
+        return !(v instanceof ViewGroup) || v.getBackground() != null || hasShown((ViewGroup) v, 0);
+    }
+
+    private static boolean hasShown(ViewGroup group, int depth) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View c = group.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE || c.getAlpha() < 0.05f || c.getWidth() == 0 || c.getHeight() == 0) continue;
+            if (!(c instanceof ViewGroup) || c.getBackground() != null || depth < 20 && hasShown((ViewGroup) c, depth + 1)) return true;
+        }
+        return false;
+    }
+
     public static boolean enabled(SharedPreferences preferences) {
         return preferences.getBoolean(KEY, true);
     }
@@ -188,8 +311,29 @@ public final class MapCentre {
      * out its safe area again (it does when its window insets are applied).
      */
     public static void track(View view, boolean open, SharedPreferences preferences) {
+        track(view, open, preferences, -1, 0);
+    }
+
+    /** The same; [above]: the cards are at the bottom, with this much room over them for their bar (px); -1: beside.
+     * [lifted]: how far up Maps' trip card and buttons are moved for them. */
+    public static void track(View view, boolean open, SharedPreferences preferences, int above, int lifted) {
         int[][] now = null;
         View root = view.getRootView();
+        int top = -1;
+        if (above >= 0) {
+            if (open && view.isShown() && view.getHeight() > 0 && enabled(preferences)) {
+                view.getLocationInWindow(where);
+                top = Math.max(0, where[1] - above);
+            }
+            open = false;   // nothing beside them is covered
+        }
+        if (top < 0) lifted = 0;
+        if (lifted != liftedBy || top != cardsTop && (top < 0 || cardsTop < 0 || Math.abs(top - cardsTop) >= 2)) {
+            cardsTop = top;
+            liftedBy = lifted;
+            Log.i(TAG, "map centre: " + (top < 0 ? "no cards at the bottom" : "above the cards, which start at " + top + (lifted > 0 ? ", Maps' trip card moved up " + lifted : "")));
+            if (root != null) root.post(root::requestApplyInsets);
+        }
         if (open && view.isShown() && view.getWidth() > 0 && root != null && root.getWidth() > 0
                 && enabled(preferences)) {
             view.getLocationInWindow(where);
@@ -293,11 +437,13 @@ public final class MapCentre {
         if (now - panelsAt < 250) return panels;
         panelsAt = now;
         panels.clear();
+        panelViews.clear();
         lists.clear();
         try {
             View root = view.getRootView();
             if (root == null || root.getWidth() == 0) return panels;
             StringBuilder names = new StringBuilder();
+            mapSeen = false;
             collect(root, root.getWidth(), root.getHeight(), view.getResources().getDisplayMetrics().density, names, 0);
             String line = names.toString();
             if (!line.equals(panelsLogged)) {
@@ -306,6 +452,7 @@ public final class MapCentre {
             }
         } catch (Throwable error) {
             panels.clear();
+            panelViews.clear();
             lists.clear();
         }
         return panels;
@@ -314,14 +461,20 @@ public final class MapCentre {
     private static void collect(View v, int width, int height, float density, StringBuilder names, int depth) {
         if (depth > 60 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f) return;
         if (v.getClass().getName().startsWith("app.mapsvoice.")) return;
+        // Android's own bars, drawn by Maps' window: not Maps' panels (the one at the bottom looked like a trip card).
+        if (v.getId() == android.R.id.navigationBarBackground || v.getId() == android.R.id.statusBarBackground) return;
         int w = v.getWidth(), h = v.getHeight();
         boolean big = w >= 120 * density && h >= 48 * density, narrow = w <= width * 0.6f, list = big && isList(v);
+        // Portrait: a panel can be as wide as the screen (the trip card, say); one of those is solid and not tall.
+        if (atBottom && big && !narrow) narrow = h <= height * 0.45f ? solid(v) || NAV_CARD.equals(name(v)) : page(v);
+        if ((v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) && w >= width * 0.5f && h >= height * 0.3f) mapSeen = true;
         if (big && narrow && looksLikePanel(v) && (h <= height * 0.8f || list || solid(v))) {
             int[] at = new int[2];
             v.getLocationInWindow(at);
             Rect r = new Rect(at[0], at[1], at[0] + w, at[1] + h);
             if (r.intersect(0, 0, width, height) && r.width() >= 48 * density && r.height() >= 24 * density) {
                 panels.add(r);
+                panelViews.add(v);
                 names.append(names.length() == 0 ? "" : ", ").append(name(v)).append(' ').append(r.toShortString());
             }
             return;
@@ -344,6 +497,31 @@ public final class MapCentre {
             ViewGroup group = (ViewGroup) v;
             for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), width, height, density, names, depth + 1);
         }
+    }
+
+    /** The map was found, going through Maps' views in the order they are drawn. */
+    private static boolean mapSeen;
+
+    /**
+     * Portrait: a page of Maps' over (nearly) the whole map, such as a long list of results. Only what is drawn after the map, hides it and
+     * says something: never the map's own holder, nor a see-through one over it, or there would be no room for the cards at all.
+     */
+    private static boolean page(View v) {
+        if (!mapSeen) return false;
+        Drawable b = v.getBackground();
+        boolean hides = b instanceof ColorDrawable ? Color.alpha(((ColorDrawable) b).getColor()) >= 250
+                : b != null && (b.getOpacity() == PixelFormat.OPAQUE || v.getElevation() + v.getTranslationZ() > 0.5f && solid(v));
+        return hides && says(v, 0);
+    }
+
+    private static boolean says(View v, int depth) {
+        if (depth > 40 || v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.05f || v.getWidth() == 0) return false;
+        if (v instanceof android.widget.TextView) return ((android.widget.TextView) v).getText().length() > 0;
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) if (says(group.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
     }
 
     private static boolean looksLikePanel(View v) {
@@ -440,8 +618,16 @@ public final class MapCentre {
         navCard = null;
         recenter = null;
         java.util.Arrays.fill(controls, null);
-        if (covered == null) return;
+        MapsLift.apply(0);
+        MapsLift.set(new ArrayList<>());
+        takenViews.clear();
+        panelViews.clear();
+        panels.clear();
+        lists.clear();
+        if (covered == null && cardsTop < 0) return;
         covered = null;
+        cardsTop = -1;
+        liftedBy = 0;
         View root = view.getRootView();
         if (root != null) root.post(root::requestApplyInsets);
     }

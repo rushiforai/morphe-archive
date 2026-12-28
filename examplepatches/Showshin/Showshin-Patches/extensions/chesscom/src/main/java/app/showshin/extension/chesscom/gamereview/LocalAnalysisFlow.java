@@ -1,0 +1,1495 @@
+/*
+ * Copyright 2026 PrathxmOp
+ * https://github.com/PrathxmOp/Prathxm-Patches
+ *
+ * Ported into Noam's chess.com patches (GPL-3.0).
+ */
+
+package app.showshin.extension.chesscom.gamereview;
+
+import android.app.Activity;
+import android.content.Context;
+import android.util.Log;
+
+import java.io.IOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CancellationException;
+
+import app.showshin.extension.chesscom.Utils;
+import app.showshin.extension.chesscom.stockfish.Engine;
+import app.showshin.extension.chesscom.stockfish.FishnetSearch;
+
+/**
+ * Runs a full local Stockfish review of a finished game and feeds the result back into
+ * chess.com's own Game Review screen, in place of its quota-limited server analysis.
+ */
+final class LocalAnalysisFlow {
+    private static final String TAG = "LocalAnalysisFlow";
+
+    private LocalAnalysisFlow() {}
+
+    /**
+     * Returns a Flow (the app's obfuscated coroutine Flow interface, passed in by the patch) that
+     * runs a full local Stockfish review of {@code pgn} when collected.
+     */
+    static Object createFlow(final Class<?> flowClass, final String pgn, final String link,
+                             final Boolean userWhite) {
+        try {
+            final AppTypes types = AppTypes.get(flowClass);
+            Class<?> flowIface = types.flowClass;
+
+            return Proxy.newProxyInstance(
+                flowIface.getClassLoader(),
+                new Class<?>[]{flowIface},
+                new InvocationHandler() {
+                    @Override
+                    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                        if (method.getName().equals("collect") && args != null && args.length == 2) {
+                            // collect(collector, continuation) is a suspend function: run the
+                            // review on a worker thread, suspend the caller and resume it when
+                            // the review has finished (see FlowBridge).
+                            return FlowBridge.collect(types, args[0], args[1], "showshin-stockfish-review",
+                                emitter -> runCollect(types, pgn, link, userWhite, emitter));
+                        }
+                        if (method.getName().equals("toString")) {
+                            return "LocalAnalysisFlow(" + (pgn != null ? pgn.length() : 0) + " chars)";
+                        }
+                        if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);
+                        if (method.getName().equals("equals")) return args != null && proxy == args[0];
+                        return null;
+                    }
+                }
+            );
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to create dynamic proxy flow", t);
+            // Never return null: the caller captures this in a final field and NPEs on collect()
+            // if it is null. A no-op proxy lets the app show its own error state instead.
+            return createNoOpFlow(flowClass);
+        }
+    }
+
+    /** Bare-bones Flow proxy that does nothing when collected (returns Unit). */
+    private static Object createNoOpFlow(Class<?> flowClass) {
+        try {
+            return Proxy.newProxyInstance(
+                flowClass.getClassLoader(),
+                new Class<?>[]{flowClass},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("collect")) return FlowBridge.unit();
+                    if (method.getName().equals("toString")) return "NoOpFlow(fallback)";
+                    if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);
+                    if (method.getName().equals("equals")) return args != null && proxy == args[0];
+                    return null;
+                }
+            );
+        } catch (Throwable t2) {
+            Log.e(TAG, "Even fallback no-op flow failed", t2);
+            return null; // truly unrecoverable - flowClass itself is broken
+        }
+    }
+
+    private static void runCollect(AppTypes types, String pgn, String link,
+                                   Boolean userWhite,
+                                   FlowBridge.Emitter emitter) throws Throwable {
+        Activity activity = Utils.topActivity();
+        // Fair-play gate: never analyse while a game against a person is on screen.
+        if (GameReview.isLiveMatch(activity)) {
+            Log.w(TAG, "Analysis request blocked: a live match is on screen.");
+            return;
+        }
+
+        if (Utils.context() == null) return;
+
+        // How hard to look: the depth picked for this reviewer in Showshin's Patches. The phone and the
+        // computer have their own, because a budget the phone can just afford is cheap for a computer.
+        GameReview.Mode reviewer = GameReview.mode();
+        String depth = GameReview.reviewDepth(reviewer);
+        long searchNodes = nodesFor(depth);
+        long started = System.currentTimeMillis();
+        Log.i(TAG, "Review by " + reviewer + (reviewer == GameReview.Mode.LICHESS ? "" : " at " + depth));
+        GameReview.clearLichessReview();
+
+        // Get Reflection Classes
+        Class<?> adClass = Class.forName("com.chess.entities.AnalysisDepth");
+
+        // Analysis source = the "Ceac" (engine analysis) singleton
+        Object sourceEnum = types.ceacSource;
+
+        // chess.com's own screens show the depth the review runs at.
+        Object depthEnum = Enum.valueOf((Class<Enum>) adClass, depth);
+
+        // Emit initial Progress: InProgress(float progress, AnalysisDepth depth, m source)
+        Constructor<?> ipConstructor = types.inProgressCtor;
+        Object initialProgress = ipConstructor.newInstance(0.0f, depthEnum, sourceEnum);
+        emitter.emit(initialProgress);
+
+        try {
+            // Parse PGN using the app's native parser. 4.10.18 keeps it in q, 4.10.23 renamed
+            // the class to o; find whichever one has the static parse method.
+            Class<?> fenTypeClass = Class.forName("com.chess.chessboard.fen.FenParser$FenType");
+            Object fenTypeC = fenTypeClass.getField("c").get(null);
+            Method parsePgnMethod = null;
+            for (String className : new String[]{"com.chess.chessboard.pgn.q", "com.chess.chessboard.pgn.o"}) {
+                try {
+                    Method candidate = Class.forName(className)
+                        .getMethod("a", String.class, boolean.class, boolean.class, fenTypeClass);
+                    if (java.lang.reflect.Modifier.isStatic(candidate.getModifiers())) {
+                        parsePgnMethod = candidate;
+                        break;
+                    }
+                } catch (Throwable ignored) {
+                    // Try the next class.
+                }
+            }
+            if (parsePgnMethod == null) throw new IllegalStateException("The PGN parser was not found");
+            Object gameObj = parsePgnMethod.invoke(null, pgn, true, true, fenTypeC);
+
+            Method getMovesMethod = null;
+            for (String name : new String[]{"getMoves", "b"}) {
+                try {
+                    getMovesMethod = gameObj.getClass().getMethod(name);
+                    break;
+                } catch (NoSuchMethodException ignored) {
+                    // Try the next accessor.
+                }
+            }
+            List<?> moves = getMovesMethod != null
+                ? (List<?>) getMovesMethod.invoke(gameObj)
+                : (List<?>) gameObj.getClass().getField("a").get(gameObj);
+            int totalMoves = moves.size();
+
+            Method getStartingPositionMethod = null;
+            for (String name : new String[]{"getStartingPosition", "c"}) {
+                try {
+                    getStartingPositionMethod = gameObj.getClass().getMethod(name);
+                    break;
+                } catch (NoSuchMethodException ignored) {
+                    // Try the next accessor.
+                }
+            }
+            Object startingPosition = getStartingPositionMethod != null
+                ? getStartingPositionMethod.invoke(gameObj)
+                : gameObj.getClass().getField("b").get(gameObj);
+            String startingFen = extractFen(startingPosition);
+            if (startingFen == null) {
+                try {
+                    startingFen = extractFen(gameObj.getClass().getField("b").get(gameObj));
+                } catch (Throwable ignored) {
+                    // Keep null; the moves are then derived without a starting board.
+                }
+            }
+
+            Method moveConvertMethod = null;
+            try {
+                moveConvertMethod = Class.forName("com.chess.chessboard.compengine.MoveConverterKt")
+                    .getMethod("b", Class.forName("com.chess.chessboard.l"));
+            } catch (Throwable ignored) {
+                // 4.10.23 renamed the converter; moves are derived from the positions instead.
+            }
+
+            // Extract every FEN and played move once.
+            String[] fens = new String[totalMoves + 1];
+            String[] playedLans = new String[totalMoves];
+            fens[0] = startingFen;
+            for (int i = 0; i < totalMoves; i++) {
+                Object csrmm = moves.get(i);
+                fens[i + 1] = extractFen(getPositionAfter(csrmm));
+            }
+            // 4.10.23 renamed the raw-move-to-string converter to a(history entry). Read the
+            // parser's own history and let the app name each move exactly as it does, so a
+            // castling move stays e1g1: the raw move accessor the old converter needed is gone.
+            boolean namedByApp = false;
+            try {
+                Object finalPosition = gameObj.getClass().getField("c").get(gameObj);
+                Object history = finalPosition == null
+                    ? null
+                    : finalPosition.getClass().getField("c").get(finalPosition);
+                if (history instanceof List && ((List<?>) history).size() == totalMoves) {
+                    Method lanMethod = Class.forName("com.chess.chessboard.compengine.MoveConverterKt")
+                        .getMethod("a", Class.forName("com.chess.chessboard.history.f"));
+                    for (int i = 0; i < totalMoves; i++) {
+                        playedLans[i] = (String) lanMethod.invoke(null, ((List<?>) history).get(i));
+                    }
+                    namedByApp = true;
+                }
+            } catch (Throwable ignored) {
+                // 4.10.18 keeps the old converter below.
+            }
+            if (moveConvertMethod != null) {
+                for (int i = 0; i < totalMoves; i++) {
+                    if (playedLans[i] != null) continue;
+                    Object csrmm = moves.get(i);
+                    try {
+                        Method getRawMoveMethod;
+                        try {
+                            getRawMoveMethod = csrmm.getClass().getMethod("getRawMove");
+                        } catch (NoSuchMethodException e) {
+                            getRawMoveMethod = csrmm.getClass().getMethod("a");
+                        }
+                        playedLans[i] = (String) moveConvertMethod.invoke(null, getRawMoveMethod.invoke(csrmm));
+                    } catch (Throwable ignored) {
+                        // Fall back to the position change below.
+                    }
+                }
+            }
+            for (int i = 0; i < totalMoves; i++) {
+                if (playedLans[i] == null && fens[i] != null && fens[i + 1] != null) {
+                    playedLans[i] = BoardUtil.coordinate(
+                        BoardUtil.parseBoard(fens[i]),
+                        BoardUtil.parseBoard(fens[i + 1])
+                    );
+                }
+            }
+            Log.i(TAG, namedByApp
+                ? "Review moves named by the app's parser"
+                : "Review moves derived from the board positions");
+
+            // Stockfish-safe move list (standard castling notation) + lightweight boards.
+            char[][] boards = new char[totalMoves + 1][];
+            boards[0] = BoardUtil.parseBoard(startingFen);
+            // What each move took, for telling a recapture from a Great move. '.' when not known.
+            char[] captures = new char[totalMoves];
+            Arrays.fill(captures, '.');
+            List<String> engineMoves = new ArrayList<>(totalMoves);
+            boolean historyUsable = startingFen != null;
+            for (int i = 0; i < totalMoves; i++) {
+                String m = playedLans[i];
+                if (m == null || m.length() < 4) {
+                    historyUsable = false;
+                    boards[i + 1] = BoardUtil.parseBoard(fens[i + 1]);
+                    continue;
+                }
+                engineMoves.add(BoardUtil.normalizeCastling(boards[i], m));
+                char[] next = boards[i].clone();
+                captures[i] = BoardUtil.apply(next, m);
+                boards[i + 1] = next;
+                // Cross-check against the app's own position; on any disagreement stop sending
+                // history (FEN-only analysis is still correct, just less informed).
+                if (fens[i + 1] != null && !BoardUtil.placement(next).equals(BoardUtil.placement(fens[i + 1]))) {
+                    historyUsable = false;
+                    boards[i + 1] = BoardUtil.parseBoard(fens[i + 1]);
+                }
+            }
+            // chess.com's review replays the played move from its LAN, and 4.10.23's converter
+            // only accepts the king's destination (e1g1), never king-takes-rook (e1h1).
+            for (int i = 0; i < totalMoves; i++) {
+                char[] before = boards[i] != null ? boards[i]
+                    : fens[i] != null ? BoardUtil.parseBoard(fens[i]) : null;
+                if (playedLans[i] != null && before != null) {
+                    playedLans[i] = BoardUtil.normalizeCastling(before, playedLans[i]);
+                }
+                // A move the app cannot replay makes its review crash with a bare NPE, so stop
+                // with our own error screen instead.
+                if (playedLans[i] == null) {
+                    throw new IOException("This game's moves could not be read");
+                }
+            }
+            // The review screen replays every played move through the app's own converter and
+            // builds each move's line from the suggested move; a move either of them refuses
+            // stops its state machine with a bare NullPointerException. Run the same replay
+            // here first: a played move the app refuses is shown as the review's own error
+            // screen, and a suggested move it refuses is left out instead of crashing it.
+            AppMoves appMoves = AppMoves.create(startingPosition);
+            if (appMoves != null) appMoves.check(playedLans);
+
+            // Opening book: which leading plies are theory, and the name of the opening.
+            List<String> bookLine = new ArrayList<>(Math.min(totalMoves, 40));
+            for (int i = 0; i < totalMoves && i < 40; i++) {
+                if (playedLans[i] == null || playedLans[i].length() < 4) break;
+                bookLine.add(BoardUtil.normalizeCastling(boards[i], playedLans[i]));
+            }
+            OpeningBook.Match opening = null;
+            try {
+                opening = OpeningBook.lookup(startingFen, bookLine);
+            } catch (Throwable t) {
+                Log.e(TAG, "Opening book lookup failed", t);
+            }
+            final int bookPlies = opening != null ? opening.bookPlies : 0;
+
+            // The review the Lichess way: by Lichess's servers, everything from Lichess, or by
+            // Stockfish on the phone. A game reviewed before opens from its saved review (for
+            // Stockfish, one searched at least as hard).
+            final Object progressDepth = depthEnum;
+            boolean lichess = reviewer == GameReview.Mode.LICHESS;
+            // Stockfish on the computer: the same review, searched there over sf-bridge.
+            boolean remote = reviewer == GameReview.Mode.LAPTOP;
+            long savedNodes = lichess ? 0 : searchNodes;
+            Context context = Utils.context();
+            String savedKey = SavedReviews.key(reviewer.name(), startingFen, playedLans);
+            ReviewData data = SavedReviews.load(context, savedKey, savedNodes);
+            boolean fromDisk = data != null;
+            if (data != null) {
+                Log.i(TAG, "Opening the saved review");
+            } else {
+                if (lichess) {
+                    try {
+                        data = LichessServerReview.review(pgn, fens, totalMoves, fraction -> {
+                            emitter.ensureActive();
+                            emitter.emit(ipConstructor.newInstance(fraction, progressDepth, sourceEnum));
+                        });
+                    } catch (IOException e) {
+                        Utils.toast(e.getMessage());
+                        throw e;
+                    }
+                } else {
+                    try {
+                        int whiteElo = parseElo(pgnHeader(pgn, "WhiteElo"));
+                        int blackElo = parseElo(pgnHeader(pgn, "BlackElo"));
+                        data = engineReview(startingFen, fens, playedLans, boards, captures, bookPlies,
+                            whiteElo, blackElo, historyUsable ? engineMoves : null,
+                            searchNodes, remote, lichess, progress -> {
+                                emitter.ensureActive();
+                                emitter.emit(ipConstructor.newInstance(progress, progressDepth, sourceEnum));
+                            });
+                    } catch (IOException e) {
+                        // The message says what to check: your computer's address, its token, sf-bridge running.
+                        Utils.toast(e.getMessage());
+                        throw e;
+                    }
+                }
+                Log.i(TAG, "Review ready in " + (System.currentTimeMillis() - started) / 1000 + " s");
+            }
+
+            // Every move's mark, worked out once: the review screen uses them, and a saved review
+            // keeps them for the list of brilliant moves the fork's settings shows.
+            String[] previousMarks = data.marks;
+            String previousLink = data.link;
+            String[] marks = new String[totalMoves];
+            for (int i = 0; i < totalMoves; i++) {
+                marks[i] = classify(data.plies[i], i, bookPlies, lichess, fens[i],
+                    boards[i], captures, playedLans);
+            }
+            data.marks = marks;
+            data.sans = new String[totalMoves];
+            for (int i = 0; i < totalMoves; i++) data.sans[i] = playedLans[i] != null ? playedLans[i] : "";
+            if (data.white == null) data.white = pgnHeader(pgn, "White");
+            if (data.black == null) data.black = pgnHeader(pgn, "Black");
+            if (data.date == null) data.date = pgnHeader(pgn, "Date");
+            if (data.result == null) data.result = pgnHeader(pgn, "Result");
+            if (data.link == null) data.link = pgnHeader(pgn, "Link");
+            if (data.link == null) data.link = link;
+            if (!fromDisk) {
+                SavedReviews.save(context, savedKey, savedNodes, data);
+            } else if (previousMarks == null || !Arrays.equals(previousMarks, marks)
+                || (previousLink == null && data.link != null)) {
+                // Saved by an older version: its marks, link and settings entry are out of date.
+                SavedReviews.saveMeta(context, savedKey, data);
+            }
+            // Where Lichess marked a move, chess.com shows Lichess's better move; Stockfish keeps off it.
+            if (lichess) GameReview.setLichessReview(fens, data);
+
+            // Offline 10-language Tactical Coach commentary.
+            CoachTalk.GameScript coachScript = null;
+            try {
+                coachScript = CoachTalk.generate(data, marks, fens, boards, captures, playedLans,
+                    opening != null ? opening.name : null, userWhite);
+            } catch (Throwable t) {
+                Log.w(TAG, "Coach commentary generation skipped", t);
+            }
+
+            // Map Stockfish analysis outputs to AnalyzedGameData's AnalyzedPositions
+            Class<?> apClass = types.agd("$AnalyzedPosition");
+            Class<?> colorClass = Class.forName("com.chess.entities.Color");
+            Class<?> pmClass = types.agd("$AnalyzedPosition$PlayedMove");
+            Class<?> smClass = types.agd("$AnalyzedPosition$SuggestedMove");
+            Class<?> bmClass = types.agd("$AnalyzedPosition$BestMove");
+            Class<?> scClass = types.agd("$AnalyzedPosition$Scenarios");
+            Class<?> evalClass = types.agd("$AnalyzedPosition$Eval");
+
+            Constructor<?> apConstructor = apClass.getConstructor(colorClass, pmClass, smClass, bmClass, String.class, scClass);
+            // PlayedMove: (depth, score, mateIn, moveLan, eval, speech, coachEmotion, skills, skillsHash, boardMarkings)
+            // Everything after the first 7 parameters is optional and defaults to null/empty.
+            Constructor<?> pmConstructor = null;
+            for (Constructor<?> candidate : pmClass.getConstructors()) {
+                Class<?>[] candidateTypes = candidate.getParameterTypes();
+                // 4.10.23 adds a synthetic (int, String, ...) variant; the real one starts with String.
+                if (candidateTypes.length >= 12 && candidateTypes[0] == String.class) {
+                    pmConstructor = candidate;
+                    break;
+                }
+            }
+            if (pmConstructor == null) pmConstructor = AppTypes.primaryCtor(pmClass);
+            Constructor<?> smConstructor = smClass.getConstructor(
+                float.class, Integer.class, String.class, evalClass, List.class, String.class
+            );
+            Class<?>[] smTypes = smConstructor.getParameterTypes();
+            Constructor<?> bmConstructor = bmClass.getConstructor(String.class);
+            Constructor<?> scConstructor = scClass.getConstructor(boolean.class, boolean.class);
+            Constructor<?> evalConstructor = null;
+            for (Constructor<?> candidate : evalClass.getConstructors()) {
+                Class<?>[] parameterTypes = candidate.getParameterTypes();
+                if (parameterTypes.length == 2
+                    && ((parameterTypes[0] == List.class && parameterTypes[1] == int.class)
+                        || (parameterTypes[0] == int.class && parameterTypes[1] == List.class))) {
+                    evalConstructor = candidate;
+                    break;
+                }
+            }
+            if (evalConstructor == null) throw new IllegalStateException("The review eval constructor was not found");
+            boolean evalIntFirst = evalConstructor.getParameterTypes()[0] == int.class;
+
+            Object colorWhite = Enum.valueOf((Class<Enum>) colorClass, "WHITE");
+            Object colorBlack = Enum.valueOf((Class<Enum>) colorClass, "BLACK");
+
+            List<Object> positions = new ArrayList<>();
+            // Tally order matches 4.10.23+ MovesTally: book, brilliant, greatFind, tricky, best,
+            // excellent, good, inaccuracy, mistake, blunder, forced, miss.
+            int[] wT = new int[12];
+            int[] bT = new int[12];
+
+            // Starting position (index 0)
+            Object startSuggestedMove = null;
+            Object startBestMove = null;
+            if (data.startBest != null) {
+                List<String> startPv = data.startLine.isEmpty() ? Collections.singletonList(data.startBest) : data.startLine;
+                List<Object> startSpeech = coachScript != null
+                    ? CoachTalk.toSpeechList(coachScript.start) : new ArrayList<>();
+                String startEmo = coachScript != null && coachScript.start != null ? coachScript.start.emotion : null;
+                Object[] startSmArgs = new Object[]{
+                    data.startScore,
+                    data.startMate != 0 ? data.startMate : null,
+                    data.startBest,
+                    evalValue(evalConstructor, evalIntFirst, startPv, pvCutoff(startPv)),
+                    startSpeech,
+                    startEmo,
+                };
+                for (int k = 0; k < startSmArgs.length && k < smTypes.length; k++) {
+                    startSmArgs[k] = coerce(smTypes[k], startSmArgs[k]);
+                }
+                startSuggestedMove = smConstructor.newInstance(startSmArgs);
+                startBestMove = bmConstructor.newInstance(data.startBest);
+            }
+            positions.add(apConstructor.newInstance(
+                colorWhite, null, startSuggestedMove, startBestMove, null,
+                scConstructor.newInstance(false, false)
+            ));
+
+            for (int i = 0; i < totalMoves; i++) {
+                ReviewData.Ply ply = data.plies[i];
+                String playedLan = playedLans[i];
+                boolean isWhite = fens[i] == null || fens[i].indexOf(" b ") < 0;
+                Object color = isWhite ? colorWhite : colorBlack;
+
+                // The mark was worked out above (see classify) and kept with the saved review.
+                String classification = marks[i];
+                int[] tally = isWhite ? wT : bT;
+                tally[tallyIndex(classification)]++;
+
+                // Played move: its line starts with the played move (the app replays it from the
+                // position before the move).
+                String safePlayed = playedLan != null ? playedLan : (ply.bestMove != null ? ply.bestMove : "");
+                List<String> playedPv = new ArrayList<>();
+                playedPv.add(safePlayed);
+                for (int k = 0; k < ply.lineAfter.size() && k < 7; k++) playedPv.add(ply.lineAfter.get(k));
+                Integer playedMateIn = ply.mateAfter != 0 ? ply.mateAfter : null;
+                Object[] pmArgs = new Object[pmConstructor.getParameterTypes().length];
+                for (int k = 0; k < pmArgs.length; k++) pmArgs[k] = AppTypes.defaultFor(pmConstructor.getParameterTypes()[k]);
+                CoachTalk.Comment plyComment = coachScript != null && i < coachScript.plies.length
+                    ? coachScript.plies[i] : null;
+                pmArgs[0] = String.valueOf(ply.depth);                                // depth
+                pmArgs[1] = ply.scoreAfter;                                           // score
+                pmArgs[2] = playedMateIn;                                             // mateIn
+                pmArgs[3] = safePlayed;                                               // moveLan
+                pmArgs[4] = evalValue(evalConstructor, evalIntFirst, playedPv, pvCutoff(playedPv)); // eval
+                pmArgs[5] = plyComment != null ? CoachTalk.toSpeechList(plyComment) : new ArrayList<>(); // speech
+                pmArgs[6] = plyComment != null ? plyComment.emotion : null;           // coachEmotion
+                Class<?>[] pmTypes = pmConstructor.getParameterTypes();
+                for (int k = 0; k < pmArgs.length && k < pmTypes.length; k++) {
+                    pmArgs[k] = coerce(pmTypes[k], pmArgs[k]);
+                }
+                Object playedMove = pmConstructor.newInstance(pmArgs);
+
+                // A best move the review screen cannot replay would crash it while it builds
+                // this move's line; leave such a move out instead.
+                if (ply.bestMove != null && appMoves != null && !appMoves.canPlay(i, ply.bestMove)) {
+                    Log.w(TAG, "The review cannot replay the best move " + ply.bestMove
+                        + " at ply " + (i + 1) + "; leaving it out");
+                    ply.bestMove = null;
+                    ply.bestLine = Collections.emptyList();
+                }
+
+                // The better move, when it is known (Lichess names it only for the moves it marks).
+                Object suggestedMove = null;
+                Object bestMove = null;
+                if (ply.bestMove != null) {
+                    List<String> line = ply.bestLine.isEmpty() ? Collections.singletonList(ply.bestMove) : ply.bestLine;
+                    List<Object> smSpeech = coachScript != null
+                        ? CoachTalk.bestMoveSpeech(CoachTalk.toSan(boards[i], null, ply.bestMove, '.', isWhite), ply.bestMove)
+                        : new ArrayList<>();
+                    Object[] smArgs = new Object[]{
+                        ply.scoreBefore,
+                        ply.mateBefore != 0 ? ply.mateBefore : null,
+                        ply.bestMove,
+                        evalValue(evalConstructor, evalIntFirst, line, pvCutoff(line)),
+                        smSpeech,
+                        coachScript != null ? CoachTalk.EMO_THINKING : null,
+                    };
+                    for (int k = 0; k < smArgs.length && k < smTypes.length; k++) {
+                        smArgs[k] = coerce(smTypes[k], smArgs[k]);
+                    }
+                    suggestedMove = smConstructor.newInstance(smArgs);
+                    bestMove = bmConstructor.newInstance(ply.bestMove);
+                }
+
+                // A sacrifice, Great or Tricky move is worth stopping on, as Lichess's marks are.
+                boolean keyMoment = BRILLIANT.equals(classification) || GREAT.equals(classification)
+                    || TRICKY.equals(classification) || ply.judgment != null;
+                Object scenarios = scConstructor.newInstance(keyMoment, false);
+                positions.add(apConstructor.newInstance(
+                    color, playedMove, suggestedMove, bestMove, classification, scenarios
+                ));
+            }
+
+            // Tallies
+            Class<?> mtClass = types.agd("$Tallies$MovesTally");
+            Constructor<?> mtConstructor = null;
+            for (Constructor<?> candidate : mtClass.getConstructors()) {
+                Class<?>[] candidateTypes = candidate.getParameterTypes();
+                if (candidateTypes.length < 11) continue;
+                boolean allInts = true;
+                for (Class<?> type : candidateTypes) if (type != int.class) { allInts = false; break; }
+                if (allInts) { mtConstructor = candidate; break; }
+            }
+            if (mtConstructor == null) throw new IllegalStateException("The review tally constructor was not found");
+            int tallyWidth = mtConstructor.getParameterCount();
+            Object whiteTally = mtConstructor.newInstance(tallyArgs(wT, tallyWidth));
+            Object blackTally = mtConstructor.newInstance(tallyArgs(bT, tallyWidth));
+
+            Class<?> talliesClass = types.agd("$Tallies");
+            Constructor<?> talliesConstructor = talliesClass.getConstructor(mtClass, mtClass, String.class, String.class);
+            Object tallies = talliesConstructor.newInstance(whiteTally, blackTally, "Game Summary", "Game Summary Play");
+
+            // Accuracy, as Lichess has it: each side's, and its opening, middlegame and endgame.
+            Class<?> accClass = types.agd("$AccuracyScores$Accuracy");
+            Constructor<?> accConstructor = accClass.getConstructor(float.class, Float.class, Float.class, Float.class);
+            Object whiteAcc = accConstructor.newInstance(data.whiteAccuracy,
+                data.whitePhases[0], data.whitePhases[1], data.whitePhases[2]);
+            Object blackAcc = accConstructor.newInstance(data.blackAccuracy,
+                data.blackPhases[0], data.blackPhases[1], data.blackPhases[2]);
+
+            Class<?> accScoresClass = types.agd("$AccuracyScores");
+            Constructor<?> accScoresConstructor = accScoresClass.getConstructor(accClass, accClass);
+            Object accuracyScores = accScoresConstructor.newInstance(whiteAcc, blackAcc);
+
+            // Report card: Lichess gives no rating estimate (0 makes chess.com hide its Game
+            // Rating row) and no categories.
+            Class<?> rcClass = types.agd("$ReportCard");
+            Class<?> repClass = types.agd("$ReportCard$Report");
+            Class<?> glyphsClass = types.agd("$ReportCard$Report$Glyphs");
+
+            Constructor<?> rcConstructor = rcClass.getConstructor(repClass, repClass, String.class);
+            Constructor<?> repConstructor = reportConstructor(repClass, glyphsClass);
+            Constructor<?> glyphsConstructor = glyphsClass.getConstructor(String.class, String.class, String.class);
+
+            Object whiteReport = repConstructor.newInstance(reportArgs(repConstructor, glyphsClass,
+                glyphsConstructor.newInstance(
+                    phaseGlyph(data.whitePhases[0]), phaseGlyph(data.whitePhases[1]), phaseGlyph(data.whitePhases[2]))));
+            Object blackReport = repConstructor.newInstance(reportArgs(repConstructor, glyphsClass,
+                glyphsConstructor.newInstance(
+                    phaseGlyph(data.blackPhases[0]), phaseGlyph(data.blackPhases[1]), phaseGlyph(data.blackPhases[2]))));
+
+            String summary = LichessMath.summary(opening != null ? opening.name : null,
+                data.whiteAccuracy, data.whiteAcpl, data.whiteMarks[0], data.whiteMarks[1], data.whiteMarks[2],
+                data.blackAccuracy, data.blackAcpl, data.blackMarks[0], data.blackMarks[1], data.blackMarks[2]);
+            Object reportCard = rcConstructor.newInstance(whiteReport, blackReport, summary);
+
+            // Themes
+            Class<?> twClass = types.agd("$Themes$ThemesWeights");
+            Constructor<?> twConstructor = twClass.getConstructor(Map.class, Map.class);
+            Object themesWeights = twConstructor.newInstance(new HashMap<String, Integer>(), new HashMap<String, Integer>());
+
+            Class<?> themesClass = types.agd("$Themes");
+            Constructor<?> themesConstructor = themesClass.getConstructor(twClass);
+            Object themes = themesConstructor.newInstance(themesWeights);
+
+            // Opening name shown in the review (AnalyzedGameData.openingInfo). The url is only
+            // used for an optional online opening-stats request the app wraps in runCatching, so
+            // an empty url is safe offline.
+            Class<?> openingClass = types.agd("$OpeningInfo");
+            Object openingInfo = null;
+            if (opening != null) {
+                try {
+                    int last = Math.min(bookPlies, totalMoves);
+                    float openingScore = last == 0 ? data.startScore : data.plies[last - 1].scoreAfter;
+                    // 4.10.18: (String name, String url, float score); 4.10.23: (name, score, url).
+                    Constructor<?> openingConstructor = null;
+                    for (Constructor<?> candidate : openingClass.getConstructors()) {
+                        Class<?>[] openingTypes = candidate.getParameterTypes();
+                        if (openingTypes.length != 3 || openingTypes[0] != String.class) continue;
+                        boolean scoreMiddle = openingTypes[1] == float.class && openingTypes[2] == String.class;
+                        boolean scoreLast = openingTypes[1] == String.class && openingTypes[2] == float.class;
+                        if (scoreMiddle || scoreLast) {
+                            openingConstructor = candidate;
+                            break;
+                        }
+                    }
+                    if (openingConstructor != null) {
+                        boolean scoreMiddle = openingConstructor.getParameterTypes()[1] == float.class;
+                        openingInfo = scoreMiddle
+                            ? openingConstructor.newInstance(opening.name, openingScore, "")
+                            : openingConstructor.newInstance(opening.name, "", openingScore);
+                    }
+                } catch (Throwable t) {
+                    Log.e(TAG, "Could not build OpeningInfo", t);
+                }
+            }
+
+            // Build the final AnalyzedGameData. Primary constructor: (startingFen, tallies,
+            // accuracyScores, positions, openingInfo, arc, arcPlayerScenarios, playMayContinue,
+            // themes, cee, metaData, reportCard, analysisStrength, gameSummary,
+            // gameSummaryAudioUrlHash, gameSummaryCoachEmotion, takeaways, gameResult). Fill by
+            // type in declaration order; unknown/optional parameters get null/0/empty.
+            Class<?> agdClass = types.agd("");
+            Constructor<?> agdConstructor = null;
+            for (Constructor<?> candidate : agdClass.getConstructors()) {
+                Class<?>[] candidateTypes = candidate.getParameterTypes();
+                boolean synthetic = false;
+                boolean hasTallies = false;
+                boolean hasPositions = false;
+                for (Class<?> type : candidateTypes) {
+                    String name = type.getName();
+                    if (name.contains("SerializationConstructorMarker") || name.contains("DefaultConstructorMarker")) {
+                        synthetic = true;
+                        break;
+                    }
+                    if (type == talliesClass) hasTallies = true;
+                    if (type == List.class) hasPositions = true;
+                }
+                if (synthetic || !hasTallies || !hasPositions) continue;
+                // The serialization constructor starts with the seen-fields bitmask (int).
+                if (candidateTypes.length == 0 || candidateTypes[0] != String.class) continue;
+                agdConstructor = candidate;
+                break;
+            }
+            if (agdConstructor == null) agdConstructor = AppTypes.primaryCtor(agdClass);
+            Class<?>[] agdTypes = agdConstructor.getParameterTypes();
+            Object[] agdArgs = new Object[agdTypes.length];
+            int stringSlot = 0;
+            String gameSummaryText = coachScript != null && coachScript.summary != null
+                ? coachScript.summary : summary;
+            String gameSummaryEmotion = coachScript != null ? coachScript.summaryEmotion : null;
+            String[] strings = {
+                startingFen,                          // startingFen
+                "",                                   // arc (non-null)
+                data.source,                          // analysisStrength
+                gameSummaryText,                      // gameSummary
+                null,                                 // gameSummaryAudioUrlHash
+                gameSummaryEmotion                    // gameSummaryCoachEmotion
+            };
+            for (int k = 0; k < agdTypes.length; k++) {
+                Class<?> t = agdTypes[k];
+                if (t == String.class) agdArgs[k] = stringSlot < strings.length ? strings[stringSlot++] : null;
+                else if (t == talliesClass) agdArgs[k] = tallies;
+                else if (t == accScoresClass) agdArgs[k] = accuracyScores;
+                else if (t == List.class) agdArgs[k] = positions;
+                else if (t == themesClass) agdArgs[k] = themes;
+                else if (t == rcClass) agdArgs[k] = reportCard;
+                else if (t == openingClass) agdArgs[k] = openingInfo;
+                else agdArgs[k] = AppTypes.defaultFor(t);             // cee, gameResult, ...
+            }
+            Object gameData = agdConstructor.newInstance(agdArgs);
+
+            // Permissions: all capabilities on, through the build's own constructor shape (4.10.31
+            // added two flags to the class; AppTypes picks the longest flag-only constructor).
+            Object fullPermissions = AppTypes.fullPermissions();
+
+            // Emit RemoteAnalysisCompleted to trigger the review UI.
+            Constructor<?> compConstructor = types.completedCtor;
+            Object completedResult = compConstructor.newInstance(gameData, fullPermissions, depthEnum);
+            emitter.emit(completedResult);
+
+        } catch (CancellationException c) {
+            Log.i(TAG, "Local review cancelled");
+            throw c;
+        } catch (Throwable t) {
+            Throwable cause = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
+            if (cause instanceof CancellationException) throw cause;
+            Log.e(TAG, "Local stockfish analysis failed", cause);
+            // Report through the app's own Failure state so the screen shows its error UI.
+            emitter.emit(types.failureCtor.newInstance(cause));
+        }
+    }
+
+    /**
+     * Stockfish on the phone looks at every position as Lichess's servers do (FishnetSearch: with
+     * the moves that led there, so it sees repetitions and the 50-move rule), and the moves are
+     * scored the Lichess way, or the chess.com way when the review is not Lichess's. On the
+     * computer the same search runs over sf-bridge, with longer Standard reviews able to search
+     * independent chunks in parallel under the same thread budget.
+     */
+    private static ReviewData engineReview(String startingFen, String[] fens, String[] playedLans, char[][] boards,
+                                           char[] captures, int bookPlies, int whiteElo, int blackElo,
+                                           List<String> engineMoves, long nodesPerMove, boolean remote,
+                                           boolean lichess, LichessServerReview.Waiting step) throws Throwable {
+        Context context = Utils.context();
+        if (context == null) throw new IOException("Stockfish could not start for the review");
+        int total = playedLans.length;
+        int engines = remote ? 1 : GameReview.reviewEngines(context);
+        // Two lines when Great or Tricky moves are marked: the second-best line tells us whether a
+        // move (or the opponent's defense) was the only one that held the position.
+        int lines = (GameReview.greatMoves() || GameReview.trickyMoves()) ? 2 : 1;
+        final boolean[] trickyFlags = new boolean[total];
+        FishnetSearch.PostPass trickyPass = (!lichess && GameReview.trickyMoves())
+            ? (engine, results, stop) -> probeTricky(engine, results, fens, playedLans, boards, captures,
+                bookPlies, whiteElo, blackElo, trickyFlags, stop)
+            : null;
+        Engine.Result[] results = FishnetSearch.search(context, startingFen, engineMoves, fens, nodesPerMove,
+            lines, engines, remote, step::progress, trickyPass);
+
+        ReviewData data = new ReviewData();
+        int[] depths = new int[total + 1];
+        for (int i = 0; i <= total; i++) depths[i] = results[i].depth;
+        Arrays.sort(depths);
+        data.source = "depth_" + depths[total / 2];
+        Engine.Result start = results[0];
+        if (!start.moves.isEmpty()) {
+            data.startBest = start.moves.get(0);
+            data.startLine = linePv(start.pv, data.startBest);
+            data.startScore = start.score;
+            data.startMate = start.mate;
+        }
+
+        // Lichess weighs each move by the volatility around it and scores it from the evals
+        // before and after (AccuracyPercent.gameAccuracy). A checkmated position has no eval
+        // there, so the mating move has no accuracy or centipawn loss.
+        boolean whiteStarts = fens[0] == null || fens[0].indexOf(" b ") < 0;
+        boolean mated = results[total].over && Math.abs(results[total].score) >= LichessMath.MATE_THRESHOLD;
+        int scored = mated ? total - 1 : total;
+        double[] winAfter = new double[scored];
+        int[] cpAfter = new int[scored];
+        for (int i = 0; i < scored; i++) {
+            winAfter[i] = LichessMath.winPercent(results[i + 1].score, results[i + 1].mate);
+            cpAfter[i] = LichessMath.cp(results[i + 1].score, results[i + 1].mate);
+        }
+        List<double[]> weighted = LichessMath.weightedMoves(winAfter, whiteStarts);
+        List<double[]> white = new ArrayList<>(), black = new ArrayList<>();
+
+        data.plies = new ReviewData.Ply[total];
+        for (int i = 0; i < total; i++) {
+            Engine.Result before = results[i], after = results[i + 1];
+            boolean isWhite = fens[i] == null || fens[i].indexOf(" b ") < 0;
+            String bestLan = !before.moves.isEmpty() ? before.moves.get(0) : null;
+            String played = playedLans[i];
+            String playedNorm = played != null ? BoardUtil.normalizeCastling(boards[i], played) : null;
+
+            ReviewData.Ply ply = new ReviewData.Ply();
+            ply.scoreBefore = before.score;
+            ply.mateBefore = before.mate;
+            ply.scoreAfter = after.score;
+            ply.mateAfter = after.mate;
+            ply.depth = after.depth;
+            // The alternative to the best move, when the engine was asked for two lines.
+            if (before.lineScores.length > 1 && before.moves.size() > 1) ply.secondScore = before.lineScores[1];
+            ply.best = (mated && i == total - 1)
+                || (bestLan != null && (bestLan.equals(playedNorm) || bestLan.equals(played)));
+            // Lichess only judges inaccuracies, mistakes and blunders, and never the engine's own
+            // best move (fishnet's AnalysisBuilder drops the line when they match). chess.com's
+            // bands are close, but its blunder starts at 0.20 expected points where Lichess's
+            // winning chances put it at 0.15, so what falls in between is a chess.com Mistake.
+            ply.judgment = ply.best ? null
+                : LichessMath.judgment(before.score, before.mate, after.score, after.mate, isWhite);
+            if (!lichess && LichessMath.BLUNDER.equals(ply.judgment)
+                && before.mate == 0 && after.mate == 0
+                && expectedLoss(ply, isWhite) < CHESSCOM_BLUNDER) {
+                ply.judgment = LichessMath.MISTAKE;
+            }
+            // Lichess's Miss is a lost forced mate. chess.com also misses a win the best move still
+            // had, and that Miss belongs to its review only.
+            ply.miss = lichess
+                ? ply.judgment != null
+                    && LichessMath.lostMate(before.score, before.mate, after.score, after.mate, isWhite)
+                : missed(ply, isWhite);
+            if (bestLan != null) {
+                ply.bestMove = bestLan;
+                ply.bestLine = linePv(before.pv, bestLan);
+            }
+            if (!after.over) ply.lineAfter = after.pv.subList(0, Math.min(after.pv.size(), 7));
+            ply.tricky = trickyFlags[i];
+            data.plies[i] = ply;
+
+            if (ply.judgment != null) {
+                int[] marks = isWhite ? data.whiteMarks : data.blackMarks;
+                marks[ply.judgment.equals(LichessMath.INACCURACY) ? 0 : ply.judgment.equals(LichessMath.MISTAKE) ? 1 : 2]++;
+            }
+            if (i < weighted.size()) (isWhite ? white : black).add(weighted.get(i));
+        }
+        data.whiteAccuracy = Math.round(LichessMath.accuracy(white));
+        data.blackAccuracy = Math.round(LichessMath.accuracy(black));
+        data.scorePhases(fens, winAfter);
+        data.whiteAcpl = LichessMath.acpl(cpAfter, whiteStarts, true);
+        data.blackAcpl = LichessMath.acpl(cpAfter, whiteStarts, false);
+        return data;
+    }
+
+    /**
+     * Nodes per move for the review depth (an AnalysisDepth name), each a budget Lichess's servers
+     * use (lila's Work.Origin): Fast 100,000, Standard 300,000 (its automatic analysis), Deep
+     * 1,000,000 (an analysis a player asks for, so Deep gives Analyze with Lichess's numbers) and
+     * Maximum 5,000,000 (broadcasts).
+     */
+    private static long nodesFor(String name) {
+        if ("FAST".equals(name)) return 100_000;
+        if ("DEEP".equals(name)) return 1_000_000;
+        if ("MAXIMUM".equals(name)) return 5_000_000;
+        return 300_000; // STANDARD
+    }
+
+    /**
+     * chess.com's Great, under the name its AnalysisMoveClassification knows it by ("greatFind"):
+     * a mark Lichess has no verdict for, so it is ours to work out.
+     */
+    private static final String GREAT = "greatFind";
+    /** chess.com's Brilliant ("!!"), also a name its AnalysisMoveClassification knows. */
+    private static final String BRILLIANT = "brilliant";
+    /** chess.com's Tricky ("!?"), a Good/Inaccuracy move that creates a concrete tactical trap. */
+    private static final String TRICKY = "tricky";
+    private static final long TRICKY_PROBE_NODES = 40_000;
+
+    /** chess.com's blunder starts at 0.20 expected points lost; Lichess's winning chances at 0.15. */
+    private static final double CHESSCOM_BLUNDER = 0.20;
+    /** chess.com's winning position: 0.90 expected points, gone below 0.80. */
+    private static final double WINNING = 0.90;
+    private static final double NOT_WINNING = 0.80;
+
+    /**
+     * The mark a move gets, once. Lichess marks inaccuracies, mistakes and blunders (a lost forced
+     * mate shows as a Miss); moves of the opening Lichess names are Book and the engine's own best
+     * move is Brilliant, Great or Best (a sacrifice within 2% of the best can be Brilliant too).
+     * Brilliant, Great and Tricky only come with the Great and Brilliant moves analysis patch. Local
+     * Stockfish marks the rest Excellent or Good, as chess.com would; Lichess's review leaves them
+     * unmarked, as Lichess does.
+     */
+    private static String classify(ReviewData.Ply ply, int i, int bookPlies, boolean lichess,
+                                   String fen, char[] boardBefore, char[] captures, String[] playedLans) {
+        String playedLan = playedLans[i];
+        boolean isWhite = fen == null || fen.indexOf(" b ") < 0;
+        boolean recapture = BoardUtil.isRecapture(i > 0 ? playedLans[i - 1] : null,
+            i > 0 && captures[i - 1] != '.', playedLan);
+        boolean marks = GameReview.marksMoves();
+        if (ply.miss) return LichessMath.MISS;
+        if (i < bookPlies) return LichessMath.BOOK;
+        if (marks && !lichess && GameReview.trickyMoves() && ply.tricky
+            && !LichessMath.BLUNDER.equals(ply.judgment)) {
+            return TRICKY;
+        }
+        if (ply.judgment != null) return ply.judgment;
+        if (ply.best || !lichess) {
+            double before = winExpectation(ply.scoreBefore, ply.mateBefore);
+            double after = winExpectation(ply.scoreAfter, ply.mateAfter);
+            if (!isWhite) {
+                before = 1 - before;
+                after = 1 - after;
+            }
+            // chess.com: Brilliant is "the best or nearly best move" - a sacrifice that costs at
+            // most 2% of the expected points (the top of its Excellent band) still counts.
+            double loss = Math.max(0, before - after);
+            if (marks && !lichess && (ply.best || loss <= 0.02)
+                && brilliant(boardBefore, isWhite, playedLan, recapture,
+                    alternative(ply, isWhite, before), after)) {
+                return BRILLIANT;
+            }
+            if (ply.best) return marks && great(ply, isWhite, recapture) ? GREAT : LichessMath.BEST;
+            return LichessMath.unjudged(ply.scoreBefore, ply.mateBefore,
+                ply.scoreAfter, ply.mateAfter, isWhite);
+        }
+        return LichessMath.EXCELLENT;
+    }
+
+    /**
+     * What the mover would have been worth without the played move: chess.com's "you should not be
+     * completely winning even if you hadn't found the move". For the engine's own best move that is
+     * the second line, because the first line is the move itself. For a "nearly best" move it is the
+     * best line already, which the engine spent on another move. With one line only (Great moves
+     * turned off) there is no alternative to compare, and the position before the move stands in.
+     */
+    private static double alternative(ReviewData.Ply ply, boolean isWhite, double before) {
+        if (!ply.best || !ply.hasSecond()) return before;
+        double second = winExpectation(ply.secondScore, 0);
+        return isWhite ? second : 1 - second;
+    }
+
+    /**
+     * Whether a move is chess.com's Brilliant: a best or nearly best move that offers material for
+     * good, as PrathxmOp's ReviewMath has it (sacrifice && !recapture && winAfter above equal &&
+     * the alternative below "already winning"). The sacrifice is a piece of the mover's the opponent
+     * could take for a net gain (static exchange), not a line through the engine's PV: in an
+     * ordinary trade the mover is briefly down a piece too, which made quiet moves look like
+     * sacrifices.
+     */
+    private static boolean brilliant(char[] boardBefore, boolean isWhite,
+                                     String playedLan, boolean recapture, double alternative, double after) {
+        if (recapture || playedLan == null || boardBefore == null) return false;
+        // 0.50 is a dead-equal position: a bishop given for a pawn in a drawn endgame (46.Bxb4,
+        // 51...Bxh7) sat exactly there and looked brilliant. A sacrifice must leave the mover
+        // better, not merely not worse.
+        // 0.95 is "already winning by a lot", read on the position without this move. Measured on
+        // the move's own line it meant "the sacrifice must not win outright", which denied the mark
+        // to every sacrifice that forces mate and to every one that turns a level game into +9.
+        if (after < 0.55 || alternative >= 0.95) return false;
+        return BoardUtil.isSacrifice(boardBefore, isWhite, playedLan);
+    }
+
+    /**
+     * Whether a move is chess.com's Great: the engine's own best move, and the only one that keeps
+     * the game good. This is PrathxmOp's rule (ReviewMath.classify), which this fork's review is
+     * built on: the second-best line must be worth 15% of the expected points less, the mover must
+     * not already be winning outright (win 0.97), must still be in the game after the move (win
+     * 0.35), and a recapture is never great.
+     */
+    private static boolean great(ReviewData.Ply ply, boolean isWhite, boolean recapture) {
+        if (!ply.hasSecond() || recapture) return false;
+        double before = winExpectation(ply.scoreBefore, ply.mateBefore);
+        double after = winExpectation(ply.scoreAfter, ply.mateAfter);
+        if (!isWhite) {
+            before = 1 - before;
+            after = 1 - after;
+        }
+        double best = winExpectation(ply.scoreBefore, 0);
+        double second = winExpectation(ply.secondScore, 0);
+        double gap = isWhite ? best - second : second - best;
+        return gap >= 0.15 && after >= 0.35 && before <= 0.97;
+    }
+
+    /**
+     * Ultra-low-false-positive chess.com-style Tricky (!?) detector run on worker 0's already-warm
+     * engine. Only probes Good/Inaccuracy candidates (typically 4-10 moves/game, 40k nodes each)
+     * and verifies one of four concrete motifs: poisoned bait, narrow-defense fork, M1/M2 threat
+     * absent from the best move, or a hidden non-kick trap / 1-move fork threat.
+     */
+    private static void probeTricky(Engine engine, Engine.Result[] results, String[] fens,
+                                    String[] playedLans, char[][] boards, char[] captures, int bookPlies,
+                                    int whiteElo, int blackElo, boolean[] trickyOut,
+                                    java.util.concurrent.atomic.AtomicBoolean stop) {
+        int total = playedLans.length;
+        for (int i = Math.max(0, bookPlies); i + 1 < total && !stop.get(); i++) {
+            Engine.Result before = results[i], after = results[i + 1];
+            if (before == null || after == null || before.moves.isEmpty() || after.moves.isEmpty() || after.over) {
+                continue;
+            }
+            char[] bBefore = boards[i], bAfter = boards[i + 1];
+            String played = playedLans[i];
+            if (bBefore == null || bAfter == null || played == null || played.length() < 4) continue;
+            String playedNorm = BoardUtil.normalizeCastling(bBefore, played);
+            String bestLan = before.moves.get(0);
+            String oppBest = after.moves.get(0);
+            if (bestLan.equals(playedNorm) || bestLan.equals(played)) continue;
+
+            boolean isWhite = fens[i] == null || fens[i].indexOf(" b ") < 0;
+            double epB = winExpPov(before.score, before.mate, isWhite);
+            double epA = winExpPov(after.score, after.mate, isWhite);
+            double loss = Math.max(0, epB - epA);
+
+            int elo = Math.max(400, Math.min(2600, isWhite ? whiteElo : blackElo));
+            double maxLoss = 0.105 + (elo < 1200 ? 0.048 * (1200 - elo) / 800.0 : 0.0);
+            if (loss < 0.020 || loss > maxLoss) continue;
+            if (epB > 0.88 || epA < 0.28) continue;
+            if (LichessMath.lostMate(before.score, before.mate, after.score, after.mate, isWhite)) continue;
+            if (BoardUtil.isRecapture(i > 0 ? playedLans[i - 1] : null,
+                i > 0 && captures[i - 1] != '.', played)) continue;
+            if (BoardUtil.isRetreat(bBefore, bAfter, isWhite, playedNorm)) continue;
+
+            boolean oppRec = captures[i] != '.' && oppBest.length() >= 4
+                && playedNorm.regionMatches(2, oppBest, 2, 2);
+            double epO2 = after.lineScores.length > 1 ? winExpPov(after.lineScores[1], 0, isWhite) : epA;
+            double g2 = Math.max(0, epO2 - epA);
+
+            // Motif 1: Poisoned bait / sacrifice trap (opponent taking offered material loses >= minBait).
+            double minBait = elo < 1200 ? 0.13 : (elo < 2000 ? 0.16 : 0.22);
+            double minEpBait = elo < 1200 ? 0.50 : 0.55;
+            if (fens[i + 1] != null) {
+                List<String> baits = BoardUtil.candidateBaitCaptures(
+                    bBefore, bAfter, isWhite, playedNorm, captures[i], oppBest);
+                boolean hitBait = false;
+                for (String omv : baits) {
+                    if (stop.get()) return;
+                    String baitFen = BoardUtil.fenAfterMove(fens[i + 1], omv);
+                    if (baitFen == null) continue;
+                    Engine.Result r = engine.analyseGame(null, null, baitFen, 0, TRICKY_PROBE_NODES, 1);
+                    if (!r.valid()) continue;
+                    double epBait = winExpPov(r.score, r.mate, isWhite);
+                    if (epBait - epA >= minBait && epBait >= minEpBait) {
+                        hitBait = true;
+                        break;
+                    }
+                }
+                if (hitBait) { trickyOut[i] = true; continue; }
+            }
+
+            // Motif 2: Direct tactical fork / double attack with narrow opponent defense (free from MultiPV=2).
+            double minG2 = elo < 1600 ? 0.14 : 0.20;
+            if (!oppRec && g2 >= minG2 && epO2 >= 0.55) {
+                if (BoardUtil.countNewForkTargets(bBefore, bAfter, isWhite, playedNorm) >= 2) {
+                    char[] bBest = bBefore.clone();
+                    BoardUtil.apply(bBest, bestLan);
+                    if (BoardUtil.countNewForkTargets(bBefore, bBest, isWhite, bestLan) < 2) {
+                        trickyOut[i] = true;
+                        continue;
+                    }
+                }
+            }
+
+            // Motif 3 & 4: Checkmate threat (M1/M2) or hidden non-kick trap / 1-move fork threat.
+            if (captures[i] == '.' && !oppRec && !BoardUtil.givesCheck(bAfter, isWhite)
+                && fens[i] != null && fens[i + 1] != null) {
+                if (stop.get()) return;
+                String nullFen = BoardUtil.flipSideFen(fens[i + 1]);
+                Engine.Result rn = nullFen != null
+                    ? engine.analyseGame(null, null, nullFen, 0, TRICKY_PROBE_NODES, 1) : null;
+                if (rn == null || !rn.valid() || rn.moves.isEmpty()) continue;
+
+                int nullMate = (rn.mate != 0 && (rn.mate > 0) == isWhite) ? Math.abs(rn.mate) : 0;
+                double epNull = winExpPov(rn.score, rn.mate, isWhite);
+                double nullGain = Math.max(0, epNull - epA);
+                boolean candMate = nullMate >= 1 && nullMate <= 2 && elo < 2200;
+                boolean candThreat = nullGain >= 0.35 && epNull >= 0.85;
+                if (!candMate && !candThreat) continue;
+
+                // Compare against the engine's best move: best move must not carry the same threat.
+                char[] bBest = bBefore.clone();
+                char bestCap = BoardUtil.apply(bBest, bestLan);
+                int bestMate = 0;
+                double nullBestGain = 0;
+                if (!BoardUtil.givesCheck(bBest, isWhite)) {
+                    String bestFen = BoardUtil.fenAfterMove(fens[i], bestLan);
+                    String bestNullFen = BoardUtil.flipSideFen(bestFen);
+                    if (bestNullFen != null && !stop.get()) {
+                        Engine.Result rnb = engine.analyseGame(null, null, bestNullFen, 0, TRICKY_PROBE_NODES, 1);
+                        if (rnb.valid()) {
+                            if (rnb.mate != 0 && (rnb.mate > 0) == isWhite) bestMate = Math.abs(rnb.mate);
+                            if (bestCap == '.') nullBestGain = Math.max(0, winExpPov(rnb.score, rnb.mate, isWhite) - epB);
+                        }
+                    }
+                }
+
+                if (candMate && (bestMate == 0 || bestMate > 2)) {
+                    trickyOut[i] = true;
+                    continue;
+                }
+                if (candThreat && (bestCap != '.' || (nullGain - nullBestGain) >= 0.22)) {
+                    String nmv = rn.moves.get(0);
+                    char[] bAfterN = bAfter.clone();
+                    char capN = BoardUtil.apply(bAfterN, nmv);
+                    boolean nmvChk = BoardUtil.givesCheck(bAfterN, isWhite);
+                    int nmvForks = BoardUtil.countNewForkTargets(bAfter, bAfterN, isWhite, nmv);
+                    // Exclude plain 1-piece kicks (e.g. c3 attacking Nd4); allow forks, check-forks, or non-capture traps.
+                    boolean plainPieceCap = BoardUtil.pieceValue(capN) >= 3 && !nmvChk && nmvForks < 2;
+                    if (!plainPieceCap) {
+                        if ((nmvForks >= 2 || (nmvChk && BoardUtil.pieceValue(capN) <= 1)) && elo < 2000) {
+                            trickyOut[i] = true;
+                        } else if (capN == '.' && !stop.get()) {
+                            Engine.Result r3 = engine.analyseGame(null, null, fens[i + 1], 0, TRICKY_PROBE_NODES, 3);
+                            if (r3.valid() && r3.lineScores.length >= 3) {
+                                double g3 = winExpPov(r3.lineScores[2], 0, isWhite) - epA;
+                                if (g3 >= 0.22) trickyOut[i] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static double winExpPov(float score, int mate, boolean isWhite) {
+        double w = winExpectation(score, mate);
+        return isWhite ? w : 1 - w;
+    }
+
+    private static int parseElo(String raw) {
+        if (raw == null) return 1200;
+        try {
+            int v = Integer.parseInt(raw.trim());
+            return v > 0 ? v : 1200;
+        } catch (NumberFormatException ignored) {
+            return 1200;
+        }
+    }
+
+    /** Expected points (0..1, white POV) a score is worth: Lichess's model, a mate at either end. */
+    private static double winExpectation(float score, int mate) {
+        if (mate != 0) return mate > 0 ? 1 : 0;
+        // A mate score whose number we were not given (the second line).
+        if (Math.abs(score) >= 90) return score > 0 ? 1 : 0;
+        return LichessMath.winPercent(score, 0) / 100.0;
+    }
+
+    /** Expected points the mover gave up on this move: chess.com's measure of a move's damage. */
+    private static double expectedLoss(ReviewData.Ply ply, boolean isWhite) {
+        double before = winExpectation(ply.scoreBefore, ply.mateBefore);
+        double after = winExpectation(ply.scoreAfter, ply.mateAfter);
+        return Math.max(0, isWhite ? before - after : after - before);
+    }
+
+    /**
+     * chess.com's Miss: the best move kept a winning position (0.90 expected points) and the played
+     * one did not (0.80), or a forced mate was let go. chess.com works its "winning" number out from
+     * the player's rating and publishes neither that number nor its expected-points curve, so both
+     * are fixed stand-ins read off the top of its own bands, not a copy of its model.
+     */
+    private static boolean missed(ReviewData.Ply ply, boolean isWhite) {
+        if (ply.best) return false;
+        if (LichessMath.lostMate(ply.scoreBefore, ply.mateBefore, ply.scoreAfter, ply.mateAfter, isWhite)) {
+            return true;
+        }
+        double best = winExpectation(ply.scoreBefore, ply.mateBefore);
+        double played = winExpectation(ply.scoreAfter, ply.mateAfter);
+        if (!isWhite) {
+            best = 1 - best;
+            played = 1 - played;
+        }
+        return best >= WINNING && played < NOT_WINNING;
+    }
+
+    /**
+     * Tally slot for a classification, in 4.10.23+ MovesTally order: book, brilliant, great, tricky,
+     * best, excellent, good, inaccuracy, mistake, blunder, forced, miss.
+     */
+    private static int tallyIndex(String c) {
+        switch (c) {
+            case LichessMath.BOOK: return 0;
+            case BRILLIANT: return 1;
+            case GREAT: return 2;
+            case TRICKY: return 3;
+            case LichessMath.BEST: return 4;
+            case LichessMath.GOOD: return 6;
+            case LichessMath.INACCURACY: return 7;
+            case LichessMath.MISTAKE: return 8;
+            case LichessMath.BLUNDER: return 9;
+            case LichessMath.MISS: return 11;
+            default: return 5;
+        }
+    }
+
+    /**
+     * A phase's mark, the way Lichess colors a phase accuracy (roundTraining.ts accuracyClass):
+     * good from 85%, then inaccuracy from 70%, mistake from 55%, blunder below.
+     */
+    private static String phaseGlyph(Float accuracy) {
+        if (accuracy == null) return null;
+        if (accuracy >= 85) return "good";
+        if (accuracy >= 70) return LichessMath.INACCURACY;
+        if (accuracy >= 55) return LichessMath.MISTAKE;
+        return LichessMath.BLUNDER;
+    }
+
+    /** A PGN header value, or null when the game did not have one (chess.com writes "?"). */
+    private static String pgnHeader(String pgn, String tag) {
+        if (pgn == null) return null;
+        String prefix = "[" + tag + " \"";
+        int start = pgn.indexOf(prefix);
+        if (start < 0) return null;
+        int from = start + prefix.length();
+        int end = pgn.indexOf('"', from);
+        if (end < 0) return null;
+        String value = pgn.substring(from, end).trim();
+        if (value.replace("?", "").replace(".", "").trim().isEmpty()) return null;
+        return value;
+    }
+
+    /** Engine line that starts with {@code first} (never null, never empty). */
+    private static List<String> linePv(List<String> pv, String first) {
+        List<String> out = new ArrayList<>();
+        if (pv != null && !pv.isEmpty() && first.equals(pv.get(0))) {
+            for (int k = 0; k < pv.size() && k < 8; k++) out.add(pv.get(k));
+        } else {
+            out.add(first);
+        }
+        return out;
+    }
+
+    /** Index of the last move of the line the app should show (app shows cutoff + 1 moves). */
+    private static int pvCutoff(List<String> pv) {
+        return Math.max(0, Math.min(pv.size(), 8) - 1);
+    }
+
+    /** 4.10.23+ MovesTally takes 12 ints (with tricky at index 3); earlier builds take 11 (without it). */
+    private static Object[] tallyArgs(int[] values, int width) {
+        Object[] args = new Object[width];
+        if (width < values.length) {
+            // Older 11-slot build: drop index 3 (tricky) and fold it into good (index 6 -> 5).
+            int out = 0;
+            for (int i = 0; i < values.length && out < width; i++) {
+                if (i == 3) continue;
+                args[out++] = i == 6 ? values[i] + values[3] : values[i];
+            }
+            while (out < width) args[out++] = 0;
+            return args;
+        }
+        int out = 0;
+        for (int i = 0; i < values.length && out < width; i++) args[out++] = values[i];
+        while (out < width) args[out++] = 0;
+        return args;
+    }
+
+    /** Fits a value to a constructor parameter type (4.10.23 changed depth to int). */
+    private static Object coerce(Class<?> type, Object value) {
+        if (value == null || type.isInstance(value)) return value;
+        if (value instanceof Number) {
+            Number number = (Number) value;
+            if (type == int.class || type == Integer.class) return number.intValue();
+            if (type == long.class || type == Long.class) return number.longValue();
+            if (type == float.class || type == Float.class) return number.floatValue();
+            if (type == double.class || type == Double.class) return number.doubleValue();
+        }
+        if (value instanceof String) {
+            String text = ((String) value).trim();
+            try {
+                if (type == int.class || type == Integer.class) return Integer.parseInt(text);
+                if (type == long.class || type == Long.class) return Long.parseLong(text);
+                if (type == float.class || type == Float.class) return Float.parseFloat(text);
+                if (type == double.class || type == Double.class) return Double.parseDouble(text);
+            } catch (NumberFormatException ignored) {
+                // Keep the original value; the constructor call will report it.
+            }
+        }
+        if (type == String.class) return String.valueOf(value);
+        return value;
+    }
+
+    /** 4.10.23's Eval takes (int, List); earlier versions take (List, int). */
+    private static Object evalValue(Constructor<?> constructor, boolean intFirst, List<?> line, int cutoff)
+        throws Exception {
+        return intFirst ? constructor.newInstance(cutoff, line) : constructor.newInstance(line, cutoff);
+    }
+
+    private static Object getPositionAfter(Object csrmm) throws Exception {
+        try {
+            return csrmm.getClass().getMethod("getPositionAfter").invoke(csrmm);
+        } catch (NoSuchMethodException ignored) {
+            // 4.10.23's PGN move exposes the position after the move as d().
+        }
+        try {
+            // 4.10.23: b() returns the position after the move, d() the position before it.
+            return csrmm.getClass().getMethod("b").invoke(csrmm);
+        } catch (NoSuchMethodException ignored) {
+            return csrmm.getClass().getMethod("d").invoke(csrmm);
+        }
+    }
+
+    /**
+     * The report's constructor: (effectiveElo, glyphs, categories) up to 4.10.23, and with the new
+     * gameRatingV2 between the two reasonable values from 4.10.27 on. The serialisation constructor
+     * (it starts with the seen-fields bitmask) is left out.
+     */
+    private static Constructor<?> reportConstructor(Class<?> reportClass, Class<?> glyphsClass) {
+        Constructor<?> found = null;
+        for (Constructor<?> candidate : reportClass.getConstructors()) {
+            Class<?>[] types = candidate.getParameterTypes();
+            if (types.length < 3 || types[0] != Integer.class) continue;
+            boolean glyphs = false, categories = false, synthetic = false;
+            for (Class<?> type : types) {
+                if (type == glyphsClass) glyphs = true;
+                else if (type == List.class) categories = true;
+                else if (type == int.class) synthetic = true;
+            }
+            if (!glyphs || !categories || synthetic) continue;
+            if (found == null || types.length > found.getParameterTypes().length) found = candidate;
+        }
+        if (found == null) throw new IllegalStateException("The review report constructor was not found");
+        return found;
+    }
+
+    /**
+     * A report's arguments by type: the rating estimate stays 0 (chess.com then hides its Game
+     * Rating row) and any newer rating field stays absent, as for a game the server has none for.
+     */
+    private static Object[] reportArgs(Constructor<?> constructor, Class<?> glyphsClass, Object glyphs) {
+        Class<?>[] types = constructor.getParameterTypes();
+        Object[] args = new Object[types.length];
+        boolean glyphsPlaced = false, ratingPlaced = false;
+        for (int i = 0; i < types.length; i++) {
+            Class<?> type = types[i];
+            if (type == glyphsClass && !glyphsPlaced) {
+                args[i] = glyphs;
+                glyphsPlaced = true;
+            } else if (type == List.class) {
+                args[i] = new ArrayList<>();
+            } else if (type == Integer.class) {
+                args[i] = ratingPlaced ? null : Integer.valueOf(0);
+                ratingPlaced = true;
+            } else {
+                args[i] = AppTypes.defaultFor(type);
+            }
+        }
+        return args;
+    }
+
+    /**
+     * Plays the review's moves on the app's own board, with the app's own move converter, so a
+     * move (or a suggested move) its review screen would refuse is found before the screen is
+     * built. That screen hands an unconvertible move to {@code Intrinsics.checkNotNull}, which
+     * throws a bare NullPointerException from a coroutine the review cannot catch, so the only
+     * safe point to catch it is here.
+     *
+     * <p>Null when this build's converter cannot be found by shape: older releases keep the
+     * previous behaviour.
+     */
+    private static final class AppMoves {
+        /** {@code MoveConverterKt.b(position, lan, boolean)}: the LAN as a move, or null. */
+        private final Method convert;
+        /** {@code position.g(move, sideToMove)}: the position after the move. */
+        private final Method apply;
+        private final Method sideToMove;
+        /** The position type the converter takes ({@code variants.e}). */
+        private final Class<?> positionType;
+        /** The position the replay starts from. */
+        private final Object start;
+        /** The position before each move, in move order. */
+        private final List<Object> before = new ArrayList<>();
+
+        private AppMoves(Object start, Method convert, Method apply, Method sideToMove, Class<?> positionType) {
+            this.start = start;
+            this.convert = convert;
+            this.apply = apply;
+            this.sideToMove = sideToMove;
+            this.positionType = positionType;
+        }
+
+        static AppMoves create(Object startingPosition) {
+            if (startingPosition == null) return null;
+            try {
+                Class<?> moveClass = Class.forName("com.chess.chessboard.l");
+                Class<?> colorClass = Class.forName("com.chess.entities.Color");
+                Method convert = null;
+                for (Method method : Class.forName("com.chess.chessboard.compengine.MoveConverterKt").getMethods()) {
+                    Class<?>[] parameters = method.getParameterTypes();
+                    if (!Modifier.isStatic(method.getModifiers()) || !"b".equals(method.getName())
+                        || parameters.length != 3) continue;
+                    if (parameters[1] != String.class || parameters[2] != boolean.class) continue;
+                    if (parameters[0] == Object.class) continue; // a bridge, not the real converter
+                    if (!parameters[0].isInstance(startingPosition)) continue;
+                    convert = method;
+                    break;
+                }
+                if (convert == null) return null;
+                Method apply = null;
+                for (Method method : startingPosition.getClass().getMethods()) {
+                    Class<?>[] parameters = method.getParameterTypes();
+                    if (!"g".equals(method.getName()) || parameters.length != 2) continue;
+                    if (!parameters[0].isAssignableFrom(moveClass)) continue;
+                    if (!parameters[1].isAssignableFrom(colorClass)) continue;
+                    apply = method;
+                    break;
+                }
+                if (apply == null) return null;
+                Method sideToMove = startingPosition.getClass().getMethod("getSideToMove");
+                return new AppMoves(startingPosition, convert, apply, sideToMove, convert.getParameterTypes()[0]);
+            } catch (Throwable t) {
+                Log.w(TAG, "The app's move converter is not available; the moves are not checked", t);
+                return null;
+            }
+        }
+
+        /** Replays every played move, stopping the review when the app cannot replay one. */
+        void check(String[] playedLans) throws IOException {
+            Object position = start;
+            for (int i = 0; i < playedLans.length; i++) {
+                String lan = playedLans[i];
+                Object move = convert(position, lan);
+                if (move == null) {
+                    // chess.com writes a castle either as the king's square or as the rook's.
+                    String other = otherCastle(lan);
+                    if (other != null) {
+                        Object alternative = convert(position, other);
+                        if (alternative != null) {
+                            move = alternative;
+                            playedLans[i] = other;
+                            lan = other;
+                        }
+                    }
+                }
+                if (move == null) {
+                    Log.e(TAG, "The app cannot replay move " + (i + 1) + " (" + lan + ")");
+                    throw new IOException("This game's moves could not be read");
+                }
+                before.add(position);
+                Object next = next(position, move);
+                if (next == null) return; // Cannot follow the game further; keep what was checked.
+                position = next;
+            }
+        }
+
+        /** Whether the app's converter accepts this move at the position before move {@code index}. */
+        boolean canPlay(int index, String lan) {
+            if (index < 0 || index >= before.size()) return true;
+            return convert(before.get(index), lan) != null;
+        }
+
+        private Object convert(Object position, String lan) {
+            if (position == null || lan == null) return null;
+            try {
+                return convert.invoke(null, position, lan, Boolean.FALSE);
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+
+        private Object next(Object position, Object move) {
+            try {
+                Object side = sideToMove.invoke(position);
+                Object result = apply.invoke(position, move, side);
+                for (Field field : result.getClass().getFields()) {
+                    Object value = field.get(result);
+                    if (value == null || !positionType.isInstance(value)) continue;
+                    // A position is the only field that can be played on: check its shape too.
+                    try {
+                        value.getClass().getMethod("getSideToMove");
+                    } catch (NoSuchMethodException ignored) {
+                        continue;
+                    }
+                    return value;
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Could not replay a move on the app's board", t);
+            }
+            return null;
+        }
+    }
+
+    /** chess.com accepts a castling move as the king's destination or as the rook's square. */
+    private static String otherCastle(String lan) {
+        if ("e1g1".equals(lan)) return "e1h1";
+        if ("e1h1".equals(lan)) return "e1g1";
+        if ("e1c1".equals(lan)) return "e1a1";
+        if ("e1a1".equals(lan)) return "e1c1";
+        if ("e8g8".equals(lan)) return "e8h8";
+        if ("e8h8".equals(lan)) return "e8g8";
+        if ("e8c8".equals(lan)) return "e8a8";
+        if ("e8a8".equals(lan)) return "e8c8";
+        return null;
+    }
+
+    /** The position as a FEN with all six fields, or null (same shape Analysis.fen() expects). */
+    private static String extractFen(Object position) {
+        try {
+            Method fenGetter = findFenGetter(position.getClass());
+            if (fenGetter == null) return null;
+            Object value = fenGetter.invoke(position);
+            return value instanceof String ? (String) value : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Method findFenGetter(Class<?> type) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            for (Class<?> implemented : c.getInterfaces()) {
+                for (Method m : implemented.getMethods()) {
+                    if (m.getParameterTypes().length == 0 && m.getReturnType() == String.class
+                        && !m.getName().equals("toString")) return m;
+                }
+            }
+        }
+        return null;
+    }
+}

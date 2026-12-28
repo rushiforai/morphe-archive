@@ -52,7 +52,7 @@ internal object ProfileHeaderTextBindFingerprint : Fingerprint(
 )
 
 /**
- * The bind of the newer header's @username item (`LLFII` on 48.3.3), which sets the text of the
+ * The bind of the newer header's @username item (`LLFII` on 48.3.4), which sets the text of the
  * item's view. PineDrama lays a profile out with these items or with the ones above.
  */
 internal object UsernameItemBindFingerprint : Fingerprint(

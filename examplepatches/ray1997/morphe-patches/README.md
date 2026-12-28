@@ -2,7 +2,8 @@
 
 A Morphe patch bundle for **LINE**, **YouTube**, **Lose Weight App for Men** and **Ricoh Smart
 Device Connector**. It replaces UI icons with **Microsoft Fluent** icons, mutes workout sound
-effects, and can suppress an unnecessary permission warning.
+effects, syncs the cloud backup to a self-hosted server without signing in, and can suppress an
+unnecessary permission warning.
 
 ## Custom icons mod (LINE)
 
@@ -37,6 +38,18 @@ unchanged.
 
 **Supported version:** 2.4.37.
 
+## Self-hosted sync (Lose Weight App for Men)
+
+Syncs the cloud backup — custom training plans and exercise progress — through a self-hosted
+server instead of Google's cloud. The server URL is a required patch option with no default;
+the server itself is not bundled, so you host your own. See
+<https://git.toonwk.uk/ray1997/fit-sync> for the Docker setup and a deployment guide.
+
+**Sync without sign-in** (off by default) removes the Google sign-in requirement so the app
+syncs with your server without any account; enable it together with the self-hosted sync patch.
+
+**Supported version:** 2.4.37.
+
 ## Suppress permission warning (Ricoh Smart Device Connector)
 
 Stops the "This app is currently not permitted to use all of this smart device's functions"
@@ -48,7 +61,7 @@ warning; the app's own functions are unchanged.
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.18.0](https://github.com/ray1997/morphe-patches/releases/tag/v3.18.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v3.20.0](https://github.com/ray1997/morphe-patches/releases/tag/v3.20.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 LINE&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -97,7 +110,7 @@ warning; the app's own functions are unchanged.
 </details>
 
 <details open>
-<summary>📦 Lose Weight App for Men&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 Lose Weight App for Men&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -108,6 +121,8 @@ warning; the app's own functions are unchanged.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Remove sound effects](#remove-sound-effects) | Mutes the workout cheer and countdown cues. Music, video and voice guidance are unchanged. |  |
+| [Self-hosted sync](#self-hosted-sync) | Syncs the cloud backup through a self-hosted server instead of Google Firebase Storage. You need to host a private sync server. | • Storage server URL |
+| [Sync without sign-in](#sync-without-sign-in) | Syncs the cloud backup without signing in to Google. Forces the signed-in check on and pins the backup id to "local". Use with a self-hosted sync server (Self-hosted sync patch). |  |
 
 </details>
 
@@ -115,7 +130,7 @@ warning; the app's own functions are unchanged.
 
 ## Install
 
-Download `patches-3.14.0.mpp` from the [latest release](https://github.com/ray1997/morphe-patches/releases/latest).
+Download the `patches-*.mpp` bundle from the [latest release](https://github.com/ray1997/morphe-patches/releases/latest).
 
 **Morphe Manager:** add this repository as a patch source, or import the `.mpp` file directly.
 
@@ -126,7 +141,7 @@ Download `patches-3.14.0.mpp` from the [latest release](https://github.com/ray19
 
 ```bash
 java -jar morphe-desktop-*-all.jar patch \
-  -p patches-3.14.0.mpp \
+  -p patches-*.mpp \
   -e "Custom icons mod" \
   -o LINE-icons.apk \
   /path/to/LINE.apkm

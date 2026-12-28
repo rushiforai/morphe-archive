@@ -3475,6 +3475,14 @@ public class ModSettingsActivity extends Activity {
         addSection(root, I18n.tr("settings.camera_alerts"));
         addSwitch(root, I18n.tr("settings.camera_sound_even_when_not_speeding"), "camera_sound_any_speed", false, applyCb);
 
+        addSection(root, I18n.tr("settings.permanent_hazard_alerts"));
+        addSwitch(root, I18n.tr("settings.permanent_hazard_sound_on_familiar_routes"),
+                FamiliarHazardAudio.PREF_KEY, FamiliarHazardAudio.DEFAULT_ENABLED, new BoolCb() {
+                    @Override public void on(boolean enabled) {
+                        FamiliarHazardAudio.onSettingChanged(enabled);
+                    }
+                });
+
         addSection(root, I18n.tr("settings.running_in_the_background"));
         addSwitch(root, I18n.tr("settings.keep_waze_running_longer_in_the_background"), "keep_background_long", false,
                 applyCb);

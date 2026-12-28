@@ -183,7 +183,7 @@ public final class AccentColorPage {
      * and runs {@code onSaved}. In header-end mode, "Auto" makes the end follow the accent again and
      * keeps the stored end color.
      */
-    /** Public entry point for Aurora X0R v5.0 Command Studios Deck. */
+    /** Public entry point for Aurora Command Studios Deck. */
     public static void show(Context context, boolean darkMode, boolean vietnamese, Runnable onSaved) {
         if (!AccentColor.isSupported()) {
             Toast.makeText(context, vietnamese ? "Cần Android 11 trở lên" : "Requires Android 11 or later", Toast.LENGTH_SHORT).show();

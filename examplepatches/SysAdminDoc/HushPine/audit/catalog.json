@@ -677,7 +677,7 @@
         "auto": true
       }
     ],
-    "notes": "SecurePopupProbe builds one of TikTok's own Compose popups with its obfuscated classes (X.0BpI, X.0Bf6, X.0BqA, X.0BqH on 48.3.3; X.011c, X.01oI, X.011a, X.01tG on 47.5.3), so a TikTok build that renames them makes the action fail with an exception line instead of 'ok'; that means the probe needs updating, not that the patch is broken. The popup is shown on top of the feed for a moment and removed by secure-popup-close; it is a controlled test view, not a screen capture. Circle to Search itself is a system gesture and is a review item."
+    "notes": "SecurePopupProbe builds one of TikTok's own Compose popups with its obfuscated classes (X.0BpF, X.0Bf3, X.0Bq7, X.0BqE on 48.3.4; X.011c, X.01oI, X.011a, X.01tG on 47.5.3), so a TikTok build that renames them makes the action fail with an exception line instead of 'ok'; that means the probe needs updating, not that the patch is broken. The popup is shown on top of the feed for a moment and removed by secure-popup-close; it is a controlled test view, not a screen capture. Circle to Search itself is a system gesture and is a review item."
   },
   {
     "name": "Always show publish date",
@@ -743,7 +743,7 @@
     "checks": [
       {
         "id": "post-time-visible",
-        "what": "The post time view (mqo on PineDrama 48.3.3, tv_post_time on 47.x) next to the creator name is shown on the main feed with the switch on and not shown with it off.",
+        "what": "The post time view (mqo on PineDrama 48.3.4, tv_post_time on 47.x) next to the creator name is shown on the main feed with the switch on and not shown with it off.",
         "steps": [
           {
             "set": {
@@ -4391,7 +4391,7 @@
     "checks": [
       {
         "id": "record-and-report",
-        "what": "A recording starts, PineDrama's gate reads during a few feed swipes are captured, and the report names the 48.3.3 target with at least one gate.",
+        "what": "A recording starts, PineDrama's gate reads during a few feed swipes are captured, and the report names the 48.3.4 target with at least one gate.",
         "steps": [
           {
             "open": "feed"
@@ -6326,7 +6326,7 @@
     "checks": [
       {
         "id": "save-button-gone",
-        "what": "The Favorites (bookmark) button in the right column (f9y on PineDrama 48.3.3) is shown with the switch off and gone with it on.",
+        "what": "The Favorites (bookmark) button in the right column (f9y on PineDrama 48.3.4) is shown with the switch off and gone with it on.",
         "steps": [
           {
             "set": {
@@ -6394,7 +6394,7 @@
         "auto": true
       }
     ],
-    "notes": "The patch targets VideoFavoriteAssem's root LinearLayout, f9y on 48.3.3, which sits in the column's FrameLayout f9x (both built by common_feed_layout_video_favorite, both read by VideoFavoriteAssem.onViewCreated). If f9y stays shown=true with the switch on, read its 'under=' chain in the views output and check the parent's vis= is 8. Seen 2026-10-16 on 47.1.4: with the switch on, i93 stays vis=0 and shown=true but is 0 pixels high, since its child i94 (the assem's root) is GONE, and the bookmark is gone from the column. So the check reads 'drawn' as shown with a height above 0. On 48.0.4 the column was fni holding fnj; S22 2026-12-08: off, fnj vis=0 180x169 shown=true; on, fnj vis=8 shown=false and fni 0 pixels high."
+    "notes": "The patch targets VideoFavoriteAssem's root LinearLayout, f9y on 48.3.4, which sits in the column's FrameLayout f9x (both built by common_feed_layout_video_favorite, both read by VideoFavoriteAssem.onViewCreated). If f9y stays shown=true with the switch on, read its 'under=' chain in the views output and check the parent's vis= is 8. Seen 2026-10-16 on 47.1.4: with the switch on, i93 stays vis=0 and shown=true but is 0 pixels high, since its child i94 (the assem's root) is GONE, and the bookmark is gone from the column. So the check reads 'drawn' as shown with a height above 0. On 48.0.4 the column was fni holding fnj; S22 2026-12-08: off, fnj vis=0 180x169 shown=true; on, fnj vis=8 shown=false and fni 0 pixels high."
   },
   {
     "name": "Hide feed search button",
@@ -6843,7 +6843,7 @@
     "checks": [
       {
         "id": "header-buttons",
-        "what": "The three Inbox header controls (search g57, add people e4t, activity status g9g on PineDrama 48.3.3) are on screen with their switches off and gone from the layout with them on. PineDrama can leave all three out on its own (48.0.4 on the S22, 2026-12-08: vis=8 with every switch off), which makes the check inconclusive rather than a fail.",
+        "what": "The three Inbox header controls (search g57, add people e4t, activity status g9g on PineDrama 48.3.4) are on screen with their switches off and gone from the layout with them on. PineDrama can leave all three out on its own (48.0.4 on the S22, 2026-12-08: vis=8 with every switch off), which makes the check inconclusive rather than a fail.",
         "steps": [
           {
             "set": {
@@ -6934,7 +6934,7 @@
       },
       {
         "id": "activity-row",
-        "what": "PineDrama lists 'New followers' and 'Activity' as two rows (since 48.0.4, and 48.3.3 still carries both titles; 47.1.4 had one 'Activity & new followers' row): both listed with the switches off, both gone with Hide Activity and Hide New followers on.",
+        "what": "PineDrama lists 'New followers' and 'Activity' as two rows (since 48.0.4, and 48.3.4 still carries both titles; 47.1.4 had one 'Activity & new followers' row): both listed with the switches off, both gone with Hide Activity and Hide New followers on.",
         "steps": [
           {
             "set": {
@@ -7558,7 +7558,7 @@
     "checks": [
       {
         "id": "inbox-section",
-        "what": "In the Inbox, the Suggested accounts header (i31, title jk_) and account rows (remove button ec1) are not shown with the switch on. 48.3.3's 'Say hi to' rows come with the DM code, which the APKMirror bundle doesn't carry, so the check no longer reads them.",
+        "what": "In the Inbox, the Suggested accounts header (i31, title jk_) and account rows (remove button ec1) are not shown with the switch on. 48.3.4's 'Say hi to' rows come with the DM code, which the APKMirror bundle doesn't carry, so the check no longer reads them.",
         "steps": [
           {
             "set": {
@@ -7903,7 +7903,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.0UjP",
+              "holder": "X.0UYK",
               "getter": "LJLJLJ",
               "gap": "1200"
             },
@@ -7966,7 +7966,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.0UjP",
+              "holder": "X.0UYK",
               "getter": "LJLJLJ",
               "gap": "1200"
             },
@@ -8328,7 +8328,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.0UjP",
+              "holder": "X.0UYK",
               "getter": "LJLJLJ",
               "gap": "1500"
             },
@@ -9133,7 +9133,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.0UjP",
+              "holder": "X.0UYK",
               "getter": "LJLJLJ",
               "gap": "1500"
             },
@@ -10272,7 +10272,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.03DU",
+              "holder": "X.03DS",
               "getter": "LJIJI",
               "gap": "1500"
             },
@@ -10558,7 +10558,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.0UjP",
+              "holder": "X.0UYK",
               "getter": "LJLJLJ",
               "gap": "1000"
             },
@@ -10587,7 +10587,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.0UjP",
+              "holder": "X.0UYK",
               "getter": "LJLJLJ",
               "gap": "1000"
             },
@@ -11693,7 +11693,7 @@
           {
             "probe": "playerspeed",
             "extras": {
-              "holder": "X.0UjP",
+              "holder": "X.0UYK",
               "getter": "LJLJLJ",
               "gap": "300"
             },
@@ -12941,7 +12941,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0Eha",
+              "class": "X.0EhX",
               "method": "LIZIZ",
               "count": "123456"
             },
@@ -12950,7 +12950,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0YBz",
+              "class": "X.0gqJ",
               "method": "LIZ",
               "count": "123456"
             },
@@ -12964,7 +12964,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0Eha",
+              "class": "X.0EhX",
               "method": "LIZIZ",
               "count": "123456"
             },
@@ -12973,7 +12973,7 @@
           {
             "probe": "countformat",
             "extras": {
-              "class": "X.0YBz",
+              "class": "X.0gqJ",
               "method": "LIZ",
               "count": "123456"
             },
@@ -14240,7 +14240,7 @@
         "auto": true
       }
     ],
-    "notes": "An install without the df_pitaya split (neither the 48.0.4 nor the 48.3.3 APKMirror bundle carries one; 48.3.3's dex has no PitayaBootLoader) has no Pitaya classes at all; the probe then answers PitayaBootLoader=absent and engine-not-loaded is inconclusive rather than a pass it didn't measure. The CHANGELOG says the switch keeps Pitaya's plugin from starting so \"Pitaya's native engine doesn't load\". The probe lists the files with pitaya in their name mapped in /proc/self/maps and DelegateCoreProvider's realProvider, which stays null while every core is PineDrama's \"host not ready\" stand-in. libdex_df_pitaya.so is one of the libdex_*.so code packages TikTok injects at every start (kept by the asset strip since #125), so it is mapped either way and both checks leave libdex_ files out. PitayaBootLoader delays its boot task by 8 s (delayBootTasks=[8000=BootTask] on 47.1.4), so both read after 14 s. With the switch off, no engine library and a null provider means Pitaya loads lazily on this build: inconclusive, and only the hook check remains. stop_ai_profiling is restart-gated. With the plugin stopped TikTok carries on as if it were not installed, so reaching the feed in both restarts is also the proof that nothing breaks (2026-10-16)."
+    "notes": "An install without the df_pitaya split (neither the 48.0.4 nor the 48.3.4 APKMirror bundle carries one; 48.3.4's dex has no PitayaBootLoader) has no Pitaya classes at all; the probe then answers PitayaBootLoader=absent and engine-not-loaded is inconclusive rather than a pass it didn't measure. The CHANGELOG says the switch keeps Pitaya's plugin from starting so \"Pitaya's native engine doesn't load\". The probe lists the files with pitaya in their name mapped in /proc/self/maps and DelegateCoreProvider's realProvider, which stays null while every core is PineDrama's \"host not ready\" stand-in. libdex_df_pitaya.so is one of the libdex_*.so code packages TikTok injects at every start (kept by the asset strip since #125), so it is mapped either way and both checks leave libdex_ files out. PitayaBootLoader delays its boot task by 8 s (delayBootTasks=[8000=BootTask] on 47.1.4), so both read after 14 s. With the switch off, no engine library and a null provider means Pitaya loads lazily on this build: inconclusive, and only the hook check remains. stop_ai_profiling is restart-gated. With the plugin stopped TikTok carries on as if it were not installed, so reaching the feed in both restarts is also the proof that nothing breaks (2026-10-16)."
   },
   {
     "name": "Stop recording watch history",

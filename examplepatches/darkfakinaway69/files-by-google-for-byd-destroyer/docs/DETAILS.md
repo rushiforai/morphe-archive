@@ -5,8 +5,8 @@ Why each patch is needed, how it works, and its limits. For installing and using
 
 ## MicroG-RE support
 
-Files by Google stops at start-up without Google Play services. This patch points it at MicroG-RE
-(`app.revanced.android.gms`) instead. The app keeps its own name, so the patched app replaces the original.
+Files by Google stops at start-up without Google Play services. This patch points it at Morphe MicroG 8.0
+(`app.morphe.android.gms`) instead; MicroG 7 and older (`app.revanced.android.gms`) don't work with it. The app keeps its own name, so the patched app replaces the original.
 
 ## USB drives
 

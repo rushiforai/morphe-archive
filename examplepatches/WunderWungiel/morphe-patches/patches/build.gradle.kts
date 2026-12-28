@@ -90,6 +90,13 @@ tasks.test {
         systemProperty("fruitninja.test.archive", fruitNinjaFixture.get())
         inputs.file(fruitNinjaFixture).withPropertyName("authorizedFruitNinjaArchive")
     }
+    // ConventionsTest reads these, so a change to them has to run the tests again.
+    inputs.file(rootProject.file("AGENTS.md")).withPropertyName("guidelines")
+    inputs.files(
+        fileTree("src") { include("**/*.kt") },
+        rootProject.fileTree("docs") { include("*-analysis.md") },
+        rootProject.fileTree("extensions") { include("**/*.java") },
+    ).withPropertyName("checkedSources").withPathSensitivity(PathSensitivity.RELATIVE)
     testLogging { events("passed", "skipped", "failed") }
 }
 

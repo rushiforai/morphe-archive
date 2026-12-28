@@ -126,19 +126,25 @@ final class TwitchTurboFallback {
             String key = normalizedChannel + "|" + usherUrl;
             String id = UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8))
                     .toString().replace("-", "");
+            boolean vaft = TwitchTurboProxy.isLocalAdSwapMode();
             synchronized (SESSIONS) {
                 long now = System.currentTimeMillis();
                 Session existing = SESSIONS.get(id);
-                if (existing != null && existing.guard == guard && now - existing.createdAt < SESSION_MAX_AGE_MS) {
+                if (existing != null && existing.guard == guard && existing.vaft == vaft
+                        && now - existing.createdAt < SESSION_MAX_AGE_MS) {
                     existing.lastUsed = now;
                     existing.masterUrl = usherUrl;
                     return localBase(s.port) + "/ttv/" + id + "/master.m3u8";
                 }
                 boolean initialAlt = guard ? TwitchTurboProxy.isPrimaryKnownDown() : true;
                 Session session = new Session(id, normalizedChannel, usherUrl, now, guard,
-                        initialAlt ? MODE_ALT : MODE_PRIMARY);
+                        initialAlt ? MODE_ALT : MODE_PRIMARY, vaft);
                 if (guard) {
-                    if (initialAlt) {
+                    if (TwitchTurboProxy.isLocalAdSwapMode()) {
+                        // No external server: the on-device swap is the main route, not a fallback.
+                        session.altMarked = true;
+                        TwitchTurboProxy.markLocalAdSwap(normalizedChannel);
+                    } else if (initialAlt) {
                         session.altMarked = true;
                         TwitchTurboProxy.markRelayFallback(normalizedChannel, "primary unavailable");
                     } else {
@@ -282,10 +288,11 @@ final class TwitchTurboFallback {
         }
     }
 
-    private static final class Session {
+    static final class Session {
         final String id;
         final String channel;
         final boolean guard;
+        final boolean vaft; // on-device VAFT v6.1 multi-session swap (no external server)
         volatile int mode;
         volatile boolean altMarked;
         volatile String masterUrl;
@@ -293,12 +300,14 @@ final class TwitchTurboFallback {
         volatile long lastUsed;
         final List<String> mediaUrls = new ArrayList<>();       // Twitch media playlists (alt mode)
         final List<String> variantCodecs = new ArrayList<>();
+        final List<TwitchVaftSwap.Variant> vaftVariants = new ArrayList<>();
+        volatile TwitchVaftSwap.Stream vaftStream;
         final Map<Integer, SwapState> swaps = new HashMap<>();
         final Map<Integer, String> primaryMediaUrls = new HashMap<>();  // primary proxy media playlists
         final Map<Integer, String> lastPrimaryPlaylists = new HashMap<>(); // clean primary outputs for seamless numbering
         final Map<Integer, String> lastServed = new HashMap<>(); // last ad-free playlist returned to the player per variant
 
-        Session(String id, String channel, String masterUrl, long now, boolean guard, int mode) {
+        Session(String id, String channel, String masterUrl, long now, boolean guard, int mode, boolean vaft) {
             this.id = id;
             this.channel = channel;
             this.masterUrl = masterUrl;
@@ -306,6 +315,7 @@ final class TwitchTurboFallback {
             this.lastUsed = now;
             this.guard = guard;
             this.mode = mode;
+            this.vaft = vaft;
         }
     }
 
@@ -341,6 +351,17 @@ final class TwitchTurboFallback {
                 Session session = getSession(m.group(1));
                 if (session == null) {
                     writeResponse(client, 404, "text/plain", "Unknown session".getBytes(StandardCharsets.UTF_8), head);
+                    return;
+                }
+                if (session.vaft) {
+                    // Default on-device mode: VAFT v6.1 multi-session swap.
+                    FetchOutcome outcome = fetchMasterVaft(session);
+                    if (outcome.body == null) {
+                        writeResponse(client, 502, "text/plain", "Upstream error".getBytes(StandardCharsets.UTF_8), head);
+                        return;
+                    }
+                    writeResponse(client, 200, "application/vnd.apple.mpegurl",
+                            outcome.body.getBytes(StandardCharsets.UTF_8), head);
                     return;
                 }
                 if (session.guard) {
@@ -383,6 +404,16 @@ final class TwitchTurboFallback {
                 } catch (Throwable ignored) {
                     index = -1;
                 }
+                if (session.vaft) {
+                    String body = TwitchVaftSwap.handleMedia(session, index);
+                    if (body == null) {
+                        writeResponse(client, 502, "text/plain", "Upstream error".getBytes(StandardCharsets.UTF_8), head);
+                        return;
+                    }
+                    writeResponse(client, 200, "application/vnd.apple.mpegurl",
+                            body.getBytes(StandardCharsets.UTF_8), head);
+                    return;
+                }
                 if (session.guard) {
                     String body = fetchGuardMedia(session, index);
                     if (body == null) {
@@ -400,7 +431,8 @@ final class TwitchTurboFallback {
                         && !TwitchTurboProxy.isLuminousStyleServer(TwitchTurboProxy.primaryServerUrl())) {
                     TwitchTurboProxy.markPrimaryRestored(session.channel);
                     writeRedirect(client, TwitchTurboProxy.primaryMediaUrl(
-                            TwitchTurboProxy.primaryServerUrl(), session.channel, index), head);
+                            TwitchTurboProxy.primaryServerUrl(), session.channel, index,
+                            TwitchTurboProxy.codecsFromUsherUrl(session.masterUrl)), head);
                     return;
                 }
                 String body = fetchAltMedia(session, index);
@@ -661,7 +693,8 @@ final class TwitchTurboFallback {
     private static String fetchPrimaryMaster(Session session) {
         String serverUrl = TwitchTurboProxy.primaryServerUrl();
         if (serverUrl == null || serverUrl.isEmpty()) return null;
-        FetchResult res = fetchPrimary(TwitchTurboProxy.primaryMasterUrl(serverUrl, session.channel));
+        FetchResult res = fetchPrimary(TwitchTurboProxy.primaryMasterUrl(
+                serverUrl, session.channel, TwitchTurboProxy.codecsFromUsherUrl(session.masterUrl)));
         if (res.code != 200 || res.text == null) return null;
         String trimmed = res.text.trim();
         if (!trimmed.startsWith("#EXTM3U") || !trimmed.contains("#EXT-X-STREAM-INF")) return null;
@@ -759,11 +792,102 @@ final class TwitchTurboFallback {
         return new FetchOutcome(rewritten, res.viaHost);
     }
 
+    // ---------------------------------------------------------------------
+    // VAFT v6.1 on-device swap: master playlist handling
+    // ---------------------------------------------------------------------
+
+    private static FetchResult directFetch(String url, boolean post, String body, Map<String, String> headers) {
+        if (!isTwitchUrl(url)) return new FetchResult(0, null, null);
+        return httpRequest(url, Proxy.NO_PROXY, post, body, headers);
+    }
+
+    private static String vaftCodecs(Session session) {
+        // The player's usher URL carries its supported_codecs query value (possibly percent-encoded).
+        // Decode once here; openSession/buildUsherUrl then encode it again when building their URLs.
+        String codecs = TwitchTurboProxy.codecsFromUsherUrl(session.masterUrl);
+        if (!codecs.isEmpty()) {
+            codecs = TwitchTurboProxy.decodeQueryValue(codecs);
+        }
+        return codecs == null || codecs.isEmpty() ? "h264" : codecs;
+    }
+
+    private static boolean looksLikeMaster(String text) {
+        if (text == null) return false;
+        String trimmed = text.trim();
+        return trimmed.startsWith("#EXTM3U") && trimmed.contains("#EXT-X-STREAM-INF");
+    }
+
+    private static boolean usableMaster(FetchResult res) {
+        return res != null && res.code == 200 && res.text != null && looksLikeMaster(res.text);
+    }
+
+    private static FetchResult fetchVaftMasterRaw(Session session, String codecs) {
+        // Upstream fetches Twitch directly (credentials omitted, no third-party proxy).
+        FetchResult res = directFetch(session.masterUrl, false, null, null);
+        if (!usableMaster(res)) {
+            // The app's signed URL may have expired; fetch a fresh master with our own token.
+            String ownUrl = buildUsherUrl(session.channel, "site", codecs, true);
+            if (ownUrl != null) res = directFetch(ownUrl, false, null, null);
+        }
+        if (!usableMaster(res)) {
+            // Network fallback through the existing relay transport.
+            res = fetchTwitch(session.masterUrl, true, false, null, null);
+        }
+        return res;
+    }
+
+    private static FetchOutcome fetchMasterVaft(Session session) {
+        String codecs = vaftCodecs(session);
+        FetchResult res = fetchVaftMasterRaw(session, codecs);
+        if (!usableMaster(res)) return new FetchOutcome(null, res != null ? res.viaHost : null);
+        String rewritten = rewriteMaster(session, scrub(res.text));
+        // A master playlist starts a new player session: its segment numbers start over with it.
+        TwitchVaftSwap.noteMaster(session, codecs);
+        return new FetchOutcome(rewritten, res.viaHost);
+    }
+
+    /** Keeps old variant indexes pointing at the same quality after the master was refreshed. */
+    private static void alignVaftVariants(Session session, List<TwitchVaftSwap.Variant> old) {
+        if (old == null || old.isEmpty()) return;
+        synchronized (session) {
+            List<TwitchVaftSwap.Variant> fresh = new ArrayList<>(session.vaftVariants);
+            if (fresh.isEmpty()) return;
+            List<TwitchVaftSwap.Variant> aligned = new ArrayList<>(old.size());
+            for (int i = 0; i < old.size(); i++) {
+                TwitchVaftSwap.Variant want = old.get(i);
+                TwitchVaftSwap.Variant pick = want != null
+                        ? TwitchVaftSwap.pickVariant(fresh, want) : null;
+                if (pick == null && i < fresh.size()) pick = fresh.get(i);
+                aligned.add(pick);
+            }
+            session.vaftVariants.clear();
+            session.vaftVariants.addAll(aligned);
+        }
+    }
+
+    /** Refreshes the variant URLs without resetting the swap timeline (media URL expiry). */
+    static void refreshMasterVaft(Session session) {
+        try {
+            List<TwitchVaftSwap.Variant> old;
+            synchronized (session) {
+                old = new ArrayList<>(session.vaftVariants);
+            }
+            String codecs = vaftCodecs(session);
+            FetchResult res = fetchVaftMasterRaw(session, codecs);
+            if (!usableMaster(res)) return;
+            rewriteMaster(session, scrub(res.text));
+            alignVaftVariants(session, old);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static String rewriteMaster(Session session, String body) {
         String[] lines = body.split("\n", -1);
         List<String> newUrls = new ArrayList<>();
         List<String> newCodecs = new ArrayList<>();
+        List<TwitchVaftSwap.Variant> newVaft = new ArrayList<>();
         String pendingCodec = "";
+        String pendingStreamInf = null;
         int port = server != null ? server.port : 0;
         StringBuilder out = new StringBuilder(body.length() + 256);
         for (int i = 0; i < lines.length; i++) {
@@ -774,6 +898,7 @@ final class TwitchTurboFallback {
             if (line.startsWith("#EXT-X-STREAM-INF:")) {
                 Matcher cm = CODECS_PATTERN.matcher(line);
                 pendingCodec = cm.find() ? cm.group(1) : "";
+                pendingStreamInf = line;
                 out.append(line);
             } else if (!trimmed.isEmpty() && !trimmed.startsWith("#")
                     && (trimmed.startsWith("https://") || trimmed.startsWith("http://"))) {
@@ -782,7 +907,12 @@ final class TwitchTurboFallback {
                     while (newCodecs.size() <= idx) newCodecs.add("");
                     newCodecs.set(idx, pendingCodec);
                 }
+                while (newVaft.size() <= idx) newVaft.add(null);
+                TwitchVaftSwap.Variant variant = TwitchVaftSwap.variantFromStreamInf(trimmed, pendingStreamInf);
+                if (variant == null) variant = new TwitchVaftSwap.Variant(trimmed, 0, 0, "", pendingCodec);
+                newVaft.set(idx, variant);
                 pendingCodec = "";
+                pendingStreamInf = null;
                 out.append(localBase(port)).append("/ttv/").append(session.id)
                         .append("/media/").append(idx).append(".m3u8");
             } else {
@@ -793,6 +923,10 @@ final class TwitchTurboFallback {
                     if (isTwitchUrl(url)) {
                         int idx = addMediaUrl(newUrls, url);
                         while (newCodecs.size() <= idx) newCodecs.add("");
+                        while (newVaft.size() <= idx) newVaft.add(null);
+                        if (newVaft.get(idx) == null) {
+                            newVaft.set(idx, new TwitchVaftSwap.Variant(url, 0, 0, "", ""));
+                        }
                         String replacement = "URI=\"" + localBase(port) + "/ttv/" + session.id
                                 + "/media/" + idx + ".m3u8\"";
                         um.appendReplacement(sb, Matcher.quoteReplacement(replacement));
@@ -809,6 +943,12 @@ final class TwitchTurboFallback {
             session.mediaUrls.addAll(newUrls);
             session.variantCodecs.clear();
             session.variantCodecs.addAll(newCodecs);
+            session.vaftVariants.clear();
+            for (int i = 0; i < newUrls.size(); i++) {
+                TwitchVaftSwap.Variant v = i < newVaft.size() ? newVaft.get(i) : null;
+                if (v == null) v = new TwitchVaftSwap.Variant(newUrls.get(i), 0, 0, "", "");
+                session.vaftVariants.add(v);
+            }
             session.swaps.clear();
         }
         return out.toString();

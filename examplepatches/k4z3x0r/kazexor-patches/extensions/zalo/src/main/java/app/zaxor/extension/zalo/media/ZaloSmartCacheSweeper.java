@@ -4,6 +4,7 @@
  */
 package app.zaxor.extension.zalo.media;
 
+import app.zaxor.aurora.AuroraI18n;
 import android.app.Activity;
 import android.content.Context;
 import android.widget.Toast;
@@ -186,45 +187,42 @@ public final class ZaloSmartCacheSweeper {
         return roots;
     }
 
-    /** Opens the Aurora v5.0 Safe Media &amp; Temp Cache Sweeper Glass Sheet asynchronously (0% ANR). */
+    /** Opens the Aurora Safe Media &amp; Temp Cache Sweeper Glass Sheet asynchronously (0% ANR). */
     public static void openStudio(Activity activity, boolean darkMode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        final boolean vi = ZaloEnv.isVietnamese(Patch.BUG_LOG, activity);
         final List<File> roots = collectCacheRoots(activity);
-        Toast.makeText(activity, vi ? "Đang quét bộ đệm tạm Zalo..." : "Scanning Zalo temp cache...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, AuroraI18n.localize("Scanning Zalo temp cache...", "Đang quét bộ đệm tạm Zalo..."), Toast.LENGTH_SHORT).show();
         Thread t = new Thread(() -> {
             final CacheScanReport r = scanRoots(roots);
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 int score = r.totalBytes() < 20L * 1024 * 1024 ? 100 : (r.totalBytes() < 150L * 1024 * 1024 ? 80 : 55);
                 String body = score + "/100\n"
-                    + "\u2022 " + (vi ? "Tổng rác tạm an toàn: " : "Total Safe Reclaimable Cache: ")
+                    + "\u2022 " + (AuroraI18n.localize("Total Safe Reclaimable Cache: ", "Tổng rác tạm an toàn: "))
                     + formatSize(r.totalBytes()) + " (" + r.fileCount + " files)\n"
-                    + "\u2022 " + (vi ? "Ảnh thu nhỏ (Thumbnails): " : "Image Thumbnails: ") + formatSize(r.thumbBytes) + "\n"
-                    + "\u2022 " + (vi ? "Bộ đệm Sticker / GIF: " : "Sticker / GIF Cache: ") + formatSize(r.stickerBytes) + "\n"
-                    + "\u2022 " + (vi ? "Video xem trước tạm: " : "Temp Video Previews: ") + formatSize(r.videoTempBytes) + "\n"
-                    + "\u2022 " + (vi ? "WebView & Bộ đệm khác: " : "WebView & Misc Cache: ") + formatSize(r.otherCacheBytes) + "\n"
-                    + "\u2022 " + (vi ? "Bảo vệ tuyệt đối: " : "Protected Untouched: ")
-                    + (vi ? "Tin nhắn, DB, Két sắt .kxv & Ảnh đã lưu" : "Chats, DBs, .kxv Vault & Saved Media");
+                    + "\u2022 " + (AuroraI18n.localize("Image Thumbnails: ", "Ảnh thu nhỏ (Thumbnails): ")) + formatSize(r.thumbBytes) + "\n"
+                    + "\u2022 " + (AuroraI18n.localize("Sticker / GIF Cache: ", "Bộ đệm Sticker / GIF: ")) + formatSize(r.stickerBytes) + "\n"
+                    + "\u2022 " + (AuroraI18n.localize("Temp Video Previews: ", "Video xem trước tạm: ")) + formatSize(r.videoTempBytes) + "\n"
+                    + "\u2022 " + (AuroraI18n.localize("WebView & Misc Cache: ", "WebView & Bộ đệm khác: ")) + formatSize(r.otherCacheBytes) + "\n"
+                    + "\u2022 " + (AuroraI18n.localize("Protected Untouched: ", "Bảo vệ tuyệt đối: "))
+                    + (AuroraI18n.localize("Chats, DBs, .kxv Vault & Saved Media", "Tin nhắn, DB, Két sắt .kxv & Ảnh đã lưu"));
 
                 AuroraComponents.showGlassMessageModal(activity, ZaloUi.brandSpec(activity),
-                    vi ? "Dọn Rác Cache Zalo Thông Minh" : "Smart Zalo Cache Sweeper",
-                    vi ? "Chỉ quét thư mục đệm tạm • Khóa chống symlink & DB"
-                        : "Cache-only scan • Symlink & database safe",
+                    AuroraI18n.localize("Smart Zalo Cache Sweeper", "Dọn Rác Cache Zalo Thông Minh"),
+                    AuroraI18n.localize("Cache-only scan • Symlink & database safe", "Chỉ quét thư mục đệm tạm • Khóa chống symlink & DB"),
                     body, false,
-                    r.totalBytes() > 0 ? (vi ? "Dọn sạch " + formatSize(r.totalBytes()) : "Clean " + formatSize(r.totalBytes())) : null,
+                    r.totalBytes() > 0 ? AuroraI18n.localize("Clean %s", "Dọn sạch %s").replace("%s", formatSize(r.totalBytes())) : null,
                     r.totalBytes() > 0 ? () -> {
                         Thread cleaner = new Thread(() -> {
                             long freed = sweepRoots(roots);
                             activity.runOnUiThread(() -> Toast.makeText(activity,
-                                vi ? ("Đã giải phóng an toàn " + formatSize(freed) + " rác tạm!")
-                                    : ("Safely freed " + formatSize(freed) + " of temp cache!"),
+                                AuroraI18n.localize("Freed %s of temporary cache", "Đã dọn %s bộ nhớ đệm").replace("%s", formatSize(freed)),
                                 Toast.LENGTH_LONG).show());
                         }, "zaxor-cache-sweeper");
                         cleaner.setDaemon(true);
                         cleaner.start();
                     } : null,
-                    vi ? "Đóng" : "Close", null, null, null);
+                    AuroraI18n.localize("Close", "Đóng"), null, null, null);
             });
         }, "zaxor-cache-scanner");
         t.setDaemon(true);

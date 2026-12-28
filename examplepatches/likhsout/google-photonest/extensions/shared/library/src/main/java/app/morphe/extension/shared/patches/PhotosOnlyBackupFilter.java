@@ -46,6 +46,9 @@ public final class PhotosOnlyBackupFilter {
      */
     private static final ThreadLocal<String> currentTypeColumn = new ThreadLocal<>();
 
+    /** Name of the table mapping of the query being built on this thread, for Backup delay &amp; guards. */
+    private static final ThreadLocal<String> currentTableName = new ThreadLocal<>();
+
     private PhotosOnlyBackupFilter() {}
 
     public static boolean isEnabled() {
@@ -85,6 +88,12 @@ public final class PhotosOnlyBackupFilter {
      */
     public static void onBackupQueryStart(Object tableMapping) {
         try {
+            if (tableMapping instanceof Enum) currentTableName.set(((Enum<?>) tableMapping).name());
+            else currentTableName.remove();
+        } catch (Throwable ignored) {
+            currentTableName.remove();
+        }
+        try {
             if (!isEnabled()) {
                 currentTypeColumn.remove();
                 return;
@@ -106,6 +115,12 @@ public final class PhotosOnlyBackupFilter {
      * media table this query targets; otherwise returns the clause unchanged.
      */
     public static String applyPhotosOnlyFilter(String whereClause) {
+        String tableName = currentTableName.get();
+        currentTableName.remove();
+        return app.morphe.extension.shared.patches.backup.hold.BackupHold.apply(applyVideoExclusion(whereClause), tableName);
+    }
+
+    private static String applyVideoExclusion(String whereClause) {
         try {
             String column = currentTypeColumn.get();
             currentTypeColumn.remove();

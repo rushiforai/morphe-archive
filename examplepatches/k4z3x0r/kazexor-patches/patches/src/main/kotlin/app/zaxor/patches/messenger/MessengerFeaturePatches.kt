@@ -266,15 +266,17 @@ val messengerAnonymousStoriesPatch = patch(
         val local = body.indices.filter { i ->
             body[i].methodRef()?.let { it.name == "of" && it.definingClass.endsWith("/ImmutableList;") && it.parameterTypes.size == 1 } == true
         }.singleOrNull() ?: fail("story handler: local update not found exactly once")
-        val zero = body.getOrNull(0)
+        // Save Viewed Stories may already have added its call at the entry.
+        val start = if (body.firstOrNull()?.methodRef()?.definingClass == "${EXT}MessengerStories;") 1 else 0
+        val zero = body.getOrNull(start)
         if (zero?.opcode != Opcode.CONST_4 || (zero as NarrowLiteralInstruction).narrowLiteral != 0 ||
-            body.getOrNull(1)?.opcode != Opcode.IGET_OBJECT || local < 3
+            body.getOrNull(start + 1)?.opcode != Opcode.IGET_OBJECT || local < start + 3
         ) {
             fail("story handler has an unexpected start")
         }
         // v2 is rewritten on both paths before it is read again.
         method.addInstructionsWithLabels(
-            2,
+            start + 2,
             "invoke-static {}, $FEATURES->anonymousStories()Z\nmove-result v2\nif-nez v2, :kzx_local",
             ExternalLabel("kzx_local", body[local]),
         )

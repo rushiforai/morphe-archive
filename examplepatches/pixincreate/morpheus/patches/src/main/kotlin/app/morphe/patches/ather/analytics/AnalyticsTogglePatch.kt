@@ -9,6 +9,7 @@ package app.morphe.patches.ather.analytics
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -34,6 +35,7 @@ private const val RETURN_VOID = "return-void"
  */
 private const val RETURN_UNIT_1350 = "sget-object v0, Lkotlin/z;->a:Lkotlin/z;\n\nreturn-object v0"
 private const val RETURN_UNIT_1360 = "sget-object v0, Lkotlin/b0;->a:Lkotlin/b0;\n\nreturn-object v0"
+private const val RETURN_UNIT_1400 = "sget-object v0, Lkotlin/d0;->a:Lkotlin/d0;\n\nreturn-object v0"
 
 /**
  * Matches the Bluetooth analytics logger.
@@ -56,6 +58,15 @@ internal object PeripheralAnalyticsLogger1360Fingerprint : Fingerprint(
     name = "logEvent",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Lkotlin/b0;",
+    parameters = listOf("Lcom/aptener/bluconnect/app/peripheral/usecase/AnalyticsEvent;"),
+)
+
+/** Matches the 14.0.0 logger, where Unit moved to `kotlin.d0`. */
+internal object PeripheralAnalyticsLogger1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/aptener/bluconnect/app/peripheral/usecase/PeripheralAnalyticsLogger;",
+    name = "logEvent",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Lkotlin/d0;",
     parameters = listOf("Lcom/aptener/bluconnect/app/peripheral/usecase/AnalyticsEvent;"),
 )
 
@@ -134,6 +145,33 @@ internal object AnalyticsService1360Fingerprint : Fingerprint(
     parameters = listOf("Lcom/ather/analytics/d;"),
 )
 
+/** Matches the 14.0.0 Firebase analytics service. */
+internal object AnalyticsService1400CFingerprint : Fingerprint(
+    definingClass = "Lcom/ather/analytics/service/c;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Lcom/ather/analytics/d;"),
+)
+
+/** Matches the 14.0.0 MoEngage analytics service. */
+internal object AnalyticsService1400DFingerprint : Fingerprint(
+    definingClass = "Lcom/ather/analytics/service/d;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Lcom/ather/analytics/d;"),
+)
+
+/** Matches the 14.0.0 PostHog analytics service. */
+internal object AnalyticsService1400FFingerprint : Fingerprint(
+    definingClass = "Lcom/ather/analytics/service/f;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Lcom/ather/analytics/d;"),
+)
+
 /**
  * Matches the PostHog initialiser.
  *
@@ -179,16 +217,17 @@ val analyticsTogglePatch = bytecodePatch(
     description = "Blocks MoEngage, PostHog and Firebase events while the Morphe setting is off. " +
         "Crashlytics is untouched so bugs stay reportable.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     extendWith("extensions/ather.mpe")
 
     execute {
+        val peripheral1400 = PeripheralAnalyticsLogger1400Fingerprint.matchOrNull()
         val peripheral1360 = PeripheralAnalyticsLogger1360Fingerprint.matchOrNull()
-        if (peripheral1360 != null) {
-            peripheral1360.method.guardAnalytics(RETURN_UNIT_1360)
-        } else {
-            PeripheralAnalyticsLoggerFingerprint.method.guardAnalytics(RETURN_UNIT_1350)
+        when {
+            peripheral1400 != null -> peripheral1400.method.guardAnalytics(RETURN_UNIT_1400)
+            peripheral1360 != null -> peripheral1360.method.guardAnalytics(RETURN_UNIT_1360)
+            else -> PeripheralAnalyticsLoggerFingerprint.method.guardAnalytics(RETURN_UNIT_1350)
         }
 
         val dispatcher1360 = AnalyticsDispatcher1360Fingerprint.matchOrNull()
@@ -200,11 +239,21 @@ val analyticsTogglePatch = bytecodePatch(
 
         FirebaseEventFingerprint.method.guardAnalytics(RETURN_VOID)
 
-        val service1360 = AnalyticsService1360Fingerprint.matchOrNull()
-        if (service1360 != null) {
-            service1360.method.guardAnalytics(RETURN_VOID)
+        val services1400 = listOf(
+            AnalyticsService1400CFingerprint,
+            AnalyticsService1400DFingerprint,
+            AnalyticsService1400FFingerprint,
+        ).mapNotNull { it.matchOrNull() }
+
+        if (services1400.isNotEmpty()) {
+            services1400.forEach { it.method.guardAnalytics(RETURN_VOID) }
         } else {
-            AnalyticsServiceFingerprint.method.guardAnalytics(RETURN_VOID)
+            val service1360 = AnalyticsService1360Fingerprint.matchOrNull()
+            if (service1360 != null) {
+                service1360.method.guardAnalytics(RETURN_VOID)
+            } else {
+                AnalyticsServiceFingerprint.method.guardAnalytics(RETURN_VOID)
+            }
         }
 
         // Ather 13.6.0 no longer exposes the PostHog initialiser this patch used to guard.

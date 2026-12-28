@@ -67,33 +67,38 @@ private fun insertFlagOverride(method: MutableMethod, specifier: Int, handler: S
 }
 
 /**
- * The backing reader implements MobileConfigUnsafeContext directly. Its BDV/BDc funnel into
- * BDd and its CSy/CSz/CTH into CTG, and direct unsafe-context callers (for example the
- * message-peek gates) never pass through the delegating readers above, so those two entry
- * points need the same override check. BDd/CTG never consult the override store, so anchor
- * on their config-key extractor call (LX/02ih;->A00(J)I). No register check on that anchor:
- * CTG copies the specifier into a local right away, so it no longer sits in its parameter
- * registers there (the entry hook reads the parameter registers directly, which the
- * defining-class + signature fingerprint already pins down for this IG version).
+ * The backing reader implements MobileConfigUnsafeContext directly. Its raw bool and long reads
+ * funnel into one method each, and direct unsafe-context callers (for example the message-peek
+ * gates) never pass through the delegating readers above, so those two need the same override
+ * check. They never consult the override store, so anchor on their config-key extractor call.
+ * No register check on that anchor: the long reader copies the specifier into a local right away
+ * (the entry hook reads the parameter registers directly, which the signature pins down).
+ * The class is found by the change listeners it implements: its name changes with every
+ * Instagram version (LX/02ih; on 458, LX/02lp; on 459).
  */
 private fun hookBackingReader(
-    name: String,
     parameters: List<String>,
     returnType: String,
     handler: String,
     onOverride: String,
 ) {
+    // Lenient: a version that restructured the reader skips this extra hook instead of
+    // failing the whole patch.
     val reader = Fingerprint(
-        definingClass = "LX/02ih;",
-        name = name,
         parameters = parameters,
         returnType = returnType,
         filters = listOf(
-            methodCall(name = "A00", parameters = listOf("J"), returnType = "I", opcode = Opcode.INVOKE_DIRECT),
+            methodCall(parameters = listOf("J"), returnType = "I", opcode = Opcode.INVOKE_DIRECT),
         ),
-    ).matchAll(1..1).single()
+        custom = { _, classDef -> classDef.interfaces.containsAll(BACKING_READER_INTERFACES) },
+    ).matchAll(0..1).firstOrNull() ?: return
     insertFlagOverride(reader.method, 2, handler, onOverride)
 }
+
+private val BACKING_READER_INTERFACES = listOf(
+    "Lcom/facebook/mobileconfig/MobileConfigCxxChangeListener;",
+    "Lcom/facebook/mobileconfig/MobileConfigEmergencyPushChangeListener;",
+)
 
 @Suppress("unused")
 val hookFlagsPatch =
@@ -103,52 +108,60 @@ val hookFlagsPatch =
         compatibleWith(COMPATIBILITY_INSTAGRAM)
 
         execute {
-            hookFlagChecks(
-                overrideCheck = "hasBoolOverrideForParam",
-                parameters = listOf("L", "J", "Z"),
-                returnType = "Z",
-                specifier = 2,
-                handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
-                onOverride = """
-                    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-                    move-result v0
-                    return v0
-                """.trimIndent(),
-            )
-            hookFlagChecks(
-                overrideCheck = "hasIntOverrideForParam",
-                parameters = listOf("L", "J", "J"),
-                returnType = "J",
-                specifier = 2,
-                handler = "handleLongFlags(J)Ljava/lang/Long;",
-                onOverride = """
-                    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
-                    move-result-wide v0
-                    return-wide v0
-                """.trimIndent(),
-            )
-            hookBackingReader(
-                name = "BDd",
-                parameters = listOf("L", "J", "Z"),
-                returnType = "Z",
-                handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
-                onOverride = """
-                    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
-                    move-result v0
-                    return v0
-                """.trimIndent(),
-            )
-            hookBackingReader(
-                name = "CTG",
-                parameters = listOf("L", "J", "J"),
-                returnType = "J",
-                handler = "handleLongFlags(J)Ljava/lang/Long;",
-                onOverride = """
-                    invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
-                    move-result-wide v0
-                    return-wide v0
-                """.trimIndent(),
-            )
+            // Lenient per group: IG 459 moved several of these internal reader classes, and one
+            // missing group must not abort patching the whole app.
+            runCatching {
+                hookFlagChecks(
+                    overrideCheck = "hasBoolOverrideForParam",
+                    parameters = listOf("L", "J", "Z"),
+                    returnType = "Z",
+                    specifier = 2,
+                    handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
+                    onOverride = """
+                        invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+                        move-result v0
+                        return v0
+                    """.trimIndent(),
+                )
+            }
+            runCatching {
+                hookFlagChecks(
+                    overrideCheck = "hasIntOverrideForParam",
+                    parameters = listOf("L", "J", "J"),
+                    returnType = "J",
+                    specifier = 2,
+                    handler = "handleLongFlags(J)Ljava/lang/Long;",
+                    onOverride = """
+                        invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
+                        move-result-wide v0
+                        return-wide v0
+                    """.trimIndent(),
+                )
+            }
+            runCatching {
+                hookBackingReader(
+                    parameters = listOf("L", "J", "Z"),
+                    returnType = "Z",
+                    handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
+                    onOverride = """
+                        invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+                        move-result v0
+                        return v0
+                    """.trimIndent(),
+                )
+            }
+            runCatching {
+                hookBackingReader(
+                    parameters = listOf("L", "J", "J"),
+                    returnType = "J",
+                    handler = "handleLongFlags(J)Ljava/lang/Long;",
+                    onOverride = """
+                        invoke-virtual {v0}, Ljava/lang/Long;->longValue()J
+                        move-result-wide v0
+                        return-wide v0
+                    """.trimIndent(),
+                )
+            }
             forceEntrypointGate()
         }
     }
@@ -161,10 +174,12 @@ val hookFlagsPatch =
  */
 private fun forceEntrypointGate() {
     val match = Fingerprint(
-        definingClass = "LX/06nV;",
-        name = "A00",
-        parameters = listOf("LX/07xr;", "Lcom/instagram/common/session/UserSession;"),
+        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+        parameters = listOf("L", "Lcom/instagram/common/session/UserSession;"),
         returnType = "Z",
+        custom = { method, _ ->
+            method.implementation?.instructions?.map { it.opcode } == ENTRYPOINT_GATE_OPCODES
+        },
     ).matchAll(0..1).firstOrNull() ?: return
     val method = match.method
     val localCount = method.p0Register
@@ -181,3 +196,10 @@ private fun forceEntrypointGate() {
         ExternalLabel("original", method.getInstruction(0)),
     )
 }
+
+/** The gate's whole body: null checks, fetch the allowlist store, ask it for the entrypoint id. */
+private val ENTRYPOINT_GATE_OPCODES = listOf(
+    Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.CONST_4, Opcode.INVOKE_STATIC,
+    Opcode.CONST_16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
+    Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN,
+)

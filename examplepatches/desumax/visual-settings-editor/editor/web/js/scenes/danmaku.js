@@ -4,6 +4,7 @@ import "./ambient.js"; // runs first: the files keep their old order (tools/esm/
 import { expose } from "../env.js";
 import { esc, slid, V, C } from "../core.js";
 import { SCENES, videoFrame } from "./shared.js";
+import { cssColor } from "../stories/playback.js";
 
 const DANMAKU = ["8888888", "the stove!!", "cosy", "草", "need this cabin", "wow the view", "who else is here in 2026", "beautiful", "the snow sound", "lol", "this is so calming", "ASMR vibes"];
 // What the comment settings change (NiconicoCommentsController): Comment filter (NiconicoCommentFilter: Text only
@@ -14,7 +15,8 @@ const DANMAKU = ["8888888", "the stove!!", "cosy", "草", "need this cabin", "wo
 const DANMAKU_MORE = [["🔥🔥🔥", "", ""], ["so cosy ❄️", "", ""], ["きれい", "ja", "beautiful", { ko: "아름다워", es: "precioso", de: "wunderschön", fr: "magnifique" }],
   ["😍", "", ""], ["qué paz", "es", "so peaceful", { ja: "穏やか", ko: "평화로워", de: "so friedlich", fr: "si paisible" }], ["진짜 좋다", "ko", "really nice", { ja: "本当にいい", es: "muy bonito", de: "echt schön", fr: "vraiment bien" }]];
 const EMOJI_RUN = /(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/gu;
-function danmakuShown() {
+// (mark: what the translated words are wrapped in, for their own color)
+function danmakuShown(mark = x => x) {
   const filter = String(V("morphe_niconico_comments_filter") || "ALL"), tr = !!V("morphe_niconico_comments_translate");
   let to = String(V("morphe_niconico_comments_translate_language") || "default"); if (to === "default") to = "en";
   const skip = new Set(String(V("morphe_niconico_comments_translate_exclude") || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean));
@@ -23,7 +25,7 @@ function danmakuShown() {
   return all.map(([t, lang, en, more]) => {
     const bare = t.replace(EMOJI_RUN, "").replace(/\s+/g, " ").trim(), emojiOnly = !bare;
     if (filter === "TEXT_ONLY") { if (emojiOnly) return null; t = bare; } else if (filter === "EMOJI_ONLY" && !emojiOnly) return null;
-    if (tr && lang && lang !== to && !skip.has(lang)) { const x = to === "en" ? en : (more && more[to]) || en; t = style === "ORIGINAL_AND_TRANSLATED" ? `${t} (${x})` : style === "TRANSLATED_AND_ORIGINAL" ? `(${x}) ${t}` : x; }
+    if (tr && lang && lang !== to && !skip.has(lang)) { const x = to === "en" ? en : (more && more[to]) || en; t = style === "ORIGINAL_AND_TRANSLATED" ? `${t} ${mark(`(${x})`)}` : style === "TRANSLATED_AND_ORIGINAL" ? `${mark(`(${x})`)} ${t}` : mark(x); }
     return t;
   }).filter(x => x != null);
 }
@@ -40,8 +42,11 @@ SCENES.danmaku = () => {
   const period = dur * .55, now = performance.now();
   if (danmakuClock.last) danmakuClock.phase += (now - danmakuClock.last) / 1000 / danmakuClock.period;
   danmakuClock.last = now; danmakuClock.period = period;
-  const shown = danmakuShown(), ink = /^#[0-9a-f]{6}$/i.test(String(V("morphe_niconico_comments_font_color"))) ? String(V("morphe_niconico_comments_font_color")) : "#fff";
-  const items = on ? shown.map((t, i) => { const f = (danmakuClock.phase + i * 1.7 / shown.length) % 1; return `<span style="position:absolute;white-space:nowrap;left:100%;top:${(i % lanes) * fs * .8}px;font-size:${fs * .6}px;font-weight:700;color:${ink};text-shadow:0 0 2px #000,0 0 2px #000;animation:fly ${period}s linear ${-f * period}s infinite">${esc(t)}</span>`; }).join("") : "";
+  // Translated text color (NiconicoCommentTranslator, ChatTranslator.getTextColor): none keeps the comment's own color
+  const pick = String(V("morphe_niconico_comments_translate_text_color") || "none"), trInk = pick === "none" ? "" : cssColor(pick === "custom" ? V("morphe_niconico_comments_translate_color") || "#38BDF8" : pick);
+  const tinted = t => esc(t).replace("\u0001", `<span style="color:${trInk}">`).replace("\u0002", "</span>");
+  const shown = danmakuShown(trInk ? x => `\u0001${x}\u0002` : undefined), ink = /^#[0-9a-f]{6}$/i.test(String(V("morphe_niconico_comments_font_color"))) ? String(V("morphe_niconico_comments_font_color")) : "#fff";
+  const items = on ? shown.map((t, i) => { const f = (danmakuClock.phase + i * 1.7 / shown.length) % 1; return `<span style="position:absolute;white-space:nowrap;left:100%;top:${(i % lanes) * fs * .8}px;font-size:${fs * .6}px;font-weight:700;color:${ink};text-shadow:0 0 2px #000,0 0 2px #000;animation:fly ${period}s linear ${-f * period}s infinite">${tinted(t)}</span>`; }).join("") : "";
   return `<div class="video">${videoFrame(0)}<div class="scrim" style="opacity:.15"></div>
     <style>@keyframes fly{from{transform:translateX(0)}to{transform:translateX(calc(-360px - 100%))}}</style>
     ${C("niconico_comments", `<div style="position:absolute;left:0;right:0;top:0;height:${area * 100}%;overflow:hidden;opacity:${op};outline:${on ? "1px dashed rgba(255,255,255,.18)" : "0"}">${items}</div>`, { style: "position:absolute;inset:0", also: "niconico_comments_display_area" })}

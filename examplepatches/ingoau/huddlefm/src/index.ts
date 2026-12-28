@@ -31,6 +31,7 @@ import {
 } from "./agent.ts";
 import { parseMentionCommand, runMentionCommand } from "./mention-commands.ts";
 import { loadConfig } from "./config.ts";
+import { doomAction, doomIsOver } from "./doom-controls.ts";
 import {
   Coordinator,
   type OpeningPick,
@@ -2350,6 +2351,7 @@ async function endedBeforeConfirming(interaction: Interaction) {
     interaction.actionId === "enable_session_scrobbling"
   )
     return endedScrobblingPrompt(interaction);
+  if (doomAction(interaction.actionId)) return endedDoom(interaction);
   if (
     interaction.type !== "view_submission" ||
     interaction.actionId !== "end_session_confirm" ||
@@ -2381,6 +2383,21 @@ async function endedBeforeConfirming(interaction: Interaction) {
         "Could not update Settings for a session that already ended",
       ),
     );
+}
+
+// Doom's buttons go when its game does, unless HuddleFM crashed first.
+async function endedDoom(interaction: Interaction) {
+  const { channelId, messageTs, threadTs, userId } = interaction;
+  if (!channelId || !messageTs) return;
+  try {
+    await slackApp.delete(channelId, messageTs);
+    await slackApp.ephemeral(channelId, userId, doomIsOver, threadTs);
+  } catch (error) {
+    log.warn(
+      { event: "ended_doom_controls_failed", userId, err: error },
+      "Could not remove Doom's buttons from an ended session",
+    );
+  }
 }
 
 // A scrobbling prompt stays up after its session ends, with nothing left to

@@ -116,10 +116,12 @@ Fingerprint risk: **Low** for storage upsells, print store and backup nags (stri
 
 Each toggle writes `false` when on and *removes* the override when off (stock restored); **Reset All** clears all 7 overrides cleanly. No toggle is written until the user acts.
 
-**Deferred to v1.x (needs patch-time view hooks):** Google One storage upsell banners, print-store ads, backup nags, Memories categories, and the **What was hidden** counter screen.
+**What is hidden (shipped in `v1.9.0`; offline-tested only, not yet confirmed on a device).** A read-only view opened from the Comfort & Cleanup dialog (`ComfortHiddenReport`). Per surface it shows whether the filter is on and for how long, with a copy button. The start time is saved in `morphe_settings` (`morphe_comfort_hidden_since_<flag id>`) only when the user switches a filter on, is cleared when the filter is switched off or by **Reset All**, and is not part of a settings export. A filter that was already on before this version, or was set from the Flag Manager, shows `start time not recorded`. This is **not** the per-view counter planned above: the 7 filters work by setting a flag that Google Photos reads itself, so nothing in this bundle sees a card or banner being skipped and there is no number of removed views to show. The view says so.
+
+**Deferred to v1.x (needs patch-time view hooks):** Google One storage upsell banners, print-store ads, backup nags, Memories categories, and the **What was hidden** per-view counter.
 
 ## Milestone
 
 - **v1.0.0 (shipped)** — 7 independent, reversible Phenotype declutter filters in `Comfort & Cleanup` (`Quiet Google Photos`) with one-tap `Reset All`.
-- **v1.x (planned)** — view-hook suppression for Google One storage upsells, print-store ads, backup nags, Memories categories, and **What was hidden** diagnostic counter.
+- **v1.x (planned)** — view-hook suppression for Google One storage upsells, print-store ads, backup nags, Memories categories, and the **What was hidden** per-view counter (a status-only **What is hidden** view shipped in `v1.9.0`).
 - **v2.x (planned)** — suppression rules integrated with Automation actions.

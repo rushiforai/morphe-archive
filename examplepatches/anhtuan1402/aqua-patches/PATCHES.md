@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.25.3** (`main`) · **74 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.26.1** (`main`) · **75 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -8,7 +8,7 @@
 
 <img src="https://publicmetadata.co.uk/com.block.juggle" width="48" height="48" alt="">
 
-**Supported versions:** `11.2.5` `11.2.4` `11.2.2` `10.4.5`
+**Supported versions:** `11.2.6` `11.2.5` `11.2.4` `11.2.2` `10.4.5`
 
 | Patch | Details |
 |---|---|
@@ -49,7 +49,8 @@
 
 | Patch | Details |
 |---|---|
-| **Clipboard Custom Character Limit** | Overrides Gboard's text_clip_item_char_limit flag using the limit configured in Aqua Settings inside Gboard. |
+| **Aqua Personal Stickers** | Save images in a private sticker tray. Drag Aqua Stickers from the Gboard tools menu onto the toolbar to insert PNGs in supported chats. |
+| **Clipboard Custom Character Limit** | Configure text length, history, preview lines and encrypted clipboard backups in Aqua Settings. |
 | **ColorOS 17 UI &amp; Glass** | Transforms Gboard with ColorOS 17 frosted glass backdrop blur, luminous top/bottom contour glow, dynamic wallpaper Monet Enter accent, 120fps spring key press &amp; neighbor glow animations, minimal monochrome key popups, ColorOS icons &amp; typography, full sub-panel glass theming, optional O-Haptics, and a live customization screen. Works standalone or stacked alongside jasonwu1994/Gboard-patches. |
 | **Gboard Signature Bypass** | Bypasses Gboard's internal APK signature whitelist check so renamed or re-signed builds work properly. |
 | **Package Rename** | Renames Gboard's package and display name so it installs side-by-side alongside preinstalled system Gboard on non-root devices. Disable if root-mounting or using another Package Rename patch.<br><sub>Options: Package name, App display name</sub> |
@@ -133,7 +134,7 @@
 | **Confirm before calling** | Show a confirmation dialog before placing a voice, video, or group call from a chat header to prevent accidental calls, controlled via Aqua Settings. |
 | **Custom Google Maps API key** | Replaces Zalo's Google Maps API key with your own so Maps and live location sharing keep working after the app is re-signed. Create a Maps SDK for Android key in Google Cloud Console and restrict it to package com.zing.zalo with the SHA-1 of the key that signs your patched app (Morphe Manager shows it), or leave the key unrestricted. Does nothing while the key is empty.<br><sub>Options: Google Maps API key</sub> |
 | **Disable update popups** | Block Zalo's Google Play in-app update prompts, remote update nags, and new-version notifications so patched installs are not nagged to overwrite themselves. |
-| **Drive backup via microG** | Enable Google Drive photo backup and use microG for Drive accounts and authentication. |
+| **Drive backup via microG** | Enable Google Drive photo backup with Morphe MicroG 8 or legacy microG-RE 7.6. |
 | **Ghi âm cuộc gọi** | Ghi âm cuộc gọi thoại và nhóm (thủ công hoặc tự động), chọn AAC/Opus và mức bitrate. Tìm kiếm, nghe lại, tải về máy và xóa bản ghi trong Cài đặt Aqua. |
 | **Hide Zalo Video ads** | Stop Zalo Video from loading sponsored videos, overlay, comment and outstream ads when enabled in Aqua Settings. |
 | **Hide ads in Messages** | Hide Z Instant Ads rows in Zalo's Messages page when enabled in Aqua Settings. |
@@ -151,6 +152,6 @@
 | **Unlock original quality photos** | Unlocks sending original-quality photos without requiring a zCloud subscription when enabled in Aqua Settings. |
 | **Unlock zStyle** | Unlock ZStyle features. Does not unlock the profile customization feature exclusive to ZStyle (server side checks). |
 | **View online status privately** | Hide your activity and show confirmed current-online status in the individual chat header when available. |
-| **Đổi biểu tượng Zalo** | Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn. |
+| **Đổi biểu tượng Zalo** | Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel, Đại dương, Hoàng hôn, Đêm khuya, Hoa anh đào, Đơn sắc hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn. |
 
 ---

@@ -424,9 +424,12 @@ let switching = null, previewResize = null;
 // the whole list jumped. then: called when it is over or replaced.
 function stageEase(h0, h1, then) {
   const box = document.querySelector(".stagebox"), o = h0 ? getComputedStyle(box).opacity : 0; previewResize?.cancel();
+  // (a story in it keeps the full height while the frame opens over it: laid out again at every height, its phones grew
+  // from nothing and their labels stood beside them until it was tall enough, then jumped on top, Dec 27)
+  const full = Math.max(h0, h1 ?? box.offsetHeight), cv = $("canvas");
   const a = previewResize = box.animate([{ height: h0 + "px", opacity: o }, { height: (h1 ?? box.offsetHeight) + "px", opacity: h1 === 0 ? 0 : 1 }], { duration: GLIDE_REDUCED.matches ? 0 : 300, easing: "cubic-bezier(.2,0,0,1)" });
-  box.classList.add("sizing");
-  a.onfinish = a.oncancel = () => { if (previewResize === a) { previewResize = null; box.classList.remove("sizing"); } if (then) then(); };
+  box.classList.add("sizing"); cv.style.height = full + "px";
+  a.onfinish = a.oncancel = () => { if (previewResize === a) { previewResize = null; box.classList.remove("sizing"); cv.style.height = ""; } if (then) then(); };
 }
 // (.stageshut while it closes: renderStage leaves the preview alone until then)
 function stageShut() {

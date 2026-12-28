@@ -207,6 +207,10 @@ internal enum class PatchList(
         "Third-party lyrics",
         "Adds an option to show synced lyrics from LRCLIB or KuGou in the lyrics panel."
     ),
+    TRANSLATE_COMMENTS(
+        "Translate comments",
+        "Adds an option to automatically translate comments."
+    ),
     TRANSLATIONS_FOR_YOUTUBE_MUSIC(
         "Translations for YouTube Music",
         "Add translations or remove string resources."

@@ -18,11 +18,12 @@ setup being tested.
   Test the oldest supported target/device combination and a current Android
   version. The extension minimum is API 26; the selected APK may require
   a newer version.
-- [ ] **NOT YET RUN:** Patch a complete, declared-compatible YouTube or YouTube Music APK with
-  `WireGuard proxy (experimental)` and its app-specific `Network proxy` dependency.
-  YouTube retains its 20.47.62 gate. Music declares 9.15.51, 9.20.53, 9.30.53 and
-  experimental 9.42.52, 9.43.51, 9.44.52; these are metadata targets, not verified
-  APK results. Test both sides of Music's 9.20 proxy API branch.
+- [ ] **NOT YET RUN:** Use the [current patch catalogue](../patches-list.json)
+  to pick a complete, declared-compatible YouTube or YouTube Music APK. Verify
+  that Morphe selects `WireGuard proxy (experimental)` and the app-specific
+  `Network proxy` by default. WireGuard requires YouTube 20.47.62 or newer.
+  Test the oldest and latest eligible recommended targets for each app. Record
+  the results of any experimental targets separately.
   Both apps require `arm64-v8a` or `x86_64` only.
   Use a normal APK installation, not root mounting. Confirm the installed process
   ABI matches the packaged `libmorphewireguard.so` and there is no JNI/load error.

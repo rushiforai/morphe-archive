@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { doomHeight, doomWidth } from "./doom-engine.ts";
+import { DoomFrames } from "./doom-frames.ts";
 import { VideoThread } from "./video-thread.ts";
 
 const hasFfmpeg = Boolean(Bun.which("ffmpeg"));
@@ -103,5 +105,46 @@ describe("video thread", () => {
       }
     },
     15_000,
+  );
+
+  test.skipIf(!hasFfmpeg)(
+    "Doom takes the card's place, also in a worker that replaces one",
+    async () => {
+      const { video, units, next } = thread(0);
+      const frames = new DoomFrames();
+      const pixels = new Uint32Array(doomWidth * doomHeight);
+      const game = setInterval(() => {
+        crypto.getRandomValues(pixels.subarray(0, 16_000));
+        frames.write(pixels);
+      }, 1_000 / 35);
+      const bytes = async () => {
+        const from = units.length;
+        await Bun.sleep(1_000);
+        return units.slice(from).reduce((sum, unit) => sum + unit.bytes, 0);
+      };
+      try {
+        const first = next();
+        video.setVideo(true);
+        await first;
+        await Bun.sleep(500);
+        const card = await bytes();
+        video.setDoom(frames.buffer);
+        video.doomPress("Ada", "fire");
+        await Bun.sleep(300);
+        // Noise takes far more to encode than a card that stands still.
+        expect(await bytes()).toBeGreaterThan(card * 3 + 20_000);
+        (video as any).worker.terminate();
+        await next();
+        await Bun.sleep(1_000);
+        expect(await bytes()).toBeGreaterThan(card * 3 + 20_000);
+        video.setDoom(undefined);
+        await Bun.sleep(1_000);
+        expect(await bytes()).toBeLessThan(card * 3 + 20_000);
+      } finally {
+        clearInterval(game);
+        await video.stop();
+      }
+    },
+    20_000,
   );
 });

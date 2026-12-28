@@ -44,6 +44,23 @@ private const val CAPTIONS = "morphe_captions_screen"
 private const val APPEARANCE = "morphe_preference_screen_theme_settings"
 private const val NAVIGATION = "${SETTINGS_SCREEN_PREFIX}navigation_bar"
 private const val BACKUP = "${SETTINGS_SCREEN_PREFIX}import_export"
+private const val LIQUID_GLASS = "morphe_liquid_glass_screen"
+
+/**
+ * Each surface is unlocked by the same patch marker as its ordinary glass control. The minimal player also
+ * needs the layout supplied by the navigation patch, even if the bar itself stays frosted.
+ */
+internal fun pruneLiquidGlassSettings(root: Element) {
+    val general = root.preferenceChild(SETTINGS_SCREEN_PREFIX + "general") ?: return
+    val glass = general.preferenceChild(LIQUID_GLASS) ?: return
+    if (glass.preferenceChild("morphe_liquid_glass_navigation_bar") == null) {
+        glass.preferenceChild("morphe_liquid_glass_miniplayer")?.let { glass.removeChild(it) }
+    }
+    val hasSurface = glass.preferenceChildren().any {
+        it.tagName.endsWith("SwitchPreference") && it.getAttribute(KEY_ATTRIBUTE) != "morphe_liquid_glass"
+    }
+    if (!hasSurface) general.removeChild(glass)
+}
 
 internal fun arrangeYouTubeSettings(root: Element) {
     val sections = SettingsSections(root)
@@ -80,9 +97,11 @@ internal fun arrangeYouTubeSettings(root: Element) {
     appearance.setAttribute(TITLE_ATTRIBUTE, "@string/revanced_settings_screen_appearance")
     general?.movePreferencesTo(
         appearance,
-        "morphe_glass_menus_screen", "revanced_enable_gradient_loading_screen", "revanced_hide_visual_spacer",
+        LIQUID_GLASS, "morphe_glass_menus_screen", "revanced_enable_gradient_loading_screen",
+        "revanced_hide_visual_spacer",
         "${SETTINGS_SCREEN_PREFIX}snack_bar", "revanced_settings_disable_bold_icons", "revanced_font_source",
         "revanced_custom_font_file", "revanced_custom_font_reset", "morphe_force_animations",
+        "morphe_animate_search_cursor",
         "revanced_hide_status_bar", "morphe_fix_status_bar_layout",
         "revanced_fix_hype_button_icon", "revanced_change_form_factor",
     )

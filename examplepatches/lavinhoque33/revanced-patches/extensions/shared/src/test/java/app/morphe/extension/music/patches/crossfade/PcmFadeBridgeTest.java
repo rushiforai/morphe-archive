@@ -5,6 +5,7 @@
  * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-12-03.
  * Written by lavinhoque33, 2026-11-12.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.music.patches.crossfade;
 
@@ -452,6 +453,52 @@ public class PcmFadeBridgeTest {
         assertTrue(PcmFadeBridge.playbackStopped(AudioTrack.PLAYSTATE_STOPPED, false));
         assertTrue(PcmFadeBridge.playbackStopped(AudioTrack.PLAYSTATE_PAUSED, false));
         assertTrue(PcmFadeBridge.playbackStopped(AudioTrack.PLAYSTATE_PAUSED, true));
+    }
+
+    @Test
+    public void incomingAndPrefetchedSourcesCloseIndependentlyOfTheHeldAudioOrVideoQueue() {
+        PlaybackStreams streams = new PlaybackStreams();
+        Object player = player();
+        Object token = bind(player);
+        negotiate(token, new Object(), 48_000, 2);
+        Object audio = new Object();
+        Object video = new Object();
+        PlaybackStreams.read(audio);
+        PlaybackStreams.read(video);
+        queue(token, 1, 1);
+        PlaybackStreams.read(new Object());
+        streams.hold(player, PcmFadeBridge.snapshot(player).sampleHolder);
+
+        List<String> closed = new ArrayList<>();
+        PlaybackStreams.Source outgoing = () -> closed.add("outgoing");
+        streams.close(outgoing, audio, video);
+        streams.close(outgoing, audio, video);
+        streams.close(() -> closed.add("replacement"), video, audio);
+        streams.close(() -> closed.add("prefetch"), new Object(), new Object());
+        assertEquals(List.of("prefetch"), closed);
+
+        streams.release(player);
+        streams.close(outgoing, audio, video);
+        streams.release(player);
+        assertEquals(List.of("prefetch", "outgoing", "replacement"), closed);
+    }
+
+    @Test
+    public void consecutiveSkipsReleaseOnlyTheStreamWhosePlayerHasDrained() {
+        PlaybackStreams streams = new PlaybackStreams();
+        Object a = player();
+        Object b = player();
+        Object first = new Object();
+        Object second = new Object();
+        List<String> closed = new ArrayList<>();
+        streams.hold(a, first);
+        streams.hold(b, second);
+        streams.close(() -> closed.add("a"), first, null);
+        streams.close(() -> closed.add("b"), second, null);
+        streams.release(b);
+        assertEquals(List.of("b"), closed);
+        streams.release(a);
+        assertEquals(List.of("b", "a"), closed);
     }
 
     private Object player() {

@@ -90,6 +90,45 @@ class TdtuUiLogicTest {
     }
 
     @Test
+    void sanitizeArticleHtmlStripsQuoteAdjacentAttrsAndDeeplyNestedDangerousTags() {
+        String dirty = "<img src=\"x\"onerror=\"alert(1)\">"
+                + "<img src='x'onerror='alert(1)'>"
+                + "<img src=\"x\"onerror=\"alert(1)\"onclick=\"alert(2)\">"
+                + "<a title=\"x\"href=\"javascript:alert(1)\">bad</a>"
+                + "<a title='x'href='javascript:alert(1)'>bad2</a>"
+                + "<div title=\"x\"style=\"position:fixed\">fixed</div>"
+                + "<div title=\"x\"style=\"position:fixed;color:red\">mixed</div>"
+                + "<a href=\"https://tdtu.edu.vn\" title=\"ok\">safe-link</a>"
+                + "<img src=\"https://x/a.png\" alt=\"photo\">";
+        String clean = M3eScreenKit.sanitizeArticleHtml(dirty);
+        String lower = clean.toLowerCase();
+        assertFalse(lower.contains("onerror"));
+        assertFalse(lower.contains("onclick"));
+        assertFalse(lower.contains("javascript:"));
+        assertFalse(lower.contains("position:fixed"));
+        assertFalse(lower.contains("position: fixed"));
+        assertTrue(clean.contains("<img src=\"x\">"));
+        assertTrue(clean.contains("<img src='x'>"));
+        assertTrue(clean.contains("<a title=\"x\">bad</a>"));
+        assertTrue(clean.contains("<a title='x'>bad2</a>"));
+        assertTrue(clean.contains("<div title=\"x\"style=\"\">fixed</div>"));
+        assertTrue(clean.contains("<div title=\"x\"style=\"color:red\">mixed</div>"));
+        assertTrue(clean.contains("<a href=\"https://tdtu.edu.vn\" title=\"ok\">safe-link</a>"));
+        assertTrue(clean.contains("<img src=\"https://x/a.png\" alt=\"photo\">"));
+
+        // Nested dangerous paired tags deeper than the previous 4-pass limit.
+        String nested = "<script>alert(1)</script>";
+        for (int i = 0; i < 10; i++) {
+            nested = "<scr" + nested + "ipt>alert(1)</script>";
+        }
+        String nestedClean = M3eScreenKit.sanitizeArticleHtml("<p>safe</p>" + nested);
+        String nestedLower = nestedClean.toLowerCase();
+        assertFalse(nestedLower.contains("script"));
+        assertFalse(nestedLower.contains("alert(1)"));
+        assertTrue(nestedClean.contains("<p>safe</p>"));
+    }
+
+    @Test
     void openHttpUrlRejectsNullEmptyUnsafeSchemesAndUserInfo() {
         assertFalse(M3eScreenKit.openHttpUrl(null, "https://tdtu.edu.vn"));
         assertFalse(M3eScreenKit.openHttpUrl(null, null));

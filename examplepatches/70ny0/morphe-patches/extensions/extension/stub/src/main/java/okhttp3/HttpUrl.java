@@ -1,2 +1,5 @@
 package okhttp3;
-public class HttpUrl { public String toString() { return ""; } }
+public class HttpUrl {
+  public String host() { return ""; }
+  public String toString() { return ""; }
+}

@@ -11,6 +11,7 @@ package app.morphe.extension.music.patches.crossfade;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 /** Main-thread reducer. Audio callbacks publish facts; only this owner changes player roles. */
 public final class CrossfadeEngine {
@@ -51,7 +52,10 @@ public final class CrossfadeEngine {
         private long drainFrame = -1;
         private long fadeEndFrame = -1;
         private boolean envelopeStarted;
+        private boolean fadingOut;
         private boolean endDelivered;
+        private boolean loadStarted;
+        private long lastProgress;
 
         private Player(Object identity, long track, long transition, float normalization,
                        float gain, boolean playIntent, Role role) {
@@ -86,6 +90,11 @@ public final class CrossfadeEngine {
         }
     }
 
+    private static final long READY_TIMEOUT_MS = 10_000;
+    private static final long STALLED_TAIL_MS = 1_000;
+    private final LongSupplier clock;
+    private long readyDeadline;
+    private long pausedAt;
     private final Thread owner;
     private final Output output;
     private final List<Player> players = new ArrayList<>();
@@ -108,6 +117,11 @@ public final class CrossfadeEngine {
     }
 
     public CrossfadeEngine(Output output, Thread owner) {
+        this(output, owner, () -> System.nanoTime() / 1_000_000);
+    }
+
+    CrossfadeEngine(Output output, Thread owner, LongSupplier clock) {
+        this.clock = clock;
         this.output = output;
         this.owner = owner;
     }
@@ -175,6 +189,7 @@ public final class CrossfadeEngine {
         role(previous, Role.OUTGOING);
         current = new Player(identity, ++trackGeneration, transition, normalization, 0,
                 previous.playIntent, Role.PENDING);
+        restartReadinessWait();
         nextAvailability = NextAvailability.UNKNOWN;
         players.add(current);
         output.anchor(identity, 0);
@@ -217,6 +232,11 @@ public final class CrossfadeEngine {
 
     public void pause(boolean pause) {
         own();
+        if (pause != paused && current != null && current.role == Role.PENDING) {
+            long now = clock.getAsLong();
+            if (pause) pausedAt = now;
+            else readyDeadline += now - pausedAt;
+        }
         paused = pause;
         // A resume is the listener asking for playback. The intent seen when the player was first observed,
         // which can be a not yet started one, must not turn it into a pause of the output.
@@ -227,6 +247,23 @@ public final class CrossfadeEngine {
             else output.play(player.identity, !pause && player.playIntent && !player.suppressed);
         }
         settle();
+    }
+
+    private void restartReadinessWait() {
+        long now = clock.getAsLong();
+        if (paused) pausedAt = now;
+        readyDeadline = now + READY_TIMEOUT_MS;
+    }
+
+    /** The native load remains selected. Don't issue another Next or wait for a sink that may never appear. */
+    public boolean expirePreparation(boolean loadIssued) {
+        own();
+        if (current == null || current.role != Role.PENDING || paused || clock.getAsLong() < readyDeadline) {
+            return false;
+        }
+        if (loadIssued) ordinaryTransition();
+        else failed(current, current.transitionGeneration);
+        return true;
     }
 
     /** Sink generation changes are seek/flush events; old acknowledgements cannot complete a drain. */
@@ -245,6 +282,10 @@ public final class CrossfadeEngine {
             player.playedFrames = 0;
             player.audibleFrames = 0;
             player.fadeEndFrame = -1;
+        }
+        if (player != current && (facts.played > player.playedFrames
+                || player.role != Role.DRAINING && facts.submitted > player.submittedFrames)) {
+            player.lastProgress = clock.getAsLong();
         }
         player.submittedFrames = Math.max(player.submittedFrames, facts.submitted);
         player.playedFrames = Math.max(player.playedFrames, facts.played);
@@ -275,8 +316,11 @@ public final class CrossfadeEngine {
             output.envelope(player.identity, 1, durationMs, curve);
             for (Player outgoing : players) {
                 if (outgoing == player || outgoing.released || outgoing.role == Role.DRAINING) continue;
+                // A subsequent skip must not stretch older tails over another full fade or stack their volume.
+                if (outgoing.fadingOut) continue;
                 if (outgoing.gain > 0 && outgoing.playIntent && !outgoing.suppressed) {
-                    outgoing.envelopeStarted = true;
+                    outgoing.fadingOut = true;
+                    outgoing.lastProgress = clock.getAsLong();
                     output.envelope(outgoing.identity, 0, durationMs, curve);
                 } else {
                     drain(outgoing);
@@ -284,14 +328,18 @@ public final class CrossfadeEngine {
             }
         }
         if (player != current && player.role == Role.OUTGOING
-                && (player.envelopeStarted && facts.gain <= 0 || facts.ended)) drain(player);
+                && (player.fadingOut && facts.gain <= 0 || facts.ended)) drain(player);
         if (player.role == Role.DRAINING) finishDrain(player);
         if (player == current && player.envelopeStarted && facts.gain >= 1) {
             if (player.fadeEndFrame < 0) player.fadeEndFrame = player.submittedFrames;
             if (!paused && player.playedFrames >= player.fadeEndFrame) {
-                // The incoming envelope is audibly complete even if an outgoing sink stopped reporting.
+                // Different sink latencies can put the incoming head ahead of a still-fading outgoing one.
+                // Don't truncate the latter, but don't hold a dead decoder indefinitely either.
                 for (Player outgoing : players) {
-                    if (outgoing != player && !outgoing.released) retire(outgoing);
+                    if (outgoing == player || outgoing.released) continue;
+                    if (clock.getAsLong() - outgoing.lastProgress >= STALLED_TAIL_MS) {
+                        retire(outgoing);
+                    }
                 }
             }
         }
@@ -300,16 +348,25 @@ public final class CrossfadeEngine {
 
     public void failed(Player player, long transition) {
         own();
-        if (!accept(player, transition) || player != current || previous == null) return;
+        if (!accept(player, transition) || player != current) return;
+        if (previous == null || previous.role == Role.DRAINING || previous.ended) {
+            if (transitioning() || hasRetiredPlayers()) ordinaryTransition();
+            return;
+        }
         state = State.RECOVERING;
         Player failed = current;
         current = previous;
         previous = null;
         generation++;
         current.transitionGeneration = generation;
+        current.fadingOut = false;
+        current.fadeEndFrame = -1;
         role(current, Role.CURRENT);
-        // Preserve its actual partial gain, including silence. Recovery never restarts a retired envelope.
+        // Recover from the applied level, not an assumed full-volume start.
         output.anchor(current.identity, current.gain);
+        if (current.playIntent && !current.suppressed && current.gain < 1) {
+            output.envelope(current.identity, 1, durationMs, curve);
+        }
         output.select(failed.identity, current.identity);
         retire(failed);
         reserved = false;
@@ -346,7 +403,14 @@ public final class CrossfadeEngine {
 
     public void nativeLoad() {
         own();
-        if (current == null || current.role == Role.PENDING) return;
+        if (current == null) return;
+        if (current.role == Role.PENDING) {
+            // Rapid skips can reuse the still-silent player. The last requested load gets its own wait.
+            if (current.loadStarted) restartReadinessWait();
+            current.loadStarted = true;
+            return;
+        }
+        if (hasRetiredPlayers()) ordinaryTransition();
         current.trackGeneration = ++trackGeneration;
         current.transitionGeneration = ++generation;
         current.endDelivered = false;
@@ -436,6 +500,7 @@ public final class CrossfadeEngine {
         player.gain = 0;
         output.anchor(player.identity, 0);
         player.drainFrame = player.audibleFrames;
+        player.lastProgress = clock.getAsLong();
         role(player, Role.DRAINING);
         finishDrain(player);
     }

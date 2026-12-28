@@ -326,6 +326,8 @@ public final class PhotosSettings {
         if (feature == null || !isApplied(feature)) return false;
         // Security features are strictly immune to Master Pause & CrashGuard Safe Mode.
         if (feature == PhotosPatchFeature.BIOMETRIC_APP_LOCK
+                || feature == PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE
+                || feature == PhotosPatchFeature.QUICK_SHARE_PROFILES
                 || feature == PhotosPatchFeature.PRIVACY_RECENTS_SHIELD) {
             return isFeatureToggledOn(feature);
         }

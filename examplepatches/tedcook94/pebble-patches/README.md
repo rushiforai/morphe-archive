@@ -4,14 +4,15 @@ Patches that add Pebble smartwatch support to disc golf apps. Compatible with Mo
 
 ## ❓ About
 
-| App | Status | Watchapp |
-|---|---|---|
-| UDisc | In development | `watchapps/udisc` (planned) |
-| PDGA Live | Planned | — |
+| App | Watchapp |
+|---|---|
+| UDisc | [Scorecard for UDisc](https://apps.repebble.com/2deda7bc503a4cea914c7092) |
+| PDGA Live | [Scorecard for PDGA Live](https://apps.repebble.com/b36795f1604b4f56b8e764bc) |
 
 The patches connect each app to the Pebble phone app (Core "Pebble" app or microPebble) through
 [PebbleKit Android 2](https://github.com/pebble-dev/PebbleKitAndroid2). Each app also needs its watchapp
-installed on the watch.
+installed on the watch. The watchapps are also attached to each
+[release](https://github.com/tedcook94/pebble-patches/releases) as `.pbw` files.
 
 ### How to use these patches
 
@@ -21,9 +22,19 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-### Set up MicroG
+### Set up PDGA Live
 
-The `GmsCore support` patch needs [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases/latest)
+1. Uninstall PDGA Live from the Play Store. This signs you out and erases scores that haven't uploaded, so do it
+   between events.
+2. Install the patched PDGA Live and the PDGA Live watchapp. PDGA Live doesn't need MicroG.
+3. Open your scorecard on the phone. The watchapp opens on its own.
+
+PDGA Live shows a notification and keeps running while a scorecard is open, so the watch still works with the
+phone locked. You review and submit the scorecard on the phone.
+
+### Set up MicroG for UDisc
+
+UDisc's `GmsCore support` patch needs [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases/latest)
 **8.0.0 or later** for maps and location:
 
 1. Install Morphe MicroG. It installs next to MicroG 7 and copies your accounts from it.
@@ -38,11 +49,12 @@ If you patched UDisc with v1.0.x of these patches, patch it again before you uni
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/tedcook94/pebble-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/tedcook94/pebble-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**UDisc**](PATCHES.md#udisc-comregasoftwareudisc) | 2 | `24.3.10`, `24.3.4` | [`com.regasoftware.udisc`](https://play.google.com/store/apps/details?id=com.regasoftware.udisc) |
+| 1 | [**PDGA Live**](PATCHES.md#pdga-live-compdgamobile) | 1 | `1.10.1` | [`com.pdga.mobile`](https://play.google.com/store/apps/details?id=com.pdga.mobile) |
+| 2 | [**UDisc**](PATCHES.md#udisc-comregasoftwareudisc) | 2 | `24.3.10`, `24.3.4` | [`com.regasoftware.udisc`](https://play.google.com/store/apps/details?id=com.regasoftware.udisc) |
 <!-- PATCHES_END -->
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.

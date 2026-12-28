@@ -5,7 +5,6 @@
  */
 package app.saveinstants.extension;
 
-import android.app.Application;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -34,13 +33,6 @@ public final class Utils {
     public static void setContext(Context application) {
         if (application == null) return;
         context = application;
-        if (application instanceof Application) {
-            try {
-                Viewer.watch((Application) application);
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Save Instants: could not follow the screen", failure);
-            }
-        }
     }
 
     public static Context getContext() {

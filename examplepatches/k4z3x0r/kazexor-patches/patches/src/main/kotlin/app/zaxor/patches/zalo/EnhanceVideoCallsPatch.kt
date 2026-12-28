@@ -178,11 +178,11 @@ internal val enhanceVideoCallsPatch = patch {
         registerTouched(PatchId.ENHANCE_VIDEO_CALLS, engineFilterMethod)
         registerTouched(PatchId.ENHANCE_VIDEO_CALLS, rbtMethod)
 
-        VoipCallBackgroundFingerprint.matchAll(0..2).forEach { match ->
+        VoipCallBackgroundFingerprint.matchAll(1..2).forEach { match ->
             patchFlag(match.method, VOIP_CALL_BG_KEY, listOf("Ljava/lang/String;", "I"), "enableVideoCallFeature")
             registerTouched(PatchId.ENHANCE_VIDEO_CALLS, match.method)
         }
-        VoipNewUiCallbackFingerprint.matchAll(0..2).forEach { match ->
+        VoipNewUiCallbackFingerprint.matchAll(1..2).forEach { match ->
             patchFlag(match.method, VOIP_NEW_UI_CALLBACK_KEY, listOf("Ljava/lang/String;", "I"), "enableVideoCallFeature")
             registerTouched(PatchId.ENHANCE_VIDEO_CALLS, match.method)
         }
@@ -272,7 +272,7 @@ internal val enhanceVideoCallsPatch = patch {
         )
         registerTouched(PatchId.ENHANCE_VIDEO_CALLS, swYuvMethod)
 
-        WebRtcCamera1StartCapturingFingerprint.matchAll(0..1).forEach { match ->
+        WebRtcCamera1StartCapturingFingerprint.matchAll(1..1).forEach { match ->
             val camStart = match.method
             val camImpl = checkNotNull(camStart.implementation)
             val cls = app.morphe.patcher.patch.mutableClassDefBy(camStart.definingClass)

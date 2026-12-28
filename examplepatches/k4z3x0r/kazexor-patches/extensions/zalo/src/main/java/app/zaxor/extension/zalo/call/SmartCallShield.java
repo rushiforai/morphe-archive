@@ -91,7 +91,7 @@ public final class SmartCallShield {
     }
 
     /** Baked structurally by {@code CallRecordingPatch} (26.12.01 defaults for JVM tests). */
-    private static String bakedVoipManagerClass() { return "f9t"; }
+    private static String bakedVoipManagerClass() { return ""; }
     private static String bakedVoipManagerGetter() { return "A"; }
     private static String bakedVoipProfileField() { return "j"; }
     private static String bakedEndCallMethod() { return "N"; }

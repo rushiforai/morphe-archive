@@ -162,11 +162,17 @@ adb shell pm grant com.urbandroid.sleep android.permission.ACTIVITY_RECOGNITION
 adb shell pm grant com.urbandroid.sleep android.permission.RECORD_AUDIO
 ```
 
+On a physical Pixel 9 (2026-12-27), **Don't allow** on the Analytics page opened "Are you sure?" on the patched build;
+tap **Don't allow** again. The stock build also reaches `AlarmClock`, with a sale and trial card on it.
+
 No sign-in is required to reach the patched surfaces. `AlarmClock` itself also starts directly
 with `am start -n com.urbandroid.sleep/com.urbandroid.sleep.alarmclock.AlarmClock` once
 onboarding has completed once.
 
 ## Verification
+
+`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, clean installs): the patched build passes every
+check. The stock build fails the sale and trial card, Analytics and ad permission checks.
 
 `20261206`, 2026-12-12, Morphe Desktop 2.6.3, bundle `patches-1.22.2.mpp`. The default set and the Cloud
 variant both applied with `--validate` (4 of 35,915 classes mutable), and every hook was confirmed in the

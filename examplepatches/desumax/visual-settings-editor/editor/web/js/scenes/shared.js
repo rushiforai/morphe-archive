@@ -3,6 +3,7 @@
 import "../iconstyles.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, C } from "../core.js";
+import { PARTS } from "../parts.js";
 
 // ------------------------------------------------------------------ scenes
 const SCENES = {};
@@ -20,8 +21,8 @@ const SCENE_ABSENT = {};
 // they are greyed out (markFixed).
 // The chapter chip (• chapter ›) sits right after the time on the time bar (Morphe hides both the chip
 // and the chapter title next to the timestamp): drawn with the time everywhere, owned by Seekbar & gestures.
-const sharedTime = (t, pos) => `<div style="position:absolute;${pos};display:flex;align-items:center;gap:6px">${C("hide_timestamp", `<div class="time">${t}</div>`)}${C("hide_chapters_button", `<div class="time" style="white-space:nowrap">• Building the frame ›</div>`)}</div>`;
-const sharedSeek = (inner, pos, extra = "") => C("hide_seekbar", `<div class="seek" style="position:relative;left:0;right:0;${extra}">${inner}</div>`, { style: `position:absolute;${pos}` });
+const sharedTime = (t, pos) => `<div style="position:absolute;${pos};display:flex;align-items:center;gap:6px">${C(PARTS.player.time, `<div class="time">${t}</div>`)}${C(PARTS.player.chapter, `<div class="time" style="white-space:nowrap">• Building the frame ›</div>`)}</div>`;
+const sharedSeek = (inner, pos, extra = "") => C(PARTS.player.seekbar, `<div class="seek" style="position:relative;left:0;right:0;${extra}">${inner}</div>`, { style: `position:absolute;${pos}` });
 function videoFrame(i = 0, extra = "") {
   return `<div class="frame" style="background:${ART[i]}"></div>${extra}`;
 }

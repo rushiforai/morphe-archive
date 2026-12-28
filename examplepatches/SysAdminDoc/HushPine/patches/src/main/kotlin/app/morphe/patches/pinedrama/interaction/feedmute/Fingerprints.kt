@@ -54,7 +54,7 @@ internal object EngineSetIsMuteFingerprint : Fingerprint(
 
 /**
  * SimAudioFocusManager's request, keyed by the player session asking (48.2.3
- * `LX/0V1t;->LJII(Object, LX/0V1z;, Handler)V`): the key, the session's listener, and a Handler.
+ * `LX/0Whs;->LJII(Object, LX/0Whx;, Handler)V`): the key, the session's listener, and a Handler.
  */
 internal object SimAudioFocusRequestFingerprint : Fingerprint(
     returnType = "V",

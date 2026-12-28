@@ -6,7 +6,7 @@ patch=Path("patches/src/main/kotlin/dev/vtsal/blinkit/patches/LiveCartValuePatch
 assert "pillCall.startRegister == 2 && pillCall.registerCount == 6" in patch
 assert "pillClip.index to glowHook" not in patch
 assert "composeModifier" not in patch
-assert "clipCall.registerC == 3 && clipCall.registerD == 8" in patch
+assert "clipCall.registerC == 3 && clipCall.registerD == 9" in patch
 assert "val clipCandidates = code.withIndex().filter" in patch
 assert "index < pillBackground.index" in patch
 assert "(clipResult as? OneRegisterInstruction)?.registerA == 3" in patch
@@ -22,7 +22,7 @@ assert "now-lastComposeDraw>1000" in glow
 assert "ValueAnimator.areAnimatorsEnabled()" in glow
 assert "CartPillGlow.bindLegacy(view)" in cart
 assert "snapshot.amount!=null&&snapshot.quantity>0&&!old.equals(snapshot)" in cart
-assert "NATIVE_PILL_ID=0x7f0b05aa" in glow and "owner.findViewById(NATIVE_PILL_ID)" in glow
+assert "NATIVE_PILL_ID=0x7f0b05af" in glow and "owner.findViewById(NATIVE_PILL_ID)" in glow
 assert 'pill="r"' not in glow and 'pill="d"' not in glow
 assert "Outer halo drawn" in glow and "Outer modifier failed:" in glow
 assert "HALO_DP=48f" in glow and "c.clipOutPath(" not in glow
@@ -30,7 +30,7 @@ assert "dark?DARK_HALO:LIGHT_HALO" in glow and "tone(palette" in glow
 assert "CartPillGlow.install(app)" in cart and "SettingsStyle.dark(v.getContext())" in glow
 assert "outer(c,w,h,d,pulse(now),1f,dark())" in glow
 assert "parentCandidates.singleOrNull()" in patch and "composeOuterModifier" in patch
-assert "call.registerC == 4 && call.registerD == 3" in patch
+assert "call.registerC == 4 && call.registerD == 2" in patch
 assert "return full!=null?full:best" in glow
 assert "h.getOverlay().add(bloom)" in glow and "h.getOverlay().remove(bloom)" in glow
 assert "tree=null;removeBloom()" in glow and "if(!show){if(haloHost.get()!=null){removeBloom()" in glow
@@ -39,13 +39,13 @@ assert "setClipChildren(" not in glow and "setClipToPadding(" not in glow
 assert all(x not in glow for x in ["getDecorView","WindowManager","setBackground(","setPadding(","setLayoutParams("])
 print("Cart soft glow drawing, exact modifier, lifecycle and bounded pulse source guards passed")
 
-# Raw instruction words re-read from target 18.44.0 original APK.
+# Raw instruction words re-read from target 18.49.1 original APK.
 # Both have the same method reference; only the earlier call belongs to pill.
-fixture=[(499,[0x2071,0x4f91,0x0083,0x030c]),(949,[0x2071,0x4f91,0x006e,0x060c])]
+fixture=[(522,[0x2071,0x4f01,0x0093,0x030c]),(967,[0x2071,0x4f01,0x0051,0x050c])]
 def clip_match(entry):
     offset,(opcode,method,args,result)=entry
-    return offset<543 and opcode==0x2071 and method==0x4f91 and (args&15)==3 and ((args>>4)&15)==8 and (result&255)==0x0c and (result>>8)==3
-assert [offset for offset,words in fixture if clip_match((offset,words))]==[499]
+    return offset<558 and opcode==0x2071 and method==0x4f01 and (args&15)==3 and ((args>>4)&15)==9 and (result&255)==0x0c and (result>>8)==3
+assert [offset for offset,words in fixture if clip_match((offset,words))]==[522]
 print("Original APK duplicate clip operand fixture passed")
 
 # Diffuse lights share the measured edge and use independent smooth motion.

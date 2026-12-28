@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.18.0",
+  "version": "3.20.0",
   "patches": [
     {
       "name": "Custom icons mod",
@@ -128,6 +128,44 @@
       "options": []
     },
     {
+      "name": "Self-hosted sync",
+      "description": "Syncs the cloud backup through a self-hosted server instead of Google Firebase Storage. You need to host a private sync server.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "menloseweight.loseweightappformen.weightlossformen",
+          "name": "Lose Weight App for Men",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "7693299d6fcea8fc44ef82b44410d72acfa060781d0806eb81676826f1ef3f74"
+          ],
+          "targets": [
+            {
+              "version": "2.4.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "storageUrl",
+          "title": "Storage server URL",
+          "description": "Base URL of the self-hosted Firebase Storage server, ending in /v0. See https://git.toonwk.uk/ray1997/fit-sync for the Docker setup and guide.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Suppress permission warning",
       "description": "Stops the \"not permitted to use all of this smart device's functions\" dialog from appearing on the MFP screen.",
       "default": true,
@@ -148,6 +186,34 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sync without sign-in",
+      "description": "Syncs the cloud backup without signing in to Google. Forces the signed-in check on and pins the backup id to \"local\". Use with a self-hosted sync server (Self-hosted sync patch).",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "menloseweight.loseweightappformen.weightlossformen",
+          "name": "Lose Weight App for Men",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "7693299d6fcea8fc44ef82b44410d72acfa060781d0806eb81676826f1ef3f74"
+          ],
+          "targets": [
+            {
+              "version": "2.4.37",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]

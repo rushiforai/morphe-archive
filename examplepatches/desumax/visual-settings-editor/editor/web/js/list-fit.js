@@ -4,7 +4,7 @@ import "./list-dialogs.js"; // runs first: the files keep their old order (tools
 import { expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { $ } from "./dom.js";
-import { I, esc, PLAYER_BUTTONS, PREF, section, design, shownTitle, cleanBroken } from "./core.js";
+import { I, esc, PLAYER_BUTTONS, PREF, section, rowOf, design, shownTitle, cleanBroken } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
 import { fitLinesSoon, listQuiet } from "./list.js";
@@ -104,10 +104,10 @@ const AREAS = {
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],
   ],
   shorts: [
-    ["Top area", ["hide_shorts_auto_dubbed_label"]],
+    ["Top area", ["hide_shorts_header", "hide_shorts_gemini_button", "hide_shorts_chat_button", "hide_shorts_auto_dubbed_label"]],
     ["Middle area", ["hide_shorts_gesture_hints", "hide_shorts_paused_overlay_buttons"]],
     // Morphe's Clear Screen and Download buttons sit above Like; the labels switch acts on the whole column, last
-    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
+    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "shorts_view_count", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
     // the pills above the channel name, the channel bar, the title and what is under it, the navigation bar
     // 'New posts' is one of the suggested actions (ShortsFilter suggestedAction: box pencil icon), the pills above the channel
     ["Bottom area", ["hide_shorts_upcoming_button", "hide_shorts_save_sound_button", "hide_shorts_new_posts_button", "hide_shorts_use_sound_button", "hide_shorts_use_template_button", "hide_shorts_effect_button", "hide_shorts_green_screen_button",
@@ -117,7 +117,7 @@ const AREAS = {
     // no part on the Shorts player: the entries of its menu, and the places Shorts can be taken out of
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
     // right, top to bottom
-    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
+    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_copy_link_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
     ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
   // the comments sheet scrolls, so its areas are its parts, top to bottom
@@ -156,7 +156,7 @@ const AREAS = {
       "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order", "ghost_play_toolbar_button"]],
   ],
   // DeArrow's titles: one box with the five places (Dec 11, Max, UX review); the thumbnails follow as one block (LAYOUT.dearrow)
-  dearrow: [["Titles from DeArrow", ["dearrow_titles_home", "dearrow_titles_subscription", "dearrow_titles_search", "dearrow_titles_player", "dearrow_titles_library", "dearrow_titles_icon"]]],
+  dearrow: [["Titles from DeArrow", ["dearrow_titles_home", "dearrow_titles_subscription", "dearrow_titles_search", "dearrow_titles_player", "dearrow_titles_library", "dearrow_titles_icon", "dearrow_icon"]]],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
     ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
@@ -194,10 +194,10 @@ function gatherAreas(list, rest) {
   // Shop, Emoji and Thanks buttons, new in Morphe, had a second "Live chat" box of their own under the first,
   // each title still ending in "button"; the Toolbar's Chat and Cast sat loose beside a "Toolbar" box): a button
   // Morphe adds to its Toolbar screen lands in the Toolbar box
-  const listed = new Set(spec.flatMap(([, ks]) => ks.map(x => "morphe_" + x)));
+  const listed = new Set(spec.flatMap(([, ks]) => ks.map(x => rowOf("morphe_" + x))));
   const joins = name => [...pool].filter(k => !listed.has(k) && boxable(k) && !PARENT_OF[k] && String(PREF[k].subScreenTitle || "").toLowerCase() === name.toLowerCase());
   for (const [name, ks0, opt] of spec) {
-    const ks = [...ks0.map(x => "morphe_" + x), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
+    const ks = [...new Set(ks0.map(x => rowOf("morphe_" + x))), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
     ks.forEach(k => taken.add(k));
     // Every card a box lists is in the box (Dec 11, Max, UX review: "Area boxes keep their cards with sub-settings
     // inside"): its plain switches two to a line, then its other cards (a switch with sub-settings, a picker) one to a
@@ -451,8 +451,8 @@ function fitLocks(root) {
 // everything else keep their place. (Not the one-line titles of two-column cells, which slide, see FIT_LINE.)
 const TITLE_GAP = 6;
 const FIT_TITLE = ".row > .txt > .ttl";
-// (the line's last part: not the glass's lens copy, which follows the pill while it is pressed, list.css)
-const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:not(.lenscopy, .tghost):not(:has(~ :not(.lenscopy, .tghost)))");
+// (the line's last part: not the glass's canvas, which follows the pill while it is pressed, list.css)
+const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:not(.tghost):not(:has(~ :not(.tghost)))");
 // a title's layout: ext px past its column, split (the pieces on a line of their own), pill (the sub-options pill up in
 // the card's top right corner, above the toggle, which its column moves down to make room)
 // (pill: the pill's height, read beforehand: writes only, so setting many titles lays the page out once, not once each)
@@ -475,7 +475,7 @@ function titlePillPlace({ t, row, k }) {
 // picked.
 // a title's boxes as a range over it gives them (its parts' boxes, its words' lines), but not the press glass's bubble and
 // lens copies (drawing over its own parts, grown with the press: they made a title being pressed look too wide)
-const LENS_NODES = ".lqbub, .lenscopy";
+const LENS_NODES = ".lqbub, .lqgl";
 function titleInk(t) {
   const out = [], walk = n => { for (const c of n.childNodes) {
     if (c.nodeType === 1) { if (c.matches(LENS_NODES)) continue; out.push(...c.getClientRects()); walk(c); }

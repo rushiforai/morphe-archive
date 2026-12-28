@@ -166,6 +166,11 @@ from 6.51.0 and signed in to a free account:
 **Not exercised:** a clean install and a stock comparison on 6.53.0, Play purchase/restore, one-time Game
 Packs, pushes, and the WebView games' own dark theme.
 
+`tools/device_test.py` on a physical Pixel 9 (Android 17, 2026-12-27, the installed 6.53.0 build) passes: Settings
+says **NYT GAMES SUBSCRIBER** on a free account, Analytics reports itself disabled and the ad permissions are gone. It
+doesn't cover the archive or the puzzles. The unpatched app was not rerun, because that would erase the app's data; the
+comparison below is the latest.
+
 ### Stock comparison (6.51.0 and 6.52.0)
 
 | Surface | Stock | Patched |

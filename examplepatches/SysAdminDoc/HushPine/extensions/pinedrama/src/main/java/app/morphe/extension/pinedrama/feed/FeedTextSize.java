@@ -30,7 +30,7 @@ import java.util.WeakHashMap;
  * Native description and author sizes, independent of the spoken-caption renderer.
  *
  * <p>The author size also sizes the post date beside the name. PineDrama's own row draws both in one
- * tux font (48.3.3's font setter hands the name and the date the same one), so they share one
+ * tux font (48.3.4's font setter hands the name and the date the same one), so they share one
  * size, and the row's owner holds both views.
  */
 public final class FeedTextSize {

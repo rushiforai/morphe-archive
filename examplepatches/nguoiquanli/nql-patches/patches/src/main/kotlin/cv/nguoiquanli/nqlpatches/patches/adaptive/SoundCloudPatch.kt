@@ -94,7 +94,7 @@ val downloadFilePatch = bytecodePatch(
 ) {
     compatibleWith(soundcloud)
     category("Playback & Features")
-    dependsOn(offlineButtons, labels, cv.nguoiquanli.nqlpatches.patches.soundcloud.advancedAudioSettingsPatch)
+    dependsOn(offlineButtons, labels, cv.nguoiquanli.nqlpatches.patches.soundcloud.soundCloudDialogObserver, cv.nguoiquanli.nqlpatches.patches.soundcloud.advancedAudioSettingsPatch)
     execute {
         val classes = allClasses()
         val methods = classes.asSequence().flatMap { it.methods.asSequence() }

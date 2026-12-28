@@ -43,11 +43,11 @@ public final class InsightsNavigation {
         if(!TAB.equals(v.getClass().getName()))return false;
         Object model=field(v,"c");
         if(model==null)return false;
-        for(String method:new String[]{"w2","y2"}){
+        for(String method:new String[]{"B2","E2"}){
             Object state=model.getClass().getMethod(method).invoke(model);
             if(state==null)continue;
             Object text=state.getClass().getMethod("getTitle").invoke(state);
-            if(text!=null&&TITLES[i].equalsIgnoreCase(String.valueOf(text.getClass().getMethod("d3").invoke(text)).trim()))return true;
+            if(text!=null&&TITLES[i].equalsIgnoreCase(String.valueOf(text.getClass().getMethod("i3").invoke(text)).trim()))return true;
         }
         return false;
     }
@@ -265,7 +265,7 @@ public final class InsightsNavigation {
                     selectedStock=v;
                     Object title=field(field(v,"b"),"b");
                     if(title instanceof View){nativeSelectedText=titleColor((View)title);nativeSelectedWeight=titleWeight((View)title);nativeSelectedFamily=titleFamily((View)title);}
-                    Object previous=field(v,"f"),normal=model.getClass().getMethod("y2").invoke(model);
+                    Object previous=field(v,"f"),normal=model.getClass().getMethod("E2").invoke(model);
                     if(previous!=null&&normal!=null){visualStates.put(v,previous);visual(v,normal);}
                 }
             }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
@@ -424,7 +424,16 @@ public final class InsightsNavigation {
         }
         @Override protected void onAttachedToWindow(){super.onAttachedToWindow();getViewTreeObserver().addOnPreDrawListener(this);}
         @Override protected void onDetachedFromWindow(){if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnPreDrawListener(this);super.onDetachedFromWindow();}
-        @Override public boolean onPreDraw(){refresh();return true;}
+        private final int[] base=new int[2],pos=new int[2];
+        private long nextStyleCheck;
+        @Override public boolean onPreDraw(){
+            long now=android.os.SystemClock.uptimeMillis();
+            if(now>=nextStyleCheck||activeVisual!=wasSelected||isLayoutRequested()){
+                nextStyleCheck=now+200;
+                refresh();
+            }
+            return true;
+        }
         void refresh(){
             // Immediate visual feedback even before native measurements arrive.
             int fallback=activeVisual?(activeText!=0?activeText:SettingsStyle.ink(getContext())):SettingsStyle.secondary(getContext());
@@ -436,7 +445,7 @@ public final class InsightsNavigation {
                 // BlinkitTextView extends View, NOT Android TextView.
                 View nativeTitle=(View)title,nativeIcon=(View)art;
                 if(nativeTitle.getHeight()<=0||nativeIcon.getHeight()<=0||nativeIcon.getWidth()<=0)return;
-                int[] base=new int[2],pos=new int[2];getLocationInWindow(base);
+                getLocationInWindow(base);
                 nativeIcon.getLocationInWindow(pos);int iy=pos[1]-base[1];
                 nativeTitle.getLocationInWindow(pos);int ly=pos[1]-base[1];
                 int iw=nativeIcon.getWidth(),ih=nativeIcon.getHeight(),lh=nativeTitle.getHeight();

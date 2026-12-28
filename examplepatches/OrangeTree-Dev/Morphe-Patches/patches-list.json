@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.26.11.05.1752",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "2.26.12.27.1725",
   "patches": [
     {
       "name": "Shorts to Subscriptions",
@@ -51,7 +51,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.30.53",
+              "version": "9.35.54",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,

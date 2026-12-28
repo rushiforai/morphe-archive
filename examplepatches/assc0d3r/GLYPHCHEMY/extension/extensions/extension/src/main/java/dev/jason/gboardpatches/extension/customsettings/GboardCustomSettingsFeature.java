@@ -33,6 +33,8 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
     private final String favemojiSummary;
     private final String snippetsTitle;
     private final String snippetsSummary;
+    private final String geminiTitle;
+    private final String geminiSummary;
     private final String flagTitle;
     private final String flagSummary;
 
@@ -47,6 +49,8 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
         this.favemojiSummary = text(context, R.string.gboard_patches_custom_favemoji_summary);
         this.snippetsTitle = text(context, R.string.gboard_patches_custom_snippets_title);
         this.snippetsSummary = text(context, R.string.gboard_patches_custom_snippets_summary);
+        this.geminiTitle = text(context, R.string.gboard_patches_custom_gemini_title);
+        this.geminiSummary = text(context, R.string.gboard_patches_custom_gemini_summary);
         this.flagTitle = text(context, R.string.gboard_patches_custom_flag_overrides_title);
         this.flagSummary = text(context, R.string.gboard_patches_custom_flag_overrides_summary);
     }
@@ -106,6 +110,11 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
                                                             true,
                                                             () -> GboardPatchesSettingsContract.openFeature(host, new GboardSnippetsSettingsFeature(ctx, headerBadge))),
                                                     new GboardPatchesSettingsContract.NavigationRow(
+                                                            geminiTitle,
+                                                            geminiSummary,
+                                                            true,
+                                                            () -> GboardPatchesSettingsContract.openFeature(host, new GboardGeminiSettingsFeature(ctx, headerBadge))),
+                                                    new GboardPatchesSettingsContract.NavigationRow(
                                                             flagTitle,
                                                             flagSummary,
                                                             true,
@@ -133,7 +142,7 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
 
             @Override public GboardPatchesSettingsContract.Screen buildScreen(@NonNull GboardPatchesSettingsContract.FeatureHost host) {
                 Context ctx = host.getContext();
-                SharedPreferences prefs = GboardPatchesSettings.preferences(ctx);
+                SharedPreferences prefs = CustomSettingsHelper.preferences(ctx);
                 boolean enabled = prefs.getBoolean(CustomSettingsHelper.KEY_SWIPE_SELECTION_ENABLED, true);
                 float hSens = prefs.getFloat(CustomSettingsHelper.KEY_SWIPE_HORIZONTAL_SENSITIVITY, 1.0f);
                 float vSens = prefs.getFloat(CustomSettingsHelper.KEY_SWIPE_VERTICAL_SENSITIVITY, 1.0f);
@@ -204,7 +213,7 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
 
             @Override public GboardPatchesSettingsContract.Screen buildScreen(@NonNull GboardPatchesSettingsContract.FeatureHost host) {
                 Context ctx = host.getContext();
-                SharedPreferences prefs = GboardPatchesSettings.preferences(ctx);
+                SharedPreferences prefs = CustomSettingsHelper.preferences(ctx);
                 boolean enabled = prefs.getBoolean(CustomSettingsHelper.KEY_FAVEMOJI_ENABLED, false);
                 String list = prefs.getString(CustomSettingsHelper.KEY_FAVEMOJI_LIST, "");
                 boolean collapse = prefs.getBoolean(CustomSettingsHelper.KEY_COLLAPSE_EMOJI_KITCHEN, false);
@@ -286,7 +295,7 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
 
             @Override public GboardPatchesSettingsContract.Screen buildScreen(@NonNull GboardPatchesSettingsContract.FeatureHost host) {
                 Context ctx = host.getContext();
-                SharedPreferences prefs = GboardPatchesSettings.preferences(ctx);
+                SharedPreferences prefs = CustomSettingsHelper.preferences(ctx);
 
                 java.util.List<GboardPatchesSettingsContract.Row> rows = new java.util.ArrayList<>();
                 for (int i = 0; i < 10; i++) {
@@ -321,6 +330,99 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
             }
         }
 
+    public static final class GboardGeminiSettingsFeature implements GboardPatchesSettingsContract.Feature {
+        private final Context context;
+        private final String headerBadge;
+
+        public GboardGeminiSettingsFeature(Context context, String headerBadge) {
+            this.context = context;
+            this.headerBadge = headerBadge;
+        }
+
+        @Override public String getEntryTitle() { return text(context, R.string.gboard_patches_custom_gemini_title); }
+        @Override public String getEntrySummary() { return text(context, R.string.gboard_patches_custom_gemini_summary); }
+        @Override public int getEntryIcon() { return GboardPatchesIcons.CUSTOM; }
+        @Override public String getEntryTone() { return "slate"; }
+        @Override public boolean isAvailable(@NonNull Context context) { return true; }
+        @Override public @NonNull List<GboardPatchesSettingsContract.Feature> getNavigationChildren() { return Collections.emptyList(); }
+
+        @Override public GboardPatchesSettingsContract.Screen buildScreen(@NonNull GboardPatchesSettingsContract.FeatureHost host) {
+            Context ctx = host.getContext();
+            CustomSettingsHelper.ensureInitialized(ctx);
+            String apiKey = CustomSettingsHelper.getGeminiApiKey();
+            String action1Prompt = CustomSettingsHelper.getGeminiAction1Prompt();
+            String action2Prompt = CustomSettingsHelper.getGeminiAction2Prompt();
+            String defaultLabel = text(ctx, R.string.gboard_patches_option_default);
+
+            String apiKeyTitle = text(ctx, R.string.gboard_patches_custom_gemini_api_key_title);
+            String apiKeySummary = apiKey.isEmpty()
+                    ? text(ctx, R.string.gboard_patches_custom_gemini_api_key_summary)
+                    : text(ctx, R.string.gboard_patches_custom_gemini_api_key_set);
+            String apiKeyHint = text(ctx, R.string.gboard_patches_custom_gemini_api_key_hint);
+            GboardPatchesSettingsContract.CommandRow apiKeyRow = new GboardPatchesSettingsContract.CommandRow(
+                    apiKeyTitle,
+                    apiKeySummary,
+                    true,
+                    () -> GboardPatchesSettingsContract.showTextInputDialog(
+                            host,
+                            apiKeyTitle,
+                            apiKeyHint,
+                            apiKey,
+                            value -> {
+                                CustomSettingsHelper.ensureInitialized(ctx);
+                                CustomSettingsHelper.setGeminiApiKey(value == null ? "" : value.trim());
+                                GboardPatchesSettingsContract.refresh(host);
+                            }));
+
+            String action1Title = text(ctx, R.string.gboard_patches_custom_gemini_action_1_title);
+            String action1Summary = text(ctx, R.string.gboard_patches_custom_gemini_action_1_summary);
+            GboardPatchesSettingsContract.CommandRow action1Row = new GboardPatchesSettingsContract.CommandRow(
+                    action1Title,
+                    action1Prompt.isEmpty() ? defaultLabel : action1Prompt,
+                    true,
+                    () -> GboardPatchesSettingsContract.showTextInputDialog(
+                            host,
+                            action1Title,
+                            action1Summary,
+                            action1Prompt,
+                            value -> {
+                                CustomSettingsHelper.ensureInitialized(ctx);
+                                CustomSettingsHelper.setGeminiAction1Prompt(value == null ? "" : value.trim());
+                                GboardPatchesSettingsContract.refresh(host);
+                            }));
+
+            String action2Title = text(ctx, R.string.gboard_patches_custom_gemini_action_2_title);
+            String action2Summary = text(ctx, R.string.gboard_patches_custom_gemini_action_2_summary);
+            GboardPatchesSettingsContract.CommandRow action2Row = new GboardPatchesSettingsContract.CommandRow(
+                    action2Title,
+                    action2Prompt.isEmpty() ? defaultLabel : action2Prompt,
+                    true,
+                    () -> GboardPatchesSettingsContract.showTextInputDialog(
+                            host,
+                            action2Title,
+                            action2Summary,
+                            action2Prompt,
+                            value -> {
+                                CustomSettingsHelper.ensureInitialized(ctx);
+                                CustomSettingsHelper.setGeminiAction2Prompt(value == null ? "" : value.trim());
+                                GboardPatchesSettingsContract.refresh(host);
+                            }));
+
+            return new GboardPatchesSettingsContract.Screen(
+                    text(ctx, R.string.gboard_patches_custom_gemini_title),
+                    headerBadge,
+                    text(ctx, R.string.gboard_patches_custom_gemini_title),
+                    text(ctx, R.string.gboard_patches_custom_gemini_summary),
+                    Collections.emptyList(),
+                    Arrays.asList(
+                            new GboardPatchesSettingsContract.Section(
+                                    text(ctx, R.string.gboard_patches_custom_gemini_section),
+                                    Arrays.asList(apiKeyRow, action1Row, action2Row))),
+                    GboardPatchesSettingsContract.RefreshPolicy.none(),
+                    GboardPatchesSettingsContract.PanelStyle.FLAT);
+        }
+    }
+
     public static final class GboardFlagOverridesSettingsFeature implements GboardPatchesSettingsContract.Feature {
         private final Context context;
             private final String headerBadge;
@@ -339,7 +441,7 @@ public final class GboardCustomSettingsFeature implements GboardPatchesSettingsC
 
             @Override public GboardPatchesSettingsContract.Screen buildScreen(@NonNull GboardPatchesSettingsContract.FeatureHost host) {
                 Context ctx = host.getContext();
-                SharedPreferences prefs = GboardPatchesSettings.preferences(ctx);
+                SharedPreferences prefs = CustomSettingsHelper.preferences(ctx);
                 boolean hideUndo = prefs.getBoolean(CustomSettingsHelper.KEY_HIDE_UNDO_SUGGESTIONS, false);
                 int columns = prefs.getInt(CustomSettingsHelper.KEY_EMOJI_PICKER_COLUMNS, 0);
 

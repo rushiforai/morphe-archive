@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-26T01:58:19",
-  "bundle_version": "1.25.3",
+  "updated_at": "2026-12-28T02:13:20",
+  "bundle_version": "1.26.1",
   "apps": {
     "zalo": {
       "package": "com.zing.zalo",
-      "version": "1.25.0",
-      "notes": "* fix: show patch update popup only when the app has changes (534b741)\n* fix: reduce Android UI overhead and make patch updates reliable (2ce4560)"
+      "version": "1.26.1",
+      "notes": "* feat: support Morphe MicroG 8 and legacy microG for Zalo Drive and add Locket filter off buttons (9ad8f41)"
     },
     "facebook": {
       "package": "com.facebook.katana",
@@ -19,18 +19,18 @@
     },
     "locket": {
       "package": "com.locket.Locket",
-      "version": "1.25.1",
-      "notes": "* fix(locket): update R8 mappings for Locket Widget 2.6.2 (3d00bd6)"
+      "version": "1.26.1",
+      "notes": "* feat: support Morphe MicroG 8 and legacy microG for Zalo Drive and add Locket filter off buttons (9ad8f41)"
     },
     "blockblast": {
       "package": "com.block.juggle",
-      "version": "1.25.3",
-      "notes": "* chore: add compatible support for Block Blast! 11.2.5 (b36ae10)"
+      "version": "1.26.1",
+      "notes": "* chore: add compatible support for Block Blast! 11.2.6 (8b2c6f5)"
     },
     "gboard": {
       "package": "com.google.android.inputmethod.latin",
-      "version": "1.24.0",
-      "notes": "* chore: add compatible support for Block Blast! 11.2.4, Gboard 18.8.4.1022711984-release-arm64-v8a (65302fd)\n* fix(gboard): deepen dark frosted glass contrast over light backgrounds (66c7bc8)"
+      "version": "1.26.1",
+      "notes": "* feat(gboard): apply Aqua Settings changes to the live keyboard in realtime (2390108)"
     },
     "mihome": {
       "package": "com.xiaomi.smarthome",

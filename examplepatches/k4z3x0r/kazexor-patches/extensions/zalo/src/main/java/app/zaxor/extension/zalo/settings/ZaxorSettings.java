@@ -406,6 +406,30 @@ public final class ZaxorSettings {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_INLINE_TRANSLATOR);
     }
 
+    public static void attachCustomLocationPicker(View root, View anchor) {
+        ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_CUSTOM_LOCATION_PICKER);
+    }
+
+    public static void attachGroupNotifsByConversation(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_GROUP_NOTIFS_BY_CONVERSATION);
+    }
+
+    public static void attachInboxTypingIndicator(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_INBOX_TYPING_INDICATOR);
+    }
+
+    public static void attachCallAudioRouteGuard(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_CALL_AUDIO_ROUTE_GUARD);
+    }
+
+    public static void attachComposerIconArranger(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_COMPOSER_ICON_ARRANGER);
+    }
+
+    public static void attachSmartwatchCallNotice(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_SMARTWATCH_CALL_NOTICE);
+    }
+
     public static void attachVoiceNoteTools(View root, View anchor) {
         ZaxorSettingsPage.attach2(root, anchor, ZaxorSettingsPage.FEATURE2_VOICE_NOTE_TOOLS);
     }

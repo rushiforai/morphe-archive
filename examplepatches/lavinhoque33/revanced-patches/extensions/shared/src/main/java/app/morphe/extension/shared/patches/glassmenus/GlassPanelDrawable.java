@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
@@ -29,12 +30,18 @@ import android.os.SystemClock;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import java.util.function.Consumer;
+
 import app.morphe.extension.shared.ui.Dim;
 
 @RequiresApi(Build.VERSION_CODES.S)
 final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
     @Nullable private final Drawable stock;
     @Nullable private BlurRegion backdrop;
+    @Nullable private GlassMenusPatch.PanelRenderer renderer;
+    @Nullable private Consumer<Canvas> drawSource;
+    private boolean fading;
+    private float dim;
     /** The compositor's live blur within the panel; when set, it is drawn instead of the snapshot. */
     @Nullable private Drawable liveBlur;
     private int liveBlurRadius;
@@ -235,6 +242,15 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
             stock.draw(canvas);
             canvas.restoreToCount(save);
         }
+        if (renderer != null && backdrop != null) {
+            fading = false;
+            int videoTint = shownColor == baseColor ? Color.TRANSPARENT : shownColor;
+            if (renderer.draw(canvas, panel, radius, roundBottom, dark, videoTint, shownOpacity, alpha, dim,
+                    drawSource)) {
+                if (animating || fading) invalidateSelf();
+                return;
+            }
+        }
         if (liveBlur != null) {
             drawLiveBlur(canvas);
         } else if (backdrop != null) {
@@ -246,6 +262,14 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
         canvas.drawPath(shape, fill);
         canvas.drawPath(border, rim);
         if (animating) invalidateSelf();
+    }
+
+    void setRenderer(@Nullable GlassMenusPatch.PanelRenderer next, float dim) {
+        if (renderer == next && this.dim == dim) return;
+        renderer = next;
+        this.dim = dim;
+        if (next != null && drawSource == null) drawSource = canvas -> fading = backdrop.drawUnclipped(canvas);
+        invalidateSelf();
     }
 
     private void drawLiveBlur(Canvas canvas) {

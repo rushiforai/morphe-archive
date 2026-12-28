@@ -210,7 +210,7 @@ public final class ZaloPrivacyMosaicStudio {
         return out;
     }
 
-    /** Opens the Aurora X0R v5.0 Glass Privacy Mosaic & CCCD Watermark Studio. */
+    /** Opens the Aurora Glass Privacy Mosaic & CCCD Watermark Studio. */
     public static void openStudio(Activity activity, boolean darkMode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean vi = ZaloEnv.isVietnamese(Patch.STRIP_PHOTO_EXIF, activity);

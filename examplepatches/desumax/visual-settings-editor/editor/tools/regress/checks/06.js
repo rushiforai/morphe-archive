@@ -83,13 +83,13 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
-      const xy = await p.evaluate(() => { liquidMaps.clear(); const r = document.querySelector('#tabs [data-tab="snackbar"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-      // every frame: are words under the glass handed to the copy while a lens picture is still being decoded?
-      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; const s = [...liquidSessions][0]; if (s && s.maps && !s.maps.ready) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const xy = await p.evaluate(() => { const r = document.querySelector('#tabs [data-tab="snackbar"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      // every frame: are words under the glass handed to the glass before it has drawn them?
+      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; const s = [...liquidSessions][0]; if (s && (!s.gl || s.gl.cv.style.visibility === "hidden" || !s.sig)) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.touchscreen.tap(xy[0], xy[1]); await sleep(1300);
       const r = await p.evaluate(() => window.__lw);
       ok(r.swapped > 0, `setup: the glass lens never took over the tab words: ${JSON.stringify(r)}`);
-      ok(r.early === 0, `the tab words were handed to the glass copy before its lens picture was ready (they vanish for a frame on a phone): ${JSON.stringify(r)}`);
+      ok(r.early === 0, `the tab words were handed to the glass before it had drawn them (they vanish for a frame on a phone): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -134,7 +134,7 @@ module.exports = [
       const K = "morphe_hide_share_button";
       await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), r = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (r.top + r.height / 2 - (st.bottom + sr.bottom) / 2) / k; }, K); await sleep(700);
       const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), r = t.getBoundingClientRect(); return [r.x + r.width * (t.dataset.at === "r" ? .25 : .75), r.y + r.height / 2]; }, K);
-      await p.evaluate(() => { window.__lq = { land: null, t0: 0 }; const orig = liquidLand; window.liquidLand = s => { if (s.kind.name === "switch" && !__lq.land) { const b = s.bub.getBoundingClientRect(), f = s.box.querySelector(":scope > i").getBoundingClientRect(); __lq.land = { at: performance.now() - __lq.t0, d: Math.max(Math.abs(b.left - f.left), Math.abs(b.width - f.width)), min: s.minX, max: s.maxX, cw: s.box.clientWidth, ss: s.ss }; } orig(s); }; });
+      await p.evaluate(() => { window.__lq = { land: null, t0: 0, ss: 0 }; (function f() { for (const s of liquidSessions) if (s.sig) __lq.ss = Math.max(__lq.ss, JSON.parse(s.sig)[5]); requestAnimationFrame(f); })(); const orig = liquidLand; window.liquidLand = s => { if (s.kind.name === "switch" && !__lq.land) { const b = s.bub.getBoundingClientRect(), f = s.box.querySelector(":scope > i").getBoundingClientRect(); __lq.land = { at: performance.now() - __lq.t0, d: Math.max(Math.abs(b.left - f.left), Math.abs(b.width - f.width)), min: s.minX, max: s.maxX, cw: s.box.clientWidth, ss: __lq.ss }; } orig(s); }; });
       const before = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
       const aim = await p.evaluate(([K, xy]) => { const h = document.elementFromPoint(xy[0], xy[1]); return h ? h.tagName + " " + h.className + " " + h.id + " " + (h.closest(".lt7") ? h.closest("[data-row]")?.dataset.row : "-") + " " + h.outerHTML.slice(0, 80) : null; }, [K, xy]);
       ok(aim && aim.includes(` ${K} `), `setup: the press would miss the toggle: ${aim}`);
@@ -154,7 +154,7 @@ module.exports = [
       const sb = await p.evaluate(() => { const r = $("btnSearch").getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return $("btnSearch").contains(document.elementFromPoint(x, y)) ? [x, y] : null; });
       ok(sb, "setup: the search button is not in view");
       await p.mouse.move(sb[0], sb[1]); await p.mouse.down(); await sleep(60); await p.mouse.up(); await sleep(150);
-      const g = await p.evaluate(() => ({ searching: $("app").classList.contains("searching"), glass: document.querySelectorAll(".appbar .lqbub, .appbar .lqcopy, .appbar .lenscopy").length }));
+      const g = await p.evaluate(() => ({ searching: $("app").classList.contains("searching"), glass: document.querySelectorAll(".appbar .lqbub, .appbar .lqgl").length }));
       ok(g.searching, `setup: the search bar did not open: ${JSON.stringify(g)}`);
       ok(g.glass === 0, `the search icon's glass goes on over the open search bar: ${JSON.stringify(g)}`);
       ok(!errors.length, errors.join("; "));
@@ -222,17 +222,17 @@ module.exports = [
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const cdp = await ctx.newCDPSession(p);
       const at = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
-      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), d = s.filter ? s.filter.d.map(e => +e.getAttribute("scale")) : [];
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), G = s.gl; let d = null; if (G) { const w = G.draw; G.draw = u => { d = u.spread / (s.p * devicePixelRatio * lzoom(s.box)); w(u); }; lqDraw(s); G.draw = w; }
         return { kind: s.kind.name, p: s.p, fill: +getComputedStyle(s.bub.firstChild).opacity, grow: bb.width - xb.width, hgrow: bb.height - xb.height, d }; });
       await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
       // the tab pill, held
       const t = await at("#tabs .tab7[aria-selected=true]"); ok(t, "setup: no picked tab");
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: t[0], y: t[1] }] }); await sleep(320);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: t[0], y: t[1] }] }); await p.waitForFunction(() => [...liquidSessions][0]?.p > .9, null, { timeout: 1500 }).catch(() => {});
       const tab = await glass();
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1200);
       ok(tab && tab.kind === "tabs" && tab.p > .9, `setup: no pressed glass on the tabs: ${JSON.stringify(tab)}`);
       ok(tab.fill <= .3, `the moving tab pill is still mostly white (${tab.fill.toFixed(2)} of its fill)`);
-      ok(tab.d.length === 3 && (tab.d[2] - tab.d[1]) / tab.d[1] < .38, `the colour split is not 10 % weaker: ${JSON.stringify(tab.d)}`);
+      ok(tab.d > 1 && tab.d < 2, `the words' red and blue are not about 1.6 px apart at the glass's ends: ${JSON.stringify(tab.d)}`);
       // a dropdown pill, held: the glass, swelling a little (it spans the row)
       await p.evaluate(async () => { goToSetting("morphe_post_translate_language"); await new Promise(r => setTimeout(r, 1500)); });
       const d = await at('#list .selbtn[data-selbtn="morphe_post_translate_language"]'); ok(d, "setup: no dropdown pill");

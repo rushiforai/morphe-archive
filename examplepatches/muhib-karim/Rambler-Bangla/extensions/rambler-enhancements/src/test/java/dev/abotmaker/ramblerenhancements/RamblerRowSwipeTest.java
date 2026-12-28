@@ -86,18 +86,34 @@ public final class RamblerRowSwipeTest {
     @Test
     public void spacebarSwipeNeedsEightyPercentWidthAndCommitsOnRelease() {
         RamblerRowSwipeGesture g = new RamblerRowSwipeGesture();
-        g.beginSpacebar(0, 100f, 500f, 1000L, 600f, 100f);
+        g.beginSpacebar(0, 100f, 500f, 1000L, 600f, 100f, true);
         assertEquals(RamblerRowSwipeGesture.MoveOutcome.HOLD, g.onMove(0, 300f, 500f, 1040L, 2f, 16f, 300L));
         assertFalse(g.isSpacebarSwipeReady());
         assertEquals(RamblerRowSwipeGesture.MoveOutcome.SWALLOW_CONSUMED, g.onMove(0, 600f, 500f, 1080L, 2f, 16f, 300L));
         assertTrue(g.isSpacebarSwipeReady());
         assertEquals(1, g.spacebarSwipeDirection());
 
-        g.beginSpacebar(0, 500f, 500f, 2000L, 600f, 100f);
+        g.beginSpacebar(0, 500f, 500f, 2000L, 600f, 100f, true);
         assertEquals(RamblerRowSwipeGesture.MoveOutcome.HOLD, g.onMove(0, 480f, 500f, 2050L, 2f, 16f, 300L));
         assertEquals(RamblerRowSwipeGesture.MoveOutcome.SWALLOW_CONSUMED, g.onMove(0, 0f, 500f, 3400L, 2f, 16f, 300L));
         assertTrue(g.isSpacebarSwipeReady());
         assertEquals(-1, g.spacebarSwipeDirection());
+    }
+
+    @Test
+    public void spacebarSwipeQuickModeTriggersAt28dpImmediatelyAndRejectsSlowDrags() {
+        RamblerRowSwipeGesture g = new RamblerRowSwipeGesture();
+        g.beginSpacebar(0, 100f, 500f, 1000L, 600f, 100f);
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.PASS_THROUGH, g.onMove(0, 112f, 500f, 1020L, 2f, 16f, 300L));
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.HOLD, g.onMove(0, 140f, 500f, 1040L, 2f, 16f, 300L));
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.TRIGGER_RIGHT, g.onMove(0, 160f, 500f, 1060L, 2f, 16f, 300L));
+        assertTrue(g.isConsumed());
+
+        g.beginSpacebar(0, 100f, 500f, 2000L, 600f, 100f);
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.HOLD, g.onMove(0, 130f, 500f, 2100L, 2f, 16f, 300L));
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.HOLD, g.onMove(0, 140f, 500f, 2500L, 2f, 16f, 300L));
+        assertEquals(RamblerRowSwipeGesture.MoveOutcome.PASS_THROUGH, g.onMove(0, 170f, 500f, 2700L, 2f, 16f, 300L));
+        assertTrue(g.isDisqualified());
     }
 
     @Test
@@ -309,6 +325,10 @@ public final class RamblerRowSwipeTest {
         assertEquals(RamblerEnhancementsSettings.ROW_SWIPE_ROWS_THIRD_ONLY, RamblerEnhancementsSettings.readRowSwipeUndoRows(app));
         assertEquals(RamblerEnhancementsSettings.ROW_SWIPE_MODE_UNDO_REDO, RamblerEnhancementsSettings.normalizeRowSwipeUndoMode("bogus"));
         assertEquals(RamblerEnhancementsSettings.ROW_SWIPE_ROWS_BOTH, RamblerEnhancementsSettings.normalizeRowSwipeUndoRows("bogus"));
+        assertEquals(RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_QUICK, RamblerEnhancementsSettings.readSpacebarSwipeLanguageStyle(app));
+        assertTrue(RamblerEnhancementsSettings.writeSpacebarSwipeLanguageStyle(app, RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_RIDMIK));
+        assertEquals(RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_RIDMIK, RamblerEnhancementsSettings.readSpacebarSwipeLanguageStyle(app));
+        assertEquals(RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_QUICK, RamblerEnhancementsSettings.normalizeSpacebarSwipeStyle("bogus"));
     }
 
     public static final class FakeUndoRange { public int olderChunks, newerChunks, currentChunkId; public FakeUndoRange(int o, int n, int c) { olderChunks = o; newerChunks = n; currentChunkId = c; } }

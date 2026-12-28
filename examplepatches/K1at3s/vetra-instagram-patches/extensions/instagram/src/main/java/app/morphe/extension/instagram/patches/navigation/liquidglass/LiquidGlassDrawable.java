@@ -149,7 +149,7 @@ final class LiquidGlassDrawable extends Drawable {
             // Subtle iOS 26 specular hairline bevel — NO bright glowing halo around the pill.
             "  float rim = smoothstep(0.76, 1.0, t);\n" +
             "  float spec = pow(abs(dot(n, light)), 2.6);\n" +
-            "  col.rgb += half3(rim * spec * mix(0.14, 0.06, dark)) * w;\n" +
+            "  col.rgb += half3(rim * spec * mix(0.08, 0.06, dark)) * w;\n" +
             "  col.rgb += half3(rim * pow(abs(n.x), 3.0) * sideGlare) * w;\n" +
             // The tilt glint: a soft spot sliding along the rim, and a weaker one opposite it.
             "  float2 ga = p - glint.xy;\n" +
@@ -318,15 +318,15 @@ final class LiquidGlassDrawable extends Drawable {
      * has the same brightness as the icons.
      */
     private float tintTarget() {
-        // Real iOS 26 dark glass is rich smoked charcoal (~66% at default opacity 55%) all the way
-        // to the hairline rim so bright video/text glows cleanly through without turning beige.
-        // Light mode stays crisp milky white (~64%) with clearer crystal bezel edges.
+        // The dark bar over a page is nearly the same however bright the page: iPhone's stays
+        // at ~50 of 255 over white. A fixed tint also doesn't wait for a sample while a video plays.
+        if (dark && !overMedia) return 0.82f;
         float base = dark
-                ? Math.min(0.84f, 0.22f + 0.80f * style.opacity)
-                : Math.min(0.86f, 0.20f + 0.80f * style.opacity);
-        if (backdropLuminance < 0f || overMedia) return base;
-        float extra = dark ? 0.06f * smoothstep(0.45f, 0.85f, backdropLuminance)
-                : 0.08f * (1f - smoothstep(0.22f, 0.62f, backdropLuminance));
+                ? Math.min(0.80f, 0.22f + 0.50f * style.opacity)
+                : Math.min(0.90f, 0.32f + 0.80f * style.opacity);
+        if (overMedia || dark) return base;
+        if (backdropLuminance < 0f) return base;
+        float extra = 0.08f * (1f - smoothstep(0.22f, 0.62f, backdropLuminance));
         return Math.min(0.86f, base + extra);
     }
 
@@ -379,17 +379,18 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     /**
-     * Current pill bounds in the host's coordinates: scaled down around the bottom center while
-     * shrunk, then swollen around its own center and leaning sideways while pressed.
+     * Current pill bounds in the host's coordinates: scaled down around its center while
+     * shrunk (as on iOS), then swollen around its own center and leaning sideways while pressed.
      */
     RectF getPill() {
         RectF full = getFullPill();
         pill.set(full);
-        if (minimize > 0f) {
+        if (minimize != 0f) {
             float s = currentScale();
             float w = full.width() * s;
             float h = full.height() * s;
-            pill.set(full.centerX() - w / 2f, full.bottom - h, full.centerX() + w / 2f, full.bottom);
+            pill.set(full.centerX() - w / 2f, full.centerY() - h / 2f,
+                    full.centerX() + w / 2f, full.centerY() + h / 2f);
         }
         if (swell != 1f) {
             float cx = pill.centerX(), cy = pill.centerY();
@@ -509,16 +510,18 @@ final class LiquidGlassDrawable extends Drawable {
 
         float refraction = style.refraction;
         // A demo of a video the glass can't see: it shows through as it is, neither blurred nor bent.
-        int blurRadiusPx = style.demoVideoHole ? 0 : Math.round(style.blurDp * density);
+        // iPhone's light bar shows what is behind it nearly sharp: under half the dark blur.
+        int blurRadiusPx = style.demoVideoHole ? 0
+                : Math.round(style.blurDp * density * (dark ? 1f : 0.4f));
         boolean refract = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && refraction > 0f
                 && !style.demoVideoHole;
         // Tight, clean iOS 26 optical bend along the curved edge without fish-eye haloing.
         float strength = !refract ? 0f
                 : southstar21 ? -28f * density * refraction / 0.6f
-                : -refraction * 0.20f * pill.height() * (1f + 0.45f * liquid);
+                : -refraction * (dark ? 0.42f : 0.30f) * pill.height() * (1f + 0.45f * liquid);
         // On Android 13+ with the dual-layer shader, keep the backdrop pre-blur light (<= 1.5dp)
         // so bezel refraction stays razor-sharp, while the shader applies full bodyBlur inside.
-        int preBlurPx = refract ? Math.min(blurRadiusPx, Math.round(1.5f * density)) : blurRadiusPx;
+        int preBlurPx = refract ? Math.min(blurRadiusPx, Math.round(3f * density)) : blurRadiusPx;
         int pad = (int) Math.ceil(Math.max(Math.abs(strength) * 1.15f,
                 Math.max(preBlurPx * 2f, blurRadiusPx * 1.25f))) + 2;
 
@@ -537,11 +540,6 @@ final class LiquidGlassDrawable extends Drawable {
         // Pill origin in the parent's coordinate space.
         float originX = host.getLeft() + host.getTranslationX() + pill.left;
         float originY = host.getTop() + host.getTranslationY() + pill.top;
-        // On Reels the content stops above the bar (so the caption and right rail stay clear of
-        // it), which leaves the strip behind the pill empty and the glass reads as black. Sample
-        // the band just above the pill instead: the playing reel, blurred, like iOS over video.
-        if (overMedia && originY >= pill.height()) originY -= pill.height();
-
         RecordingCanvas rc = backdrop.beginRecording(w, h);
         try {
             rc.translate(pad - originX, pad - originY);
@@ -652,7 +650,7 @@ final class LiquidGlassDrawable extends Drawable {
         keyVersion = style.version;
         keyLiquid = liquidKey;
 
-        int preBlurPx = refract ? Math.min(blurRadiusPx, Math.round(1.5f * density)) : blurRadiusPx;
+        int preBlurPx = refract ? Math.min(blurRadiusPx, Math.round(3f * density)) : blurRadiusPx;
         blurEffect = preBlurPx > 0
                 ? RenderEffect.createBlurEffect(preBlurPx, preBlurPx, Shader.TileMode.CLAMP)
                 : null;
@@ -670,18 +668,19 @@ final class LiquidGlassDrawable extends Drawable {
         shader.setFloatUniform("size", w - 2f * pad, h - 2f * pad);
         shader.setFloatUniform("radius", radius);
         // Tight 10dp optical bezel matching iPhone's crisp edge bend without a thick blurry ring.
-        shader.setFloatUniform("bezel", Math.min(radius, (southstar21 ? 20f : 10f + 5f * liquid) * density));
+        shader.setFloatUniform("bezel", Math.min(radius, (southstar21 ? 20f : (dark ? 18f : 20f) + 6f * liquid) * density));
         shader.setFloatUniform("strength", strength);
         // Subtle chromatic dispersion along the curved rim.
         shader.setFloatUniform("dispersion", Math.max(-2.0f * density, Math.min(2.0f * density, strength * 0.10f)));
         // Dual-layer interior frosted blur (clears smoothly to 0 across the outer bezel).
         shader.setFloatUniform("bodyBlur", Math.max(0f, blurRadiusPx - preBlurPx * 0.5f));
-        // Subtle vibrancy keeps refracted colors natural rather than neon.
-        shader.setFloatUniform("saturation", (dark ? 1.18f : 1.24f) * (southstar21 ? 1.2f : 1f));
+        // Light glass keeps colors vivid. Dark glass is near neutral grey on iPhone (over a warm
+        // reel the bar reads (60,62,61)), so it drains most of the color behind it.
+        shader.setFloatUniform("saturation", (dark ? 0.80f : 1.80f) * (southstar21 ? 1.2f : 1f));
         // Dark mode keeps rich smoked glass all the way to the hairline border (no bright halo);
         // light mode clears the outer rim so curved colors refract cleanly like crystal.
-        shader.setFloatUniform("edgeClear", dark ? 0.12f : 0.58f);
-        shader.setFloatUniform("edgeWidth", (dark ? 5.0f : 9.0f) * density);
+        shader.setFloatUniform("edgeClear", dark ? 0.08f : 0.42f);
+        shader.setFloatUniform("edgeWidth", (dark ? 10.0f : 14.0f) * density);
         shader.setFloatUniform("sideGlare", 0f);
         int material = materialColor(255);
         tintR = Color.red(material) / 255f;
@@ -739,13 +738,15 @@ final class LiquidGlassDrawable extends Drawable {
         if (dark) {
             if (rimShader == null || shaderRim != style.rim) {
                 shaderRim = style.rim;
+                // Measured on iPhone recordings: the dark bar's hairline is ~+65 brighter than
+                // its surroundings at the top and ~+40 at the bottom, faint on the sides.
                 rimShader = new LinearGradient(0, 0, 0, 1,
-                        new int[]{Color.argb(rimAlpha(0x3C), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x16), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x28), 0xFF, 0xFF, 0xFF)},
+                        new int[]{Color.argb(rimAlpha(0x52), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x18), 0xFF, 0xFF, 0xFF),
+                                Color.argb(rimAlpha(0x3C), 0xFF, 0xFF, 0xFF)},
                         new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
             }
-            rimPaint.setStrokeWidth(Math.max(1f, 0.60f * density));
+            rimPaint.setStrokeWidth(Math.max(1f, 0.70f * density));
             rimPaint.setColor(Color.WHITE);
             shaderMatrix.setScale(1f, pill.height());
             shaderMatrix.postTranslate(0f, pill.top);
@@ -762,10 +763,27 @@ final class LiquidGlassDrawable extends Drawable {
             // Crisp light-mode edge matching iOS 26 Liquid Glass.
             rimPaint.setColor(Color.argb(rimAlpha(0xEC), 0xFF, 0xFF, 0xFF));
         }
-        float half = rimPaint.getStrokeWidth() / 2f;
+        float inset = 0f;
+        if (!dark) {
+            // A white rim vanishes on white pages. iPhone's light bar keeps a faint dark outline
+            // there, with the bright rim just inside it.
+            float ow = Math.max(1f, 0.70f * density);
+            outlinePaint.setStrokeWidth(ow);
+            outlinePaint.setColor(Color.argb(rimAlpha(0x2A), 0, 0, 0));
+            float oh = ow / 2f;
+            rimRect.set(pill.left + oh, pill.top + oh, pill.right - oh, pill.bottom - oh);
+            canvas.drawRoundRect(rimRect, radius - oh, radius - oh, outlinePaint);
+            inset = ow;
+        }
+        float half = rimPaint.getStrokeWidth() / 2f + inset;
         rimRect.set(pill.left + half, pill.top + half, pill.right - half, pill.bottom - half);
         canvas.drawRoundRect(rimRect, radius - half, radius - half, rimPaint);
         if (style.tiltLight) drawRimGlint(canvas, radius, half);
+    }
+
+    private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    {
+        outlinePaint.setStyle(Paint.Style.STROKE);
     }
 
     /**

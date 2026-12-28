@@ -4,21 +4,22 @@ import "./list-popups.js"; // runs first: the files keep their old order (tools/
 import { ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, esc, SECTIONS, PREF, section, CAT, changedPrefs, state, setPref, setPrefs, rowless, LS_STATE, defaults,
-  parentsOk, classicParentsOk, design, shownTitle } from "./core.js";
+  parentsOk, design, shownTitle, stateWord } from "./core.js";
 import { baseline, pickerOpen } from "./scenes/sections.js";
-import { previewIsTablet, inVersion } from "./stories/version.js";
+import { previewIsTablet, evalRule, inVersion, ruleVal, entriesFor } from "./stories/version.js";
 import { buildMembers, sectionKeys, sectionOf } from "./stories/members.js";
 import { renderBar } from "./list.js";
 import { setPicker } from "./list-menu.js";
-import { sameVal } from "./list-controls.js";
-import { unmetClauses } from "./list-needs.js";
+import { sameVal, entryLabelOf } from "./list-controls.js";
+import { unmetClauses, blockerOf } from "./list-needs.js";
 import { rowHTML, renderList } from "./list-render.js";
-import { glideNow, fillPaint, glideStop, glideRun, optSnap, optGlide, unlockFx, ulkMust } from "./list-glide.js";
+import { glideNow, fillPaint, glideStop, glideRun, toggleGlide, optSnap, optGlide, unlockFx,
+  ulkMust } from "./list-glide.js";
 import { searching, backToResults, renderInspector, commit } from "./list-search.js";
 import { pendingRestart, DLG_CLOSE_MS, dlgOnClose, setDlgOnClose, openDialog, closeDialog, webLeave, restartDialog,
   DESIGN_SAMPLE, LIST_DESIGNS, SEG3_KEEP } from "./list-popups.js";
 import { snack, scrollRowIntoView } from "./interactions.js";
-import { select, ensureMod, coerce } from "./select.js";
+import { select, ensureMod, coerce, goToSetting } from "./select.js";
 import { press } from "./press.js";
 
 function designPreview() {
@@ -104,16 +105,25 @@ function dialogBody(t) {
 // with it, anything else puts the value back. confirmedKeys: changes already confirmed here, so the app saves
 // them without asking a second time (app-post.js). Returns true while it is asking.
 const confirmedKeys = new Set();
+const valueWord = k => PREF[k].type === "boolean" ? stateWord(k, !!state[k]) : entriesFor(k) ? entryLabelOf(k, String(state[k])) : "";
 function confirmChange(k, before, go) {
   const p = PREF[k];
   if (!p || !p.dialog || sameVal(state[k], defaults[k]) || sameVal(state[k], before)) return false;
-  openDialog(`<h2 id="dlgTitle">${esc(ext.confirmTitle || "Do you wish to proceed?")}</h2><div class="dbody">${dialogBody(p.dialog)}</div>
+  // (which setting and choice it is about: it comes when the card is left, so another screen may be up by then)
+  openDialog(`<h2 id="dlgTitle">${esc(ext.confirmTitle || "Do you wish to proceed?")}</h2><div class="dbody"><p><b>${esc(shownTitle(k))}</b>${valueWord(k) && `: ${esc(valueWord(k))}`}</p>${dialogBody(p.dialog)}</div>
     <div class="acts"><button class="dbtn primary" data-dlg-ok>OK</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
   const box = $("dlgBox"); box.onclick = box.onchange = null; box.dataset.confirm = k;
-  setDlgOnClose(() => { delete box.dataset.confirm; setPref(k, before); changedPrefs.delete(k); commit(); });
+  setDlgOnClose(() => { delete box.dataset.confirm; setPref(k, before); changedPrefs.delete(k); commit(); showCancelled(k); });
   box.querySelector("[data-dlg-cancel]").onclick = closeDialog;
   box.querySelector("[data-dlg-ok]").onclick = () => { setDlgOnClose(null); delete box.dataset.confirm; closeDialog(); confirmedKeys.add(k); go(); };
   return true;
+}
+// Answered no (Cancel, Back, the scrim): the change is undone, and it shows (Max, Dec 27: "if I cancel, what happens? the
+// user can't see the action being canceled"; and leaving right after, no restart prompt came, as nothing was left to
+// restart for): the card comes back where the menu or another screen took its place, and a message names what it is on.
+function showCancelled(k) {
+  const word = valueWord(k), msg = `Cancelled. <b>${esc(shownTitle(k))}</b> ${word ? `is back on ${esc(word)}` : "is back as it was"}`;
+  setTimeout(() => { if ($("dlg").classList.contains("open")) return; if (pickerOpen || sectionOf(k) !== section) { setPicker(false); goToSetting(k); } snack(msg); }, 0);
 }
 // The question waits until the card is left (App icon: "the toggles only trigger the warning window if
 // the user a) leaves the card/changes tab or b) taps on another setting card ... this avoids the spam while the user
@@ -151,26 +161,57 @@ const borrowed = {};
 // Every setting it still needs is in the popup, in the order Morphe's rule names them (Glass
 // miniplayer's popup offered only the glass navigation bar; Minimal or Minimal 2 in Miniplayer type comes first).
 function borrowPopup(k, target) {
-  const un = parentsOk(k) || !classicParentsOk(k) ? [] : unmetClauses(k);
-  const keys = [...new Set([...un.flatMap(c => [...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1])), target])].filter(x => PREF[x] && inVersion(x) && x !== k);
-  if (!keys.includes(target)) keys.push(target);
-  const rows = () => keys.map(x => rowHTML(x, false).replace('class="row', 'class="row inpop')).join("");
-  const sec = SECTIONS.find(z => z.id === sectionOf(target)), p = PREF[target];
-  const where = [p.screenTitle, p.subScreenTitle].filter(Boolean).join(" › ");
-  openDialog(`<h2 id="dlgTitle">${esc(keys.length > 1 ? shownTitle(k) : shownTitle(target))}</h2>
-    <p class="dlgwhere">${keys.length > 1 ? `Needs ${keys.map(x => `<b>${esc(shownTitle(x))}</b>`).join(" and ")}.` : `Lives on the <b>${esc(sec ? sec.title : "Miscellaneous")}</b> screen${where ? ` · in Morphe: ${esc(where)}` : ""}. “${esc(shownTitle(k))}” needs it.`}</p>
+  const un = parentsOk(k) ? [] : unmetClauses(k), inRule = c => [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x) && x !== k);
+  const classic = PREF[k].parents.filter(x => x.key === target || x.mode !== "any" && PREF[x.key] && (x.mode === "not") === !!state[x.key]);
+  const keys = [...new Set([...classic.map(x => x.key), ...un.flatMap(inRule), target])];
+  // (what locks one of these comes first, in the same pop-up)
+  for (let i = 0; i < keys.length && keys.length < 9; i++) { const b = parentsOk(keys[i]) ? null : blockerOf(keys[i]); if (b && b !== k && !keys.includes(b)) keys.splice(i--, 0, b); }
+  // The choices of x that unlock k. Only these are offered (Max, Dec 27, Custom activity name: "the feature only enables if
+  // "custom" is selected so why are the other options presented?"); all of them where the rule doesn't tell them apart
+  const fits = Object.fromEntries(keys.map(x => { const cs = un.filter(c => inRule(c).includes(x)), all = (entriesFor(x) || []).map(e => String(e.value));
+    const ok = all.filter(v => cs.every(c => { try { return evalRule(c, y => y === x ? coerce(x, v) : ruleVal(y)); } catch { return true; } }));
+    return [x, cs.length && ok.length && ok.length < all.length ? ok : null]; }));
+  // The side of a switch that k, or another setting of this pop-up, needs (Dec 27, Player and miniplayer buttons: it said
+  // "Player controls background Hide", the very thing that kept Glass player controls background locked in it)
+  const clauses = Object.fromEntries([k, ...keys].map(y => [y, y === k ? un : unmetClauses(y)]));
+  const needOn = Object.fromEntries(keys.map(x => {
+    for (const y of [k, ...keys]) { if (y === x) continue;
+      const q = PREF[y].parents.find(q => q.key === x), c = clauses[y].find(c => inRule(c).includes(x));
+      if (q && (y !== k || classic.includes(q))) return [x, q.mode !== "not"];
+      if (c) try { return [x, !!evalRule(c, z => z === x ? true : ruleVal(z))]; } catch { /* On */ } }
+    return [x, true]; }));
+  const wants = x => PREF[x].type === "boolean" ? esc(stateWord(x, needOn[x])) : fits[x] && fits[x].length < 4 ? `set to ${esc(fits[x].map(v => entryLabelOf(x, v)).join(" or "))}` : "";
+  // One choice of a list unlocks it: a two-way toggle from the choice it has to that one, like the switches here (a lone
+  // pill that is not lit says neither what is set now nor what to do with it: Max, Dec 27, "I didn't like the fix")
+  const first = Object.fromEntries(keys.map(x => [x, state[x]]));
+  const oneHTML = x => { const on = String(state[x]) === fits[x][0], [l0, l1] = [first[x], fits[x][0]].map(v => esc(entryLabelOf(x, v)));
+    return `<button class="lt7" role="switch" data-one="${x}" aria-checked="${on}" data-at="${on ? "r" : "l"}" data-tone="pos" aria-label="${esc(shownTitle(x))}: ${on ? l1 : l0}"><i></i><span>${l0}</span><span>${l1}</span></button>`; };
+  const rows = () => { const d = document.createElement("div"), pop = new Set(keys); d.innerHTML = keys.map(x => rowHTML(x, false, pop).replace('class="row', 'class="row inpop')).join("");
+    d.querySelectorAll(".opt[data-set]").forEach(o => { const f = fits[o.dataset.set]; if (f && !f.includes(o.dataset.val)) o.remove(); });
+    keys.forEach(x => { const c = fits[x] && fits[x].length === 1 && d.querySelector(`[data-row="${x}"] .ctl`); if (c) { c.className = "ctl onelt"; c.innerHTML = oneHTML(x); } });
+    return d.innerHTML; };
+  // (where it lives is said only when that is another screen than k's own)
+  const away = keys.length === 1 && sectionOf(target) !== sectionOf(k) && SECTIONS.find(z => z.id === sectionOf(target));
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>
+    <p class="dlgwhere">Needs ${keys.map(x => `<b>${esc(shownTitle(x))}</b> ${wants(x)}`.trim()).join(un.length === 1 && un[0].includes("||") ? " or " : " and ")}.${away ? ` It is on the <b>${esc(away.title)}</b> screen.` : ""}</p>
     <div class="dlglist">${rows()}</div>
     <div class="acts"><button class="dbtn tonal" id="dDone">Done</button></div>`);
   const box = $("dlgBox");
+  // A switch set here to the side k needs takes along what still locks it, in the same pop-up (Glass player controls
+  // background went On under a hidden player controls background: it stayed locked, and k opened with nothing to show)
+  const free = x => { if (!!state[x] !== needOn[x]) return; for (let n = 0; n < keys.length && !parentsOk(x); n++) {
+    const b = blockerOf(x); if (!keys.includes(b) || PREF[b].type !== "boolean" || PREF[b].dialog || !!state[b] === needOn[b]) return;
+    setPref(b, needOn[b]); if (sectionOf(b) !== section) (borrowed[section] = borrowed[section] || new Set()).add(b); } };
   const was = {}; keys.forEach(x => { was[x] = state[x]; });
   const after = (x, sure) => {
     if (sure !== true && confirmChange(x, was[x], () => after(x, true))) return; // asks first (the question takes the popup's place)
     if (sectionOf(x) !== section) (borrowed[section] = borrowed[section] || new Set()).add(x);
-    const r = box.querySelector(".dlglist"); if (r) r.innerHTML = rows();
+    const r = box.querySelector(".dlglist"), tgs = () => r ? [...r.querySelectorAll(".lt7")] : [], look = b => [b.dataset.at, b.dataset.tone].join(), old = tgs().map(look); if (r) r.innerHTML = rows();
+    tgs().forEach((b, i) => { if (old[i] && old[i] !== look(b)) toggleGlide(b, old[i], look(b), v => { [b.dataset.at, b.dataset.tone] = v.split(","); }); });
     // The list behind takes the change once the popup has gone: redrawn under it, every card it unlocked (all of
     // YouTube's entries for Settings button) opened behind the popup's frosted glass, which had to blur the moving
     // list again on every frame (dropped frames, Glass design). Now the cards open in plain sight.
-    if (!parentsOk(k)) { commit(); return; }
+    if (!parentsOk(k) || keys.some(y => PREF[y].type === "boolean" && !!state[y] === needOn[y] && !parentsOk(y))) { commit(); return; }
     setTimeout(() => { // (the unlocked setting shows in the popup a moment first)
       closeDialog();
       setTimeout(() => { // (once the popup has shrunk away)
@@ -182,8 +223,9 @@ function borrowPopup(k, target) {
   };
   box.onclick = e => {
     if (e.target.id === "dDone") return closeDialog();
-    const sw = e.target.closest("[data-sw]"), opt = e.target.closest("button.opt[data-set]:not([data-txtbtn])");
-    if (sw && keys.includes(sw.dataset.sw)) { const x = sw.dataset.sw; ensureMod(); was[x] = state[x]; setPref(x, !state[x]); after(x); }
+    const sw = e.target.closest("[data-sw]"), one = e.target.closest("[data-one]"), opt = e.target.closest("button.opt[data-set]:not([data-txtbtn])");
+    if (sw && keys.includes(sw.dataset.sw)) { const x = sw.dataset.sw; ensureMod(); was[x] = state[x]; setPref(x, !state[x]); free(x); after(x); }
+    else if (one) { const x = one.dataset.one; ensureMod(); was[x] = state[x]; setPref(x, coerce(x, String(state[x]) === fits[x][0] ? first[x] : fits[x][0])); after(x); }
     else if (opt && keys.includes(opt.dataset.set)) { const x = opt.dataset.set; ensureMod(); was[x] = state[x]; optSnap(opt); setPref(x, coerce(x, opt.dataset.val)); after(x); optGlide(); }
   };
   box.onchange = e => { const t = e.target, x = t.dataset && t.dataset.set; if (!x || !keys.includes(x)) return; ensureMod(); was[x] = state[x]; setPref(x, t.type === "range" || t.type === "number" ? Number(t.value) : coerce(x, t.value)); after(x); };
@@ -315,16 +357,16 @@ export { designPopup, seg3, seg3Snap, placeSeg3, storeBaseline, dialogBody, conf
 expose({ designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From,
   seg3Snap: () => seg3Snap, seg3Ruler: () => seg3Ruler, seg3KeepWidth: () => seg3KeepWidth, placeSeg3: () => placeSeg3,
   storeBaseline: () => storeBaseline, dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys,
-  confirmChange: () => confirmChange, warnHeld: () => warnHeld, heldKeys: () => heldKeys,
-  holdWarning: () => holdWarning, flushWarning: () => flushWarning, warnCard: () => warnCard,
-  heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
+  valueWord: () => valueWord, confirmChange: () => confirmChange, showCancelled: () => showCancelled,
+  warnHeld: () => warnHeld, heldKeys: () => heldKeys, holdWarning: () => holdWarning, flushWarning: () => flushWarning,
+  warnCard: () => warnCard, heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
   changedKeys: () => changedKeys, screenChanges: () => screenChanges, allChanges: () => allChanges,
   doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
   barStays: () => barStays, wasTab: () => wasTab, tabletCheck: () => tabletCheck },
   { designPreview: v => (designPreview = v), designPopup: v => (designPopup = v), seg3From: v => (seg3From = v),
   seg3Snap: v => (seg3Snap = v), seg3Ruler: v => (seg3Ruler = v), seg3KeepWidth: v => (seg3KeepWidth = v),
   placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v),
-  confirmChange: v => (confirmChange = v), warnHeld: v => (warnHeld = v), holdWarning: v => (holdWarning = v),
-  flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v), doReset: v => (doReset = v),
-  progScrollUntil: v => (progScrollUntil = v), setProgScrollUntil: v => (setProgScrollUntil = v),
-  wasTab: v => (wasTab = v), tabletCheck: v => (tabletCheck = v) });
+  confirmChange: v => (confirmChange = v), showCancelled: v => (showCancelled = v), warnHeld: v => (warnHeld = v),
+  holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v),
+  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
+  setProgScrollUntil: v => (setProgScrollUntil = v), wasTab: v => (wasTab = v), tabletCheck: v => (tabletCheck = v) });

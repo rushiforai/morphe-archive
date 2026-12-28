@@ -2,11 +2,14 @@ package app.morphe.patches.instants
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -55,9 +58,8 @@ private object QuickSnapCameraScreen457Fingerprint : Fingerprint(
 )
 
 /**
- * Still-image HQ pipeline. The exact call to QuickSnapStillRenderer.A01 is the point where the
- * camera's source Bitmap and the already-resolved native FilterModel meet. Replacing the first
- * renderer argument here makes gallery images follow the same filter/render path as camera shots.
+ * Still-image HQ pipeline. Anchored by its native renderer call and the FilterModel factory; the
+ * Bitmap is substituted right after the pipeline decodes the captured camera JPEG.
  */
 private object QuickSnapHqStillPipeline457Fingerprint : Fingerprint(
     definingClass = "Lcom/instagram/quicksnap/camera/hq/QuickSnapHqStillPipeline;",
@@ -145,6 +147,22 @@ private object QuickSnapHqAlignMatrix457Fingerprint : Fingerprint(
     parameters = listOf("Landroid/graphics/Matrix;", "LX/0Us1;", "I", "I"),
 )
 
+/** Delay helper of the Instant send coroutine: A0R suspend-delays 3000 ms (the undo window). */
+private object QuickSnapStillSendDelay457Fingerprint : Fingerprint(
+    definingClass = "LX/0233;",
+    name = "A0R",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("LX/07nn;"),
+)
+
+/** Native still renderer entry: contains its hard-coded 2500 ms cold-render timeout. */
+private object QuickSnapStillRendererTimeout457Fingerprint : Fingerprint(
+    definingClass = "Lcom/instagram/quicksnap/camera/hq/QuickSnapStillRenderer;",
+    name = "A01",
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("stage=render_failed reason=timeout timeout_ms=2500 cold="),
+)
+
 /** Photos app writers of QuickSnapMediaSaver: bitmap/JPEG (A05) and video (A09). */
 private object QuickSnapSavePhoto457Fingerprint : Fingerprint(
     definingClass = "Lcom/instagram/quicksnap/util/media/QuickSnapMediaSaver;",
@@ -169,6 +187,30 @@ private object QuickSnapPeekThumbnail457Fingerprint : Fingerprint(
     name = "A08",
     returnType = "V",
     strings = listOf("Failed to build archive peek bitmap"),
+)
+
+/**
+ * Builds the Medium (gallery icon) posted with a new Instant from the captured bitmap (LX/0VPL.A00).
+ * Patching the bitmap register here makes the local "Seus instants" thumbnail show the gallery photo
+ * immediately, instead of the camera frame for the ~3 s until the server thumbnail arrives.
+ */
+private object QuickSnapMediumThumb457Fingerprint : Fingerprint(
+    definingClass = "LX/0jLm;",
+    name = "invokeSuspend",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions ?: emptyList()
+        val hasHqMedium = instructions.any { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_STATIC &&
+                ref?.definingClass == "LX/0VPL;" && ref.name == "A00" &&
+                ref.returnType == "Lcom/instagram/common/gallery/Medium;"
+        }
+        val hasHqPrefix = instructions.any { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? StringReference
+            ref?.string == "quicksnap_hq_"
+        }
+        hasHqMedium && hasHqPrefix
+    },
 )
 
 /**
@@ -251,29 +293,41 @@ val instantsGallery457Patch = bytecodePatch {
             """.trimIndent(),
         )
 
-        // The HQ still pipeline has already resolved the user's native FilterModel at this point.
-        // Its invoke-virtual/range receiver is v42 and its first explicit argument (Bitmap) is v43
-        // in the supplied 457 build. Derive the register from the actual range instruction instead
-        // of hardcoding it, and fail closed if the call shape changes in a later APK.
+        // The HQ pipeline decodes the captured camera JPEG into a Bitmap (BitmapRegionDecoder ->
+        // decodeRegion) before BOTH filter paths (GPU renderer and CPU matrix path; Android 13
+        // captures run the CPU one, gpu=false). Substituting right after that decode is the only
+        // point both paths share, so the gallery photo gets the camera's filter on every OS
+        // version. The helper fills the frame with the photo (cover) and draws the exact output
+        // square on top, so an offset crop window cannot leak a black or striped band.
         val stillPipeline = QuickSnapHqStillPipeline457Fingerprint.method
         val stillInstructions = stillPipeline.implementation!!.instructions
-        val rendererCallIndex = stillInstructions.indexOfFirst { instruction ->
+        val decodeIndex = stillInstructions.indexOfFirst { instruction ->
             val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE &&
-                ref?.definingClass == "Lcom/instagram/quicksnap/camera/hq/QuickSnapStillRenderer;" &&
-                ref.name == "A01"
+            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                ref?.definingClass == "Landroid/graphics/BitmapRegionDecoder;" &&
+                ref.name == "decodeRegion" &&
+                ref.returnType == "Landroid/graphics/Bitmap;"
         }
-        check(rendererCallIndex >= 0) { "Instants 457: native still renderer call not found" }
-        val rendererCall = stillInstructions[rendererCallIndex] as RegisterRangeInstruction
-        check(rendererCall.registerCount == 7) {
-            "Instants 457: unexpected still renderer argument count ${rendererCall.registerCount}"
+        check(decodeIndex >= 0) { "Instants 457: HQ still frame decode not found" }
+        check(stillInstructions[decodeIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
+            "Instants 457: unexpected HQ frame decode shape"
         }
-        val bitmapRegister = rendererCall.startRegister + 1 // v42 is receiver; v43 is Bitmap.
+        val decodedRegister = (stillInstructions[decodeIndex + 1] as OneRegisterInstruction).registerA
         stillPipeline.addInstructions(
-            rendererCallIndex,
+            decodeIndex + 2,
             """
-            invoke-static/range {v$bitmapRegister .. v$bitmapRegister}, $GALLERY_HELPER_457->substituteStill(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
-            move-result-object v$bitmapRegister
+            invoke-static/range {v$decodedRegister .. v$decodedRegister}, $GALLERY_HELPER_457->substituteSourceFrame(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+            move-result-object v$decodedRegister
+            """.trimIndent(),
+        )
+
+        // Read the pipeline's capture config (LX/0F1B) at entry: its A00/A01/A02/A03/A05/A08 fields
+        // define the exact window the pipeline crops the filtered frame to (LX/0JPz.A01), used by
+        // letterboxTo to place the gallery photo in that window.
+        stillPipeline.addInstructions(
+            0,
+            """
+            invoke-static/range {p0 .. p0}, $GALLERY_HELPER_457->captureFrameConfig(Ljava/lang/Object;)V
             """.trimIndent(),
         )
 
@@ -289,8 +343,17 @@ val instantsGallery457Patch = bytecodePatch {
         }
         check(bitmapReadIndex >= 0) { "Instants 457: HQ encode bitmap read not found" }
         val encodeBitmapRegister = (encodeInstructions[bitmapReadIndex] as OneRegisterInstruction).registerA
+        // The encode stage's Bitmap field holds the finished HQ result (with the camera's filter
+        // layer). Keep it for the post flow, and replace it with a gallery copy when the renderer
+        // was skipped (effect "none").
         encode.addInstructions(
             bitmapReadIndex + 1,
+            """
+            invoke-static/range {v$encodeBitmapRegister .. v$encodeBitmapRegister}, $GALLERY_HELPER_457->observeFilteredResult(Landroid/graphics/Bitmap;)V
+            """.trimIndent(),
+        )
+        encode.addInstructions(
+            bitmapReadIndex + 2,
             """
             invoke-static/range {v$encodeBitmapRegister .. v$encodeBitmapRegister}, $GALLERY_HELPER_457->substituteEncoded(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
             move-result-object v$encodeBitmapRegister
@@ -331,6 +394,58 @@ val instantsGallery457Patch = bytecodePatch {
             move-result-object p2
             """.trimIndent(),
         )
+
+        // Local "Seus instants" thumbnail: replace the camera bitmap fed to LX/0VPL.A00 (quicksnap_hq_
+        // branch in LX/0jLm) with the gallery photo so the icon is correct from the first frame.
+        val mediumMethod = QuickSnapMediumThumb457Fingerprint.method
+        val mediumInstructions = mediumMethod.implementation!!.instructions.toList()
+        val mediumIndex = mediumInstructions.indexOfFirst { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_STATIC &&
+                ref?.definingClass == "LX/0VPL;" && ref.name == "A00" &&
+                ref.returnType == "Lcom/instagram/common/gallery/Medium;"
+        }
+        check(mediumIndex > 0) { "Instants 457: Medium thumbnail builder not found" }
+        val mediumThumbRegister = (mediumInstructions[mediumIndex] as FiveRegisterInstruction).registerC
+        mediumMethod.addInstructions(
+            mediumIndex,
+            """
+            invoke-static {v$mediumThumbRegister}, $GALLERY_HELPER_457->substituteMediumThumbnail(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+            move-result-object v$mediumThumbRegister
+            """.trimIndent(),
+        )
+
+        // The app sends a new Instant after a 3000 ms undo window (delay(3000) in LX/0233.A0R) and
+        // falls back to the unfiltered snapshot when the HQ still is not ready then ("HQ still not
+        // ready at send"). Heavy filters (Drift/cool_grain) can take longer than that on slow
+        // devices (Moto G6, Android 13). While a gallery photo is in the HQ pipeline the extension
+        // asks for 7 s; camera captures keep the stock 3 s.
+        val delayMethod = QuickSnapStillSendDelay457Fingerprint.method
+        val delayInstructions = delayMethod.implementation!!.instructions.toList()
+        val delayConstIndex = delayInstructions.indexOfFirst { it.opcode == Opcode.CONST_WIDE_16 }
+        check(delayConstIndex >= 0) { "Instants 457: still send delay constant not found" }
+        delayMethod.addInstructions(
+            delayConstIndex,
+            """
+            invoke-static {}, $GALLERY_HELPER_457->hqSendDelayMs()J
+            move-result-wide v0
+            """.trimIndent(),
+        )
+        delayMethod.replaceInstruction(delayConstIndex + 2, "nop")
+
+        // The native still renderer aborts a cold render after 2500 ms (withTimeout). Heavy
+        // filters (Drift/cool_grain) need longer on slow devices (Moto G6, Android 13) and the
+        // fallback snapshot is unfiltered; extend the timeout while a gallery photo is in the
+        // HQ pipeline, camera captures keep the stock 2500 ms.
+        val timeoutMethod = QuickSnapStillRendererTimeout457Fingerprint.method
+        val timeoutInstructions = timeoutMethod.implementation!!.instructions.toList()
+        val timeoutConstIndex = timeoutInstructions.indexOfFirst { it.opcode == Opcode.CONST_WIDE_16 }
+        check(timeoutConstIndex >= 0) { "Instants 457: still renderer timeout constant not found" }
+        timeoutMethod.replaceInstruction(
+            timeoutConstIndex,
+            "invoke-static {}, $GALLERY_HELPER_457->hqRenderTimeoutMs()J",
+        )
+        timeoutMethod.addInstructions(timeoutConstIndex + 1, "move-result-wide v16")
 
         QuickSnapUnifiedScreen457Fingerprint.method.addInstructions(
             0,

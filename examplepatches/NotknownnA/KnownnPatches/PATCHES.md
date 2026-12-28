@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.0** (`main`) · **25 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.17.0** (`main`) · **27 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -67,15 +67,17 @@
 
 ## Smart Launcher (ginlemon.flowerfree)
 
-**Supported versions:** `6.6 build 033`
+**Supported versions:** `6.6 build 031`
 
 | Patch | Details |
 |---|---|
 | **Disable signature check** | Spoofs the certificate SHA-1 helper output so the anti-tamper check accepts the re-signed build. |
 | **Disable telemetry** | Disables analytics and Crashlytics collection. |
+| **Dual light/dark wallpaper** | Adds a switch under Wallpaper: the wallpaper chosen in light or dark mode is saved for that mode and re-applied when the system theme flips. |
 | **Enable premium** | Unlocks premium features. |
-| **Hide promotions** | Removes promotion rows, screens and promo push handling. |
-| **Remove privacy gate** | Removes the first-run privacy/terms gate and enables the continue action. |
+| **Hide promotions** | Removes promotion rows, rating/survey prompts and the tips area. |
+| **No category bar by default** | Opt-in: stops auto app sorting from enabling the category bar on a fresh install, so the app page stays the plain 'All apps' list sorted by name. The manual Category bar and Sorting settings still work. |
+| **Remove privacy gate** | Removes the first-run privacy/terms gate (terms pre-accepted and Continue enabled) while keeping the terms text and checkbox visible in onboarding. |
 
 ---
 

@@ -345,7 +345,7 @@ public final class AzotaWebViewBridge {
         }
         activeWebViewRef = new WeakReference<>(webView);
         try {
-            webView.addJavascriptInterface(new BridgeObject(), JS_BRIDGE_NAME);
+            webView.addJavascriptInterface(new BridgeObject(webView), JS_BRIDGE_NAME);
         } catch (Throwable ignored) {
             // Guard older or partially torn-down WebView instances.
         }
@@ -432,6 +432,11 @@ public final class AzotaWebViewBridge {
     }
 
     static final class BridgeObject {
+        private final WeakReference<WebView> ownerRef;
+
+        BridgeObject(WebView owner) {
+            this.ownerRef = new WeakReference<>(owner);
+        }
         @JavascriptInterface
         public boolean isWebAntiWatcherEnabled() {
             return AzotaSettings.isWebAntiWatcherActive();
@@ -454,7 +459,7 @@ public final class AzotaWebViewBridge {
 
         @JavascriptInterface
         public void openSettings() {
-            final WeakReference<WebView> ref = activeWebViewRef;
+            final WeakReference<WebView> ref = ownerRef;
             runOnMainThread(() -> {
                 WebView webView = ref.get();
                 if (webView == null) {

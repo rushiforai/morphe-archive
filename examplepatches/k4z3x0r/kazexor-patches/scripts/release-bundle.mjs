@@ -21,7 +21,7 @@ export function analyzeCommits(_, { branch, commits }) {
   }
 }
 
-const APPS = ['zalo', 'locket', 'photos', 'netflix', 'capcut'];
+const APPS = ['zalo', 'locket', 'photos', 'netflix'];
 
 // Records, per app, the last version that changed it. Installed apps prompt only for their own entry or core.
 export function appVersions(previous, files, version) {

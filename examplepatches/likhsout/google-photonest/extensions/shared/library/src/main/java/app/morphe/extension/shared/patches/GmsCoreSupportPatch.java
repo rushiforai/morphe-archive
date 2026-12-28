@@ -68,7 +68,7 @@ public class GmsCoreSupportPatch {
 
     /**
      * @return If the current package name is the same as the original unpatched app.
-     *         If `GmsCore support` was not included during patching, this returns true;
+     *         If `MicroG support` was not included during patching, this returns true;
      */
     public static boolean isPackageNameOriginal(Context context) {
         String originalPackageName = getOriginalPackageName();

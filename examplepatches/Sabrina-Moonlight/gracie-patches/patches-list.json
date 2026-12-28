@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.104",
+  "version": "1.0.123",
   "patches": [
     {
       "name": "Clone app",
@@ -97,6 +97,77 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Disable PairIP license shutdown",
+      "description": "Stops PairIP System.exit on open and delayed shutdown; fixes Application.attachBaseContext.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tribalfs.pixels",
+          "name": "Pixels",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.42",
+              "versionCodes": {
+                "ARM64_V8A": 321,
+                "ARMEABI_V7A": 321,
+                "X86_64": 321,
+                "X86": 321
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable default tracking",
+      "description": "Flips the shipped defaults so Mixpanel analytics, the daily ping, crash reporting and the yt-proxy tunnel are off/blocked out of the box. Settings toggles are left in place; a user can still turn things back on.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.quetta.browser",
+          "name": "Quetta Browser",
+          "description": "Chromium-based browser published by Quetta Networks Limited.",
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.7",
+              "versionCodes": {
+                "ARM64_V8A": 1560295,
+                "ARMEABI_V7A": 1560295,
+                "X86_64": 1560295,
+                "X86": 1560295
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Hide ads",
@@ -201,6 +272,72 @@
       "options": []
     },
     {
+      "name": "Unlock all levels",
+      "description": "Forces purchase flag true so every content pack is available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tappyhappy.funfortoddlers",
+          "name": "Fun For Toddlers",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF5722",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.15",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all levels",
+      "description": "Forces purchase flag true so every puzzle pack is available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tappyhappy.puzzleforchildren",
+          "name": "Puzzle For Children",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF9800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
       "description": "Unlocks premium features.",
       "default": true,
@@ -293,6 +430,45 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Unlocks levels and hides lock icons via CheckFullVersion unlock loop.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.joongly.kids.learning.games",
+          "name": "Kids Learning Games",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FF9800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.29",
+              "versionCodes": {
+                "ARM64_V8A": 26,
+                "ARMEABI_V7A": 26,
+                "X86_64": 26,
+                "X86": 26
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks premium features.",
       "default": true,
       "category": null,
@@ -320,7 +496,7 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks levels, hides Rate Us / More Apps / in-house promos, no ads.",
+      "description": "v09: exact fields + global LDRB scan + safe gates",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -368,6 +544,45 @@
                 "X86_64": 9,
                 "X86": 9
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium and hide ads",
+      "description": "Disables PairIP shutdown, forces purchases owned, skips ads without black placeholders.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tribalfs.pixels",
+          "name": "Pixels",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.42",
+              "versionCodes": {
+                "ARM64_V8A": 321,
+                "ARMEABI_V7A": 321,
+                "X86_64": 321,
+                "X86": 321
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null

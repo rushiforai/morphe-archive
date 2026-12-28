@@ -6,11 +6,37 @@
 
 package app.morphe.patches.ather.datastore
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.Opcode
 
 private const val RIDE_LOG = "Lapp/morphe/ather/RideLog;"
 private const val SCOOTERS = "Lcom/ather/common/datastore/models/ScooterShadow\$Scooters;"
 private const val MARKER_FIELD = "$SCOOTERS->users:Ljava/util/Map;"
+
+/**
+ * Inserts [smali] before every return in each method that writes [markerField].
+ *
+ * Ather 14.0.0 added a field after `users`, so the marker write is no longer the last
+ * instruction before the return.
+ */
+private fun MutableMethod.injectBeforeReturnsInMarkerMethods(
+    markerField: String,
+    smali: String,
+): Int {
+    val body = implementation ?: return 0
+    if (body.instructions.none { writesMarker(it, markerField) }) {
+        return 0
+    }
+
+    val returnIndices = body.instructions.withIndex()
+        .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_VOID }
+        .map { it.index }
+    returnIndices.sortedDescending().forEach { addInstructions(it, smali) }
+    return returnIndices.size
+}
 
 /**
  * Surfaces the notifications the server pushes on the scooter shadow.
@@ -38,7 +64,7 @@ val localNotificationsPatch = bytecodePatch(
     name = "Local notifications",
     description = "Turns the track alerts the app receives into local notifications.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     extendWith("extensions/ather.mpe")
 
@@ -46,7 +72,7 @@ val localNotificationsPatch = bytecodePatch(
         val smali = "invoke-static {p0}, $RIDE_LOG->onScooters(Ljava/lang/Object;)V"
 
         val patched = mutableClassDefBy(SCOOTERS).methods.sumOf { method ->
-            method.injectBeforeMarkerReturns(MARKER_FIELD, smali)
+            method.injectBeforeReturnsInMarkerMethods(MARKER_FIELD, smali)
         }
 
         if (patched == 0) {

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0",
+  "version": "1.4.1",
   "patches": [
     {
       "name": "AMOLED theme",
@@ -1627,7 +1627,9 @@
       "name": "Free shopping",
       "description": "In-game currency never runs out and IAP packs show as owned, so the shop is free.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.taptaptales.hellokittyandfriends",
@@ -2073,7 +2075,7 @@
     },
     {
       "name": "Hide Premium promotions",
-      "description": "12.0.11 ONLY (APKMirror/Play build). patches for those.\n\nHides upsell banners and 'go premium' buttons so the app shows only your tools.",
+      "description": "12.0.11 ONLY (APKMirror/Play build).\n\nHides upsell banners and 'go premium' buttons so the app shows only your tools.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -2105,8 +2107,8 @@
       "options": []
     },
     {
-      "name": "Hide Premium promotions (Samsung Store 12.1.02)",
-      "description": "Samsung Galaxy Store build ONLY (12.1.02). Hides upsell banners and 'go premium' buttons so the app shows only your tools.",
+      "name": "Hide Premium promotions (Samsung Store 12.1.03)",
+      "description": "Samsung Galaxy Store build ONLY (12.1.03). Hides upsell banners and 'go premium' buttons so the app shows only your tools.\n\nTIP: log in with your Adobe account in the app for the premium features to show.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -2127,6 +2129,18 @@
                 "ARMEABI_V7A": 711201400,
                 "X86_64": 711201400,
                 "X86": 711201400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.1.03",
+              "versionCodes": {
+                "ARM64_V8A": 711201500,
+                "ARMEABI_V7A": 711201500,
+                "X86_64": 711201500,
+                "X86": 711201500
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3033,7 +3047,7 @@
       "options": []
     },
     {
-      "name": "Keep account BAN on device ",
+      "name": "Keep account BAN on device",
       "description": "Prevents the server from disconnecting you if your account is banned, by keeping your local account on the device in offline mode.",
       "default": true,
       "dependencies": [
@@ -3203,6 +3217,41 @@
       "options": []
     },
     {
+      "name": "Mod menu",
+      "description": "Floating menu that toggles God Mode, unlimited coins/ammo, no ads, noclip and more (native hooks). Also blocks Play Games sign-in and the online mode.",
+      "default": true,
+      "dependencies": [
+        "RawResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "net.apex_designs.pb3",
+          "name": "Payback 3",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.0.6",
+              "versionCodes": {
+                "ARM64_V8A": 25,
+                "ARMEABI_V7A": 25,
+                "X86_64": 25,
+                "X86": 25
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Non-MIUI support",
       "description": "Lets Xiaomi Notes install and run on non-Xiaomi phones by including the missing Xiaomi system pieces it expects.",
       "default": true,
@@ -3325,6 +3374,121 @@
       "options": []
     },
     {
+      "name": "Pixel Cam compatibility for Samsung S25 Ultra [BETA TEST - quality not optimized] - Clone",
+      "description": "BETA TEST: makes Google Pixel Camera work on the Samsung Galaxy S25 Ultra. Photos can be taken, but photo quality is not optimized yet. This option installs a cloned copy that can stay installed next to the original Pixel Camera.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch",
+        "Patch",
+        "RawResourcePatch",
+        "Patch",
+        "RawResourcePatch",
+        "RawResourcePatch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "ResourcePatch",
+        "RawResourcePatch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pixel Cam compatibility for Samsung S25 Ultra [BETA TEST - quality not optimized] - Standard",
+      "description": "BETA TEST: makes Google Pixel Camera work on the Samsung Galaxy S25 Ultra. Photos can be taken, but photo quality is not optimized yet. This option keeps the original app identity, so it replaces the original Pixel Camera if it is installed.",
+      "default": true,
+      "dependencies": [
+        "Patch",
+        "RawResourcePatch",
+        "Patch",
+        "RawResourcePatch",
+        "RawResourcePatch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "ResourcePatch",
+        "RawResourcePatch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch",
+        "Patch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Prevent screenshot detection",
       "description": "Stops the app noticing when you take a screenshot or record the screen.",
       "default": true,
@@ -3354,7 +3518,7 @@
     },
     {
       "name": "ROM compatibility layer",
-      "description": "Lets Pixel Launcher run on non-Pixel Android 16 ROMs, -tested in HyperOS",
+      "description": "Lets Pixel Launcher run on non-Pixel Android 16 ROMs (tested on HyperOS)",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -3803,7 +3967,9 @@
       "name": "Remove ads",
       "description": "Skips interstitials, rewarded videos and banners; the game follows its own no-ad flow.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.taptaptales.hellokittyandfriends",
@@ -4554,6 +4720,53 @@
               "version": "452.1.0.53.64",
               "versionCodes": {
                 "ARM64_V8A": 385811006
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Internal Options menu (Samsung Store 12.1.03)",
+      "description": "Samsung Galaxy Store build ONLY (12.1.03). Shows the 'Internal Options' item in the side menu, with Adobe's internal feature toggles (CAI, AI Tools, Reels, BYOCR).\n\nTIP: log in with your Adobe account in the app for the premium features to show.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.adobe.lrmobile",
+          "name": "Lightroom",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.1.02",
+              "versionCodes": {
+                "ARM64_V8A": 711201400,
+                "ARMEABI_V7A": 711201400,
+                "X86_64": 711201400,
+                "X86": 711201400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.1.03",
+              "versionCodes": {
+                "ARM64_V8A": 711201500,
+                "ARMEABI_V7A": 711201500,
+                "X86_64": 711201500,
+                "X86": 711201500
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6275,7 +6488,7 @@
           "packageName": "net.apex_designs.pb3",
           "name": "Payback 3",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": null,
           "signatures": null,
           "targets": [
@@ -6286,6 +6499,18 @@
                 "ARMEABI_V7A": 22,
                 "X86_64": 22,
                 "X86": 22
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.0.6",
+              "versionCodes": {
+                "ARM64_V8A": 25,
+                "ARMEABI_V7A": 25,
+                "X86_64": 25,
+                "X86": 25
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6732,11 +6957,13 @@
       "options": []
     },
     {
-      "name": "Unlock premium (Samsung Store 12.1.02)",
-      "description": "Samsung Galaxy Store build ONLY (12.1.02, Adobe-signed, no PairIP). Unlocks premium features so paid tools and filters are available for free.",
+      "name": "Unlock premium (Samsung Store 12.1.03)",
+      "description": "Samsung Galaxy Store build ONLY (12.1.03, Adobe-signed, no PairIP). Unlocks premium features so paid tools and filters are available for free.\n\nTIP: log in with your Adobe account in the app for the premium features to show.",
       "default": true,
       "dependencies": [
-        "BytecodePatch"
+        "BytecodePatch",
+        "ResourcePatch",
+        "RawResourcePatch"
       ],
       "compatiblePackages": [
         {
@@ -6754,6 +6981,18 @@
                 "ARMEABI_V7A": 711201400,
                 "X86_64": 711201400,
                 "X86": 711201400
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "12.1.03",
+              "versionCodes": {
+                "ARM64_V8A": 711201500,
+                "ARMEABI_V7A": 711201500,
+                "X86_64": 711201500,
+                "X86": 711201500
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7182,6 +7421,36 @@
       "options": []
     },
     {
+      "name": "Yoosee AMOLED Black Theme",
+      "description": "Forces true-black screen surfaces with dark-gray cards and bottom bar, and turns black text light gray (AMOLED-friendly).",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoosee",
+          "name": "Yoosee",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3090F0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.48.1",
+              "versionCodes": {
+                "ARM64_V8A": 64741
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Yoosee Remove Ads",
       "description": "Removes the opening ad, banners and rewarded videos, and stops the ad service from starting.",
       "default": true,
@@ -7196,9 +7465,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "6.47.1",
+              "version": "6.48.1",
               "versionCodes": {
-                "ARM64_V8A": 6464
+                "ARM64_V8A": 64741
               },
               "isExperimental": false,
               "minSdk": null,
@@ -7224,9 +7493,9 @@
           "signatures": null,
           "targets": [
             {
-              "version": "6.47.1",
+              "version": "6.48.1",
               "versionCodes": {
-                "ARM64_V8A": 6464
+                "ARM64_V8A": 64741
               },
               "isExperimental": false,
               "minSdk": null,

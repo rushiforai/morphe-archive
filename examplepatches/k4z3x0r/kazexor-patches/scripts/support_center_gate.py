@@ -25,7 +25,8 @@ from typing import Dict, List, Tuple
 
 REQUIRED_APPS: Dict[str, Tuple[str, ...]] = {
     "locket": ("extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettingsDialog.java",),
-    "zalo": ("extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java",),
+    "zalo": ("extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java",
+             "extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaloHubHost.java"),
 }
 
 REQUIRED_REDACTION_MARKERS = [
@@ -153,10 +154,15 @@ def main() -> int:
                 errors.append(f"[{app}] Missing hub file: {rel}")
             else:
                 combined += f.read_text(encoding="utf-8")
-        uses_hero = "AuroraHubChrome.buildHeroDashboard(" in combined
+        # The shared AuroraControlHub engine builds the hero and applies RTL for its hosts.
+        engine = aurora_dir / "AuroraControlHub.java"
+        uses_engine = "AuroraControlHub." in combined and engine.is_file() and all(
+            call in engine.read_text(encoding="utf-8")
+            for call in ("AuroraHubChrome.buildHeroDashboard(", "applyLayoutDirection("))
+        uses_hero = uses_engine or "AuroraHubChrome.buildHeroDashboard(" in combined
         has_support = uses_hero or ("AuroraSupportCenterDialog.show(" in combined)
         has_picker = uses_hero or ("AuroraLanguagePickerDialog.show(" in combined)
-        has_rtl = "applyLayoutDirection(" in combined
+        has_rtl = uses_engine or "applyLayoutDirection(" in combined
         app_coverage[app] = {
             "support_center": has_support,
             "language_picker": has_picker,

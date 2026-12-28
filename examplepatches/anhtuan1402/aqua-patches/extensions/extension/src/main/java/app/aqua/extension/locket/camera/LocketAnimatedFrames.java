@@ -97,8 +97,8 @@ public final class LocketAnimatedFrames {
             if (photo.isMutable() && photo.getConfig() == Bitmap.Config.ARGB_8888) {
                 out = photo;
             } else {
-                out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                new Canvas(out).drawBitmap(photo, 0f, 0f, null);
+                out = LocketFilmStyle.toMutableSoftwareBitmap(photo);
+                if (out == null) return photo;
             }
             Canvas canvas = new Canvas(out);
             drawFrame(canvas, w, h, themeId, currentPhase01(), signature);

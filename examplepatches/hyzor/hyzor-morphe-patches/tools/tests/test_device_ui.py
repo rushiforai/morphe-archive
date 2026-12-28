@@ -13,10 +13,10 @@ from check_updates import discover_apps  # noqa: E402
 APP = "com.example.app"
 
 
-def node(text="", id="", bounds="[0,0][100,100]", package=APP):
+def node(text="", id="", bounds="[0,0][100,100]", package=APP, focused="false"):
     return (
         f'<node text="{text}" content-desc="" resource-id="{package}:id/{id}" '
-        f'package="{package}" bounds="{bounds}"/>'
+        f'package="{package}" bounds="{bounds}" focused="{focused}"/>'
     )
 
 
@@ -26,12 +26,10 @@ class FakeDevice:
     def __init__(self, *screens):
         self.screens = list(screens)
         self.taps = []
+        self.reads = 0
+        self.moving = False
 
     def shell(self, *command):
-        if command[:2] == ("uiautomator", "dump"):
-            return "UI hierchary dumped to: x"
-        if command[0] == "cat":
-            return f"<hierarchy>{self.screens[0]}</hierarchy>"
         if command == ("wm", "size"):
             return "Physical size: 1080x2400"
         if command == ("wm", "density"):
@@ -41,6 +39,11 @@ class FakeDevice:
         if command[1] == "tap":
             self.taps.append(tuple(map(int, command[2:])))
         return ""
+
+    def screen_xml(self):
+        self.reads += 1
+        moving = f'<node text="{self.reads}" bounds="[0,0][1,1]"/>' if self.moving else ""
+        return f"<hierarchy>{self.screens[0]}{moving}</hierarchy>"
 
     def screenshot(self, path):
         pass
@@ -57,6 +60,12 @@ class UiTest(unittest.TestCase):
         ui.tap("settings")
         ui.tap("#menu")
         self.assertEqual(self.device.taps, [(100, 200), (100, 200)])
+
+    def test_names_only_the_permissions_that_are_left(self):
+        ui = self.ui(node())
+        self.device.shell = lambda *_: "permission.AD_ID: granted\npermission.READ_PHONE_STATE_OTHER"
+        ui.check_removed_permissions("permission.AD_ID", "permission.READ_PHONE_STATE")
+        self.assertEqual(ui.results, [("permissions removed", False, "permission.AD_ID")])
 
     def test_a_missing_element_means_the_flow_changed(self):
         ui = self.ui(node("Something new"))
@@ -85,6 +94,51 @@ class UiTest(unittest.TestCase):
         ui = self.ui(node("Start", bounds="[0,2139][100,2264]"), node("Scrolled"))
         ui.tap("Start")
         self.assertEqual(self.device.taps, [(50, 2201)])
+
+    def test_a_remote_moves_the_focus_to_the_row_around_a_label(self):
+        def screen(focused_row):
+            rows = "".join(
+                node(bounds=f"[0,{top}][500,{top + 100}]", focused=str(top == focused_row).lower())
+                for top in (0, 100)
+            )
+            return rows + node("About", bounds="[50,120][200,180]")
+
+        ui = self.ui(screen(0))
+        pressed = []
+
+        def press(key):
+            pressed.append(key)
+            self.device.screens = [screen(100)]
+
+        with mock.patch.object(ui, "press", press):
+            ui.select("About")
+            self.assertEqual(pressed, ["DPAD_DOWN", "DPAD_CENTER"])
+            with self.assertRaisesRegex(du.FlowChanged, "Missing"):
+                ui.select("Missing")
+
+    def test_typed_text_is_quoted_for_the_device_shell(self):
+        ui = self.ui(node("Address"))
+        with mock.patch.object(self.device, "shell", wraps=self.device.shell) as shell:
+            ui.type("http://host/?a=1&b=2")
+        self.assertEqual(shell.call_args_list[0].args, ("input", "text", "'http://host/?a=1&b=2'"))
+
+    def test_scrolls_until_the_target_or_the_end(self):
+        ui = self.ui(node("One"), node("Two"), node("Three"))
+        self.assertEqual(ui.scroll_to("Two").text, "Two")
+        with self.assertRaisesRegex(du.FlowChanged, "Missing"):
+            ui.scroll_to("Missing")
+
+    def test_settles_once_two_reads_match(self):
+        ui = self.ui(node("Menu"))
+        ui.settle()
+        self.assertEqual(self.device.reads, 2)
+
+    def test_a_screen_that_keeps_moving_does_not_block_the_flow(self):
+        ui = self.ui(node("Menu"))
+        self.device.moving = True
+        with mock.patch.object(du, "SETTLE_SECONDS", 0.01):
+            ui.tap("Menu")
+        self.assertEqual(self.device.taps, [(50, 50)])
 
     def test_a_failed_check_does_not_stop_the_flow(self):
         ui = self.ui(node("Free plan"))
@@ -137,6 +191,11 @@ class FlowModulesTest(unittest.TestCase):
         for path in (Path(dt.__file__).parent / "device_flows").glob("[!_]*.py"):
             self.assertIn(path.stem, packages)
             self.assertTrue(callable(dt.load_flow(packages[path.stem]).run))
+
+    def test_every_app_has_a_flow(self):
+        flows = {path.stem for path in (Path(dt.__file__).parent / "device_flows").glob("[!_]*.py")}
+        missing = {app.folder for app in discover_apps()} - flows
+        self.assertEqual(missing, set(), "every app needs tools/device_flows/<app>.py")
 
 
 if __name__ == "__main__":

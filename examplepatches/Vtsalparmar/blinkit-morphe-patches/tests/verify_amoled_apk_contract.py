@@ -112,8 +112,8 @@ if __name__ == "__main__":
     assert [x[0] for x in ops]==[0x6e,0x71,0x0a,0x0f]
     assert ops[1][2][2:]==("I",["Landroid/content/Context;","I"])
     assert tuple(ops[2][1])==(0x000a,) and tuple(ops[3][1])==(0x000f,)
-    app=check_method("Lcom/blinkit/BlinkitApplication;","f","V",[],17,20)
-    assert app[0][0]==0x08
+    app=check_method("Lcom/blinkit/BlinkitApplication;","f","V",[],17,20 if variant=="lit" else 16)
+    assert app[0][0]==(0x08 if variant=="lit" else 0x62)
     context="Lcom/blinkit/blink/config/compose/theme/context/a;"
     resolver="Lcom/blinkit/blink/config/compose/color/resolver/a;"
     spec="Lcom/blinkit/blink/config/core/color/spec/b;"
@@ -128,14 +128,15 @@ if __name__ == "__main__":
     color="Landroidx/compose/ui/graphics/u;"
     assert any(m[:3]==("<init>","V",["J"]) and m[3]&1 for m in defined[color][0]["methods"])
     check_field(color,"a","J",17)
-    compose=check_method(context,"a",color,["Lcom/blinkit/blink/config/core/color/spec/d;"],17,9)
+    compose=check_method(context,"a",color,["Lcom/blinkit/blink/config/core/color/spec/d;"],17,9 if variant=="lit" else 3)
     assert compose[0][0]==0x6e and compose[0][2][:2]==("Ljava/lang/Object;","getClass")
-    assert any(x[0]==0x62 and x[2]==(mode,"DARK",mode) for x in compose)
+    if variant=="lit":assert any(x[0]==0x62 and x[2]==(mode,"DARK",mode) for x in compose)
+    else:assert any(x[0]==0x6e and x[2][:2]==(resolver,"p") for x in compose)
     assert any(x[0]==0x70 and x[2]==(color,"<init>","V",["J"]) for x in compose)
     sheet="Lcom/blinkit/consumerapp/ui/base/ViewBindingBottomSheetFragment;"
     picker="Lcom/blinkit/consumerapp/ui/screens/address/searchAddress/view/SearchAddressBottomSheet;"
     assert defined[picker][0]["super"]=="Lcom/blinkit/consumerapp/ui/base/BaseBottomSheetFragment;"
-    lifecycle_name="m3" if variant=="lit" else "l3"
+    lifecycle_name="m3" if variant=="lit" else "y3"
     lifecycle=check_method(sheet,lifecycle_name,"V",["Landroid/view/View;","Landroid/os/Bundle;"],17,3)
     assert [op[0] for op in lifecycle]==[0x6e,0x6f,0x6e,0x0e]
     assert lifecycle[0][2][:2]==("Ljava/lang/Object;","getClass")

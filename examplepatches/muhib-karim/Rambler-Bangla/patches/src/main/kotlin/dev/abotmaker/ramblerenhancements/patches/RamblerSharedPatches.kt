@@ -66,6 +66,8 @@ internal const val OFFLINE_VOICE_SELECTOR_RUNTIME_TYPE = "$EXT_PKG/RamblerOfflin
 internal const val VOICE_TRANSLATE_RUNTIME_TYPE = "$EXT_PKG/RamblerVoiceTranslateRuntime;"
 internal const val STANDARD_VOICE_RUNTIME_TYPE = "$EXT_PKG/RamblerStandardVoiceRuntime;"
 internal const val XML_CACHE_GUARD_TYPE = "$EXT_PKG/RamblerXmlCacheGuard;"
+internal const val AKKHOR_LAYOUT_RUNTIME_TYPE = "$EXT_PKG/RamblerAkkhorLayoutRuntime;"
+internal const val TYPE_EXPANDED_CHILD_LINEAR_LAYOUT = "Lcom/google/android/libraries/inputmethod/widgets/ExpandedChildLinearLayout;"
 
 internal enum class RamblerFeature {
     WAVEFORM, CUSTOM_INSTRUCTIONS, PERSONAL_DICTIONARY, CONTACT_NAMES, CURSOR_EDITING, APP_CONTEXT, PRODUCTIVITY_TOOLS, BANGLA_LITE_SCRIPT, BANGLA_PHONETIC,
@@ -589,6 +591,7 @@ internal fun rewriteDynamicConfigClinitOnClass(configClass: MutableClass, state:
     for (feature in RamblerFeature.entries) putBool("FEATURE_${feature.name}", feature in state.selectedFeatures && (feature != ROW_SWIPE_UNDO || state.rowSwipeTouchHookInstalled))
     putBool("FEATURE_PER_APP_AUTOCORRECT", state.perAppAutocorrectHookInstalled)
     putBool("OFFLINE_VOICE_DEV_BUILD", state.offlineVoiceDevUnlock)
+    sb.appendLine("const v0, 0x${AKKHOR_DEFAULT_ZWNJ_VIEW_ID.toString(16)}\nsput v0, $DYNAMIC_CONFIG_TYPE->AKKHOR_ZWNJ_VIEW_ID:I")
 
     val fl = state.flagTargets; val hf = state.hiddenFlagOverrideTargets; val hfFb = !state.hiddenFlagOverrideResolutionAttempted
     val wf = state.waveformTargets; val ms = state.museStatsTargets; val pr = state.prefsTargets; val pl = state.prefLaunchTargets

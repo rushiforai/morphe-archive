@@ -21,6 +21,22 @@ public final class MenuBridge {
         Row(Object item, Object urn, String title) { this.item=new WeakReference<>(item); this.urn=urn; this.title=title; }
     }
     private MenuBridge() {}
+    private static WeakReference<android.app.Dialog> menuWindow = new WeakReference<>(null);
+    static void onDialogShown(android.app.Dialog dialog) {
+        menuWindow = new WeakReference<>(dialog);
+    }
+    private static void closeTrackMenu(Activity host) {
+        android.app.Dialog dialog = menuWindow.get();
+        if (dialog == null || !dialog.isShowing() || dialog.getWindow()==null) return;
+        Window window = dialog.getWindow();
+        View decor=window.peekDecorView();
+        if (decor==null || !decor.hasWindowFocus()) return;
+        Activity owner=dialog.getOwnerActivity();
+        if (owner==null) owner=MorpheSettingsMenu.findActivity(dialog.getContext());
+        if (owner!=null && owner!=host) return;
+        menuWindow.clear();
+        dialog.dismiss();
+    }
     public static void onResume(Activity value) {
         activity = new WeakReference<>(value);
     }
@@ -211,8 +227,15 @@ public final class MenuBridge {
                     }
                     if (matched != null) {
                         Activity host = activity.get();
-                        if (host!=null && !host.isFinishing() && !host.isDestroyed())
-                            PlaybackBridge.download(host,matched.urn,matched.title);
+                        if (host!=null && !host.isFinishing() && !host.isDestroyed()) {
+                            try { closeTrackMenu(host); }
+                            catch (RuntimeException e) { Log.w("SoundCloudPatch","Cannot dismiss track menu",e); }
+                            Row selected=matched;
+                            host.getWindow().getDecorView().post(()->{
+                                if (!host.isFinishing() && !host.isDestroyed())
+                                    PlaybackBridge.download(host,selected.urn,selected.title);
+                            });
+                        }
                         return true;
                     }
                     if(value != null && value.getClass().getName().endsWith("TrackMenuItem$SelectiveDownload")) {

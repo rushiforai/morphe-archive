@@ -37,6 +37,32 @@ class VideoQualityControlTest {
     }
 
     @Test
+    void restoreFullHdIfAbortedRevertsOnlyUncommittedFullHdGesture() throws Exception {
+        java.lang.reflect.Field preferField = VideoQualityControl.class.getDeclaredField("preferFullHd");
+        java.lang.reflect.Field autoAtField = VideoQualityControl.class.getDeclaredField("autoRowSelectedAt");
+        preferField.setAccessible(true);
+        autoAtField.setAccessible(true);
+
+        preferField.setBoolean(null, true);
+        autoAtField.setLong(null, 5000L);
+        VideoQualityControl.restoreFullHdIfAborted(true, false, false, 1234L);
+        assertFalse(preferField.getBoolean(null));
+        assertEquals(1234L, autoAtField.getLong(null));
+
+        preferField.setBoolean(null, true);
+        autoAtField.setLong(null, 5000L);
+        VideoQualityControl.restoreFullHdIfAborted(true, true, false, 1234L);
+        assertTrue(preferField.getBoolean(null));
+        assertEquals(5000L, autoAtField.getLong(null));
+
+        preferField.setBoolean(null, false);
+        autoAtField.setLong(null, 7000L);
+        VideoQualityControl.restoreFullHdIfAborted(false, false, true, 1234L);
+        assertFalse(preferField.getBoolean(null));
+        assertEquals(7000L, autoAtField.getLong(null));
+    }
+
+    @Test
     void rewriteStreamUrlUpgradesFreeLiveMasterOnly() {
         Object player = new Object();
         String upgraded = VideoQualityControl.rewriteStreamUrl(

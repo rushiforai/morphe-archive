@@ -1,5 +1,6 @@
 package app.template.patches.opera.gx
 
+import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
@@ -63,7 +64,7 @@ private fun gxDefaults(name: String, description: String, targets: Map<String, P
                 call.registerE != 1 || call.registerF != 2 || reg(5) != 0 ||
                 dest.definingClass != cls.type || dest.type != cls.type || dest.name != "V") reject()
             m.replaceInstruction(2, BuilderInstruction11n(Opcode.CONST_4, 2, 1 - old))
-            println("GX default $key changed from $old to ${1 - old}")
+            patchLog.info("GX default $key changed from $old to ${1 - old}")
         }
         if (seen != targets.keys) throw PatchException("Missing GX 3.3.19 preference definitions")
     }

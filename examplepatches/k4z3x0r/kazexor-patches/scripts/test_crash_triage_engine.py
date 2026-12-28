@@ -4,14 +4,12 @@
 from __future__ import annotations
 
 import json
-import sys
 import tempfile
 import time
 import unittest
 import zipfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crash_triage_engine as cte  # noqa: E402
 import verify_return_hooks_audit as vrha  # noqa: E402
 
@@ -76,7 +74,7 @@ class CrashTriageEngineTest(unittest.TestCase):
                     [
                         {
                             "number": 23,
-                            "title": "Bug capcut",
+                            "title": "Bug netflix",
                             "body": "Phiên bản ứng dụng này không an toàn. Hãy tải phiên bản mới nhất.",
                             "comments": [],
                         }
@@ -87,7 +85,7 @@ class CrashTriageEngineTest(unittest.TestCase):
             issue_events = cte.load_diagnostic_bundle(jpath)
             self.assertEqual(len(issue_events), 1)
             self.assertEqual(issue_events[0]["category"], "security_anti_tamper")
-            self.assertEqual(issue_events[0]["app"], "CapCut")
+            self.assertEqual(issue_events[0]["app"], "Netflix")
 
     def test_return_hook_auditor_flags_unguarded_p1_and_allows_guarded(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

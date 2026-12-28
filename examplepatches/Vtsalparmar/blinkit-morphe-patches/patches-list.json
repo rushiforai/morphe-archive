@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "patches": [
     {
       "name": "AMOLED dark mode",
@@ -18,9 +18,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -47,9 +47,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -76,9 +76,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -105,9 +105,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -134,9 +134,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -163,9 +163,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -192,9 +192,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -221,9 +221,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -250,9 +250,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -279,9 +279,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -308,9 +308,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -337,9 +337,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -366,9 +366,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -395,9 +395,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -424,9 +424,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -453,67 +453,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fixed Order Again tab",
-      "description": "Shows your grocery order history in the Order Again tab.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.grofers.customerapp",
-          "name": "Blinkit",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#F8CB46",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.45.1",
-              "versionCodes": {
-                "ARM64_V8A": 280180451
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fixed Order Again tab (Lit)",
-      "description": "Shows your grocery order history in the Order Again tab.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.grofers.customerapp.lit",
-          "name": "Blinkit Lit",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F8CB46",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.45.1",
-              "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -540,9 +482,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -569,9 +511,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -598,9 +540,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -627,9 +569,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -656,9 +598,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -685,9 +627,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -714,9 +656,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -743,9 +685,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -772,9 +714,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -801,9 +743,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -830,9 +772,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -859,9 +801,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -888,9 +830,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -917,9 +859,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -946,9 +888,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,
@@ -975,9 +917,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.45.1",
+              "version": "18.49.1",
               "versionCodes": {
-                "ARM64_V8A": 280180451
+                "ARM64_V8A": 280180491
               },
               "isExperimental": false,
               "minSdk": null,

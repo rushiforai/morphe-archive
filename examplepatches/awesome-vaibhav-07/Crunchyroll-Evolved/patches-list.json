@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.4",
+  "version": "1.6.2",
   "patches": [
     {
       "name": "18dp Rounded Posters & Glass Edge Glow",
@@ -220,7 +220,7 @@
     },
     {
       "name": "Show Page, Episodes, Season Picker & Music Glass",
-      "description": "Liquid Glass Anime Details redesign: ambient bokeh poster backdrop with scroll blur, centered top-right overflow glass circle, glowing episode items, season picker dialog, ShowCta pill, and Featured Music carousel.",
+      "description": "Liquid Glass Anime Details redesign: ambient bokeh poster backdrop with scroll blur, centered top-right overflow glass circle, episode Dub/Sub availability indicators (bottom-left thumbnail badge), season picker dialog, ShowCta pill, and Featured Music carousel.",
       "default": true,
       "category": "Liquid Glass UI",
       "compatiblePackages": [
@@ -328,7 +328,7 @@
     },
     {
       "name": "Watch Screen Portrait Glass Details",
-      "description": "Liquid Glass styling for portrait WatchScreenActivity: glowing episode header/actions card, Content Advisory warm-orange rim glow card, clean Next Episode section header, and centered All Episodes pill.",
+      "description": "Liquid Glass styling for portrait WatchScreenActivity: glowing episode header/actions card, Content Advisory warm-orange rim glow card, clean Next Episode section header with dynamic Dub/Sub availability label, and centered All Episodes pill.",
       "default": true,
       "category": "Liquid Glass UI",
       "compatiblePackages": [

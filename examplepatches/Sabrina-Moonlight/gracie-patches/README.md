@@ -1,29 +1,45 @@
-# 🌸 Gracie Patches
+# gracie-patches
 
-<p align="center">🌷 · 💐 · 🪻 · 🌼 · 🌸</p>
-
-A little garden of **[Morphe](https://morphe.software)** patches for the apps I open every single day. I started it to learn how patching works, and I keep adding to it as I go.
-
-> [!NOTE]
-> Unofficial and not made by the Morphe team. I build these with the help of AI and try them on my own phone, so something may not behave the same on yours.
-
-## 🌿 Add it to Morphe
-
-Tap the button, or paste the link as a source in Morphe Manager:
-
-<a href="https://morphe.software/add-source?github=Sabrina-Moonlight/gracie-patches">
-  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
-</a>
-
-```
-https://github.com/Sabrina-Moonlight/gracie-patches
-```
-
-## 🌷 Available patches
+Parches para Morphe. La lista de abajo se actualiza sola en cada publicación.
 
 <!-- PATCHES_START -->
-> **[v1.0.104](https://github.com/Sabrina-Moonlight/gracie-patches/releases/tag/v1.0.104)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;15 patches total
-<details open>
+> **[v1.0.123](https://github.com/Sabrina-Moonlight/gracie-patches/releases/tag/v1.0.123)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;21 patches total
+<details>
+<summary>🌸 Pixels&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.tribalfs.pixels`
+
+**🌻 Supported versions:**
+
+| 4.42 |
+| :---: |
+
+| 🌷&nbsp;Patch | 💐&nbsp;Description | 🪻&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable PairIP license shutdown](#disable-pairip-license-shutdown) | Stops PairIP System.exit on open and delayed shutdown; fixes Application.attachBaseContext. |  |
+| [Unlock premium and hide ads](#unlock-premium-and-hide-ads) | Disables PairIP shutdown, forces purchases owned, skips ads without black placeholders. |  |
+
+</details>
+
+<details>
+<summary>🌸 Quetta Browser&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `net.quetta.browser`
+
+**🌻 Supported versions:**
+
+| 2.2.7 |
+| :---: |
+
+| 🌷&nbsp;Patch | 💐&nbsp;Description | 🪻&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable default tracking](#disable-default-tracking) | Flips the shipped defaults so Mixpanel analytics, the daily ping, crash reporting and the yt-proxy tunnel are off/blocked out of the box. Settings toggles are left in place; a user can still turn things back on. |  |
+
+</details>
+
+<details>
 <summary>🌸 Quick Settings&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -40,7 +56,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Orientation Control&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -57,7 +73,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Themezy&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -75,7 +91,36 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
+<summary>🌸 Fun For Toddlers&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.tappyhappy.funfortoddlers`
+
+**🌻 Supported versions:**
+
+| 1.15 |
+| :---: |
+
+| 🌷&nbsp;Patch | 💐&nbsp;Description | 🪻&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock all levels](#unlock-all-levels) | Forces purchase flag true so every content pack is available. |  |
+
+</details>
+
+<details>
+<summary>🌸 Puzzle For Children&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.tappyhappy.puzzleforchildren`
+
+| 🌷&nbsp;Patch | 💐&nbsp;Description | 🪻&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock all levels](#unlock-all-levels) | Forces purchase flag true so every puzzle pack is available. |  |
+
+</details>
+
+<details>
 <summary>🌸 Aesthetic Widgets&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -92,7 +137,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Glassix: Glass Widgets & Theme&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -109,7 +154,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Glass Widgets&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -126,7 +171,24 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
+<summary>🌸 Kids Learning Games&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.joongly.kids.learning.games`
+
+**🌻 Supported versions:**
+
+| 1.29 |
+| :---: |
+
+| 🌷&nbsp;Patch | 💐&nbsp;Description | 🪻&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock premium](#unlock-premium) | Unlocks levels and hides lock icons via CheckFullVersion unlock loop. |  |
+
+</details>
+
+<details>
 <summary>🌸 Minimal Widgets&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -143,7 +205,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Puzzles Kids&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -151,11 +213,11 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 | 🌷&nbsp;Patch | 💐&nbsp;Description | 🪻&nbsp;Options |
 |----------|----------------|-----------|
-| [Unlock premium](#unlock-premium) | Unlocks levels, hides Rate Us / More Apps / in-house promos, no ads. |  |
+| [Unlock premium](#unlock-premium) | v09: exact fields + global LDRB scan + safe gates |  |
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Screen Recording App&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -172,7 +234,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Hamster Escape&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -184,7 +246,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌸 Kids doctor games&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -201,7 +263,7 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 
 </details>
 
-<details open>
+<details>
 <summary>🌼 Universal&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
@@ -214,26 +276,3 @@ https://github.com/Sabrina-Moonlight/gracie-patches
 </details>
 
 <!-- PATCHES_END -->
-
-## 🛠️ Behind the scenes
-
-The AI writes the changes, following the rules in [`AGENTS.md`](AGENTS.md) and the notes in [`Morphe-Development-Guide.md`](Morphe-Development-Guide.md). Then:
-
-1. I upload the files to `Drop-Files/`.
-2. **Sort Uploads** puts each one in its place.
-3. **Release** builds the patches and publishes them by itself.
-
-## 🔧 Build it yourself
-
-You don't have to: **Release** already does it. But if you want to:
-
-- Run `./gradlew buildAndroid`
-- Your `.mpp` file will be in `patches/build/libs/patches-*.mpp`
-
-More details in the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation).
-
-## 📄 License
-
-Gracie Patches uses the [GNU General Public License v3.0](LICENSE). See also [NOTICE](NOTICE).
-
-<p align="center">🌸 · 💐 · 🪻 · 🌼 · 🌷</p>

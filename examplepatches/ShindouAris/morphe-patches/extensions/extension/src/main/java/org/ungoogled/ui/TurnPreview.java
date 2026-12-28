@@ -4,9 +4,11 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -50,6 +52,13 @@ public final class TurnPreview implements Application.ActivityLifecycleCallbacks
     private volatile int nightOverride;
     private volatile int style = STYLE_V1;
     private String lastLocaleTag = "";
+    private volatile Context appContext;
+    private volatile float lastCardW;
+    private volatile float lastDensity;
+    private volatile boolean hasLayoutHint;
+    private final Object prewarmLock = new Object();
+    private long lastPrewarmKey;
+    private boolean lastPrewarmNight;
 
     private final Object replayExecLock = new Object();
     private ExecutorService replayExec;
@@ -136,6 +145,7 @@ public final class TurnPreview implements Application.ActivityLifecycleCallbacks
     void onPreferenceDisabled() {
         temporaryStock = false;
         GuidanceBus.setRetainLastRoute(false);
+        resetPrewarmState();
         detachGuidanceListener();
     }
 
@@ -148,7 +158,81 @@ public final class TurnPreview implements Application.ActivityLifecycleCallbacks
     void onStyleChanged(int newStyle) {
         style = newStyle;
         settingsGen.incrementAndGet();
+        resetPrewarmState();
         if (listening) GuidanceBus.replayTurnPreview(guidanceListener);
+    }
+
+    void updateLayoutHint(float cardW, float density) {
+        if (cardW > 0f && density > 0f) {
+            lastCardW = cardW;
+            lastDensity = density;
+            hasLayoutHint = true;
+        }
+    }
+
+    private void resetPrewarmState() {
+        synchronized (prewarmLock) {
+            lastPrewarmKey = 0L;
+            lastPrewarmNight = false;
+        }
+    }
+
+    private boolean resolveUiNight(Context context) {
+        if (nightOverride != 0) {
+            return nightOverride == Configuration.UI_MODE_NIGHT_YES;
+        }
+        try {
+            Configuration config = context.getResources().getConfiguration();
+            return config != null
+                    && (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static int prefetchPriorityFor(int index) {
+        switch (index) {
+            case 0: return TurnPreviewTileStore.PRIO_PREFETCH_STEP1;
+            case 1: return TurnPreviewTileStore.PRIO_PREFETCH_STEP2;
+            default: return TurnPreviewTileStore.PRIO_PREFETCH_STEP3;
+        }
+    }
+
+    private void prewarmSnapshot(TurnPreviewData data) {
+        Context ctx = appContext;
+        if (ctx == null || data == null || data.mapPreview == null || temporaryStock) return;
+        boolean mapNight = Shapes.turnPreviewMapNight(ctx, resolveUiNight(ctx));
+        long curKey = data.mapPreview.key;
+        synchronized (prewarmLock) {
+            if (lastPrewarmKey == curKey && lastPrewarmNight == mapNight) return;
+            lastPrewarmKey = curKey;
+            lastPrewarmNight = mapNight;
+        }
+        float cardW;
+        float density;
+        if (hasLayoutHint) {
+            cardW = lastCardW;
+            density = lastDensity;
+        } else {
+            DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+            density = dm.density > 0f ? dm.density : 1f;
+            float heightDp = dm.heightPixels / density;
+            float cardScale = Math.max(0.72f, Math.min(1.0f, Math.max(1f, heightDp - 48f) / 480f));
+            cardW = 156f * density * cardScale;
+        }
+        if (cardW <= 0f || density <= 0f) return;
+        TurnPreviewTileStore store = TurnPreviewTileStore.getInstance(ctx);
+        long gen = store.advancePrefetchGeneration();
+        TurnPreviewMapRenderer.prewarm(data.mapPreview, cardW, density, mapNight,
+                true, TurnPreviewTileStore.PRIO_CURRENT_FOCUS, 0L, store);
+        TurnPreviewData.MapPreview[] upcoming = data.upcomingMapPreviews;
+        if (upcoming != null) {
+            for (int i = 0; i < upcoming.length; i++) {
+                if (upcoming[i] == null) continue;
+                TurnPreviewMapRenderer.prewarm(upcoming[i], cardW, density, mapNight,
+                        false, prefetchPriorityFor(i), gen, store);
+            }
+        }
     }
 
     boolean isMapsInPiP() {
@@ -231,6 +315,10 @@ public final class TurnPreview implements Application.ActivityLifecycleCallbacks
         final int unit = unitMode;
         final boolean includeMap = style == STYLE_V2;
         final TurnPreviewData.Snapshot snap = TurnPreviewData.read(guidedRoute, unit, includeMap);
+        if (includeMap && !snap.ended && snap.data != null && snap.data.mapPreview != null
+                && !temporaryStock && appContext != null) {
+            prewarmSnapshot(snap.data);
+        }
         if (snap.ended && guidedRoute != null) GuidanceBus.clearLastRouteIfSame(guidedRoute);
         main.post(() -> {
             if (!listening || gen < minValidGen || isStale(routeSeq, gen)) return;
@@ -259,6 +347,7 @@ public final class TurnPreview implements Application.ActivityLifecycleCallbacks
     private void closeSession() {
         activeSession = false;
         inPiP = false;
+        resetPrewarmState();
         if (session != null) {
             session.close();
             session = null;
@@ -274,6 +363,9 @@ public final class TurnPreview implements Application.ActivityLifecycleCallbacks
         boolean pip = activity.isInPictureInPictureMode();
         boolean wasPiP = inPiP;
         boolean settingsChanged = refreshMapsSettings(activity, false);
+        if (appContext == null) {
+            appContext = activity.getApplicationContext();
+        }
         if (!enabled(activity)) {
             temporaryStock = false;
             GuidanceBus.setRetainLastRoute(false);
@@ -283,6 +375,9 @@ public final class TurnPreview implements Application.ActivityLifecycleCallbacks
         }
         GuidanceBus.setRetainLastRoute(true);
         inPiP = pip;
+        if (style == STYLE_V2 && appContext != null) {
+            TurnPreviewTileStore.getInstance(appContext);
+        }
         if (maps == activity && session != null) {
             session.onHostResumed(nightOverride);
             if (!listening) attachGuidanceListener();

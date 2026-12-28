@@ -87,7 +87,7 @@ html.inapp.cardgrow .growlater { visibility: hidden; }
    a lens bends what is under it again at every frame of a moving screen; the parts keep their tint and come back
    bent as it lands. Its own mark (data-lite, never set at Full), for the reason given at peekreset */
 html.inapp .app[data-lite] :is(.editor, .appbar), html.inapp .app[data-lite] :is(.editor, .appbar) :is(*, *::before, *::after) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html.inapp .app[data-lite] :is(.editor, .appbar) .lenscopy { visibility: hidden !important; }
+html.inapp .app[data-lite] :is(.editor, .appbar) .lqgl { visibility: hidden !important; }
 html.inapp.menupage.menupop .editor { content-visibility: visible; } /* under the menu growing out of the Back arrow (setMenu) */
 /* the bar between the screen's and the menu's (barMorph, app-post.js): the screen's layout, Reset order at its menu place */
 html.inapp .appbar.barmorph > :is(.barord, .baroff) { display: inline-flex; position: absolute; }

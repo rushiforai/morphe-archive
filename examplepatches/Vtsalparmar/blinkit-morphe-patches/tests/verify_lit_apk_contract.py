@@ -76,9 +76,9 @@ ui="com.blinkit.commons.core.cart.models.CartItemUiData"
 method(cart,"p",descriptor(container))
 method(container,"b","Ljava/util/List;")
 method(item,"d",descriptor(ui))
-for name,result in (("r","D"),("e","I"),("g","I"),("s","I")):
+for name,result in (("r","D"),("e","I"),("h","I"),("s","I")):
     method(item,name,result)
-for name,result in (("C","I"),("U","Ljava/lang/Double;"),("T","Ljava/lang/Double;"),("Y","Ljava/lang/Integer;"),("v","Ljava/lang/String;")):
+for name,result in (("F","I"),("V","Ljava/lang/Double;"),("U","Ljava/lang/Double;"),("Z","Ljava/lang/Integer;"),("v","Ljava/lang/String;")):
     method(ui,name,result)
 method("com.blinkit.quickdelivery.service.database.cart.a0","b",descriptor(item))
 
@@ -89,7 +89,7 @@ field(bar,"V0","Landroid/graphics/RectF;")
 field("com.blinkit.consumerapp.ui.bottomnavbar.i","b","Landroid/widget/FrameLayout;")
 field("com.blinkit.consumerapp.ui.bottomnavbar.i","d",descriptor(bar))
 params=descriptor("com.blinkit.commons.core.models.ApiParams")
-field("com.blinkit.commonwidgetized.compose.screens.viewmodel.ComposeCwViewModel","Z0",params)
+field("com.blinkit.commonwidgetized.compose.screens.viewmodel.ComposeCwViewModel","a1",params)
 field("com.blinkit.commonwidgetized.ui.ui.viewmodel.CwViewModel","u1",params)
 field("com.blinkit.commons.core.models.Pagination","nextApiParams",params)
 field("com.blinkit.commons.core.models.Pagination","nextUrl","Ljava/lang/String;")

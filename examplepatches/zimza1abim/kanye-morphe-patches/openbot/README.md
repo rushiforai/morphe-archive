@@ -113,4 +113,4 @@ OpenBot: https://github.com/nightly-labs/openbot
 The generated adapter contains OpenBot application code, which retains the
 upstream PolyForm Noncommercial 1.0.0 license. This patch does not relicense
 OpenBot or redistribute device font files. The font parser and scanner adapt
-the existing Notesnook implementation in this patch repository.
+an earlier implementation in this patch repository.

@@ -4459,3 +4459,13 @@ Hide Instants when there are none	Masquer Instants quand il n'y en a pas
 Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	Retire la carte d'ajout d'Instants de vos messages tant qu'aucun ami n'a d'Instant pour vous. La pile revient dès qu'il y en a un. Redémarrez Instagram pour voir le changement.
 Close Instants after the last one	Fermer Instants après le dernier
 When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	Quand vous avez vu l'Instant de chaque ami, Instants se ferme au lieu d'ouvrir son appareil photo, et ne demande donc pas l'accès à l'appareil photo.
+# context: Tab bar settings, under Hide the Messages badge; the switches that hide tabs can leave one tab, and then the whole tab bar is taken away
+Hide the tab bar with one tab left	Masquer la barre d'onglets s'il ne reste qu'un onglet
+# context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
+When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Quand les interrupteurs ci-dessus ne laissent qu'un seul onglet, la barre d'onglets disparaît et les écrans prennent sa place. Le retour fonctionne toujours. Redémarrez Instagram pour voir le changement.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Transcription dans le menu du reel
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Ajoute « Voir la transcription » au menu qu'ouvrent les trois points d'un reel quand le reel a des sous-titres. Elle liste ce que disent les sous-titres, chaque ligne avec son heure, et « Tout copier » les copie. Activez d'abord les sous-titres d'Instagram.
+View transcript	Voir la transcription
+Transcript	Transcription
+Turn on captions first.	Activez d'abord les sous-titres.

@@ -1,3 +1,29 @@
+## [1.13.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.12.0...v1.13.0) (2026-12-27)
+
+### ✨ New Features
+
+* **SmartLauncher:** allow app menus while home screen is locked ([044b8bb](https://github.com/MrCool-888/mrcool-patches/commit/044b8bb4e808c7a44eb7969e3e662c4c16e4b0c5)), closes [#38](https://github.com/MrCool-888/mrcool-patches/issues/38)
+* **SmartLauncher:** allow locked app menus in the app drawer ([0e8453d](https://github.com/MrCool-888/mrcool-patches/commit/0e8453d113c4a515449d56afe29936cd4ec8209a)), closes [#38](https://github.com/MrCool-888/mrcool-patches/issues/38)
+* **SmartLauncher:** support 6.6 build 034 ([fb2a3d4](https://github.com/MrCool-888/mrcool-patches/commit/fb2a3d42cca38d1623871da53b9782389321d7a0))
+
+## [1.13.0-dev.3](https://github.com/MrCool-888/mrcool-patches/compare/v1.13.0-dev.2...v1.13.0-dev.3) (2026-12-25)
+
+### ✨ New Features
+
+* **SmartLauncher:** allow locked app menus in the app drawer ([0e8453d](https://github.com/MrCool-888/mrcool-patches/commit/0e8453d113c4a515449d56afe29936cd4ec8209a)), closes [#38](https://github.com/MrCool-888/mrcool-patches/issues/38)
+
+## [1.13.0-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-25)
+
+### ✨ New Features
+
+* **SmartLauncher:** allow app menus while home screen is locked ([044b8bb](https://github.com/MrCool-888/mrcool-patches/commit/044b8bb4e808c7a44eb7969e3e662c4c16e4b0c5)), closes [#38](https://github.com/MrCool-888/mrcool-patches/issues/38)
+
+## [1.13.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.12.0...v1.13.0-dev.1) (2026-12-24)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 034 ([fb2a3d4](https://github.com/MrCool-888/mrcool-patches/commit/fb2a3d42cca38d1623871da53b9782389321d7a0))
+
 ## [1.12.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.11.0...v1.12.0) (2026-12-24)
 
 ### ✨ New Features

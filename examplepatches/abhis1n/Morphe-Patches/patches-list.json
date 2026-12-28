@@ -1,5 +1,5 @@
 {
-  "version": "1.0.1",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Enable Features",
@@ -16,7 +16,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.5.5",
+              "version": "26.12.2",
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -25,6 +25,46 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Allows Splitwise to work without root and use Google login by using a different package name with GmsCore (MicroG) instead of Google Play Services.",
+      "default": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.Splitwise.SplitwiseMobile",
+          "name": "Splitwise",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0045",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.12.2",
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Package name for the patched Splitwise app. Morphe MicroG requires names starting with \"app.morphe.\" unless keeping the original package name.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "app.morphe.android.splitwise",
+          "values": {
+            "Default": "app.morphe.android.splitwise",
+            "Original": "com.Splitwise.SplitwiseMobile"
+          }
+        }
+      ]
     }
   ]
 }

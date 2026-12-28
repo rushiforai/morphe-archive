@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-11-20
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.icons
@@ -13,6 +14,7 @@ package app.morphe.patches.youtube.player.icons
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -25,6 +27,7 @@ import app.morphe.patcher.patch.filePathOption
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.getResourceId
 import app.morphe.patches.shared.mapping.resourceMappingPatch
@@ -627,6 +630,10 @@ private fun BytecodePatchContext.hookPlayPauseIcons() {
     val states = setOf(play, pause, replay)
 
     method.apply {
+        if (!hookPlayPauseDelegate(play, pause, replay)) {
+            printWarn("Player icon style: unrecognized play and pause delegate, keeping native icons.")
+        }
+
         findInstructionIndicesReversed(
             methodCall(
                 opcode = Opcode.INVOKE_VIRTUAL,
@@ -666,6 +673,77 @@ private fun BytecodePatchContext.hookPlayPauseIcons() {
             )
         }
     }
+}
+
+/**
+ * In 21.49 only replay still sets the drawable directly. Both the vector and frame animation
+ * implementations share a delegate. Each state dispatches the transition first, then the still
+ * icon on a separate branch. Intercept before dispatch: a frame animation can reset the view
+ * to its native still drawable when hidden.
+ */
+internal fun MutableMethod.hookPlayPauseDelegate(play: Long, pause: Long, replay: Long): Boolean {
+    val code = instructions
+    val playIndex = code.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == play }
+    val pauseIndex = code.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == pause }
+    val replayIndex = code.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == replay }
+    if (playIndex < 0 || pauseIndex <= playIndex || replayIndex <= pauseIndex) return false
+
+    fun dispatches(start: Int, end: Int) = (start until end).filter { index ->
+        val instruction = code[index]
+        instruction.opcode == Opcode.INVOKE_INTERFACE &&
+                (instruction as FiveRegisterInstruction).registerCount == 1 &&
+                instruction.getReference<MethodReference>()?.returnType == "V"
+    }
+
+    val plays = dispatches(playIndex, pauseIndex)
+    val pauses = dispatches(pauseIndex, replayIndex)
+    if (plays.isEmpty() && pauses.isEmpty()) return true
+    if (plays.size != 2 || pauses.size != 2) return false
+
+    val view = code.firstNotNullOfOrNull { instruction ->
+        if (instruction.opcode != Opcode.IGET_OBJECT) return@firstNotNullOfOrNull null
+        instruction.getReference<FieldReference>()?.takeIf {
+            it.definingClass == definingClass && it.type == "Landroid/widget/ImageView;"
+        }
+    } ?: return false
+
+    val calls = plays + pauses
+    val delegate = code[calls.first() - 1].getReference<FieldReference>() ?: return false
+    if (delegate.definingClass != definingClass) return false
+
+    // Only borrow the receiver when each branch loads it independently from the same field.
+    for (index in calls) {
+        val load = code[index - 1]
+        val invoke = code[index] as FiveRegisterInstruction
+        if (load.opcode != Opcode.IGET_OBJECT || load.getReference<FieldReference>() != delegate ||
+            invoke.getReference<MethodReference>()?.definingClass != delegate.type ||
+            (load as TwoRegisterInstruction).registerA != invoke.registerC || load.registerB == invoke.registerC
+        ) return false
+    }
+
+    val hooks = listOf("tryPauseToPlay", "tryPlay", "tryPlayToPause", "tryPause")
+    for (position in calls.indices.reversed()) {
+        val index = calls[position]
+        val load = getInstruction<TwoRegisterInstruction>(index - 1)
+        val receiver = "v${load.registerA}"
+        val owner = "v${load.registerB}"
+        val hook = "$EXTENSION_PLAY_PAUSE_ICONS->${hooks[position]}(Landroid/widget/ImageView;)Z"
+
+        // Keep incoming branch targets on the field load. Restore the delegate for native styles
+        // and incomplete custom packs, preserving the original animation and its bookkeeping.
+        replaceInstruction(index - 1, "iget-object $receiver, $owner, $view")
+        addInstructionsWithLabels(
+            index,
+            """
+                invoke-static { $receiver }, $hook
+                move-result $receiver
+                if-nez $receiver, :done
+                iget-object $receiver, $owner, $delegate
+            """,
+            ExternalLabel("done", getInstruction(index + 1))
+        )
+    }
+    return true
 }
 
 private const val DRAWABLE_TYPE = "Landroid/graphics/drawable/Drawable;"

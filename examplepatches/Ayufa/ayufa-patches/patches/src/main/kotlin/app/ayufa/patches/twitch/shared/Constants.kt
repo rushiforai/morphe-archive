@@ -25,7 +25,10 @@ object Constants {
         appIconColor = 0x9146FF,
         signatures = setOf("1338f9b049893cc70b78432a177582f90bd4bc6296ea4ed35bcc7df59687ac53"),
         targets = listOf(
-            AppTarget(version = "32.4.0"),
+            AppTarget(
+                version = "32.5.0",
+                minSdk = 32,
+            ),
         ),
     )
 }

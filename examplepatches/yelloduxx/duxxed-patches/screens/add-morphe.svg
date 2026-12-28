@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="48" viewBox="0 0 248 48" role="img" aria-label="Добавить в Morphe">
+  <rect width="248" height="48" rx="12" fill="#106748"/>
+  <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+    <circle cx="29" cy="24" r="10"/>
+    <path d="M24 24h10m-5-5v10"/>
+  </g>
+  <text x="139" y="30" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="18" fill="#fff">Добавить в Morphe</text>
+</svg>

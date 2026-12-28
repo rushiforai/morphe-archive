@@ -1,6 +1,6 @@
 # Mazii: Japanese Dictionary
 
-Patches for **Mazii: Japanese Dictionary** (`com.mazii.dictionary`), versions `6.8.64` and `6.8.68`, as an XAPK from APKPure or an APKS from APKCube.
+Patches for **Mazii: Japanese Dictionary** (`com.mazii.dictionary`), versions `6.8.64`, `6.8.68`, and `6.8.69`, as an XAPK from APKPure or an APKS from APKCube. Select the XAPK on APKPure to include the required ABI and density splits.
 
 ## Patches
 

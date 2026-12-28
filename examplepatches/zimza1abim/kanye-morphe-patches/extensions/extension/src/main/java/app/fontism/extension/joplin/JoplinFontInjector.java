@@ -28,6 +28,7 @@ public final class JoplinFontInjector {
         catch (Throwable error) { Log.w("JoplinFontPatch", "Global typeface override skipped", error); }
     }
     static void initialize(Context context) {
+        JoplinThemeFallback.run(context);
         try {
             JoplinFontStore.prepare(context);
             Snapshot ready = snapshot;
@@ -40,16 +41,25 @@ public final class JoplinFontInjector {
     }
     private static final java.util.regex.Pattern ORDINARY = java.util.regex.Pattern.compile(
             "(?i)(Roboto(?:[ -](?:Light|Regular|Medium|Bold|Thin|Black|Condensed))?|sans-serif(?:-(?:light|medium|thin|black|condensed(?:-light|-medium)?))?|serif|monospace|System|system-ui|-apple-system|Arial|Helvetica(?: Neue)?|Courier New|Menlo|Avenir|Inter|Noto Sans)");
-    // Any revision: the JS layer may still carry the previous family until it refreshes.
+    // Family name used in WebView pages; older theme adapters also set it on native text.
     private static final java.util.regex.Pattern CUSTOM = java.util.regex.Pattern.compile("JoplinCustomFont_[0-9]+");
     private static boolean ordinaryFamily(String family) {
         return family == null || family.isEmpty() || CUSTOM.matcher(family).matches()
                 || ORDINARY.matcher(family.trim()).matches();
     }
+    /**
+     * Called right after the app constructs a text Paint (patched call sites): Android 10+
+     * forbids replacing the native default typeface, so text without any font would keep the
+     * system font. Paints that already have a typeface are untouched.
+     */
+    public static void prime(android.graphics.Paint paint) {
+        Typeface face = JoplinSystemTypefaces.paintDefault();
+        if (paint == null || face == null || paint.getTypeface() != null) return;
+        paint.setTypeface(face);
+    }
     public static Typeface nativeTypeface(Typeface original, int style, int weight, String family) {
         Snapshot current = snapshot;
         if (current == null || current.base == null) return original;
-        // Ordinary native text no longer depends on the JS metadata reader.
         // Never override unknown families: icon fonts must retain their glyphs.
         if (!ordinaryFamily(family)) return original;
         Typeface fallback = original == null ? Typeface.DEFAULT : original;

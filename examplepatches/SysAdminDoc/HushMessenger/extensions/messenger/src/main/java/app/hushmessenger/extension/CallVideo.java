@@ -3,6 +3,8 @@ package app.hushmessenger.extension;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.media.MediaCodecList;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -354,8 +356,41 @@ final class CallVideo {
         return Math.max(16, (int) Math.round(side) / 16 * 16);
     }
 
+    /**
+     * The picture's size for a picked quality (#432): the screen's short side made [shortSide], never bigger than the
+     * screen itself, each side a multiple of 16. A short side of 0 is Automatic, {@link #size(int, int)}.
+     */
+    static int[] size(int width, int height, int shortSide) {
+        if (shortSide <= 0) return size(width, height);
+        double scale = Math.min(1.0, shortSide / (double) Math.max(1, Math.min(width, height)));
+        return new int[] {block(width * scale), block(height * scale)};
+    }
+
     /** About 2 Mbit/s for a phone's screen at 1280, which keeps faces and text sharp for a little under 1 GB an hour. */
     static int bitRate(int width, int height) {
         return Math.max(500_000, width * height * 3);
+    }
+
+    /**
+     * {@link #bitRate(int, int)} at [framesPerSecond] in place of 30, and three fifths of it for H.265, which keeps the
+     * same picture on that much less (#432).
+     */
+    static int bitRate(int width, int height, int framesPerSecond, boolean hevc) {
+        long bits = Math.max(500_000L, (long) width * height * framesPerSecond / 10);
+        return (int) Math.min(Integer.MAX_VALUE, hevc ? bits * 3 / 5 : bits);
+    }
+
+    /** The picture's codec: H.265 when it's picked and the phone has an encoder for it, H.264 otherwise (#432). */
+    static String codec() {
+        if (Settings.preferences != null && Settings.preferences.getBoolean(CallRecordings.HEVC, false)) {
+            try {
+                MediaFormat wanted = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_HEVC, LONG_SIDE, 720);
+                if (new MediaCodecList(MediaCodecList.REGULAR_CODECS).findEncoderForFormat(wanted) != null)
+                    return MediaFormat.MIMETYPE_VIDEO_HEVC;
+            } catch (RuntimeException unknown) {
+                // No list of encoders to ask, so H.264, which every phone has.
+            }
+        }
+        return MediaFormat.MIMETYPE_VIDEO_AVC;
     }
 }

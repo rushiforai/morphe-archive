@@ -24,7 +24,10 @@ import org.w3c.dom.Element
  *
  * Both end in the player's pause, the one method that logs "The player finished playing before pause() was called".
  * The manager is the class holding the player and an audio focus listener, the bubble's controller the class holding
- * the player and the clip's Uri. The hook asks the extension first at each one's start:
+ * the player and the clip's Uri. A chat opened as its own screen goes one step further (#308, 0.35.0): right after
+ * its fragments' onPause, ThreadViewActivity's onPause calls the manager's stop, LX/79v;->A05()V on 591, which stops
+ * and releases the player, so the kept clip died half a second after its notification showed. The hook asks the
+ * extension first at the start of all three:
  *
  *     invoke-static/range {p0 .. p0}, VoiceKeep;->keep(Ljava/lang/Object;)Z
  *     move-result v0
@@ -41,6 +44,7 @@ internal const val VOICE_KEEP_HELPER = "Lapp/hushmessenger/extension/VoiceKeep;-
 internal const val VOICE_PAUSE_MARK = "The player finished playing before pause() was called"
 private const val FOCUS_LISTENER = "Landroid/media/AudioManager\$OnAudioFocusChangeListener;"
 private const val CLIP_URI = "Landroid/net/Uri;"
+private const val THREAD_VIEW_ACTIVITY = "Lcom/facebook/orca/threadview/ThreadViewActivity;"
 private const val PAUSE_CALLER_LIMIT = 20
 
 /** The player's own pause, before its class is known. */
@@ -62,8 +66,31 @@ private fun ClassDef.pausesItsPlayer(pause: MethodReference): List<Method> = met
 private fun ClassDef.holds(fieldType: String) = fields.any { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == fieldType }
 
 /**
- * The manager's pause, then the bubble controller's, LX/79v;->A04()V and LX/96D;->A04()V on 591, only while the
- * player has exactly one pause and each of the two has exactly one method pausing it.
+ * The manager's stop that ThreadViewActivity's onPause makes: a ()V method of [manager] that onPause calls on it,
+ * reading the player off this and calling one of the player's ()V methods other than its pause.
+ */
+private fun managerStop(classes: Iterable<ClassDef>, manager: ClassDef, pause: MethodReference): List<Method> {
+    val onPause = classes.firstOrNull { it.type == THREAD_VIEW_ACTIVITY }?.methods
+        ?.singleOrNull { it.name == "onPause" && it.parameterTypes.isEmpty() && it.returnType == "V" } ?: return emptyList()
+    val called = (onPause.implementation?.instructions ?: return emptyList()).mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.definingClass == manager.type && it.parameterTypes.isEmpty() && it.returnType == "V" }.map { it.name }.toSet()
+    return manager.methods.filter { method ->
+        if (method.name !in called || AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.isNotEmpty() || method.returnType != "V") return@filter false
+        val code = method.implementation?.instructions?.toList() ?: return@filter false
+        code.any {
+            it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { f -> f.definingClass == manager.type && f.type == pause.definingClass }
+        } && code.any {
+            it.opcode == Opcode.INVOKE_VIRTUAL && ((it as ReferenceInstruction).reference as MethodReference).let { m ->
+                m.definingClass == pause.definingClass && m.name != pause.name && m.parameterTypes.isEmpty() && m.returnType == "V"
+            }
+        }
+    }
+}
+
+/**
+ * The manager's pause, the bubble controller's, then the manager's stop as the chat's screen pauses, LX/79v;->A04()V,
+ * LX/96D;->A04()V and LX/79v;->A05()V on 591, only while the player has exactly one pause and each of the three is
+ * the only method of its kind.
  */
 internal fun findVoiceKeepPlaying(classes: Iterable<ClassDef>): List<Method> {
     val pause = voicePauses.methods(classes).singleOrNull {
@@ -77,7 +104,9 @@ internal fun findVoiceKeepPlaying(classes: Iterable<ClassDef>): List<Method> {
             first.opcode == Opcode.IGET_OBJECT && ((first as ReferenceInstruction).reference as FieldReference).type == CLIP_URI
         }
     }
-    return if (manager.size == 1 && controller.size == 1) manager + controller else emptyList()
+    if (manager.size != 1 || controller.size != 1) return emptyList()
+    val stop = managerStop(classes, holders.first { it.type == manager.single().definingClass }, pause)
+    return if (stop.size == 1) manager + controller + stop else emptyList()
 }
 
 /** A pause with a local for the answer and nothing branching back to its start. */

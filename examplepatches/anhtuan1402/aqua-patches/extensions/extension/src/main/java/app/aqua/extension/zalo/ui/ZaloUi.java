@@ -212,6 +212,11 @@ public final class ZaloUi {
         list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 48)));
     }
 
+    public static void setRowTitle(View row, String title) {
+        Object label = row.getTag(ROW_TITLE_KEY);
+        if (label instanceof TextView) ((TextView) label).setText(title);
+    }
+
     public static View navigationRow(LinearLayout list, Context context, String title, String icon,
                                      boolean darkMode, TextView nativeTitle, View.OnClickListener onClick) {
         View wrapper = row(context, title, zdsIcon(context, icon, darkMode), darkMode, nativeTitle);

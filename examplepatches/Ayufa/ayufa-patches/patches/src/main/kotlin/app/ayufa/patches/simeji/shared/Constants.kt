@@ -14,8 +14,8 @@ internal object Constants {
      * during JpImeShellInitialize(Context, ...). The
      * fixConversionEnginePatch wraps the Context passed to that call so
      * libbaiduime.so sees Baidu Japan's original signing certificate,
-     * allowing conversion to keep working in re-signed 23.8 builds.
-     * 23.8 is distributed as split APKs (XAPK), which Morphe Manager
+     * allowing conversion to keep working in re-signed 24.0.1 builds.
+     * 24.0.1 is distributed as split APKs (XAPK), which Morphe Manager
      * merges automatically.
      */
     val COMPATIBILITY_SIMEJI = Compatibility(
@@ -29,7 +29,7 @@ internal object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "23.8",
+                version = "24.0.1",
                 minSdk = 23
             )
         )

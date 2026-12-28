@@ -5,6 +5,7 @@
  */
 package app.zaxor.extension.zalo.ui;
 
+import app.zaxor.aurora.AuroraI18n;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -266,31 +267,11 @@ public final class ZaloUi {
             hostVer = AuroraHubChrome.resolveHostVersion(context);
             cachedHostVersion = hostVer != null ? hostVer : "";
         }
-        boolean vi = ZaloEnv.isVietnamese(Patch.CORE, context);
-        boolean tr = !vi && ZaloEnv.isTurkish(context);
-        String[] changelog = vi
-            ? new String[] {
-                "Aurora v5.0 Spatial Glass: 20 Bản Vá Tinh Hoa (gọt từ 141 bản, mất 0 tính năng), Kính 120Hz & API 31+ Blur",
-                "Độc quyền VN: Quét/Tạo VietQR 45+ Ngân hàng, Che mờ & Đóng dấu CCCD, Két AES-256 (.kxv) & Lịch Im Lặng VIP",
-                "Thẻ giải thích kép Khi BẬT / Khi TẮT trực tiếp trên từng công tắc, hỗ trợ 222+ ngôn ngữ chuẩn RTL",
-                "PrismGlass AGSL tự viết, Ghi âm cuộc gọi thuần Java, Chống lừa đảo Punycode & Chống trễ thông báo"
-            }
-            : tr
-            ? new String[] {
-                "Aurora v5.0 Spatial Glass: 20 Amiral Gemisi Paket, 120Hz yaylı hareket ve API 31+ Bulanıklık",
-                "Özel Stüdyolar: VietQR, Gizlilik Mozaik, Yerel AES-256 Kasa (.kxv) ve VIP Sessiz Saatler",
-                "Her anahtarda Açık / Kapalı davranış kartları ve 222+ dil RTL desteği",
-                "PrismGlass AGSL, Saf Java Arama Kaydı, Kimlik Avı Koruması ve Hızlı Bildirimler"
-            }
-            : new String[] {
-                "Aurora v5.0 Spatial Glass: 20 Curated Flagship Suites (consolidated from 141, zero feature loss) & API 31+ Blur",
-                "Exclusive Studios: Offline VietQR (45+ Banks), Privacy Mosaic & ID Stamp, AES-256 (.kxv) Vault & Quiet VIP Schedule",
-                "Inline expandable When ON / When OFF dual behavior cards on every toggle across 222+ languages & RTL",
-                "PrismGlass AGSL, Pure-Java Call Recorder, Anti-Phishing Shield & Fast Push Accelerator"
-            };
-        String subtitle = vi
-            ? "Aurora v5.0 • 20 Bản Vá Tinh Hoa • Không cần Root"
-            : (tr ? "Aurora v5.0 • 20 Paket • %100 Root Gerektirmez" : "Aurora v5.0 • 20 Flagship Suites • Non-Root");
+        String[] changelog = {
+            AuroraI18n.localize("Search settings and filter by status", "Tìm cài đặt và lọc theo trạng thái"),
+            AuroraI18n.localize("Pin favorites and revisit recent changes", "Ghim mục yêu thích và xem lại thay đổi gần đây")
+        };
+        String subtitle = AuroraI18n.localize("Aurora v7.0 • Control Hub", "Aurora v7.0 • Trung tâm điều khiển");
         return new AuroraTokens.BrandSpec(
             "Zalo Aurora",
             subtitle,
@@ -835,6 +816,18 @@ public final class ZaloUi {
         }
     }
 
+    private static volatile java.util.function.Consumer<CompoundButton> toggleObserver;
+
+    /** Told after any settings switch changes, so the hub can refresh its counts. */
+    public static void setToggleObserver(java.util.function.Consumer<CompoundButton> observer) {
+        toggleObserver = observer;
+    }
+
+    private static void notifyToggled(CompoundButton button) {
+        java.util.function.Consumer<CompoundButton> observer = toggleObserver;
+        if (observer != null) observer.accept(button);
+    }
+
     private static View switchRow(LinearLayout list, Context context, String title, Drawable icon, boolean checked,
             boolean darkMode, CompoundButton.OnCheckedChangeListener listener) {
         LinearLayout wrapper = (LinearLayout) row(context, title, icon, false, darkMode, null);
@@ -885,6 +878,7 @@ public final class ZaloUi {
         detailPill.setOnClickListener(v -> binding.toggleExpand());
 
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            notifyToggled(buttonView);
             binding.syncState(isChecked);
             if (listener != null) listener.onCheckedChanged(buttonView, isChecked);
             // A revert made by the listener fires no callback of its own.
@@ -1211,7 +1205,7 @@ public final class ZaloUi {
         void onSubmit(String text);
     }
 
-    /** Opens an Aurora X0R v5.0 Spatial Glass single-choice / action bottom sheet (replacing stock AlertDialogs). */
+    /** Opens an Aurora single-choice / action bottom sheet (replacing stock AlertDialogs). */
     public static void showGlassSingleChoice(Context context, String title, String subtitle,
             String[] items, int checkedIndex, IntCallback onPicked) {
         Activity act = unwrapActivity(context);
@@ -1240,7 +1234,7 @@ public final class ZaloUi {
         AuroraComponents.showGlassActionSheet(act, brandSpec(act), title, subtitle, actions, null, null);
     }
 
-    /** Opens an Aurora X0R v5.0 Spatial Glass text input bottom sheet. */
+    /** Opens an Aurora text input bottom sheet. */
     public static void showGlassInput(Context context, String title, String subtitle,
             String hint, String prefill, int inputType, int maxLen, String okText,
             StringCallback onSubmit) {

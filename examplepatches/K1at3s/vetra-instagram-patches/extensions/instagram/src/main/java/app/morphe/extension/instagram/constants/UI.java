@@ -157,6 +157,8 @@ public class UI {
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
             imageView.setLayoutParams(params);
+            // ConstraintLayout rows refuse children without an id (ConstraintSet.applyTo).
+            imageView.setId(View.generateViewId());
             if(action!=null) {
                 imageView.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -289,7 +291,9 @@ public class UI {
         int marginPx = Dim.dp12;
         button.setMargins(marginPx, Dim.dp8, marginPx, bottomMargin);
 
-        viewGroup.addView(button.getIgdsButton());
+        View igdsButton = button.getIgdsButton();
+        if (igdsButton.getId() == View.NO_ID) igdsButton.setId(View.generateViewId());
+        viewGroup.addView(igdsButton);
         if(isFirstTime){
             button.startPulseAnimation();
             Pref.setFirstTimePiko(false);

@@ -15,12 +15,12 @@ import app.ayufa.patches.simeji.shared.CURSOR_PAD_PROVIDER_CLASS
  * (initDefultBar) or the user's custom layout (initCustomBar), so a
  * hook here covers both. The hook sits at the very start, where p0
  * still holds the launcher itself; the extension posts the actual
- * work, so it runs after the row has been built. Verified against
- * Simeji 22.5.
+ * work, so it runs after the row has been built. Renamed from c to b
+ * in Simeji 24.0.1; verified against 24.0.1.
  */
 internal object BaseLauncherAttachLauncherFingerprint : Fingerprint(
     definingClass = "Lcom/adamrocker/android/input/simeji/framework/imp/BaseLauncher;",
-    name = "c",
+    name = "b",
     returnType = "V",
     parameters = listOf("Lcom/adamrocker/android/input/simeji/framework/n;")
 )

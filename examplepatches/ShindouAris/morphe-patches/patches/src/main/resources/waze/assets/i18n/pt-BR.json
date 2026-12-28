@@ -749,6 +749,8 @@
   "settings.packages_only_your_self_recorded_audio": "Empacota apenas o áudio gravado por você; não inclui vozes integradas nem arquivos escolhidos.",
   "settings.packaging_the_report": "Empacotando o relatório…",
   "settings.paused": "PAUSADO",
+  "settings.permanent_hazard_alerts": "Alertas de perigos permanentes",
+  "settings.permanent_hazard_sound_on_familiar_routes": "Sempre reproduzir som em rotas familiares",
   "settings.permission_granted_no_camera_image_yet": "Permissão concedida, ainda sem imagem da câmera",
   "settings.permission_needed": "Permissão necessária",
   "settings.pill": "Pílula",

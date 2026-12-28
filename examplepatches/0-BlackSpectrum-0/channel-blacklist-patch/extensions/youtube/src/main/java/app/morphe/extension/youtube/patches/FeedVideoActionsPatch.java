@@ -1277,6 +1277,9 @@ public final class FeedVideoActionsPatch {
      * @return If the touch was handled and must not be given to the children.
      */
     public static boolean onComponentHostTouch(ViewGroup host, MotionEvent event) {
+        if (HiddenCardRows.isCovered(host)) {
+            return true;
+        }
         if (!ENABLED || dispatchingCancel || ElementHostsPatch.isElementHost(host.getParent())) {
             return false;
         }
@@ -1569,6 +1572,7 @@ public final class FeedVideoActionsPatch {
         gestureMode = GESTURE_CONSUMED;
         cancelChildrenTouch(host);
         host.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        FlyoutUtils.setPendingVideoId(videoId);
         if (!CommandRouterPatch.executeCommand(command, new HashMap<>())) {
             Logger.printDebug(() -> "No command router of a shown activity");
         }

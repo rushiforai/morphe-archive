@@ -64,9 +64,9 @@ MORPHE_REPO = "MorpheApp/morphe-desktop"
 
 #: The CLI version this repo's patches are authored and verified against. Bump this and
 #: PINNED_SHA256 together; both are checked, so a partial bump fails loudly.
-PINNED_VERSION = "1.18.1"
-PINNED_SHA256 = "1b506ab5f03d16a2f65026d5e0e1910d01fc1e2152f21eaeb44ed2f30856597b"
-PINNED_SIZE = 50_323_102
+PINNED_VERSION = "2.9.0"
+PINNED_SHA256 = "3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd"
+PINNED_SIZE = 53_066_443
 
 DESKTOP_DIR = TOOLS_DIR / ".morphe"
 JAR_NAME = f"morphe-desktop-{PINNED_VERSION}-all.jar"

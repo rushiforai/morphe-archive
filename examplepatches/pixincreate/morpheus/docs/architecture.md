@@ -7,7 +7,6 @@ This page describes the repository layout, the patch and extension model, and ho
 ```text
 patches/                        the Morphe patch set (Kotlin), one directory per app and feature area
 extensions/ather/               the Java extension for Ather
-extensions/ather/stub/          compile-only stubs of app classes, never shipped
 extensions/nothingx/            the Java extension for Nothing X
 extensions/proguard-rules.pro   shared keep rules
 base/                           the untouched APKs (local only)
@@ -43,19 +42,16 @@ The Gradle build compiles each extension into a `.mpe` file and embeds both `.mp
 When a patch with an extension applies, the CLI adds the extension dex to the patched app, so the injected calls resolve.
 A patch that injects a call to an extension class without `extendWith` produces an app that crashes with `NoClassDefFoundError`, which is why the `patch-set` CI job checks every patch.
 
-The Ather extension compiles against `extensions/ather/stub`, a compile-only copy of `com.ather.maps.a0`.
-The stub lets the extension compile without the vendor APK.
-It is never shipped and never included in the extension dex.
-
+The Ather extension resolves app model classes through reflection, so it compiles without the vendor APK.
 The Morphe Gradle plugin discovers the extension projects under `extensions/`.
 Each project declares its output name in an `extension` block, for example `extensions/ather.mpe`.
-`settings.gradle.kts` sets the default namespace and the shared ProGuard rules.
+`settings.gradle.kts` uses the `software.morphe.patches` plugin and configures the shared ProGuard rules.
 
 ## The build pipeline
 
 `bash scripts/build.sh` runs four steps:
 
-1. Download the Morphe CLI 1.16.0 into `build/tools/` and verify its SHA-256.
+1. Download the Morphe CLI 2.8.0 into `build/tools/` and verify its SHA-256.
 2. Gradle builds `patches/build/libs/patches-<version>.mpp`, which embeds `extensions/ather.mpe` and `extensions/nothingx.mpe`.
 3. The CLI applies every package-matching patch to `base/com.athermobileapp.apk` and writes an unsigned APK to `build/base-unsigned.apk`.
 4. `scripts/sign-all.sh` aligns and signs that APK plus the three original config splits into `out/signed/`.

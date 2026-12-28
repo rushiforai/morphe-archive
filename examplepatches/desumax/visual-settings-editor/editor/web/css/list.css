@@ -53,8 +53,8 @@
 .row > .txt > .ttl.tsplit .tico { display: block; }
 .row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }
 /* the sub-options pill up in the card's top right corner, the toggle moved down under it (fitTitles); the line's last
-   part not counting the glass's lens copy, which follows the pill while it is pressed (Dec 6: the pill fell back into the line) */
-.row > .txt > .ttl.tpill .tico > .kidbtn:not(.lenscopy, .tghost):not(:has(~ :not(.lenscopy, .tghost))) { position: absolute; left: var(--tpx, auto); top: var(--tpy, auto); margin: 0; }
+   part not counting the glass's canvas, which follows the pill while it is pressed (Dec 6: the pill fell back into the line) */
+.row > .txt > .ttl.tpill .tico > .kidbtn:not(.tghost):not(:has(~ :not(.tghost))) { position: absolute; left: var(--tpx, auto); top: var(--tpy, auto); margin: 0; }
 .row:has(> .txt > .ttl.tpill) > .side { padding-top: var(--tproom, 0px); }
 .row .sum { font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.4; margin-top: 2px; white-space: pre-line; overflow: hidden; max-height: 2.8em; transition: max-height 280ms var(--ease); }
 .row .sum.long:not(.open) { -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent 100%); mask-image: linear-gradient(180deg, #000 52%, transparent 100%); }
@@ -440,7 +440,7 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .theme-glass .wheel .wlens { background: var(--g-knob-paint-top), var(--g-knob-tint); box-shadow: var(--g-thumb-edge); }
 .theme-glass .wheel .wi { filter: blur(var(--wb, 0px)); }
 /* the edit pill above the keyboard */
-.vpill { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px;
+.vpill { position: absolute; left: 12px; right: 12px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px;
   background: var(--m-c-highest); color: var(--m-on); box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 .vpill .vpt { flex: 1; min-width: 0; display: grid; }
 .vpill .vpt b { font-size: calc(13px * var(--tx, 1)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -471,6 +471,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
    so a colour can still be followed live) */
 .dlgscrim.low::before { top: var(--dlg-dim, var(--dlg-top, 0px)); left: var(--dlg-left, 0px); }
 .dlgscrim.low > .dlg { padding: 16px 18px; display: flex; flex-direction: column; }
+.dlgscrim.low.kbglide { align-content: end; } .dlgscrim.low.kbglide > .dlg { max-height: none; } /* (its height glides to what the keyboard leaves, lowGlide) */
 .dlgscrim.low > .dlg > h2 { flex: none; margin-bottom: 4px; }
 .dlgscrim.low > .dlg > .acts { flex: none; }
 /* short room under the preview: the colour square gives up height first, down to 96px; past that nothing is squashed
@@ -532,10 +533,12 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ordbtn .ordic { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
 .ordbtn .ordic svg { width: 16px; height: 16px; flex: none; }
 .ordbtn .ordic b { font-size: 12px; font-weight: 500; }
+.ordbtn .ordic .ordline { width: 1px; height: 16px; flex: none; background: var(--m-outline-var); }
 .ordbtn > svg { width: 18px; height: 18px; flex: none; }
 .ordlist { display: grid; max-height: min(60vh, 432px); overflow: auto; overscroll-behavior: contain; }
 .ordrow { display: flex; align-items: center; gap: 12px; min-height: 48px; position: relative; background: inherit; }
 .ordrow.dim .ordl { opacity: .5; }
+.ordrow.ordhead { min-height: 32px; font-size: 12px; font-weight: 600; opacity: .75; }
 .ordrow.drag { opacity: .7; z-index: 1; }
 .ordl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; font-size: 16px; }
 .ordl svg { width: 22px; height: 22px; flex: none; }

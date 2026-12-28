@@ -45,7 +45,8 @@ val fixSearchTabNamesPatch = bytecodePatch(
                 .toList()
             returns.asReversed().forEachIndexed { ordinal, index ->
                 val title = getInstruction<OneRegisterInstruction>(index).registerA
-                // Nothing is read after a return, so any other local is free here.
+                // Nothing is read after a return, so any other register but the Context's is free
+                // here. The method has one local, v0, which makes this the tab index's (p0).
                 val spare = if (title == 0) 1 else 0
                 addInstructionsAtControlFlowLabel(
                     index,

@@ -154,7 +154,13 @@ public final class CompositionDetector {
                     : segmentRaw(learning, withoutPending, false, precedingEnglish, followingEnglish,
                         englishSentence, englishNameContext, manual, false);
                 // A real English word ("test" after これは) is still taken as typed.
-                boolean allJapanese = !prevCheck.isEmpty()
+                boolean knownExt = false;
+                int dotAt = last.raw.lastIndexOf('.');
+                if (dotAt > 0 && dotAt + 1 < last.raw.length()) {
+                    String ext = Chars.toLowerAscii(last.raw.substring(dotAt + 1));
+                    knownExt = ReadingLattice.isKnownReadableStemSuffix(ext) && !words.romaji.analyze(ext).isValid;
+                }
+                boolean allJapanese = !prevCheck.isEmpty() && !knownExt
                     && !words.isDictionaryWord(Chars.toLowerAscii(last.raw))
                     && !words.properNouns.contains(last.raw);
                 for (ReadingLattice.CompositionSegment s : prevCheck) {

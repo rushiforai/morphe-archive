@@ -22,6 +22,7 @@ val notificationCleanupPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         val channelClass = mutableClassDefBy(HEARTBEAT_CHANNEL)

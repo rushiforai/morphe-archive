@@ -26,6 +26,7 @@ val postQuantumPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     val postQuantum by choiceOption(
         key = PQ_OPTION_KEY,

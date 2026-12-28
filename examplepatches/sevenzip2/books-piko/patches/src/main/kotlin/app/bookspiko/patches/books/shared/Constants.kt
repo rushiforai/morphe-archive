@@ -15,7 +15,7 @@ object Constants {
     val COMPATIBILITY_PLAY_BOOKS = Compatibility(
         name = "Google Play Books",
         packageName = PLAY_BOOKS_PACKAGE,
-        description = "Sign in with ReVanced GmsCore and read with your own fonts.",
+        description = "Sign in with Morphe MicroG or ReVanced GmsCore and read with your own fonts.",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1A73E8,
         // Lets Morphe Manager confirm that a downloaded APK is Google's original.

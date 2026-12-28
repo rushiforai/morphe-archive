@@ -114,6 +114,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	Diseño de móvil en pantallas grandes
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Una tablet o un móvil plegable abierto recibe el diseño que Facebook usa en un móvil, así los ajustes de la barra de pestañas de arriba también funcionan en la pantalla grande. Desaparece el diseño más ancho de Facebook para pantallas grandes. Apagado por defecto, porque aún no se ha probado en una pantalla grande. Reinicia Facebook para ver el cambio.
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	Diseño de tablet en pantallas grandes
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Una tablet o un móvil plegable abierto recibe el diseño que Facebook hizo para pantallas grandes, aunque tu cuenta aún no lo tenga. Un móvil mantiene su propio diseño. No puede estar activado junto con Diseño de móvil en pantallas grandes. Apagado por defecto, porque aún no se ha probado en una pantalla grande. Reinicia Facebook para ver el cambio.
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	Barras transparentes
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass
@@ -3676,6 +3680,10 @@ Allow 5 more minutes	Permitir 5 minutos más
 Your break is back in 5 minutes.	Tu descanso vuelve en 5 minutos.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Añade un botón de 5 minutos más a la pantalla de descanso. Funciona una vez por descanso, y luego el descanso vuelve con su duración completa.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Atenuar antes de un descanso
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	En los últimos 5 minutos antes de un descanso, Inicio, Feeds, Video y Reels se vuelven grises paso a paso y el desplazamiento se hace más lento, para que el descanso no llegue de golpe. El descanso llega igual a su hora.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Título de la pausa
 # context: dialog message of the Pause title row; %1$d is the most characters

@@ -13,6 +13,10 @@ import android.net.Uri;
 public final class EnergyModelProvider extends ContentProvider {
     @Override
     public boolean onCreate() {
+        try {
+            ArrivalRows.start(getContext());   // before Maps' first screen
+        } catch (Throwable ignored) {
+        }
         return true;
     }
 

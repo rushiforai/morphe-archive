@@ -33,8 +33,8 @@ public class LocketIndependentExtensionTest {
         }
         assertFalse(LocketSettings.hasLiveControl(null));
         for (LocketPatchFeature restored : new LocketPatchFeature[] {
-                LocketPatchFeature.EMAIL_LOGIN, LocketPatchFeature.UPDATE_BYPASS,
-                LocketPatchFeature.GOLD_SUITE, LocketPatchFeature.RECALL_VAULT, LocketPatchFeature.GHOST_MODE}) {
+                LocketPatchFeature.GHOST_MODE, LocketPatchFeature.CHAT_PEEK,
+                LocketPatchFeature.AUTO_SAVE, LocketPatchFeature.PRIVATE_UPLOAD, LocketPatchFeature.APP_LOCK}) {
             assertTrue(LocketSettings.hasLiveControl(restored));
             assertFalse(restored.defaultEnabled);
         }
@@ -45,16 +45,16 @@ public class LocketIndependentExtensionTest {
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.VOLUME_TIMER));
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.WIDGET_PRIVACY));
         assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.GRID_HORIZON));
-        assertEquals(62, LocketSettings.appliedCount());
+        assertEquals(150, LocketSettings.appliedCount());
         assertFalse(LocketSettings.isActiveById("lk_kx_screenshot_pii"));
         assertFalse(LocketSettings.isActiveById("lk_kx_torch_mic"));
         assertTrue(LocketSettings.isActiveById(LocketPatchFeature.GALLERY_IMPORT.id));
-        assertEquals(55, LocketSettings.liveControlCount());
-        assertEquals(55, LocketSettings.activeCount());
+        assertEquals(143, LocketSettings.liveControlCount());
+        assertEquals(143, LocketSettings.activeCount());
         LocketSettings.setMasterPaused(true);
         assertTrue(LocketSettings.isActive(LocketPatchFeature.APP_LOCK));
         assertEquals(1, LocketSettings.activeCount());
-        assertEquals(55, LocketSettings.liveControlCount());
+        assertEquals(143, LocketSettings.liveControlCount());
     }
 
     @Test
@@ -75,6 +75,78 @@ public class LocketIndependentExtensionTest {
         assertEquals(combined - 1, LocketStudioSheets.captionItems(true, "12:34:56").length);
         LocketSettings.setMasterPaused(true);
         assertEquals(0, LocketStudioSheets.captionItems(true, "12:34:56").length);
+    }
+
+    @Test
+    public void privateUploadOnlyRewritesTheSendWhileOn() {
+        java.util.List<String> friends = java.util.Arrays.asList("a");
+        Object group = new Object();
+        LocketSettings.markApplied(LocketPatchFeature.PRIVATE_UPLOAD.id);
+        assertFalse(LocketHooks.privateUploadSelfOnly(false));
+        assertTrue(LocketHooks.privateUploadAllSelected(true));
+        assertEquals(friends, LocketHooks.privateUploadRecipients(friends));
+        assertEquals(group, LocketHooks.privateUploadGroup(group));
+        LocketSettings.setEnabled(LocketPatchFeature.PRIVATE_UPLOAD, true);
+        assertTrue(LocketHooks.privateUploadSelfOnly(false));
+        assertFalse(LocketHooks.privateUploadAllSelected(true));
+        assertTrue(LocketHooks.privateUploadRecipients(friends).isEmpty());
+        assertEquals(null, LocketHooks.privateUploadGroup(group));
+    }
+
+    @Test
+    public void startupAndCaptionHooksFollowTheirSwitches() {
+        java.time.Instant noon = java.time.Instant.parse("2026-01-01T12:00:00Z");
+        LocketPatchFeature[] used = {LocketPatchFeature.DEFAULT_BACK_CAMERA, LocketPatchFeature.TIME_OFFSET,
+                LocketPatchFeature.WEATHER_LOCATION};
+        for (LocketPatchFeature feature : used) LocketSettings.markApplied(feature.id);
+        assertTrue(LocketHooks.openToSelfie(true));
+        assertEquals(noon, LocketHooks.captionInstant(noon));
+        assertEquals(1.5, LocketHooks.captionLatitude(1.5), 0);
+        for (LocketPatchFeature feature : used) LocketSettings.setEnabled(feature, true);
+        assertFalse(LocketHooks.openToSelfie(true));
+        assertEquals(Boolean.FALSE, LocketHooks.startupSelfie(Boolean.TRUE));
+        assertTrue(LocketSettings.setTimeShiftMinutes("-90"));
+        assertEquals(noon.minusSeconds(5400), LocketHooks.captionInstant(noon));
+        assertFalse(LocketSettings.setTimeShiftMinutes("soon"));
+        assertEquals(1.5, LocketHooks.captionLatitude(1.5), 0);
+        assertFalse(LocketSettings.setWeatherLocation("91,0"));
+        assertTrue(LocketSettings.setWeatherLocation("21.5, 105.25"));
+        assertEquals(21.5, LocketHooks.captionLatitude(1.5), 0);
+        assertEquals(105.25, LocketHooks.captionLongitude(1.5), 0);
+        assertEquals("10:00", LocketHooks.timeCaption("10:00"));
+    }
+
+    @Test
+    public void eachFailedSendIsReportedOnce() {
+        assertTrue(LocketSettings.firstFailureReport("a"));
+        assertFalse(LocketSettings.firstFailureReport("a"));
+        for (int i = 0; i < 500; i++) assertTrue(LocketSettings.firstFailureReport("send-" + i));
+        assertFalse(LocketSettings.firstFailureReport("send-499"));
+    }
+
+    @Test
+    public void motionStillDefaultsOffAndPersists() {
+        assertFalse(LocketSettings.isMotionPhotoStill());
+        LocketSettings.setMotionPhotoStill(true);
+        assertTrue(LocketSettings.isMotionPhotoStill());
+    }
+
+    @Test
+    public void accentAndStreakStayStockUntilSet() {
+        for (LocketPatchFeature feature : new LocketPatchFeature[] {
+                LocketPatchFeature.GOLD_ACCENT, LocketPatchFeature.STREAK_DISPLAY}) {
+            LocketSettings.markApplied(feature.id);
+            LocketSettings.setEnabled(feature, true);
+        }
+        assertEquals(0xFFFFD566L, LocketHooks.accentColour(0xFFFFD566L));
+        assertEquals(7, LocketHooks.streakCount(7));
+        assertFalse(LocketSettings.setAccentColour("blue"));
+        assertTrue(LocketSettings.setAccentColour("#38BDF8"));
+        assertEquals(0xFF38BDF8L, LocketHooks.accentColour(0xFFFFD566L));
+        assertEquals(0xFF000000L, LocketHooks.accentColour(0xFF000000L));
+        assertFalse(LocketSettings.setStreakDisplay("-1"));
+        assertTrue(LocketSettings.setStreakDisplay("100"));
+        assertEquals(100, LocketHooks.streakCount(7));
     }
 
     @Test
@@ -115,7 +187,7 @@ public class LocketIndependentExtensionTest {
 
     @Test
     public void featureIdsAndLocalizedStringsArePresent() {
-        assertEquals(62, LocketPatchFeature.values().length);
+        assertEquals(150, LocketPatchFeature.values().length);
         for (LocketPatchFeature f : LocketPatchFeature.values()) {
             assertTrue(f.id.startsWith("lk_kx_"));
             assertNotNull(LocketPatchFeature.fromId(f.id));

@@ -240,7 +240,7 @@ final class LiquidGlassLens extends View {
     private final Spring width = new Spring(520f, 0.75f, 0.002f);
     private final Spring press = new Spring(560f, 0.62f, 0.002f);
     /** 0 = full bar, 1 = shrunk while scrolling. */
-    private final Spring minimize = new Spring(260f, 0.86f, 0.002f);
+    private final Spring minimize = new Spring(260f, 0.65f, 0.002f);
     private float appliedMinimize = -1f;
     /** iOS style: 1 while a finger is on the bar, for its zoom and liquid glass. */
     private final Spring hold = new Spring(300f, 0.6f, 0.002f);
@@ -746,7 +746,8 @@ final class LiquidGlassLens extends View {
      * Instagram: the pill and all five tabs shrink together and stay tappable.
      */
     private void applyMinimize(View selected) {
-        float m = Math.max(0f, Math.min(1f, minimize.value));
+        // iOS overshoots a little, most visibly on the way back to full size.
+        float m = Math.max(-0.15f, Math.min(1.1f, minimize.value));
         float swell = 1f;
         float leanPx = 0f;
         if (southstar21) {
@@ -784,19 +785,17 @@ final class LiquidGlassLens extends View {
 
         RectF full = glass.getFullPill();
         float scale = glass.currentScale();
-        // The swell is around the shrunk pill's center, half its height above the shared pivot.
-        float swellDy = full.height() * scale / 2f * (swell - 1f);
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);
             // Shared pivot so the tabs keep their spacing relative to the shrinking pill.
             child.setPivotX(full.centerX() - child.getLeft());
-            child.setPivotY(full.bottom - child.getTop());
+            child.setPivotY(full.centerY() - child.getTop());
             child.setScaleX(scale * swell);
             child.setScaleY(scale * swell);
             // Only touch the tabs' translation while the southstar21 style moves them.
             if (transformed) {
                 child.setTranslationX(leanPx);
-                child.setTranslationY(swellDy);
+                child.setTranslationY(0f);
             }
         }
     }
@@ -809,7 +808,7 @@ final class LiquidGlassLens extends View {
         // The drop moves on a stiff, critically damped spring; the iOS one overshoots a little.
         x.tune(on ? 1000f : 420f, on ? 1f : 0.68f);
         press.tune(on ? 1000f : 560f, on ? 1f : 0.62f);
-        minimize.tune(on ? 420f : 260f, 0.86f);
+        minimize.tune(on ? 420f : 260f, on ? 0.86f : 0.65f);
         dropScaleX.snap(1f);
         dropScaleY.snap(1f);
         squash.snap(0f);

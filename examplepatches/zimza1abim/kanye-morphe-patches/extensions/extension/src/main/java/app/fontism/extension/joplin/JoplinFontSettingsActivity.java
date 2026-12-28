@@ -18,6 +18,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.fontism.extension.chromium.RestartActivity;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -30,7 +32,9 @@ public final class JoplinFontSettingsActivity extends Activity {
     private TextView currentFont;
     private TextView status;
     private TextView preview;
+    private Button restart;
     private boolean busy;
+    private boolean changed;
     private final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor();
     private void changeFont(Runnable operation) {
         if (busy) return;
@@ -42,10 +46,11 @@ public final class JoplinFontSettingsActivity extends Activity {
                 runOnUiThread(() -> {
                     busy = false;
                     if (isDestroyed()) return;
+                    changed = true;
                     refresh();
-                    Toast.makeText(this, "Applied. Go back to refresh Joplin.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Saved. Restart Joplin to apply.", Toast.LENGTH_LONG).show();
                 });
-            } catch (Exception error) {
+            } catch (Exception | OutOfMemoryError error) {
                 runOnUiThread(() -> {
                     busy = false;
                     if (isDestroyed()) return;
@@ -141,11 +146,14 @@ public final class JoplinFontSettingsActivity extends Activity {
         disableParams.topMargin = dp(8);
         root.addView(disable, disableParams);
 
-        Button openJoplin = button("Open Joplin");
-        openJoplin.setOnClickListener(view -> openJoplin());
-        LinearLayout.LayoutParams openParams = matchWrap();
-        openParams.topMargin = dp(8);
-        root.addView(openJoplin, openParams);
+        restart = button("Restart Joplin");
+        restart.setOnClickListener(view -> {
+            if (busy) return;
+            startActivity(new Intent(this, RestartActivity.class));
+        });
+        LinearLayout.LayoutParams restartParams = matchWrap();
+        restartParams.topMargin = dp(8);
+        root.addView(restart, restartParams);
 
         TextView hint = text(
                 "TTF or OTF, up to 32 MB. Icons and emoji keep their fonts.",
@@ -182,7 +190,7 @@ public final class JoplinFontSettingsActivity extends Activity {
     private void refresh() {
         boolean enabled = JoplinFontStore.enabled(this);
         currentFont.setText(JoplinFontStore.displayName(this));
-        status.setText(enabled ? "On" : "Off");
+        status.setText((enabled ? "On" : "Off") + (changed ? " · Restart to apply" : ""));
         preview.setTypeface(Typeface.DEFAULT);
         if (!enabled) return;
         try {
@@ -192,9 +200,6 @@ public final class JoplinFontSettingsActivity extends Activity {
             // Android's Typeface preview does not understand WOFF/WOFF2, but WebView does.
         }
     }
-
-    private void openJoplin() { onBackPressed(); }
-
 
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(this);

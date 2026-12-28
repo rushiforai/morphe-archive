@@ -1,6 +1,7 @@
 package dev.coloros17.gboard.extension.settings;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import dev.coloros17.gboard.extension.runtime.AquaClipboardRuntime;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -121,7 +122,7 @@ public final class ColorOs17SettingsActivity extends Activity {
         topBar.addView(backBtn, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         TextView title = new TextView(this);
-        title.setText("ColorOS 17 UI");
+        title.setText("Aqua Settings");
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f);
         title.setTextColor(primaryText);
         title.setTypeface(fontMedium);
@@ -130,7 +131,7 @@ public final class ColorOs17SettingsActivity extends Activity {
         topBar.addView(title, titleLp);
 
         TextView resetBtn = new TextView(this);
-        resetBtn.setText("Reset");
+        resetBtn.setText("Đặt lại");
         resetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         resetBtn.setTypeface(fontMedium);
         resetBtn.setTextColor(primaryText);
@@ -151,18 +152,23 @@ public final class ColorOs17SettingsActivity extends Activity {
                 false,
                 cfg.version);
         resetBtn.setBackground(resetGlass);
-        resetBtn.setOnClickListener(v -> {
-            ColorOs17Prefs.resetDefaults(this);
-            Toast.makeText(this, "ColorOS 17 UI reset to defaults", Toast.LENGTH_SHORT).show();
-            rebuildUi();
-        });
+        resetBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Đặt lại Aqua Settings?")
+                .setMessage("Các tùy chỉnh bàn phím sẽ trở về mặc định. Bảng nhớ tạm, nhãn dán và bản sao lưu vẫn được giữ.")
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Đặt lại", (dialog, which) -> {
+                    ColorOs17Prefs.resetDefaults(this);
+                    Toast.makeText(this, "Đã khôi phục cài đặt mặc định", Toast.LENGTH_SHORT).show();
+                    rebuildUi();
+                })
+                .show());
         topBar.addView(resetBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
         topBarWrap.addView(topBar);
         rootLayout.addView(topBarWrap);
 
         // Pinned live keyboard test field so it stays visible while scrolling options below
         testInput = new EditText(this);
-        testInput.setHint("Tap here to test your live keyboard...");
+        testInput.setHint("Chạm để thử bàn phím…");
         testInput.setHintTextColor(uiDark ? 0x66FFFFFF : 0x66000000);
         testInput.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
         testInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
@@ -225,106 +231,106 @@ public final class ColorOs17SettingsActivity extends Activity {
         contentColumn.removeAllViews();
 
         // 1. Appearance & Mode
-        addSectionHeader("Appearance");
+        addSectionHeader("Giao diện");
         LinearLayout appCard = addGroupCard();
-        addSwitchRow(appCard, "Enable ColorOS 17 UI",
-                "Frosted glass blur, luminous contour glow & 120fps motion",
+        addSwitchRow(appCard, "Bật giao diện kính mờ",
+                "Nền kính mờ, viền sáng và hiệu ứng chuyển động 120 fps",
                 cfg.enabled, v -> saveBool(ColorOs17Prefs.KEY_ENABLED, v, true));
         addDivider(appCard);
-        addSegmentRow(appCard, "Visual effects tier",
-                new String[]{"Full Luminous", "Balanced", "Solid"},
+        addSegmentRow(appCard, "Mức hiệu ứng",
+                new String[]{"Đầy đủ", "Cân bằng", "Nền đặc"},
                 cfg.visualTier, idx -> saveInt(ColorOs17Prefs.KEY_VISUAL_TIER, idx, true));
         addDivider(appCard);
-        addSegmentRow(appCard, "Theme mode",
-                new String[]{"Auto", "Dark Glass", "Light Glass"},
+        addSegmentRow(appCard, "Chế độ màu",
+                new String[]{"Tự động", "Tối", "Sáng"},
                 cfg.themeMode, idx -> saveInt(ColorOs17Prefs.KEY_THEME_MODE, idx, true));
 
         // 2. ColorOS 17 Style & Layout
-        addSectionHeader("Style & layout");
+        addSectionHeader("Kiểu chữ và bố cục");
         LinearLayout styleCard = addGroupCard();
-        addSwitchRow(styleCard, "OPPO Sans / One Sans font",
-                "Use native ColorOS system typography across all keys",
+        addSwitchRow(styleCard, "Phông chữ OPPO Sans / One Sans",
+                "Dùng phông chữ hệ thống ColorOS cho các phím",
                 cfg.oppoFontEnabled, v -> saveBool(ColorOs17Prefs.KEY_OPPO_FONT, v, false));
         addDivider(styleCard);
-        addSliderRow(styleCard, "Key font size", 80, 130, cfg.keyFontScalePct, "%",
+        addSliderRow(styleCard, "Cỡ chữ trên phím", 80, 130, cfg.keyFontScalePct, "%",
                 val -> saveInt(ColorOs17Prefs.KEY_FONT_SCALE_PCT, val, false));
         addDivider(styleCard);
-        addSwitchRow(styleCard, "ColorOS 17 icons",
-                "Use ColorOS icons for toolbox, mic, shift/caps, search & return",
+        addSwitchRow(styleCard, "Biểu tượng ColorOS 17",
+                "Áp dụng cho hộp công cụ, micrô, Shift, tìm kiếm và Enter",
                 cfg.oppoIconsEnabled, v -> saveBool(ColorOs17Prefs.KEY_OPPO_ICONS, v, false));
         addDivider(styleCard);
-        addSwitchRow(styleCard, "Gradient Writing Tools icon",
-                "Use colorful gradient pencil & sparkles icon on toolbar & menu",
+        addSwitchRow(styleCard, "Biểu tượng công cụ viết chuyển màu",
+                "Hiện bút chì và ngôi sao nhiều màu trên thanh công cụ và trong menu",
                 cfg.writingToolsGradientEnabled, v -> saveBool(ColorOs17Prefs.KEY_WRITING_TOOLS_GRADIENT, v, false));
         addDivider(styleCard);
-        addSwitchRow(styleCard, "Spacebar waveform icon",
-                "Display the signature ColorOS 7-bar audio icon on spacebar",
+        addSwitchRow(styleCard, "Biểu tượng sóng âm trên phím cách",
+                "Hiện biểu tượng sóng âm 7 vạch của ColorOS",
                 cfg.spacebarWaveformEnabled, v -> saveBool(ColorOs17Prefs.KEY_SPACEBAR_WAVEFORM, v, false));
         addDivider(styleCard);
-        addSwitchRow(styleCard, "Hide top-row number hints",
-                "Remove small 1–0 corner digits on QWERTY (long-press still works)",
+        addSwitchRow(styleCard, "Ẩn số nhỏ trên hàng phím trên cùng",
+                "Vẫn có thể nhấn giữ để nhập số",
                 cfg.hideSubLabels, v -> saveBool(ColorOs17Prefs.KEY_HIDE_SUB_LABELS, v, false));
         addDivider(styleCard);
-        addSwitchRow(styleCard, "Right-align pinned toolbar tools",
-                "Keep toolbox left and pack Translate, Clipboard & tools beside mic",
+        addSwitchRow(styleCard, "Căn phải công cụ đã ghim",
+                "Giữ hộp công cụ bên trái và xếp các công cụ đã ghim cạnh micrô",
                 cfg.rightAlignToolbar, v -> saveBool(ColorOs17Prefs.KEY_RIGHT_ALIGN_TOOLBAR, v, false));
         addDivider(styleCard);
-        addSliderRow(styleCard, "Side padding (width)", 0, 24, cfg.sidePaddingDp, "dp",
+        addSliderRow(styleCard, "Lề hai bên", 0, 24, cfg.sidePaddingDp, "dp",
                 val -> saveInt(ColorOs17Prefs.KEY_SIDE_PADDING_DP, val, false));
 
         // 3. Frosted Glass & Blur
-        addSectionHeader("Frosted glass & blur");
+        addSectionHeader("Kính mờ và độ nhòe");
         LinearLayout glassCard = addGroupCard();
-        addSliderRow(glassCard, "Backdrop blur radius", 0, 96, cfg.blurRadiusPx, "px",
+        addSliderRow(glassCard, "Bán kính làm mờ nền", 0, 96, cfg.blurRadiusPx, "px",
                 val -> saveInt(ColorOs17Prefs.KEY_BLUR_RADIUS, val, false));
         addDivider(glassCard);
         int panelOpDisplay = cfg.panelOpacity < 0 ? 85 : cfg.panelOpacity;
-        addSliderRow(glassCard, "Panel opacity", 15, 95, panelOpDisplay, "%",
+        addSliderRow(glassCard, "Độ đục của nền bàn phím", 15, 95, panelOpDisplay, "%",
                 val -> saveInt(ColorOs17Prefs.KEY_PANEL_OPACITY, val, false));
         addDivider(glassCard);
         int keyOpDisplay = cfg.keyOpacity < 0 ? (uiDark ? 11 : 95) : cfg.keyOpacity;
-        addSliderRow(glassCard, "Keycap glass opacity", 8, 95, keyOpDisplay, "%",
+        addSliderRow(glassCard, "Độ đục của mặt phím", 8, 95, keyOpDisplay, "%",
                 val -> saveInt(ColorOs17Prefs.KEY_KEY_OPACITY, val, false));
         addDivider(glassCard);
-        addSliderRow(glassCard, "Key corner radius", 6, 16, cfg.keyCornerDp, "dp",
+        addSliderRow(glassCard, "Độ bo góc phím", 6, 16, cfg.keyCornerDp, "dp",
                 val -> saveInt(ColorOs17Prefs.KEY_KEY_CORNER_DP, val, false));
         addDivider(glassCard);
-        addSliderRow(glassCard, "Panel top corner radius", 0, 34, cfg.panelCornerDp, "dp",
+        addSliderRow(glassCard, "Độ bo góc trên bàn phím", 0, 34, cfg.panelCornerDp, "dp",
                 val -> saveInt(ColorOs17Prefs.KEY_PANEL_CORNER_DP, val, false));
         addDivider(glassCard);
-        addSwitchRow(glassCard, "Seamless navigation bar",
-                "Extend frosted glass smoothly under the gesture pill",
+        addSwitchRow(glassCard, "Thanh điều hướng liền mạch",
+                "Mở rộng hiệu ứng kính mờ xuống dưới thanh cử chỉ",
                 cfg.seamlessNavBar, v -> saveBool(ColorOs17Prefs.KEY_SEAMLESS_NAV, v, false));
 
         // 4. Luminous Contour Glow
-        addSectionHeader("Luminous contour glow");
+        addSectionHeader("Hiệu ứng viền sáng");
         LinearLayout contourCard = addGroupCard();
-        addSwitchRow(contourCard, "Contour glow",
-                "ColorOS 17 specular bevel arcs & soft inner glass bloom",
+        addSwitchRow(contourCard, "Viền sáng",
+                "Tạo ánh sáng phản chiếu ở cạnh và bên trong mặt kính",
                 cfg.contourEnabled, v -> saveBool(ColorOs17Prefs.KEY_CONTOUR_ENABLED, v, false));
         addDivider(contourCard);
-        addSliderRow(contourCard, "Contour intensity", 0, 100, cfg.contourIntensity, "%",
+        addSliderRow(contourCard, "Cường độ viền sáng", 0, 100, cfg.contourIntensity, "%",
                 val -> saveInt(ColorOs17Prefs.KEY_CONTOUR_INTENSITY, val, false));
         addDivider(contourCard);
-        addSwitchRow(contourCard, "Panel top contour rim",
-                "Trace the curved top keyboard boundary with specular light",
+        addSwitchRow(contourCard, "Viền trên bàn phím",
+                "Làm sáng đường cong ở mép trên bàn phím",
                 cfg.panelTopGlowEnabled, v -> saveBool(ColorOs17Prefs.KEY_PANEL_TOP_GLOW, v, false));
         addDivider(contourCard);
-        addSwitchRow(contourCard, "Keycap & toolbar rims",
-                "Apply ColorOS contour lighting to keys and circular buttons",
+        addSwitchRow(contourCard, "Viền phím và thanh công cụ",
+                "Tạo viền sáng quanh các phím và nút tròn",
                 cfg.keyContourEnabled, v -> saveBool(ColorOs17Prefs.KEY_KEY_CONTOUR, v, false));
 
         // 5. Enter / Search Button
-        addSectionHeader("Enter & search button");
+        addSectionHeader("Phím Enter và tìm kiếm");
         LinearLayout enterCard = addGroupCard();
         boolean colorfulEnter = cfg.enterAccentMode != ColorOs17Prefs.ACCENT_MATCH_KEYS;
-        addSwitchRow(enterCard, "Colorful Enter / Search button",
-                "Use accent color on Enter/Search; turn off for normal key glass",
+        addSwitchRow(enterCard, "Tô màu phím Enter và tìm kiếm",
+                "Tắt để dùng hiệu ứng kính như các phím khác",
                 colorfulEnter, v -> saveInt(ColorOs17Prefs.KEY_ENTER_ACCENT_MODE,
                         v ? ColorOs17Prefs.ACCENT_MONET : ColorOs17Prefs.ACCENT_MATCH_KEYS, true));
         addDivider(enterCard);
-        addSegmentRow(enterCard, "Accent source",
-                new String[]{"Monet", "Normal", "Blue", "Rose", "Custom"},
+        addSegmentRow(enterCard, "Màu nhấn",
+                new String[]{"Monet", "Chuẩn", "Lam", "Hồng", "Tự chọn"},
                 mapAccentToSegment(cfg.enterAccentMode),
                 idx -> {
                     int mode = mapSegmentToAccent(idx);
@@ -333,61 +339,61 @@ public final class ColorOs17SettingsActivity extends Activity {
         addDivider(enterCard);
         addSwatchRow(enterCard, cfg.enterCustomColor);
         addDivider(enterCard);
-        addSwitchRow(enterCard, "ColorOS vibrancy boost",
-                "Enhance wallpaper Monet chroma via HCT tone curve",
+        addSwitchRow(enterCard, "Tăng độ rực màu",
+                "Làm đậm màu Monet lấy từ hình nền",
                 cfg.enterMonetBoost, v -> saveBool(ColorOs17Prefs.KEY_ENTER_MONET_BOOST, v, true));
 
         // 6. Motion, Popups & Haptics
-        addSectionHeader("Motion, popups & haptics");
+        addSectionHeader("Chuyển động, xem trước và rung");
         LinearLayout motionCard = addGroupCard();
-        addSegmentRow(motionCard, "Key press popups",
-                new String[]{"Minimal Monochrome", "Stock Gboard"},
+        addSegmentRow(motionCard, "Xem trước khi nhấn phím",
+                new String[]{"Đơn sắc", "Gboard gốc"},
                 cfg.popupMode == ColorOs17Prefs.POPUP_STOCK ? 1 : 0,
                 idx -> saveInt(ColorOs17Prefs.KEY_POPUP_MODE,
                         idx == 1 ? ColorOs17Prefs.POPUP_STOCK : ColorOs17Prefs.POPUP_GLASS, false));
         addDivider(motionCard);
-        addSwitchRow(motionCard, "Neighbor key proximity glow",
-                "Adjacent keys illuminate toward your pressed key",
+        addSwitchRow(motionCard, "Làm sáng phím lân cận",
+                "Các phím xung quanh sáng lên về phía phím đang nhấn",
                 cfg.neighborGlowEnabled, v -> saveBool(ColorOs17Prefs.KEY_NEIGHBOR_GLOW, v, false));
         addDivider(motionCard);
-        addSwitchRow(motionCard, "120fps spring key press",
-                "Area-weighted squeeze and elastic rebound on tap",
+        addSwitchRow(motionCard, "Hiệu ứng đàn hồi 120 fps",
+                "Phím co nhẹ rồi bật lại khi chạm",
                 cfg.springPressEnabled, v -> saveBool(ColorOs17Prefs.KEY_SPRING_PRESS, v, false));
         addDivider(motionCard);
-        addSegmentRow(motionCard, "Spring feel",
-                new String[]{"Subtle", "Normal", "Bouncy"},
+        addSegmentRow(motionCard, "Độ nảy",
+                new String[]{"Nhẹ", "Chuẩn", "Mạnh"},
                 cfg.springStrength, idx -> saveInt(ColorOs17Prefs.KEY_SPRING_STRENGTH, idx, false));
         addDivider(motionCard);
-        addSwitchRow(motionCard, "Fingertip spotlight glow",
-                "AGSL radial light bloom under your finger on keypress",
+        addSwitchRow(motionCard, "Ánh sáng dưới đầu ngón tay",
+                "Tỏa sáng quanh điểm chạm khi nhấn phím",
                 cfg.spotlightEnabled, v -> saveBool(ColorOs17Prefs.KEY_SPOTLIGHT, v, false));
         addDivider(motionCard);
         boolean oplusSupported = OplusHaptics.isSupported(this);
-        addSwitchRow(motionCard, "OPPO O-Haptics (Waveform 490)",
+        addSwitchRow(motionCard, "Rung OPPO O-Haptics (490)",
                 oplusSupported
-                        ? "Crisp ColorOS linear-motor keycap tick"
-                        : "OPlus linearmotor not detected on this device",
+                        ? "Phản hồi rung ngắn và rõ khi gõ"
+                        : "Không phát hiện mô-tơ rung tuyến tính OPlus",
                 cfg.oplusHapticsEnabled, v -> saveBool(ColorOs17Prefs.KEY_OPLUS_HAPTICS, v, false));
         addDivider(motionCard);
-        addSwitchRow(motionCard, "Respect battery saver & reduce motion",
-                "Automatically switch to low-power rendering when enabled",
+        addSwitchRow(motionCard, "Giảm chuyển động khi tiết kiệm pin",
+                "Tự giảm hiệu ứng để tiết kiệm điện",
                 cfg.respectPowerMode, v -> saveBool(ColorOs17Prefs.KEY_RESPECT_POWER_MODE, v, false));
 
         // 7. Aqua Features (Clipboard, Theme & Compatibility)
-        addSectionHeader("Aqua features");
+        addSectionHeader("Tính năng Aqua");
         LinearLayout aquaCard = addGroupCard();
         boolean retention = AquaClipboardRuntime.hasRetention();
         boolean preview = AquaClipboardRuntime.hasPreview();
         if (AquaClipboardRuntime.hasLength()) {
-            addSwitchRow(aquaCard, "Custom clipboard character limit",
-                    "Changes the size of each text clip only. Requires the Clipboard Custom Character Limit patch.",
+            addSwitchRow(aquaCard, "Tùy chỉnh giới hạn ký tự",
+                    "Áp dụng cho từng mục văn bản. Cần bản vá Clipboard Custom Character Limit.",
                     cfg.clipboardLimitEnabled, v -> saveBool(ColorOs17Prefs.KEY_CLIPBOARD_LIMIT_ENABLED, v, true));
             if (cfg.clipboardLimitEnabled) {
                 addDivider(aquaCard);
                 int limitSeg = cfg.clipboardCharLimit <= 5000 ? 0
                         : (cfg.clipboardCharLimit <= 20000 ? 1
                         : (cfg.clipboardCharLimit <= 50000 ? 2 : 3));
-                addSegmentRow(aquaCard, "Max characters per clip",
+                addSegmentRow(aquaCard, "Số ký tự tối đa mỗi mục",
                         new String[]{"5K", "20K", "50K", "100K"},
                         limitSeg, idx -> {
                             int[] values = {5000, 20000, 50000, 100000};
@@ -397,16 +403,17 @@ public final class ColorOs17SettingsActivity extends Activity {
             addDivider(aquaCard);
         }
         if (retention || preview) {
-            addSwitchRow(aquaCard, "Clipboard enhancements (beta)",
-                    retention ? "Longer history may keep sensitive text. Capacity limits still apply."
-                            : "Customize preview lines only.",
+            addSwitchRow(aquaCard, "Bảng nhớ tạm nâng cao (thử nghiệm)",
+                    AquaClipboardRuntime.hasHistory() ? "Lưu tối đa 500 mục. Mục cũ bị ẩn có thể hiện lại. Tắt để dùng cách dọn dẹp của Gboard."
+                            : retention ? "Lưu lâu có thể giữ lại văn bản nhạy cảm. Vẫn áp dụng giới hạn số mục."
+                            : "Chỉ tùy chỉnh được số dòng xem trước.",
                     cfg.clipboardEnhanceEnabled, v -> saveBool(ColorOs17Prefs.KEY_CLIPBOARD_ENHANCE_ENABLED, v, true));
         }
         if (cfg.clipboardEnhanceEnabled && preview) {
             addDivider(aquaCard);
             int lineSeg = cfg.clipboardPreviewLines <= 5 ? 0
                     : (cfg.clipboardPreviewLines <= 8 ? 1 : 2);
-            addSegmentRow(aquaCard, "Preview lines per card",
+            addSegmentRow(aquaCard, "Số dòng xem trước mỗi mục",
                     new String[]{"5", "8", "12"},
                     lineSeg, idx -> {
                         int[] values = {5, 8, 12};
@@ -429,30 +436,58 @@ public final class ColorOs17SettingsActivity extends Activity {
             } else {
                 retSeg = 4;
             }
-            addSegmentRow(aquaCard, "History expiry (∞ = no age limit)",
-                    new String[]{"24h", "7d", "30d", "90d", "1y", "∞"},
+            addSegmentRow(aquaCard, "Thời gian lưu (∞ là không hết hạn)",
+                    new String[]{"24 giờ", "7 ngày", "30 ngày", "90 ngày", "1 năm", "∞"},
                     retSeg, idx -> {
                         int[] values = {24, 168, 720, 2160, 8760, 0};
                         saveInt(ColorOs17Prefs.KEY_CLIPBOARD_RETENTION_HOURS, values[idx], false);
                     });
         }
+        if (AquaClipboardRuntime.hasHistory()) {
+            addDivider(aquaCard);
+
+            LinearLayout actions = new LinearLayout(this);
+            actions.setPadding(dp(12), dp(10), dp(12), dp(10));
+            for (boolean save : new boolean[]{true, false}) {
+                TextView button = new TextView(this);
+                button.setText(save ? "Sao lưu văn bản" : "Khôi phục");
+
+                button.setGravity(Gravity.CENTER);
+                button.setPadding(dp(4), dp(12), dp(4), dp(12));
+                styleSegmentButton(button, true);
+                button.setOnClickListener(v -> ClipboardBackup.pick(this, save));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                lp.setMargins(dp(4), 0, dp(4), 0);
+                actions.addView(button, lp);
+            }
+            aquaCard.addView(actions);
+            if (AquaClipboardRuntime.hasAutoBackup()) {
+                TextView auto = new TextView(this);
+                auto.setText("Tự động sao lưu");
+                auto.setGravity(Gravity.CENTER);
+                auto.setPadding(dp(12), dp(14), dp(12), dp(14));
+                styleSegmentButton(auto, true);
+                auto.setOnClickListener(v -> BackupUi.show(this));
+                aquaCard.addView(auto);
+            }
+        }
         if (!retention || !preview || !AquaClipboardRuntime.hasLength()) {
             TextView note = new TextView(this);
             note.setText(!AquaClipboardRuntime.isInstalled()
-                    ? "Enable Clipboard Custom Character Limit in Morphe and patch Gboard again."
-                    : "Unsupported on this Gboard build:"
-                    + (!retention ? " history expiry." : "")
-                    + (!preview ? " preview lines." : "")
-                    + (!AquaClipboardRuntime.hasLength() ? " character limit." : "")
-                    + " Pin important clips in Gboard.");
+                    ? "Bật Clipboard Custom Character Limit trong Morphe rồi vá lại Gboard."
+                    : "Phiên bản Gboard này chưa hỗ trợ các mục sau."
+                    + (!retention ? " Thời gian lưu." : "")
+                    + (!preview ? " Số dòng xem trước." : "")
+                    + (!AquaClipboardRuntime.hasLength() ? " Giới hạn ký tự." : "")
+                    + " Hãy ghim các mục quan trọng trong Gboard.");
             note.setTextColor(uiDark ? 0xCCFFFFFF : 0xCC000000);
             note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             note.setPadding(dp(20), dp(16), dp(20), dp(16));
             aquaCard.addView(note);
         }
         addDivider(aquaCard);
-        addSwitchRow(aquaCard, "Custom theme mode (beta)",
-                "Saved toggle for custom theme presets (ZIP importer requires Gboard 18.8.3 APK)",
+        addSwitchRow(aquaCard, "Chủ đề tùy chỉnh (thử nghiệm)",
+                "Lưu lựa chọn chủ đề. Tính năng nhập ZIP yêu cầu Gboard 18.8.3.",
                 cfg.customThemeEnabled, v -> saveBool(ColorOs17Prefs.KEY_CUSTOM_THEME_ENABLED, v, false));
     }
 
@@ -718,7 +753,7 @@ public final class ColorOs17SettingsActivity extends Activity {
         wrap.setPadding(dp(20), dp(14), dp(20), dp(16));
 
         TextView label = new TextView(this);
-        label.setText("Custom color swatches");
+        label.setText("Bảng màu tùy chỉnh");
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         label.setTypeface(fontRegular);
         label.setTextColor(uiDark ? 0xA8FFFFFF : 0xA8000000);
@@ -897,5 +932,11 @@ public final class ColorOs17SettingsActivity extends Activity {
 
     private interface IntCallback {
         void onValue(int value);
+    }
+
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        BackupUi.result(this, request, result, data);
+        ClipboardBackup.result(this, request, result, data);
     }
 }

@@ -1368,7 +1368,7 @@
     <string name="gboard_patches_custom_sounds_volume_title">Custom sound volume</string>
         <string name="gboard_patches_custom_section">Custom Tweaks</string>
         <string name="gboard_patches_custom_settings_title">Custom Settings</string>
-        <string name="gboard_patches_custom_settings_summary">Swipe Selection, Favemoji, digit snippets and flag overrides</string>
+        <string name="gboard_patches_custom_settings_summary">Swipe Selection, Favemoji, digit snippets, Gemini and flag overrides</string>
         <string name="gboard_patches_custom_swipe_selection_title">Swipe Selection</string>
         <string name="gboard_patches_custom_swipe_selection_summary">Swipe across the keyboard to select text and move the cursor</string>
         <string name="gboard_patches_custom_swipe_selection_section">Swipe Selection</string>
@@ -1627,4 +1627,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">Test vibration</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Cycle case only when text is highlighted so Shift works normally for mixed-case words</string>
     <string name="gboard_patches_shift_case_selection_only_title">Only for selected text</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Set the API key and prompts for the Gemini long-press shortcuts</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Gemini API key</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Tap to set or change the Gemini API key</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Saved · tap to change</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Paste your Gemini API key</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Action 1 prompt (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Prompt for selected or edited text. Use --- to separate text from the instruction.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Action 2 prompt (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Prompt for a reply from clipboard or edited text.</string>
 </resources>

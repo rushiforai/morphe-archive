@@ -24,7 +24,7 @@ module.exports = [{
         ok(at, `setup: no ${what}`); await p.waitForTimeout(500);
         await p.evaluate(() => { window.seen = { swell: 0, bent: 0, last: 0 }; addEventListener("pointerup", () => { const t0 = performance.now(); (function f() {
           const s = [...liquidSessions].find(s => s.box.contains(pressed) || s.box.dataset.sw && s.box.dataset.sw === pressed.dataset.sw), t = performance.now() - t0;
-          if (s) { seen.swell = Math.max(seen.swell, s.p); seen.last = t; if (document.querySelector(".lenscopy.lqcopy")) seen.bent++; }
+          if (s) { seen.swell = Math.max(seen.swell, s.p); seen.last = t; if (s.gl && s.gl.cv.style.visibility !== "hidden") seen.bent++; }
           if (t < 1500) requestAnimationFrame(f); })(); }, { once: true, capture: true }); });
         const touchPoints = [{ x: at[0], y: at[1] }];
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints }); await p.waitForTimeout(40);

@@ -22,15 +22,15 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Passive PineDrama 48.3.3 feed observation. It never creates a native player, seeks or dispatches input.
- * Every R8 name below was read off PineDrama 48.3.3 (version code 2024803030):
- * holder tag id/fb8 (0x7f0a14a0), which the feed adapter X.0En7 reads back as its cell in LJJLIIIJILLIZJL(View);
+ * Passive PineDrama 48.3.4 feed observation. It never creates a native player, seeks or dispatches input.
+ * Every R8 name below was read off PineDrama 48.3.4 (version code 2024803040):
+ * holder tag id/fb8 (0x7f0a14a0), which the feed adapter X.0En4 reads back as its cell in LJJLIIIJILLIZJL(View);
  * home tab id/hhw, which HomeTabProtocol's constructor hands to the bottom tab view;
  * comment sheet id/hzm (the LinearLayout in the layout DefaultCommentPageContainerFragment inflates) and
  * title id/ku6 (set by CommentPageActionBarAssem), the anchors FeedVisibility uses;
  * cell VideoBaseCell.LLIZ (Aweme, bound in VideoViewCell.y6), LLJ (Fragment), VideoViewCell.r (panel ability)
  * and s (player ability, both cached lazily by VideoViewCell.w3/x3); FeedRecommendFragment.LLILL (panel);
- * BaseListFragmentPanel.LLJILJIL (pager), LLJJJIL (adapter, X.0En7), LLLJL (PlayerComponentTemp) and
+ * BaseListFragmentPanel.LLJILJIL (pager), LLJJJIL (adapter, X.0En4), LLLJL (PlayerComponentTemp) and
  * LLLJIL (I18nPlayerController), both built in its constructor, which also sets PlayerComponentTemp.LL (panel)
  * and LLILL (controller); PlayerController.g() returns the current cell's Aweme. No subclass on the read path
  * declares a field of the same name.
@@ -51,8 +51,8 @@ final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
     static void bootstrap(Application app,ClassLoader loader){
         if(instance!=null)return;
         boolean supported=false;
-        try{PackageInfo info=app.getPackageManager().getPackageInfo(PACKAGE,0);supported=PACKAGE.equals(app.getPackageName()) && "48.3.3".equals(info.versionName)
-                && (info.versionCode==2024803030 || info.versionCode==Integer.MAX_VALUE);}catch(Exception ignored){}
+        try{PackageInfo info=app.getPackageManager().getPackageInfo(PACKAGE,0);supported=PACKAGE.equals(app.getPackageName()) && "48.3.4".equals(info.versionName)
+                && (info.versionCode==2024803040 || info.versionCode==Integer.MAX_VALUE);}catch(Exception ignored){}
         instance=new AutoAdvanceWatch(loader,supported);
         // Registered before PineDrama replaces the Instrumentation. No extension Activity helper is needed.
         app.registerActivityLifecycleCallbacks(instance);
@@ -191,7 +191,7 @@ final class AutoAdvanceWatch implements Application.ActivityLifecycleCallbacks {
     }
     private static final class Bindings{
         final Class<?> cell,adapter,ability,panel,controller,fragment;
-        Bindings(ClassLoader loader)throws Exception{cell=loader.loadClass("com.ss.android.ugc.aweme.feed.adapter.VideoViewCell");adapter=loader.loadClass("X.0En7");ability=loader.loadClass("com.ss.android.ugc.feed.platform.panel.player.PlayerComponentTemp");panel=loader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel");controller=loader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController");fragment=loader.loadClass("com.ss.android.ugc.aweme.feed.ui.FeedRecommendFragment");}
+        Bindings(ClassLoader loader)throws Exception{cell=loader.loadClass("com.ss.android.ugc.aweme.feed.adapter.VideoViewCell");adapter=loader.loadClass("X.0En4");ability=loader.loadClass("com.ss.android.ugc.feed.platform.panel.player.PlayerComponentTemp");panel=loader.loadClass("com.ss.android.ugc.aweme.feed.panel.BaseListFragmentPanel");controller=loader.loadClass("com.ss.android.ugc.aweme.feed.controller.PlayerController");fragment=loader.loadClass("com.ss.android.ugc.aweme.feed.ui.FeedRecommendFragment");}
     }
     private static final class Missing extends Exception{final String reason;Missing(String reason){this.reason=reason;}}
     private static boolean bool(Object value){return Boolean.TRUE.equals(value);}

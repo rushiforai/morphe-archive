@@ -128,6 +128,13 @@ EDITS = [
             }
 
             if (shaped && liquid) {""", "LiquidGlassSettings"),
+    # The glass of the heatmap (since v2.9.0-dev.2) follows the official setting only. ENABLED is also true for our
+    # buttons, which would turn it on, with copies of the video of its own, for those who did not ask for it.
+    (PLAYER, """    public static void onDrawHeatmap(View heatmap) {
+        if (!ENABLED) {
+""", """    public static void onDrawHeatmap(View heatmap) {
+        if (!ENABLED || !Settings.GLASS_PLAYER_CONTROL_BUTTONS.get()) {
+""", "public static void onDrawHeatmap("),
     ("extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/CustomPlayerOverlayOpacityPatch.java", "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);",
      "        scrimOverlay.setImageAlpha(PLAYER_OVERLAY_OPACITY_LEVEL);\n        LiquidGlassPlayer.onScrim(scrimOverlay);"),
     # V12.43: glass behind the buttons at the top of the player.
@@ -280,9 +287,15 @@ EDITS = [
     # included, ours draws them and the official one keeps the miniplayer and the thumbnail badges.
     (OFFICIAL, "        return isPatchIncluded() && enabled && applyNavbar;", """        return isPatchIncluded() && enabled && applyNavbar
                 && !(app.morphe.extension.youtube.patches.YouTubeGlassNavigationBar.isPatchIncluded()
-                && Settings.LIQUID_GLASS_ENABLED.get());""", "?"),
+                && Settings.LIQUID_GLASS_ENABLED.get());""", "enabled && applyNavbar"),
     (OFFICIAL, "        return isPatchIncluded() && enabled && applyMenus;", """        return isPatchIncluded() && enabled && applyMenus
-                && !app.morphe.extension.shared.patches.glassmenus.LiquidGlassMenuStyle.isPatchIncluded();""", "?"),
+                && !app.morphe.extension.shared.patches.glassmenus.LiquidGlassMenuStyle.isPatchIncluded();""", "enabled && applyMenus"),
+    # Since v2.9.0-dev.2 it reads its settings directly.
+    (OFFICIAL, "        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR);", """        return isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)
+                && !(app.morphe.extension.youtube.patches.YouTubeGlassNavigationBar.isPatchIncluded()
+                && Settings.LIQUID_GLASS_ENABLED.get());""", "!enabled && applyNavbar"),
+    (OFFICIAL, "        return isActive(Settings.LIQUID_GLASS_MENUS);", """        return isActive(Settings.LIQUID_GLASS_MENUS)
+                && !app.morphe.extension.shared.patches.glassmenus.LiquidGlassMenuStyle.isPatchIncluded();""", "!enabled && applyMenus"),
     (SETTINGS, "    public static final IntegerSetting NAVIGATION_BAR_GLASS_OPACITY =", """    public enum LiquidGlassPreset { BALANCED, CLEAR, TINTED, CUSTOM }
     public static final BooleanSetting LIQUID_GLASS_HAPTIC = new BooleanSetting("morphe_liquid_glass_haptic", FALSE, true, parent(NAVIGATION_BAR_GLASS));
     public static final BooleanSetting LIQUID_GLASS_MINIMIZE = new BooleanSetting("morphe_liquid_glass_minimize", TRUE, true, parent(NAVIGATION_BAR_GLASS));
@@ -801,10 +814,10 @@ EDITS = [
             tabLongPressed=false;
             return liquidEvent;
         }""", "public static MotionEvent navigationBarTouched(View navigationBar, MotionEvent event) {"),
-    (YT, "                    glass.updateStyle();\n\n                    // Without system navigation buttons", """                    glass.updateStyle();
+    # Only this line: what follows it differs since v2.9.0-dev.1.
+    (YT, "                    glass.updateStyle();\n", """                    glass.updateStyle();
                     glass.liquidRedrawIfStale();
-
-                    // Without system navigation buttons"""),
+"""),
     (YT, "    private YouTubeGlassNavigationBar() {", """    /**
      * V12.25.2: tells when the buttons of the bar are to be measured again: after a layout of the window,
      * when another button is selected, the theme changes or the app replaces the background of a button,

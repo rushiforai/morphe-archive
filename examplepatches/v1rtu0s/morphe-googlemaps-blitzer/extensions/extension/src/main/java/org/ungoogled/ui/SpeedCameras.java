@@ -195,7 +195,7 @@ public final class SpeedCameras {
     }
 
     public static boolean enabled(Context c) {
-        return Shapes.speedCamerasPatched() && prefs(c).getBoolean(KEY_ON, false);
+        return Shapes.speedCamerasPatched() && prefs(c).getBoolean(KEY_ON, !Shapes.mobileSpeedCamerasPatched());
     }
 
     public static boolean onMap(Context c) {
@@ -454,7 +454,7 @@ public final class SpeedCameras {
         }
         if (speed < 4f || Float.isNaN(heading)) return;   // about 9 mph: walking, or stopped at the lights
 
-        double reach = Math.max(250.0, Math.min(1000.0, speed * 20.0));
+        double maxScan = Math.max(1200.0, Math.min(1600.0, speed * 32.0));
         boolean filterByNavRoute = navigating && MobileSpeedCameras.isNavRouteFilterActive();
         Camera best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -462,6 +462,8 @@ public final class SpeedCameras {
         for (Camera cam : alertable(l.getLatitude(), l.getLongitude())) {
             Location.distanceBetween(l.getLatitude(), l.getLongitude(), cam.lat, cam.lng, result);
             double d = result[0];
+            if (d > maxScan) continue;
+            double reach = cameraWarnReachM(cam, speed);
             if (d > reach) continue;
             if (filterByNavRoute) {
                 if (!MobileSpeedCameras.isPointOnActiveNavRoute(cam.lat, cam.lng, reach, true)) continue;
@@ -490,6 +492,33 @@ public final class SpeedCameras {
         Chime.camera();
         Context c = Shapes.appContext();
         if (c != null) Toast.makeText(c, emoji(best.kind) + " " + label(best) + I18n.tr(" ahead", " voraus"), Toast.LENGTH_LONG).show();
+    }
+
+    static double cameraWarnReachM(Camera cam, float speedMs) {
+        double liveKmh = speedMs * 3.6;
+        int limitKmh = parseLimitKmh(cam != null ? cam.limit : null);
+        double baseKmh = limitKmh > 0 ? limitKmh : (cam != null && cam.kind == RED_LIGHT ? 50.0 : 55.0);
+        double effKmh = Math.max(30.0, Math.min(180.0, Math.max(baseKmh, liveKmh)));
+        return Math.max(280.0, Math.min(1600.0, effKmh * 9.0 + 40.0));
+    }
+
+    private static int parseLimitKmh(String raw) {
+        if (raw == null || raw.isEmpty()) return 0;
+        String low = raw.trim().toLowerCase(Locale.ROOT);
+        int val = 0;
+        boolean found = false;
+        for (int i = 0; i < low.length(); i++) {
+            char ch = low.charAt(i);
+            if (ch >= '0' && ch <= '9') {
+                found = true;
+                val = val * 10 + (ch - '0');
+                if (val > 400) return 0;
+            } else if (found) {
+                break;
+            }
+        }
+        if (!found || val <= 0) return 0;
+        return low.contains("mph") ? (int) Math.round(val * 1.60934) : val;
     }
 
     /** The cameras around [lat],[lng] that may alert: speed cameras when on, plate readers when their alert is. */

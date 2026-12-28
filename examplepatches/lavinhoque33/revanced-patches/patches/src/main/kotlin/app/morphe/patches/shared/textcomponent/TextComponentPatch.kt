@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.shared.textcomponent
@@ -33,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.Reference
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch as youtubeVersionCheckPatch
 
 private var spannedContextRegister = 0
@@ -41,6 +43,15 @@ private lateinit var textComponentMethod: MutableMethod
 private var textComponentIndex = 0
 private var textComponentRegister = 0
 private var textComponentContextRegister = 0
+
+/** The conversion context field of the component, which is read just before the only map of the component. */
+private val MutableMethod.conversionContextField: Reference
+    get() {
+        val mapIndex = indexOfFirstInstructionOrThrow {
+            getReference<FieldReference>()?.type == "Ljava/util/Map;"
+        }
+        return getInstruction<ReferenceInstruction>(mapIndex - 1).reference
+    }
 
 val textComponentPatch = bytecodePatch(
     description = "textComponentPatch"
@@ -59,7 +70,8 @@ val textComponentPatch = bytecodePatch(
         }
 
         val textComponentContextMethod = TextComponentContextFingerprint.let {
-            if (is_21_07_or_greater) {
+            // These versions reuse the register of p0, which hooks at the end of the method need.
+            if (is_21_07_or_greater || is_9_00_or_greater) {
                 it.method.cloneMutableAndPreserveParameters(it.classDef)
             } else {
                 it.method
@@ -91,12 +103,6 @@ val textComponentPatch = bytecodePatch(
 
                 textComponentIndex = charSequenceInvokeIndex + 2
             } else {
-                val conversionContextFieldIndex = indexOfFirstInstructionOrThrow {
-                    getReference<FieldReference>()?.type == "Ljava/util/Map;"
-                } - 1
-                val conversionContextFieldReference =
-                    getInstruction<ReferenceInstruction>(conversionContextFieldIndex).reference
-
                 // ~ YouTube 19.32.xx
                 val legacyCharSequenceIndex = indexOfFirstInstruction {
                     getReference<FieldReference>()?.type == "Ljava/util/BitSet;"
@@ -129,7 +135,7 @@ val textComponentPatch = bytecodePatch(
                 addInstructions(
                     insertIndex, """
                         move-object/from16 v$textComponentContextRegister, p0
-                        iget-object v$textComponentContextRegister, v$textComponentContextRegister, $conversionContextFieldReference
+                        iget-object v$textComponentContextRegister, v$textComponentContextRegister, $conversionContextField
                         """
                 )
                 textComponentIndex = insertIndex + 2
@@ -170,6 +176,55 @@ internal fun hookTextComponent(
             """
     )
     textComponentIndex += 2
+}
+
+/**
+ * Hooks a text where the component stores it to be drawn, which is also reached with a text the component
+ * created before. [hookTextComponent] is called only for new texts in YouTube Music 9.00+,
+ * and a text that is laid out again is not a new text.
+ */
+internal fun hookStoredTextComponent(
+    classDescriptor: String,
+    methodName: String = "onLithoTextLoaded"
+) {
+    if (!is_9_00_or_greater) {
+        // Already hooks the stored text.
+        hookTextComponent(classDescriptor, methodName)
+        return
+    }
+
+    textComponentMethod.apply {
+        val storeIndex = indexOfFirstInstructionOrThrow {
+            getReference<FieldReference>()?.type == "Ljava/util/BitSet;"
+        } - 1
+        val storeInstruction = getInstruction<TwoRegisterInstruction>(storeIndex)
+        val textField = getInstruction<ReferenceInstruction>(storeIndex).reference as? FieldReference
+        if (storeInstruction.opcode != Opcode.IPUT_OBJECT || textField?.type != "Ljava/lang/CharSequence;") {
+            throw PatchException("Could not find where the text component stores the text")
+        }
+
+        // The instruction before loads the object that holds the text, so its register is free until then.
+        val insertIndex = storeIndex - 1
+        val textRegister = storeInstruction.registerA
+        val holderInstruction = getInstruction<TwoRegisterInstruction>(insertIndex)
+        val contextRegister = holderInstruction.registerA
+        if (holderInstruction.opcode != Opcode.IGET_OBJECT || contextRegister != storeInstruction.registerB
+            || contextRegister == holderInstruction.registerB || contextRegister == textRegister
+        ) {
+            throw PatchException("Unexpected registers where the text component stores the text")
+        }
+        val hookMethod = "$classDescriptor->$methodName(Ljava/lang/Object;Ljava/lang/CharSequence;)" +
+                "Ljava/lang/CharSequence;"
+
+        addInstructions(
+            insertIndex, """
+                move-object/from16 v$contextRegister, p0
+                iget-object v$contextRegister, v$contextRegister, $conversionContextField
+                invoke-static { v$contextRegister, v$textRegister }, $hookMethod
+                move-result-object v$textRegister
+                """
+        )
+    }
 }
 
 /**

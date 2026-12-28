@@ -19,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 internal const val WRITING_TOOLS_RUNTIME_TYPE =
@@ -43,6 +44,7 @@ private const val EDIT_TEXT_ON_KEYBOARD_TYPE =
 private const val MATERIAL_BUTTON_TYPE =
     "Lcom/google/android/material/button/MaterialButton;"
 private const val PROMPT_REQUEST_BITS = 8192L
+private const val SUGGEST_INSTRUCTION_FLAG = "writing_tools_suggest_style_hardcoded_instruction"
 
 internal data class WritingToolsMainPanelBindings(
     val immutableListCopyMethod: String = "n",
@@ -87,6 +89,7 @@ internal data class WritingToolsTargets(
     val mainPanelHooked: Boolean = false,
     val mainPanelBindings: WritingToolsMainPanelBindings = WritingToolsMainPanelBindings(),
     val byokBindings: WritingToolsByokBindings = WritingToolsByokBindings(),
+    val suggestInstructionHookCount: Int = 0,
 )
 
 internal interface WritingToolsClassLookup {
@@ -125,7 +128,73 @@ internal fun installWritingToolsHooks(lookup: WritingToolsClassLookup): WritingT
         mainPanelHooked = mainPanelHooked,
         mainPanelBindings = mainPanelBindings,
         byokBindings = byokBindings,
+        suggestInstructionHookCount =
+            if (mainPanelHooked) installSuggestInstructionHooks(lookup) else 0,
     )
+}
+
+/**
+ * Gboard's older AI Rewrite panel (Writing Tools V2 off) runs a tapped style without passing
+ * through the V2 panel hook. Saved prompts borrow the "suggest" style, so swap in the tapped
+ * prompt where Gboard reads that style's fixed instruction from its flag.
+ */
+private fun installSuggestInstructionHooks(lookup: WritingToolsClassLookup): Int {
+    val flagField = lookup.findAllClassesWithString(SUGGEST_INSTRUCTION_FLAG)
+        .firstNotNullOfOrNull { cls -> cls.findFlagField(SUGGEST_INSTRUCTION_FLAG) } ?: return 0
+
+    fun Instruction.readsFlag(): Boolean {
+        if (opcode != Opcode.SGET_OBJECT) return false
+        val field = ref<FieldReference>() ?: return false
+        return field.definingClass == flagField.definingClass && field.name == flagField.name
+    }
+
+    val readers = mutableListOf<String>()
+    lookup.forEachClass { cls ->
+        if (cls.methods.any { m -> m.implementation?.instructions?.any { it.readsFlag() } == true }) {
+            readers.add(cls.type)
+        }
+    }
+
+    var hooked = 0
+    for (type in readers) {
+        val mutableClass = lookup.mutableClassOrNull(type) ?: continue
+        for (method in mutableClass.methods) {
+            val insns = method.implementation?.instructions ?: continue
+            // sget-object flag; invoke get(); move-result-object; check-cast String
+            val sites = insns.indices.mapNotNull { idx ->
+                if (!insns[idx].readsFlag()) return@mapNotNull null
+                val castIdx = (idx + 1..minOf(idx + 4, insns.lastIndex)).firstOrNull { i ->
+                    insns[i].opcode == Opcode.CHECK_CAST &&
+                        insns[i].ref<TypeReference>()?.type == "Ljava/lang/String;"
+                } ?: return@mapNotNull null
+                castIdx to (insns[castIdx] as OneRegisterInstruction).registerA
+            }
+            for ((castIdx, reg) in sites.sortedByDescending { it.first }) {
+                method.addInstructions(
+                    castIdx + 1,
+                    """
+                    invoke-static/range {v$reg .. v$reg}, $WRITING_TOOLS_RUNTIME_TYPE->resolveSuggestInstruction(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$reg
+                    """.trimIndent(),
+                )
+                hooked++
+            }
+        }
+    }
+    return hooked
+}
+
+/** The static field Gboard stores the named flag in: const-string, create call, sput-object. */
+private fun ClassDef.findFlagField(flagName: String): FieldReference? {
+    for (method in methods) {
+        val insns = method.implementation?.instructions?.toList() ?: continue
+        val nameIdx = insns.indexOfFirst { it.ref<StringReference>()?.string == flagName }
+        if (nameIdx < 0) continue
+        return insns.drop(nameIdx + 1).take(6)
+            .firstOrNull { it.opcode == Opcode.SPUT_OBJECT }
+            ?.ref<FieldReference>()
+    }
+    return null
 }
 
 private data class PromptPanelUiResult(

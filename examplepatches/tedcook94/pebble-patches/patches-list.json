@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "GmsCore support",
@@ -35,6 +35,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Pebble support",
+      "description": "Adds scoring on Pebble smartwatches. Requires the PDGA Live Pebble watchapp and the Pebble phone app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pdga.mobile",
+          "name": "PDGA Live",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#008E6F",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.10.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "openWatchappOnRoundStart",
+          "title": "Open watchapp when a round starts",
+          "description": "Opens the PDGA Live watchapp on the Pebble when a scorecard is opened on the phone, and closes it when the scorecard is submitted.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Pebble support",

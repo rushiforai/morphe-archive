@@ -37,6 +37,7 @@ val hideUpsellPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         val targets = listOf(

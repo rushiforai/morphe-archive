@@ -13,7 +13,7 @@ import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 /**
- * Native idiomatic Aurora X0R v5.0 multilingual resolver for Zalo X0R Cockpit & Command Studios
+ * Native idiomatic Aurora multilingual resolver for Zalo X0R Cockpit & Command Studios
  * across 12 major languages (VI, EN, DE, JA, KO, ZH-CN, ZH-TW, AR RTL, FR, ES, RU, TR) with full
  * 222+ language / 248 locale fallback via {@link AuroraI18n}.
  */

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.25.3",
+  "version": "1.26.1",
   "patches": [
     {
       "name": "60s video recording",
@@ -250,6 +250,47 @@
       "options": []
     },
     {
+      "name": "Aqua Personal Stickers",
+      "description": "Save images in a private sticker tray. Drag Aqua Stickers from the Gboard tools menu onto the toolbar to insert PNGs in supported chats.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.8.3.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass App Integrity Check",
       "description": "Prevents Xiaomi Home from quitting after 3 seconds when the APK signature integrity check fails on re-signed builds.",
       "default": true,
@@ -446,7 +487,7 @@
     },
     {
       "name": "Clipboard Custom Character Limit",
-      "description": "Overrides Gboard's text_clip_item_char_limit flag using the limit configured in Aqua Settings inside Gboard.",
+      "description": "Configure text length, history, preview lines and encrypted clipboard backups in Aqua Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -874,7 +915,7 @@
     },
     {
       "name": "Drive backup via microG",
-      "description": "Enable Google Drive photo backup and use microG for Drive accounts and authentication.",
+      "description": "Enable Google Drive photo backup with Morphe MicroG 8 or legacy microG-RE 7.6.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2496,6 +2537,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "11.2.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
+            },
+            {
               "version": "11.2.5",
               "versionCodes": null,
               "isExperimental": false,
@@ -2782,6 +2830,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "11.2.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 25,
+              "description": "Android 7.1+ (XAPK)"
+            },
+            {
               "version": "11.2.5",
               "versionCodes": null,
               "isExperimental": false,
@@ -2980,7 +3035,7 @@
     },
     {
       "name": "Đổi biểu tượng Zalo",
-      "description": "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
+      "description": "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel, Đại dương, Hoàng hôn, Đêm khuya, Hoa anh đào, Đơn sắc hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
       "default": true,
       "category": null,
       "compatiblePackages": [

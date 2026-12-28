@@ -35,6 +35,7 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
     private int categories;
     private boolean pickerStarted;
     private HaiagaruBackupArchive.Backup openedBackup;
+    private StormBackup openedStormBackup;
     private HaiagaruDialog progress;
     private BackupProgress notification;
     private ArchiveZipSource archiveZip;
@@ -229,6 +230,17 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
                 HaiagaruBackupArchive.copy(input, output);
                 transferred = true;
             } finally { if (!transferred) temporary.delete(); }
+            if (StormBackup.recognizes(temporary)) {
+                StormBackup backup = StormBackup.read(this, temporary);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) backup.close();
+                    else {
+                        openedStormBackup = backup;
+                        confirmStormRestore(backup);
+                    }
+                });
+                return;
+            }
             HaiagaruBackupArchive.Backup backup = HaiagaruBackupArchive.read(this, temporary);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) backup.close();
@@ -240,6 +252,20 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
                 }
             });
         });
+    }
+
+    private void confirmStormRestore(StormBackup backup) {
+        new HaiagaruDialog.Builder(this).setTitle("したらばStormから復元")
+                .setMessage(backup.summary())
+                .setNegativeButton("キャンセル", (dialog, which) -> finish())
+                .setPositiveButton("復元", (dialog, which) -> {
+                    openedStormBackup = null;
+                    final int[] count = {0};
+                    runWithMessage(() -> "したらばStormのスレ" + count[0] + "件を復元しました。ChMateを再起動してください", () -> {
+                        try (StormBackup owned = backup) { count[0] = owned.apply(getApplicationContext()); }
+                    });
+                })
+                .setOnCancelListener(dialog -> finish()).show();
     }
 
     private void confirmRestore(HaiagaruBackupArchive.Backup backup) {
@@ -355,6 +381,7 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
     @Override protected void onDestroy() {
         hideProgress();
         if (openedBackup != null) { openedBackup.close(); openedBackup = null; }
+        if (openedStormBackup != null) { openedStormBackup.close(); openedStormBackup = null; }
         if(!archiveCopyStarted)closeArchiveZip();
         super.onDestroy();
     }

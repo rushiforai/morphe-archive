@@ -73,12 +73,13 @@ try {
             "python scripts/generate_patch_credits.py --check",
             "python scripts/check_locket_credits.py --docs-only",
             "python scripts/check_docs.py",
-            "python scripts/test_catalog.py",
+            "python scripts/release_audit.py --static",
+            "python scripts/portfolio_compatibility_report.py --root .",
+            "python scripts/feature_gap_gate.py --root . --strict",
             "python engineering/zalo-901-preview/catalog.py --check",
             "python scripts/omega_deep_patch_audit.py --strict",
             "python scripts/verify_return_hooks_audit.py --root . --strict",
-            "python scripts/bytecode_safety_gate.py --strict",
-            "python scripts/provenance_attribution_gate.py --root . --strict"
+            "python scripts/bytecode_safety_gate.py --strict"
         )
         # Windows PowerShell 5.1 turns native stderr into a terminating error under Stop.
         $ErrorActionPreference = "Continue"

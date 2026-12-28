@@ -146,4 +146,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">To urządzenie nie obsługuje haptyki kliknięcia; Gboard zachowuje standardowe wibracje</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Zmieniaj wielkość liter tylko dla zaznaczenia, aby Shift działał normalnie podczas pisania</string>
     <string name="gboard_patches_shift_case_selection_only_title">Tylko dla zaznaczonego tekstu</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Ustaw klucz API i monity dla skrótów długiego naciśnięcia Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Klucz API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Dotknij, aby ustawić lub zmienić klucz API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Zapisano · dotknij, aby zmienić</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Wklej klucz API Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Monit akcji 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Monit dla zaznaczonego lub edytowanego tekstu. Użyj ---, aby oddzielić tekst od instrukcji.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Monit akcji 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Monit o odpowiedź ze schowka lub edytowanego tekstu.</string>
 </resources>

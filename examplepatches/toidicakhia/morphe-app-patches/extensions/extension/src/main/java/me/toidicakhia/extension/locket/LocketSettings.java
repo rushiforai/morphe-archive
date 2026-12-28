@@ -128,6 +128,10 @@ public final class LocketSettings {
                     "locket_extra_account_data_export", true, LocketPreferences.PROVIDER, "accountDataExport")
             .desc(
                     "Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.", "locket.shows_account_data_export_in_privacy_data_applies_after_rest");
+    public static final FeatureBoolSetting ACCOUNT_MENU_ROW = new FeatureBoolSetting(
+                    "locket_extra_account_menu_row", true, LocketPreferences.PROVIDER, "accountSwitcher")
+            .desc(
+                    "Adds a Switch account row to Locket's own menu, under Danger Zone. You can switch, log in to another account or create one there.", "locket.account_menu_row_note");
     public static final FeatureBoolSetting ALL_SHARE_DESTINATIONS = new FeatureBoolSetting(
                     "locket_extra_all_share_destinations", true, LocketPreferences.PROVIDER, "allShareDestinations")
             .desc(
@@ -284,6 +288,10 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "monthlyRewind")
             .desc(
                     "Shows the yearly Rewind in December and keeps the monthly recap open in every other month. Applies after restart; recap availability still depends on Locket.", "locket.keeps_the_monthly_recap_window_open_throughout_the_month_app");
+    public static final FeatureBoolSetting MOTION_PHOTO_STILL = new FeatureBoolSetting(
+                    "locket_extra_motion_photo_still", false, LocketPreferences.PROVIDER, "motionPhotoStill")
+            .desc(
+                    "Always sends the still picture of a motion (live) photo, never its video. Turns off uploading them as videos.", "locket.motion_photo_still_note");
     public static final FeatureBoolSetting MOTION_PHOTO_VIDEO = new FeatureBoolSetting(
                     "locket_extra_motion_photo_video", false, LocketPreferences.PROVIDER, "motionPhotoVideo")
             .desc(
@@ -373,7 +381,7 @@ public final class LocketSettings {
                     "locket_extra_widget_hide_badges", true, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides badge and streak overlays on the home screen widget.", "locket.hides_badge_and_streak_overlays_on_the_home_screen_widget");
     public static final FeatureBoolSetting WIDGET_HIDE_CAPTIONS = new FeatureBoolSetting(
-                    "locket_extra_widget_hide_captions", true, LocketPreferences.PROVIDER, "customWidget")
+                    "locket_extra_widget_hide_captions", false, LocketPreferences.PROVIDER, "customWidget")
             .desc("Hides caption text overlays on the home screen widget.", "locket.hides_caption_text_overlays_on_the_home_screen_widget");
     public static final FeatureBoolSetting WIDGET_HIDE_FRAME = new FeatureBoolSetting("locket_extra_widget_hide_frame",
                     false, LocketPreferences.PROVIDER, "customWidget")
@@ -510,7 +518,7 @@ public final class LocketSettings {
     public static final FeatureBoolSetting QUICK_SNAP = new FeatureBoolSetting("locket_extra_quick_snap", false,
                     LocketPreferences.PROVIDER, "quickSnap")
             .desc(
-                    "Pressing the shutter button immediately sends the Locket without stopping on the review screen. Takes effect immediately.", "locket.pressing_the_shutter_button_immediately_sends_the_locket_wit");
+                    "The shutter sends the photo at once to all your friends. No review screen or animation, only a short message. Takes effect immediately.", "locket.pressing_the_shutter_button_immediately_sends_the_locket_wit");
     public static final FeatureBoolSetting FRIEND_NICKNAMES_ENABLED = new FeatureBoolSetting(
                     "locket_extra_friend_nicknames_enabled", true, LocketPreferences.PROVIDER, "friendNickname")
             .desc("Replaces friend display names with custom nicknames you set. Takes effect immediately.", "locket.replaces_friend_display_names_with_custom_nicknames_you_set");
@@ -535,6 +543,26 @@ public final class LocketSettings {
                     LocketPreferences.PROVIDER, "cropRotate")
             .desc(
                     "Adds a Crop button to the photo review screen, with rotate and straighten.", "locket.desc_crop_rotate");
+    public static final FeatureBoolSetting FRONT_FLASH_COLOR_ENABLED = new FeatureBoolSetting(
+                    "locket_extra_front_flash_color_enabled", false, LocketPreferences.PROVIDER, "frontFlashColor")
+            .desc(
+                    "Uses your colour for the screen light when you shoot with the front camera and flash. Off keeps Locket's white.", "locket.front_flash_color_note");
+    public static final FeatureIntSetting FRONT_FLASH_COLOR = new FeatureIntSetting(
+                    "locket_extra_front_flash_color", 0xFFFFFFFF, LocketPreferences.PROVIDER, "frontFlashColor");
+    public static final FeatureBoolSetting CHAT_PREVIEW = new FeatureBoolSetting("locket_extra_chat_preview", true,
+                    LocketPreferences.PROVIDER, "chatPreview")
+            .desc(
+                    "Hold a conversation in the Chat list to read its latest message without opening it or marking it as seen.", "locket.chat_preview_note");
+    public static final FeatureBoolSetting HISTORY_DOUBLE_TAP = new FeatureBoolSetting(
+                    "locket_extra_history_double_tap", true, LocketPreferences.PROVIDER, "historyDoubleTap")
+            .desc(
+                    "Double-tap a friend's Locket in History to send a yellow heart.", "locket.history_double_tap_note");
+    public static final FeatureBoolSetting STREAK_KEEPER = new FeatureBoolSetting("locket_extra_streak_keeper", false,
+                    LocketPreferences.PROVIDER, "streakKeeper")
+            .desc(
+                    "On a day without a Locket, sends one blank photo that only you can see when you open the app. It appears in your own History.", "locket.streak_keeper_note");
+    public static final FeatureStringSetting STREAK_KEEPER_STATE = new FeatureStringSetting(
+                    "locket_extra_streak_keeper_state", "", LocketPreferences.PROVIDER, "streakKeeper");
     public static final FeatureBoolSetting LEVEL_LINE = new FeatureBoolSetting("locket_extra_level_line", true,
                     LocketPreferences.PROVIDER, "levelLine")
             .desc(
@@ -971,6 +999,22 @@ public final class LocketSettings {
         markApplied("cropRotate");
     }
 
+    public static void markFrontFlashColorPatchApplied() {
+        markApplied("frontFlashColor");
+    }
+
+    public static void markChatPreviewPatchApplied() {
+        markApplied("chatPreview");
+    }
+
+    public static void markHistoryDoubleTapPatchApplied() {
+        markApplied("historyDoubleTap");
+    }
+
+    public static void markStreakKeeperPatchApplied() {
+        markApplied("streakKeeper");
+    }
+
     public static void markLevelLinePatchApplied() {
         markApplied("levelLine");
     }
@@ -1065,6 +1109,15 @@ public final class LocketSettings {
 
     public static void markPhotoNoCropPatchApplied() {
         markApplied("photoNoCrop");
+    }
+
+    /** The still option wins if both are ever on, for example after importing settings. */
+    public static boolean sendsMotionPhotosAsVideo() {
+        return MOTION_PHOTO_VIDEO.isActive() && !MOTION_PHOTO_STILL.isActive();
+    }
+
+    public static void markMotionPhotoStillPatchApplied() {
+        markApplied("motionPhotoStill");
     }
 
     public static void markMotionPhotoVideoPatchApplied() {

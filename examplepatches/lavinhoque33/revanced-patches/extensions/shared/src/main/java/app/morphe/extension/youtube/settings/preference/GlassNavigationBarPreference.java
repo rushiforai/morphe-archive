@@ -51,6 +51,7 @@ import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleGeometry;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBarSizeValues;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassPreview;
 import app.morphe.extension.shared.settings.Setting.SliderConfig;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.youtube.settings.Settings;
@@ -262,6 +263,21 @@ public class GlassNavigationBarPreference extends Preference {
         private final Rect capsuleBounds = new Rect();
         private final float cornerRadiusFraction = GlassNavigationBar.getCornerRadiusFraction();
 
+        /**
+         * The liquid glass, or null if the bar has another look.
+         */
+        @Nullable
+        private final LiquidGlassPreview liquidGlass =
+                Settings.LIQUID_GLASS.get() && Settings.LIQUID_GLASS_NAVIGATION_BAR.get()
+                        ? new LiquidGlassPreview()
+                        : null;
+        private final RectF indicator = new RectF();
+        private float indicatorRadius;
+        /**
+         * If the glass was last drawn as liquid glass, with the indicator in it.
+         */
+        private boolean liquidGlassDrawn;
+
         PreviewView(Context context, List<String> labels, List<Picture> icons, int selected, boolean showLabels,
                     int[] values) {
             super(context);
@@ -287,6 +303,21 @@ public class GlassNavigationBarPreference extends Preference {
             return capsule.height() * cornerRadiusFraction;
         }
 
+        @Override
+        public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
+            liquidGlassDrawn = liquidGlass != null && liquidGlass.draw(canvas, capsule, getCornerRadius(capsule),
+                    indicator, indicatorRadius, BaseThemeUtils.isDarkModeEnabled(), drawable.getRimScale(),
+                    getResources().getDisplayMetrics().density * getPreviewScale(), this::drawPage);
+            return liquidGlassDrawn;
+        }
+
+        /**
+         * The width of the preview relative to the screen.
+         */
+        private float getPreviewScale() {
+            return (float) getWidth() / getResources().getDisplayMetrics().widthPixels;
+        }
+
         @Nullable
         @Override
         public View getSelectedTabView() {
@@ -310,29 +341,37 @@ public class GlassNavigationBarPreference extends Preference {
             return width;
         }
 
-        @Override
-        protected void onDraw(@NonNull Canvas canvas) {
+        /**
+         * Draws the screen with content behind the bar, so the translucency of the glass shows.
+         */
+        private void drawPage(Canvas canvas) {
             final boolean dark = BaseThemeUtils.isDarkModeEnabled();
-            final int foreground = BaseThemeUtils.getAppForegroundColor();
             final float width = getWidth();
             final float height = getHeight();
             final float corner = Dim.dp12;
 
-            // The screen, scaled to the width of the preview.
-            final int screenWidth = getResources().getDisplayMetrics().widthPixels;
-            final float scale = width / screenWidth;
             rect.set(0, 0, width, height);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(dark ? Color.rgb(24, 24, 24) : Color.rgb(236, 236, 236));
             canvas.drawRoundRect(rect, corner, corner, paint);
 
-            // Content behind the bar, so the translucency of the glass shows.
             paint.setColor(dark ? Color.rgb(70, 90, 130) : Color.rgb(150, 180, 230));
             rect.set(width * 0.06f, height * 0.12f, width * 0.55f, height * 0.95f);
             canvas.drawRoundRect(rect, corner, corner, paint);
             paint.setColor(dark ? Color.rgb(130, 70, 70) : Color.rgb(240, 170, 160));
             rect.set(width * 0.6f, height * 0.12f, width * 0.94f, height * 0.95f);
             canvas.drawRoundRect(rect, corner, corner, paint);
+        }
+
+        @Override
+        protected void onDraw(@NonNull Canvas canvas) {
+            final boolean dark = BaseThemeUtils.isDarkModeEnabled();
+            final int foreground = BaseThemeUtils.getAppForegroundColor();
+            final float width = getWidth();
+            final float height = getHeight();
+            final int screenWidth = getResources().getDisplayMetrics().widthPixels;
+            final float scale = getPreviewScale();
+            drawPage(canvas);
 
             // The layout of the navigation bar.
             final int buttons = Math.max(1, labels.size());
@@ -353,19 +392,23 @@ public class GlassNavigationBarPreference extends Preference {
             final float top = bottom - capsuleHeight;
             capsuleBounds.set(Math.round(left), Math.round(top),
                     Math.round(left + capsuleWidth), Math.round(bottom));
-            glass.setBounds(capsuleBounds);
-            glass.draw(canvas);
 
             // The buttons that do not fit are hidden from the end, but never the selected one.
             final int selectedButton = Math.min(selected, buttons - 1);
             final int selectedSlot = Math.min(selectedButton, shownButtons - 1);
             final float inset = Dim.dp4 * scale;
             final float selectedLeft = left + buttonWidth * selectedSlot;
-            paint.setColor(dark ? 0x26FFFFFF : 0x14000000);
-            rect.set(selectedLeft + inset, top + inset, selectedLeft + buttonWidth - inset, bottom - inset);
-            final float indicatorRadius = GlassCapsuleGeometry.indicatorRadius(
-                    capsuleHeight * cornerRadiusFraction, rect.height(), inset);
-            canvas.drawRoundRect(rect, indicatorRadius, indicatorRadius, paint);
+            indicator.set(selectedLeft + inset, top + inset, selectedLeft + buttonWidth - inset, bottom - inset);
+            indicatorRadius = GlassCapsuleGeometry.indicatorRadius(
+                    capsuleHeight * cornerRadiusFraction, indicator.height(), inset);
+
+            liquidGlassDrawn = false;
+            glass.setBounds(capsuleBounds);
+            glass.draw(canvas);
+            if (!liquidGlassDrawn) {
+                paint.setColor(dark ? 0x26FFFFFF : 0x14000000);
+                canvas.drawRoundRect(indicator, indicatorRadius, indicatorRadius, paint);
+            }
 
             // The icon and the label of each button, in the middle of the capsule.
             // Buttons without a recorded icon, such as before the bar was shown, get a placeholder.

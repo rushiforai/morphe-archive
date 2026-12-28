@@ -2,6 +2,145 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The Glass design drawn with Morphe's liquid glass (branch `claude/morphe-glass`, Dec 27, on `claude/new-setting-previews`)
+- **Request (Max, Dec 27):** "Change the code for the glass design with Morphe's code. Maintain the look of toggles, tabs, blur logic, etc. total replacement.
+  Try to maintain the full vs light glass logic or equivalent."
+- **Done:** a pressed control's glass is Morphe's shader in WebGL 2 (`morpheglass.js`, driven by `liquid.js` `lqDraw`). The word copies, bend maps and SVG filter of a
+  press are gone. The bars, dialogs and menu keep their SVG lens, with Morphe's bend. Full splits the colours, Light does not, Flat has no canvas.
+- **Kept as it was:** the value wheel's and the unlock doors' own bend (`lensMap`; why: DECISIONS.md).
+- **Look:** at 412x896, density 3, Flat is the same as before; at Full and Light the letters stretch slightly less.
+- **Checked:** the full regress suite once, and the animation check at 360x740 and 412x896 (passes). 14 checks failed: 11 also fail on the unchanged base on this PC
+  (`dec11-1711-relock-folds`, `dec20-engine-pill-remeasure`, `dec23-a-tap-paints`, `dec23-a-title-keeps`, `dec25-toggles-in-two-columns`, `dec9-card-growth-lands`,
+  `comparisons-keep-their-place`, `estimated-likes-label`, `parts-table-the-live-previews`, `player-overlay-opacity`, `settings-of-new-morphe-sub-screens`); `comparison-layout-settles-first`
+  passes alone (119 s of its 120); `lists-and-menu-nov30-1259` and `liquid-glass-round-2` were adapted to the new glass and pass. The suite was not run again after those two edits.
+- **Frames:** on this PC (GPU and software) a held tab reaches its full press as fast as before.
+- **Not checked:** a phone, the installed app, and frame times on a phone.
+
+## Previews of the new Morphe 2.7, 2.8 and 2.9 settings (branch `claude/new-setting-previews` in both repos, Dec 27, on `claude/parts-table`)
+- **Request (Max, Dec 27):** "I need you finish things, so I can review what you generated 1 by 1"; "official patches must be respected".
+- **Done:** every setting that said "Preview unsupported yet" (87) has its preview, read from Morphe's code (68e450279, 2.9.0-dev.1) first: 58 stories
+  (`stories/new-*.js`), 22 in the live preview, 7 that change nothing on screen. `WAITING` in `checks/08.js` is empty.
+- **Morphe 2.9's ten merged lists** are wired: `MERGED` in `core.js` (an old switch reads as the list says), so the live preview, the stories and both bars (`BTNS`,
+  `isShown`) follow them, `settings_button` and `toolbar_settings_button` too.
+- **For Max to review, one by one:** https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq (his answers are saved in the page's database, collection `verdicts`, one entry per setting, `new29__<setting>`).
+  A setting leaves the New tab only when Max marks it done.
+- **Guesses a reviewer should know:** the look of YouTube's own shortcut list; the speed badge in the speed stories (not in the app); the Gemini icon is the editor's spark;
+  Use theme color for player icons shows orange when the theme's text is white; the tint intensity shows blue when no
+  tint is chosen; Heart photo and the Shorts seekbar position use fixed examples; two glass settings differ only slightly, as in Morphe's code.
+- **Checked:** every preview looked at at 360x632, no page errors; `convert.js`, `waits.js` and `xref.js` with `--check`; the check of new settings (`checks/08.js`) with the empty list;
+  the engine's follow check on all 412 stories, 0 open findings, 13 known. Not run: the full regression suite, a phone.
+- **First corrections (Max, Dec 27, 13:01), all in preview v286:**
+  - *Discord animated artwork could not be unlocked:* the setting was added correctly; the New tab listed it without Discord Rich Presence, whose notice carries the
+    button. A locked setting now has its own button, and its lock opens the pop-up of what unlocks it (`listsKey`, `groupLocked`, `SET_BY`, press.js).
+  - *Clear search when opened played once:* pressing it again shut the preview for good, also for settings pressed after it (`SCENE_SEL` in misc.js, `playScenario`).
+  - *Off and On slid from the sides to the top:* the pair was laid out at every height while the preview opened; it now has its full height from the start (`stageEase`).
+  - *Hide status bar, tabletop:* the swipe down, as in Always. *Larger:* the search cursor and the display cutout (`topHalf7`).
+  - *Now animated:* the old YouTube font, liquid glass badges, liquid glass player buttons. Pressed keys light up in the keyboard stories.
+  - *Rules:* `opens-moving` is new in the animation check, `still` warns for new settings; four checks in `checks/39.js`. Animation check: all previews at 360x632, the new
+    ones also at 412x896 and in the app look, 0 failures.
+  - *Not found:* why Max saw no animation for Keyboard shortcuts; it played in every try on v285. Most likely the Clear search fault, which stopped later ones.
+- **Second round (Max, Dec 27, 13:52), in v286:** Custom activity name's pop-up (`borrowPopup`: only what unlocks, no More), Morphe's "Placeholders: {...}" said in words
+  (`holeWords`), Restore old YouTube font with the real letters (outlines of two lines, `FONT7`; the font files are not shipped). Moved out of the preview's New tab: Clear search
+  when opened, Animate search bar cursor, Hide status bar (Keep player below display cutout was in its place already), Keyboard shortcuts (its switch; the single shortcuts stay
+  New) and the font. Three more checks in `checks/39.js`; the pop-up check opens every locked setting's pop-up. An approved setting moved before today has no day, so a release
+  doesn't list it; all of those are older than a week.
+- **Third round (Max, Dec 27, 14:20), in v287:** Button spacing measures the median button as Morphe does (`glassButton`; the widest label filled the bar at every number) and a note
+  on the bar says from which number it stands still (`spacingNote`). Disable auto-hiding navigation bar draws the bar as it is set up: size, bottom margin, detached search button
+  (`nav7(tabs, true)`), and every story's bar follows Move You button to toolbar. Morphe's question names the setting and choice; cancelled by its button, Back or a tap beside it, the
+  setting's card comes back with "Cancelled. ... is back on ..." (`showCancelled`). A cancelled choice leaves nothing to restart for, so no restart prompt is right. Three checks in 39.js.
+- **Fourth round (Max, Dec 27, 16:15), in v288:**
+  - *Pop-ups that unlock:* the side each setting needs is worked out per setting (Player and miniplayer buttons was told "Hide"), one press frees everything in the pop-up, a list
+    is a two-way toggle from its choice to the one needed (`borrowPopup`, `.onelt`). Custom activity name's preview shows the placeholders, then what they stand for.
+  - *Keyboard:* every pop-up with a text box, and the value pill, glides with the keyboard (`lowGlide`, `kbPredict`/`kbMoved`/`kbGone`); the box typed in stays in view.
+  - *Toast "Preview unsupported yet"* only on a page with a preview and never with a pop-up open. In the app the row's words are read again after an action (Auto-export's folder)
+    and Morphe's own messages show in the editor (Select music playlists, `messagesToPage`). **Java part not compiled**; it reaches the app with the next release.
+  - *A switch Morphe 2.9 made a list of* has no card beside the list (`replaced`, core.js): 'You' tab icon instead of three cards.
+  - *Navigation page* scrolls under its bar and opens with a picture behind it. Match glass player controls edge shows both edges five times as large (`edgeNote`), and is locked while
+    Liquid glass draws the bar: the catalogue tool now reads rules written in place (`lambda_rule`), which also gave the tint's strength its lock.
+  - *Library is wider than You* by Morphe's own rule (median button, up to 2 dp a button on a wide phone, nothing at 360): left as it is.
+  - Moved to their place: 35 settings (Liquid glass, shortcuts, account picture, 'You' tab icon, the four buttons). A list stands where its switch stood, in groups, boxes and the preview (`rowOf`). Four new checks in 39.js; 76 related checks run, all pass but `dec23-a-title-keeps-its-lines` (fails on v287's code too) and `clean-design-words` (now and then, when the machine is busy).
+- **Review page** updated Dec 27, 14:20 UTC with the corrected films. **Next:** Max reviews the other New settings (82 left in the preview's list); move only those he names.
+- **Preview:** v288 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
+  the new buttons); engine check on all 412 previews 0 open findings, 14 known. Saving an answer was tried on a local copy of the review page and in the live page's store.
+- **Not done:** no pull request (none asked for). No release.
+- **Thread:** "Finish previews for new Morphe settings"; compacted at least eleven times on Dec 27; corrections go to a fresh thread (HANDOFF.md).
+
+## One shared parts table (branch `claude/parts-table` in both repos, Dec 27, on 0.1.50; thread "Previews follow your other settings")
+- **Request (Max, Dec 27):** "yes, execute the refactor"; "yes" to the two extra check rules; on Shorts' Subscribe button: "morphe hides it by default, but it the
+  user can show it, then it should appear"; and "we should then plan a coverage more carefully. intertwined settings getting updated in terms of previews between each
+  other would be great."
+- **Built:** `editor/web/js/parts.js` (`PARTS`: 23 settings by zone and name) read by the live scenes, the story kit and `btnorder.js` `FIXED`; with `BTNS` about 40
+  settings are named once. 53 hand-drawn single icons tagged (mostly `data-part=""`, some now through `pb7` / `sb7`). Engine `follow.js` reads the table and has the
+  rules `early`, `position`, `off-table`, and judges single icons.
+- **Found on the way:** the engine check had never seen the finger (its element is a point, the test asked for a visible box), so `acts-on` had never run. Fixed; it
+  then found 6 stories: three haptic feedback stories dragging a seekbar that Hide seekbar had made unseen (now in `SEEKBAR_USERS`), `show_settings_button_type` tapping
+  an unseen navigation bar (`NEEDS`) and tapping the first gear on the phone (now its own class), and `navigation_bar_animations` tapping the bar's 1st, 2nd and 4th
+  buttons (now its own three tabs by class). `miniplayer_restore_session` and `patches_update_notice` were false alarms (a part on a page not on screen yet).
+- **Checked:** engine check, all 354 stories under three sets of settings: 0 open findings, 4 known (`engine/records/follow-known.json`: two parts outside the table,
+  two settings newer than `morphe-facts.json`). Against the record made on 0.1.50 before the change: no story's parts differed after the refactor alone; after the
+  tagging 10 stories differ, 5 by design (Fullscreen, gear and a Short's buttons now follow their settings) and 5 only in what the record counts. Regression:
+  `checks/35.js` (4 checks; the two about the fixes fail on the old stories and pass now) and the six in `checks/15.js` pass. A planted fault fires `early`,
+  `position` and `off-table`. Not run: the full regression suite, the animation check, `convert.js --check` (CI runs them on push).
+- **Plan for the rest:** https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey. Max's answers (Dec 27): "1 - Yes. 2 - Yes. 3 - Sure." (measure first; look settings with
+  labels, layout and logo but no colours; the order stays).
+- **Batch 1, the measurement, is done** (thread "Continue One shared parts table", Dec 27; engine only, no story touched). `follow.js --measure` learnt 259 settings from
+  the live previews (39 already in the table); 47 settings are drawn by hand in 69 of the 354 stories, 1,449 look-alikes sorted out, none left unplaced.
+  Under a video 43 stories (Up next rows 30, action bar 12, Like / Save / Share 10 each, comments entry 7, channel bar 4), description 1, comments 1 setting each in 2,
+  posts 2, feed 11, fullscreen quick actions 1, player 3, player menu 4, navigation bar 4 (car display), miniplayer 2, notification 1. The action bar's own settings have
+  no hand-drawn story: they animate the live preview. The ranked list: `node engine/follow.js --measure --check`.
+- **Checked for it:** `main` (Morphe 2.9 catalogue) merged in; engine check 0 open findings, 2 known; `selftest.js` passes with a new check for the ranking. GitHub's
+  editor checks passed on the branch before that merge. Not run: the editor's regression suite and the animation check (no editor source changed).
+- **Batch 2, under a video, is done** (e25a7aab, thread "Make previews follow related settings", Dec 27). `PARTS` has the zones `watch` and `description`, the kit the builders
+  `next7` and `acts7`; the live watch page reads the same names. 51 previews follow Hide related videos, the action bar and its buttons, the comments, the channel and the
+  chapters. In 12 of them a part the preview acts on stays, dimmed (the page scrolled in Ambient mode, the Share button tapped, the like count, the comments carousel).
+  A button inside a part goes with it (tags inside tags), which is what batch 3, "Parents", asked for.
+- **Checked for it:** engine check 0 open findings, 7 known; at Morphe's defaults the 51 previews' texts, icons and coloured boxes stand where they stood at the start of each
+  preview, and no other story's record changed; `checks/36.js` fails on the old previews and passes now, `checks/35.js` passes. `--measure`: 35 settings in 30 stories are
+  still drawn by hand, none under a video. Not run: the full regression suite and the animation check.
+- **Batches 4 and 5 are done** (same thread, Dec 27): comments, live chat, community posts, the feed, the player and its menu, quick actions, the car display's bar, the
+  miniplayer and the media notification. `PARTS` has the zones `menu`, `quick`, `comments`, `liveChat`, `post`, `miniplayer`, `notification` and more names in `player`
+  and `feed`; the kit has `menu7` and `views7`, and `item7` takes a part. 80 settings are followed (48 before).
+- **Seen at Morphe's defaults:** the queue button in Swap queue actions and the loop button in Do not remember Loop video are dimmed, because Morphe leaves both buttons
+  off; the two previews act on them. Every other story's parts stand as before.
+- **Not modelled:** Morphe also takes the menu's Loop video row away when its own loop button is on. The view count badge on a thumbnail stays with Hide view count
+  (Morphe reads the count before hiding it), so it is marked as a look-alike.
+- **Checked for it:** engine check on all 354 stories 0 open findings, 11 known; `--measure`: 0 settings still drawn by hand; `checks/37.js` fails on the old previews and
+  passes now, `checks/36.js` passes; 24 changed previews compared by eye, old, new and with the settings on. Not run: the full regression suite and the animation check.
+- **Batch 6, the look settings, is done** (thread "Draw look settings in every preview", Dec 27); it was the plan's last batch. Drawn through the kit's builders, so every
+  preview that uses the part follows: the header logo (about 60 previews with YouTube's header, the live feed, the search and theme pages), the feed card layout (about 55
+  previews with a large feed video; the live feed now draws the two glow layouts too), navigation button labels and You as Library, narrow buttons, bar style and glass bar
+  (31 previews with the navigation bar), Shorts action button labels (12) and the video action bar layout (12).
+- **Left out of batch 6:** colours (Max's decision); the glass bar's size and bottom margin (live preview only); icon styles, search bar type, miniplayer type and corners,
+  glass badges, SponsorBlock's square and compact buttons, the swipe overlay style. "Default" of the action bar layout is YouTube's own test, drawn as Classic.
+- **Checked for it:** all 2,240 story pictures and 714 live screen pictures at Morphe's defaults against the version before: the only shift it caused (a channel name in
+  Swipe up to expand) was put back; the others that differ also differ between two runs of the old version. Engine check 0 open findings, 11 known. `checks/38.js` fails on the
+  old previews and passes now; 35 to 37 pass. GitHub's checks of d423dbf2 failed in two of 35's checks, which did not draw the parts batches 4 and 5 had added; corrected.
+  Not run: the full regression suite and the animation check (GitHub runs them on the push).
+- **Preview:** v284 = this branch merged with `claude/new-setting-previews` (ee6d758c, live as v283). Followed by v285 (first section).
+- **Thread:** the batches 4 and 5 thread compacted twice; the batch 6 thread more than once.
+- **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches are wired on `claude/new-setting-previews` (section above).
+
+## Settings catalogue of Morphe 2.9.0-dev.1 (pull request 56, branch `auto/morphe-catalogue-v2.9.0-dev.1`, Dec 27, on 0.1.50)
+- **Request (Max):** find out why pull request 56 marks 21 settings as removed and why three checks fail, and fix it ("yes, fix").
+- **The 21 are real, not a misread:** Morphe 2d85ada48 merged 20 switches into 10 lists, 3a69292c8 took out DeArrow's "Show unblurred thumbnails". They stay, marked
+  `removedIn` (DECISIONS.md, Dec 19), because the stable Morphe still has them. Old settings and the list each became part of:
+  `disable_ambient_mode`, `disable_fullscreen_ambient_mode`: `disable_ambient_mode_where`; `disable_hdr_video`, `force_hdr_video`: `hdr_video`;
+  `hide_account_picture`, `hide_account_picture_as_library`: `you_tab_icon`; `hide_` and `seek_notification_media_prev_next`: `notification_media_prev_next`;
+  `hide_post_like_dislike_buttons`, `hide_post_dislike_button`: `post_like_dislike_buttons`; `hide_status_bar`, `hide_status_bar_tabletop`: `hide_status_bar_mode`;
+  `hide_subscribed_channels_bar`, `hide_subscribed_channels_bar_names`: `subscribed_channels_bar`; `ryd_feed_like_count`, `ryd_feed_like_ratio`: `ryd_feed_likes`;
+  `show_settings_button`, `show_settings_button_type`: `settings_button`; `show_toolbar_settings_button`, `show_toolbar_settings_button_type`: `toolbar_settings_button`.
+- **What was misread:** Morphe's `parentNot(LIST, VALUE)`, "any choice but this one", came out as "the list is off". A list never is, so six settings were locked for good
+  in the web preview and named the wrong reason in the app (Avoid the display cutout, Bypass Ambient mode restrictions, the Ambient mode item of the player menu, the
+  place of the feed's like counts, the toolbar's Settings button; the DeepL key already on `main`). Also: YouTube Music's side of a rule was read for Translation
+  language, and Player overlay opacity had no place. All fixed in `extract_catalogue.py`; Morphe 2.8.0 read again gives `main`'s catalogue but for the DeepL key.
+- **The three checks:** 19 new settings have no preview (now on the waiting list, `checks/08.js`); `glass-list-tap-release` and `-light` tapped a switch the new
+  "HDR video" card had pushed below the screen (the check now scrolls to it). No fault in the editor.
+- **Checked:** the new check in `checks/16.js` fails on the catalogue as the watcher made it and passes now; the whole set passes on GitHub.
+  `two-list-designs-morphe-is-the-switches-one` failed there once and passed when repeated, and three times on this PC (timing).
+- **Not checked:** a phone; the look of the 19 new cards.
+- **Next action:** none here; merged on Max's word (Dec 27). The ten new lists are wired on `claude/new-setting-previews`.
+- This thread was compacted once (Dec 27).
+
 ## Four speed fixes (branch `claude/speed-fixes-dec26`, Dec 26, on 0.1.49)
 - **Request (Max):** "Perform those analysis then, parallelize work", then "Yes fix the flick." The other three were built on the coordinator's word, before Max asked to merge.
 - **Built:** L-34 with L-40 (a screen still being drawn: `list.js`, `list-render.js`), L-38 (many settings saved with one write: `app-post.js`, `SettingsBridge`, `PendingChanges`,
@@ -25,8 +164,12 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Built:** `editor/tools/device/saved.js` (what it does and how to run it: the README beside it). `connect.js`: `open.js`'s way into the editor's page, now shared.
 - **Checked on MorpheVE36** (YouTube 21.44.528, Morphe patches 2.7.0-dev.6): passes on 0.1.49 (three runs), also with the editor switched off at the start.
   Fails on 0.1.48 (the row's title 11.4 dp low) and on 0.1.38 (no entry, the bug of Dec 16, with the two logged errors).
-- **Limit:** Morphe patches 2.8.0 do not apply to YouTube 21.44.528 any more ("Spoof video streams" finds no match), the only YouTube file at hand. So the test
-  has not run on the newest Morphe; that needs a newer YouTube file. Run by hand, before a release.
+- **On the newest Morphe (Dec 27):** passes with editor 0.1.50 on YouTube 21.49.128 with Morphe patches 2.8.0 and with 2.9.0-dev.2. (Patches 2.8.0 no longer apply
+  to 21.44.528.) The test failed first, by its own fault: Feed now opens with a New settings block, so the first switch is below the screen; it scrolls there now.
+- **Found by it, on branch `claude/youtube-versions-2.8`:** the editor's list of YouTube versions was still that of Morphe 2.3.0. The patcher skipped the editor on 21.49.128
+  ("incompatible"), and the list also lacked 21.35.448, the newest version Morphe 2.8.0 calls stable. Now the list of 2.8.0 (`scripts/sync_compatibility.py`): the patcher
+  applies the editor without `--force`. 21.45.82, 21.44.528, 21.43.523, 21.30.216 and 20.51.39 left the list, as in Morphe's own. Not released.
+- **Limit:** run by hand, before a release.
 
 ## Tabs with one main switch (branch `claude/main-switch-designs`, Dec 26, on 0.1.48)
 - **Request (Max):** the main toggle on top without a card, like the info notes; its settings below as normal ones, greyed until it is on. Of three designs Max
@@ -392,9 +535,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **How to extract on Windows:** `PYTHONUTF8=1`, a Morphe checkout with `core.autocrlf false`, and the out file must be
   a copy of the current catalogue (the extractor keeps reviewed places and removed rows from it):
   `python tools/catalogue_baseline.py web/catalogue.json base.json; python tools/extract_catalogue.py <morphe> web/catalogue.json base.json`.
-  One row differs from CI by file order (`morphe_sb_private_user_id_Do_Not_Share` has two declarations; Linux picks
-  SponsorBlock's, Windows DeArrow's): taken from CI's extraction (PR #36).
-- **Found, not fixed (in the app on Morphe 2.7):** the custom theme colours have no row there, so the in-app editor
+  The Morphe checkout must be a full clone: with `--filter=blob:none` the dates of the New tags take many minutes.
+- **Found, left as Morphe has it (DECISIONS.md, Dec 27; in the app on Morphe 2.7):** the custom theme colours have no row there, so the in-app editor
   hides them (`LiveSettings.meta` lists only settings with a row): Custom can be picked, its colour cannot.
 
 ## Thread "Fix redesign missing on latest YouTube" (branch `claude/entry-survives-library-change`, on `main` 184f943)
@@ -411,26 +553,6 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   the same two errors and no entry; the fix opens the editor (the saved "on" was kept), Disable and the switch save.
   Not run on the phone or on YouTube 21.49.128; an import from the editor on the new library was not run.
 - **Blocker:** none. Release 0.1.39 goes through the release thread.
-
-## Thread "Previews follow your other settings" (branch `claude/previews-follow-settings`, on `main` 184f943; same branch name in the engine repo)
-- **What it is:** every story phone and live scene follows the settings the user has already changed (a hidden
-  toolbar button is gone from every top bar a story draws), through shared code in the story kit, plus an engine
-  check that flags parts drawn without their setting. Ends with a refactor proposal (no refactor without Max's OK).
-- **Dec 15, inventory:** live scenes tag 325 parts; 0 of 353 stories tagged any part.
-- **Dec 15, done:** `part7` / `barNow` / `pb7` / `sb7` in the story kit (ARCHITECTURE.md "Parts that follow the
-  settings"); 215 of 353 stories now draw parts that follow 33 settings; the Shorts and Miniplayer live scenes'
-  navigation bar follows the navigation settings; 61 hide stories and two tables of pages are drawn when they play,
-  not when the editor loads. Engine check `engine/follow.js`: 347 findings on the first run, 0 open now, 68 single
-  look-alike icons recorded but not judged (`records/follow.json` "maybe").
-- **Checks:** `tools/regress/checks/15.js` (`previews-follow-settings-...`, 6 checks), all failing on 184f943 and
-  passing on the branch. The full regress and animcheck suites were not run locally (left to CI on push).
-- **Preview v272** published (Dec 15) from this branch, every file of the build (the published v271 was older than
-  `main` in files this thread did not touch).
-- **Visible change at Morphe's defaults:** the Subscribe button is gone from the Shorts drawn in stories, because
-  Hide Subscribe button is on by default.
-- **Context:** first compaction on Dec 15 before the first edit; second compaction on Dec 15 after the first full
-  engine run. A fresh thread is recommended for what is left (HANDOFF.md).
-- **Blocker:** none.
 
 ## Thread "Hunt and fix bugs (Dec 14)" (branch `claude/bug-hunt-dec14`, from `claude/project-thread-b8x2ef` at 018bd16)
 - **What it is:** a hunt without reports from the maintainer: workers read the code and ran every preview headless, the

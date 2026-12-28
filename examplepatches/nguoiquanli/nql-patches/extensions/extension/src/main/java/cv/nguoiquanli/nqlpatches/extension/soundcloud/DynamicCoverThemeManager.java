@@ -175,6 +175,7 @@ public final class DynamicCoverThemeManager {
     private static volatile WidgetPaletteExtractor.PaletteColors latestPalette;
 
     private static ValueAnimator activeAnimator;
+    private static WeakReference<ActivityThemeHolder> returningHolder=new WeakReference<>(null);
 
     private DynamicCoverThemeManager() {
     }
@@ -259,8 +260,41 @@ public final class DynamicCoverThemeManager {
 
     // ---- Lifecycle & resource loading ----
 
+    private static volatile int dynamicSurface;
+    static int surfaceOverride() { return enabledCached ? dynamicSurface : 0; }
+
+    private static void updateSurface(int color) {
+        if (dynamicSurface == color) return;
+        dynamicSurface = color;
+        android.content.Context app = MorphePrefs.getAppContext();
+        if (app != null && android.os.Build.VERSION.SDK_INT >= 30)
+            SurfaceColors.install(app, PatchMenu.baseSurface(0));
+    }
+
+    static void refreshSettings(Application app) {
+        init(app);
+        latestPalette = null;
+        if (enabledCached) {
+            WidgetPaletteExtractor.PaletteColors palette = resolveActivePalette();
+            if (palette != null) dispatchPaletteOnMain(palette);
+            return;
+        }
+        if (activeAnimator != null) { activeAnimator.cancel(); activeAnimator = null; }
+        hasActiveTheme = false;
+        updateSurface(0);
+        java.util.ArrayList<Activity> hosts = new java.util.ArrayList<>(HOLDERS.keySet());
+        for (ActivityThemeHolder holder : HOLDERS.values()) holder.dispose();
+        HOLDERS.clear();
+        DIALOG_HOLDERS.clear();
+        MATERIAL_COLORS.clear();
+        HOOKED_TOOLBARS.clear();
+        for (Activity host : hosts)
+            if (host != null && !host.isDestroyed() && !host.isFinishing()) host.recreate();
+    }
+
     public static void init(Application app) {
         MorphePrefs.init(app);
+        if (app!=null && PatchMenu.hasDismiss()) MiniDismiss.initialize(app);
         boolean enabled = isEnabled();
         enabledCached = enabled;
         Log.i(TAG, "init: app=" + (app != null ? app.getClass().getName() : "null")
@@ -269,7 +303,7 @@ public final class DynamicCoverThemeManager {
                 + " ms=" + getTransitionMs()
                 + " light=" + shouldTintLightTheme()
                 + " wait=" + shouldWaitForPlayback());
-        if (app == null || !enabled) return;
+        if (app == null || !PatchMenu.hasCover()) return;
         if (!INITIALIZED.compareAndSet(false, true)) return;
 
         loadColorTokens(app);
@@ -280,7 +314,7 @@ public final class DynamicCoverThemeManager {
 
             @Override
             public void onActivityResumed(Activity activity) {
-                if (!isEligibleActivity(activity)) return;
+                if (!enabledCached || !isEligibleActivity(activity)) return;
                 activeIsDark = isDarkTheme(activity);
                 resumedActivityRef = new WeakReference<>(activity);
                 ActivityThemeHolder holder = getOrCreateHolder(activity);
@@ -288,6 +322,8 @@ public final class DynamicCoverThemeManager {
                 WidgetPaletteExtractor.PaletteColors palette = resolveActivePalette();
                 if (palette != null) {
                     holder.applyImmediately(palette);
+                } else if (blocked() && holder.needsBase) {
+                    fadeToBase();
                 }
             }
 
@@ -364,6 +400,7 @@ public final class DynamicCoverThemeManager {
     public static void onDialogShow(Dialog dialog) {
         if (dialog == null) return;
         dialog.show();
+        MenuBridge.onDialogShown(dialog);
         if (!enabledCached || !hasActiveTheme) return;
         if (!activeIsDark && !shouldTintLightTheme()) return;
         try {
@@ -634,7 +671,7 @@ public final class DynamicCoverThemeManager {
                 if (Color.alpha(argb) < 240) continue;
 
                 if (isDark) {
-                    if (EXPECTED_DARK_BG_COLORS.contains(argb) || isDarkFallbackSurface(argb)) {
+                    if (argb==PatchMenu.fixedSurface(0xff171717) || EXPECTED_DARK_BG_COLORS.contains(argb) || isDarkFallbackSurface(argb)) {
                         matchedBgStates.add(state);
                     }
                 } else {
@@ -681,8 +718,7 @@ public final class DynamicCoverThemeManager {
     // ---- Palette transitions ----
 
     public static void onPaletteChanged(final WidgetPaletteExtractor.PaletteColors next) {
-        if (!enabledCached && !isEnabled()) return;
-        enabledCached = true;
+        if (!enabledCached || !isEnabled() || blocked()) return;
         if (next == null) return;
         latestPalette = next;
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -693,6 +729,7 @@ public final class DynamicCoverThemeManager {
     }
 
     private static WidgetPaletteExtractor.PaletteColors resolveActivePalette() {
+        if (!enabledCached || blocked()) return null;
         if (shouldWaitForPlayback() && !CoverPaletteTracker.hasExtractedPalette()) {
             return null;
         }
@@ -700,6 +737,8 @@ public final class DynamicCoverThemeManager {
     }
 
     private static void dispatchPaletteOnMain(WidgetPaletteExtractor.PaletteColors next) {
+        if (blocked()) return;
+        if (!enabledCached) return;
         Activity activity = resumedActivityRef != null ? resumedActivityRef.get() : null;
         if (activity == null || activity.isFinishing() || activity.isDestroyed() || !isEligibleActivity(activity)) {
             boolean dark = activeIsDark;
@@ -714,6 +753,8 @@ public final class DynamicCoverThemeManager {
     }
 
     private static void snapComposeColors(ThemeColors colors) {
+        if (!enabledCached) return;
+        updateSurface(colors.isDark ? colors.composeBg : 0);
         ensureComposeStates();
         hasActiveTheme = true;
         activeIsDark = colors.isDark;
@@ -741,8 +782,8 @@ public final class DynamicCoverThemeManager {
         activeIsDark = next.isDark;
         if (firstApply || !hasActiveTheme) {
             if (next.isDark) {
-                fromComposeBg = primaryDarkBgArgb;
-                fromComposeSurface = primaryDarkBgArgb;
+                fromComposeBg = PatchMenu.fixedSurface(primaryDarkBgArgb);
+                fromComposeSurface = fromComposeBg;
                 fromComposeDialog = primaryDarkDialogArgb;
                 fromComposeAccent = next.accent;
                 fromTintStrength = 0f;
@@ -761,6 +802,10 @@ public final class DynamicCoverThemeManager {
                 fromComposeLight = WidgetPaletteExtractor.lerpArgb(fromComposeLight, toComposeLight, p);
             }
         }
+        if (!enabledCached) return;
+        // A resource table swap can rebind the whole screen to the final color.
+        // Keep the current table until the return animation has finished.
+        if (!blocked()) updateSurface(next.isDark ? next.composeBg : 0);
         if (next.isDark) {
             toComposeBg = next.composeBg;
             toComposeSurface = next.composeSurface;
@@ -1075,7 +1120,7 @@ public final class DynamicCoverThemeManager {
     private static boolean isColorMatch(int color, int role, boolean isDark) {
         if (role == ROLE_DIVIDER) return isDividerColor(color);
         if (Color.alpha(color) < 240) return false;
-        if (isDark && EXPECTED_DARK_BG_COLORS.contains(color)) return true;
+        if (isDark && (color==PatchMenu.fixedSurface(0) || color==dynamicSurface || EXPECTED_DARK_BG_COLORS.contains(color))) return true;
         if (!isDark && EXPECTED_LIGHT_SURFACE_COLORS.contains(color)) return true;
         double lum = WidgetPaletteExtractor.relativeLuminance(color);
         if (isDark) {
@@ -1751,6 +1796,7 @@ public final class DynamicCoverThemeManager {
             boolean isDialog,
             int[] tmpLoc
     ) {
+        if (PatchMenu.settingsGroup(view)) return ROLE_FULL_GRADIENT;
         if ("track_page_background".equals(entryName) || "player_track_page".equals(entryName)) {
             return ROLE_FULL_GRADIENT;
         }
@@ -1790,7 +1836,8 @@ public final class DynamicCoverThemeManager {
                 || parentCls.contains("ListView")
                 || parentCls.contains("Lazy");
 
-        boolean isHeaderName = entryName.contains("toolbar")
+        boolean isHeaderName = entryName.contains("tabs") || entryName.contains("tab_bar")
+                || entryName.contains("tab_layout") || entryName.contains("tab_strip") || entryName.contains("toolbar")
                 || entryName.contains("app_bar")
                 || entryName.contains("appbar")
                 || entryName.contains("header")
@@ -1798,7 +1845,7 @@ public final class DynamicCoverThemeManager {
                 || entryName.contains("topbar")
                 || entryName.contains("action_bar")
                 || entryName.contains("status_bar");
-        boolean isHeaderClass = viewCls.contains("Toolbar")
+        boolean isHeaderClass = viewCls.endsWith("TabLayout") || viewCls.endsWith("TabBar") || viewCls.contains("Toolbar")
                 || viewCls.contains("AppBar")
                 || viewCls.contains("CollapsingToolbar")
                 || viewCls.contains("ActionBar");
@@ -2040,6 +2087,7 @@ public final class DynamicCoverThemeManager {
             windowBg = null;
         }
 
+        boolean needsBase;
         void applyImmediately(WidgetPaletteExtractor.PaletteColors palette) {
             Activity activity = activityRef.get();
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -2053,6 +2101,7 @@ public final class DynamicCoverThemeManager {
             }
 
             ThemeColors colors = deriveThemeColors(palette, isDark);
+            needsBase=true;
             activeColors = colors;
             snapComposeColors(colors);
 
@@ -2080,6 +2129,10 @@ public final class DynamicCoverThemeManager {
             }
 
             ThemeColors next = deriveThemeColors(palette, isDark);
+            needsBase=true;
+            transition(activity,next);
+        }
+        void transition(Activity activity, ThemeColors next) {
             boolean firstApply = (activeColors == null);
             activeColors = next;
 
@@ -2211,7 +2264,75 @@ public final class DynamicCoverThemeManager {
         }
     }
 
+    private static volatile boolean playing;
+    private static WeakReference<android.media.session.MediaSession> playingSession=new WeakReference<>(null);
+    private static boolean blocked() {
+        return MiniDismiss.closed() || (shouldWaitForPlayback() && !playing);
+    }
+    static void observePlayback(android.media.session.MediaSession session) {
+        if(session==null) return;
+        MAIN.post(()->{
+            try {
+                android.media.session.PlaybackState state=session.getController().getPlaybackState();
+                int code=state==null?0:state.getState();
+                boolean active=code==android.media.session.PlaybackState.STATE_PLAYING;
+                if (!active && playingSession.get()!=session) return;
+                if (active) playingSession=new WeakReference<>(session);
+                if (playing==active) return;
+                playing=active;
+                if (shouldWaitForPlayback()) syncPlayback();
+            } catch (RuntimeException ignored) {}
+        });
+    }
+    static void syncPlayback() {
+        if (blocked()) fadeToBase(); else resumeCover();
+    }
+    static void resumeCover() {
+        if (!enabledCached) return;
+        WidgetPaletteExtractor.PaletteColors next=resolveActivePalette();
+        if(next!=null) dispatchPaletteOnMain(next);
+    }
+    static void fadeToBase() {
+        latestPalette=null;
+        if (!enabledCached) return;
+        int bg=activeIsDark?PatchMenu.fixedSurface(0xff171717):0xfff2f2f7;
+        ThemeColors base=new ThemeColors(activeIsDark,false,bg,bg,bg,bg,bg,bg,bg,bg,toComposeAccent,0f);
+        Activity host=resumedActivityRef==null?null:resumedActivityRef.get();
+        ActivityThemeHolder holder=host==null?null:HOLDERS.get(host);
+        if (holder==null) {
+            // A transient pause can clear resumedActivityRef before the stop callback.
+            for (Activity candidate : HOLDERS.keySet()) {
+                if (candidate!=null && !candidate.isDestroyed() && !candidate.isFinishing()
+                        && candidate.getWindow().getDecorView().isShown() && HOLDERS.get(candidate).needsBase) {
+                    holder=HOLDERS.get(candidate);
+                    host=candidate;
+                    break;
+                }
+            }
+        }
+        if (holder!=null && returningHolder.get()==holder && activeAnimator!=null && activeAnimator.isRunning()) return;
+        if (holder==null || !holder.needsBase) {
+            if (activeAnimator!=null) activeAnimator.cancel();
+            hasActiveTheme=false;
+            updateSurface(0);
+            return;
+        }
+        final ActivityThemeHolder returning=holder;
+        holder.transition(host,base);
+        returningHolder=new WeakReference<>(returning);
+        activeAnimator.addListener(new android.animation.AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(android.animation.Animator a){
+                if(!blocked() || activeAnimator!=a || returningHolder.get()!=returning) return;
+                returningHolder.clear();
+                returning.needsBase=false;
+                hasActiveTheme=false;
+                updateSurface(0);
+            }
+        });
+    }
+
     private static void startAnimator(final ActivityThemeHolder holder, int durationMs) {
+        returningHolder.clear();
         if (activeAnimator != null) {
             activeAnimator.cancel();
             activeAnimator = null;

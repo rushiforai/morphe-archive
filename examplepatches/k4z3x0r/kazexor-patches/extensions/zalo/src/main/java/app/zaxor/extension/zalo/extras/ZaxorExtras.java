@@ -209,6 +209,16 @@ public final class ZaxorExtras {
         return stockEnabled && !isZStyleBusinessHidden();
     }
 
+    /** The server-rendered Personal tab cannot be filtered row by row, so fall back to the native one. */
+    public static int filterTabMeFullZinstant(int stock) {
+        return isZStyleBusinessHidden() ? 0 : stock;
+    }
+
+    /** Server-injected promo rows of the Personal tab (zStyle); null means none. */
+    public static org.json.JSONObject filterTabMePromoSections(org.json.JSONObject sections) {
+        return isZStyleBusinessHidden() ? null : sections;
+    }
+
     /** Hide QR Wallet item in Personal tab (TabMeView); default off. */
     public static boolean isMeQrWalletHidden() {
         Context context = ZaloEnv.appContext(Patch.HIDE_ZSTYLE_AND_ZBUSINESS);

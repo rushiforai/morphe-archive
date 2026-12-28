@@ -8,6 +8,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.laftel.extension.player.SwipeControls;
 import app.laftel.extension.text.TextCopy;
 
 /**
@@ -39,6 +40,8 @@ public final class ActivityTracker {
                 dispatchFirstResume(activity);
                 // Does nothing unless the Copy text patch was applied (and never throws).
                 TextCopy.onActivityResumed(activity);
+                // Likewise for the Brightness and volume gestures patch.
+                SwipeControls.onActivityResumed(activity);
             }
 
             @Override

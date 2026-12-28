@@ -46,7 +46,7 @@ private val LIST_QUESTIONS = setOf("isEmpty", "size")
  * Whether the method is a tab list getter for [scene]: fill the tabs, hand back the list.
  *
  * `TabAbilityAssem` keeps its own name and carries several `()List` methods whose names R8
- * assigns, two of which the patch wants (`cr0` for the top and `Fb` for the bottom on 48.3.3).
+ * assigns, two of which the patch wants (`cr0` for the top and `Fb` for the bottom on 48.3.4).
  * Both have a fast path that hands back a cached list first, and the bottom one seeds both lists
  * on a cold launch when they're still empty, under a lock. What sets the two apart from the getter
  * beside them (`Eb`), which hands both lists to a rebuild, is that every read of an own
@@ -153,7 +153,7 @@ internal const val HOME_VIEW_PAGER_ASSEM = "Lcom/ss/android/ugc/aweme/main/assem
  * The home pager's refresh of the tab on screen, which a tap on Home and a tap on the open tab
  * above the feed both come to, with what asked for it in p2 ("click_bottom_icon" or
  * "click_top_icon"). It works out which fragment is up and reloads that one, so it answers for
- * every tab above the feed. Its callers drop the answer. `RP` on 48.3.3.
+ * every tab above the feed. Its callers drop the answer. `RP` on 48.3.4.
  */
 internal object HomeTapRefreshFingerprint : Fingerprint(
     definingClass = HOME_VIEW_PAGER_ASSEM,
@@ -209,7 +209,7 @@ internal const val REFRESH_PANEL = "Lcom/ss/android/ugc/feed/platform/panel/refr
  * The refresh panel's pull listener. A pull down that lets go past the threshold lands here: it
  * asks the panel's fragment to refresh, then tells the feed and the fragment's other refresh
  * listeners, any of which loads the feed on its own, so a kept pull ends before the first of them.
- * One listener serves every feed's panel. `LX/0GP5;->LJ()` on 48.3.3.
+ * One listener serves every feed's panel. `LX/0GP2;->LJ()` on 48.3.4.
  */
 internal object PullRefreshListenerFingerprint : Fingerprint(
     returnType = "V",

@@ -8,12 +8,18 @@ import java.net.URI;
 public final class ResponseArchiveEntry {
     public final String url, title, name, date, body, mail;
     public final int number;
+    final org.json.JSONObject storm;
 
     public ResponseArchiveEntry(String url, String title, int number, String name, String date, String body) {
         this(url, title, number, name, date, body, "");
     }
 
     public ResponseArchiveEntry(String url, String title, int number, String name, String date, String body, String mail) {
+        this(url, title, number, name, date, body, mail, null);
+    }
+
+    ResponseArchiveEntry(String url, String title, int number, String name, String date, String body, String mail,
+                         org.json.JSONObject storm) {
         URI uri = URI.create(url);
         if (number < 1 || uri.getHost() == null || uri.getUserInfo() != null
                 || !("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
@@ -23,6 +29,7 @@ public final class ResponseArchiveEntry {
         this.number = number; this.name = name == null ? "" : name;
         this.date = date == null ? "" : date; this.body = body;
         this.mail = mail == null ? "" : mail;
+        this.storm = storm;
     }
 
     public static ResponseArchiveEntry snapshot(Object response, Object board, String title)

@@ -1,0 +1,86 @@
+name: Contributions
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contributions-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.platforms.outputs.android }}
+      linux: ${{ steps.platforms.outputs.linux }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Select platform checks
+        id: platforms
+        run: |
+          # HEAD is the proposed merge. Its first parent is the base for this run.
+          check() {
+            local name="$1"
+            shift
+            if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- "$@"; then
+              echo "$name=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          check android android test/chapter-names.tsv .github/workflows/android-patches.yml .github/workflows/android-release.yml .github/workflows/contributions.yml
+          check linux linux skip-intro.plugin.js docs/install-linux.sh docs/uninstall-linux.sh .github/workflows/linux-helper.yml .github/workflows/contributions.yml
+      - name: Test player plugins
+        run: node --test test/*.test.js
+      - name: Test timing tools
+        run: python3 -m unittest discover -s test -p 'test_*.py'
+      - name: Check shell scripts
+        run: |
+          for script in docs/*.sh linux/*.sh macos/*.sh; do
+            bash -n "$script"
+          done
+
+  android:
+    needs: tests
+    if: needs.tests.outputs.android == 'true'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/android-patches.yml
+
+  linux:
+    needs: tests
+    if: needs.tests.outputs.linux == 'true'
+    uses: ./.github/workflows/linux-helper.yml
+
+  # Always report one check, including docs-only PRs and platform failures.
+  verify:
+    if: always()
+    needs: [tests, android, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all selected checks
+        env:
+          TESTS: ${{ needs.tests.result }}
+          ANDROID: ${{ needs.android.result }}
+          LINUX: ${{ needs.linux.result }}
+          NEED_ANDROID: ${{ needs.tests.outputs.android }}
+          NEED_LINUX: ${{ needs.tests.outputs.linux }}
+        run: |
+          echo "Tests $TESTS, Android $ANDROID, Linux $LINUX"
+          test "$TESTS" = success
+          [[ "$NEED_ANDROID:$ANDROID" == true:success || "$NEED_ANDROID:$ANDROID" == false:skipped ]]
+          [[ "$NEED_LINUX:$LINUX" == true:success || "$NEED_LINUX:$LINUX" == false:skipped ]]

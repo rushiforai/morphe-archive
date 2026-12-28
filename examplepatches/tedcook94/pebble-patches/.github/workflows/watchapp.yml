@@ -1,7 +1,7 @@
-name: Pebble watchapp
+name: Pebble watchapps
 
-# Builds the Pebble watchapp for a release and attaches it. With `publish`, also publishes it to the
-# Pebble app store when its version differs from the store's.
+# Builds the Pebble watchapps for a release and attaches them. With `publish`, also publishes each one to
+# the Pebble app store when its version differs from the store's.
 # Called by release.yml after each release; can also be run by hand, for example to retry.
 
 on:
@@ -26,17 +26,27 @@ on:
 
 jobs:
   watchapp:
-    name: Build and publish
+    name: Build and publish ${{ matrix.app }}
     runs-on: ubuntu-latest
+    strategy:
+      # A problem with one watchapp shouldn't hold back the other.
+      fail-fast: false
+      matrix:
+        include:
+          - app: udisc
+            store_app_id: 2deda7bc503a4cea914c7092
+          - app: pdga-live
+            store_app_id: b36795f1604b4f56b8e764bc
     permissions:
       contents: write
     defaults:
       run:
-        working-directory: watchapps/udisc
+        working-directory: watchapps/${{ matrix.app }}
     env:
       TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      STORE_APP_ID: 2deda7bc503a4cea914c7092
+      APP: ${{ matrix.app }}
+      STORE_APP_ID: ${{ matrix.store_app_id }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -60,8 +70,8 @@ jobs:
       - name: Attach to the release
         run: |
           version=$(jq -r .version package.json)
-          cp build/udisc.pbw "build/udisc-watchapp-$version.pbw"
-          gh release upload "$TAG" "build/udisc-watchapp-$version.pbw" --clobber
+          cp "build/$APP.pbw" "build/$APP-watchapp-$version.pbw"
+          gh release upload "$TAG" "build/$APP-watchapp-$version.pbw" --clobber
 
       - name: Publish to the Pebble app store
         if: inputs.publish
@@ -88,6 +98,6 @@ jobs:
             --data-urlencode "refresh_token=$PEBBLE_REFRESH_TOKEN" | jq -r .id_token)
           echo "::add-mask::$id_token"
 
-          pebble publish --pbw build/udisc.pbw --version "$version" \
+          pebble publish --pbw "build/$APP.pbw" --version "$version" \
             --release-notes "$(cat store/release-notes.txt)" \
             --firebase-id-token "$id_token" --is-published --non-interactive

@@ -228,15 +228,15 @@ val labOcr = patch(
                 if(chinese && japanese && korean && m.parameterTypes.singleOrNull()?.toString()==str)engines+=cls.type
             }
         }
-        // Resolve both anchors before making any changes. Unknown layouts leave OCR controls hidden.
-        val engine = engines.singleOrNull()?.removePrefix("L")?.removeSuffix(";")?.replace('/', '.') ?: return@execute
-        val reader = stringReaders.singleOrNull() ?: return@execute
+        // Resolve both anchors before making any changes. Reject unknown layouts before registering OCR.
+        val engine = engines.singleOrNull()?.removePrefix("L")?.removeSuffix(";")?.replace('/', '.') ?: error("OCR: engine missing or ambiguous")
+        val reader = stringReaders.singleOrNull() ?: error("OCR: reader missing or ambiguous")
         val stringMethod = mutableClassDefBy(reader.definingClass).methods.singleOrNull {
             it.name == reader.name && it.parameterTypes == reader.parameterTypes && it.returnType == str
-        } ?: return@execute
-        val body = stringMethod.implementation ?: return@execute
-        if (!AccessFlags.STATIC.isSet(stringMethod.accessFlags) || body.registerCount <= 2) return@execute
-        val firstString = body.instructions.firstOrNull() ?: return@execute
+        } ?: error("OCR: reader signature changed")
+        val body = stringMethod.implementation ?: error("OCR: reader has no implementation")
+        check(AccessFlags.STATIC.isSet(stringMethod.accessFlags) && body.registerCount > 2) { "OCR: unsafe reader layout" }
+        val firstString = body.instructions.firstOrNull() ?: error("OCR: empty reader")
         stringMethod.addInstructionsWithLabels(0,"""
             invoke-static/range {p0 .. p0}, ${studio}->scripts($str)$str
             move-result-object v0
@@ -249,7 +249,7 @@ val labOcr = patch(
 
 private val personalMapsKey = stringOption(
     key = "personalMapsKey", default = null, title = "Android-restricted Maps SDK key",
-    description = "This key is embedded in the APK. Restrict it to your signed application.", required = true,
+    description = "This key is embedded in the APK. Restrict it to your signed application.", required = false,
 )
 
 private const val MAPS_KEY_METADATA = "com.google.android.geo.API_KEY"
@@ -285,6 +285,11 @@ val labMaps = patch(
     personalMapsKey()
     execute {
         val key = personalMapsKey.value?.trim().orEmpty()
+        // No key is not an error: "select all" includes this patch, and failing would abort the whole run.
+        if (key.isEmpty()) {
+            java.util.logging.Logger.getLogger("KazeXor").warning("Personal Maps SDK Credential skipped: no key supplied.")
+            return@execute
+        }
         require(mapsApiKeyOption.value.isNullOrBlank() || mapsApiKeyOption.value?.trim() == key) {
             "Choose one Maps SDK credential. Two different keys were supplied."
         }

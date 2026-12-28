@@ -57,12 +57,12 @@ public class LiquidGlassControllerTest {
     public void defaultStyleMatchesFloatingClearPreferences() {
         NavbarStyle style = NavbarStyle.get();
         assertEquals(54, style.heightDp);
-        assertEquals(22, style.sideMarginDp);
-        assertEquals(18, style.selectionWidthDp);
+        assertEquals(19, style.sideMarginDp);
+        assertEquals(4, style.selectionWidthDp);
         assertEquals(4, style.selectionInsetDp);
         assertEquals(0xFF141619, style.material(true, 255));
         assertEquals(0xFFFFFFFF, style.material(false, 255));
-        assertEquals(3f, style.blurDp, 0.001f);
+        assertEquals(2f, style.blurDp, 0.001f);
         assertEquals(0.55f, style.opacity, 0.001f);
         assertFalse(style.tiltLight);
         assertFalse(SharedPref.getBooleanPref(Settings.GLASS_REELS_FULL_SCREEN));
@@ -116,10 +116,10 @@ public class LiquidGlassControllerTest {
                 View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
         decor.layout(0, 0, 400, 1000);
 
-        // 54dp pill (108px) + 34dp gap (68px) + 100px system nav inset = 276px total height.
-        assertEquals(276, bar.getHeight());
+        // 54dp pill (108px) + 9dp gap (18px) + 100px system nav inset = 226px total height.
+        assertEquals(226, bar.getHeight());
         assertTrue("Expected bar paddingBottom (" + bar.getPaddingBottom() + ") to clear 100px nav inset + gap",
-                bar.getPaddingBottom() >= 168);
+                bar.getPaddingBottom() >= 118);
         bar.removeCallbacks(null);
         controller.destroy();
     }
@@ -322,8 +322,8 @@ public class LiquidGlassControllerTest {
 
         assertEquals(bar.getLayoutParams().height, ((FrameLayout.LayoutParams) content.getLayoutParams()).bottomMargin);
         assertEquals(0xFF141619, drawable.materialColor(255));
-        assertTrue("Expected translucent Reels glass tint (<= 0.70), got " + drawable.currentTint(),
-                drawable.currentTint() <= 0.70f);
+        // Without the clear Reels glass (off here) the bar has the same tint as over any page.
+        assertEquals(0.82f, drawable.currentTint(), 0.01f);
 
         // Switching back to Home restores full-bleed content behind the pill.
         reelsTab.setSelected(false);
@@ -392,5 +392,63 @@ public class LiquidGlassControllerTest {
 
         bar.removeCallbacks(null);
         controller.destroy();
+    }
+    @Test
+    public void onlyTallReelVideosGrowToFillThePage() {
+        assertEquals(2530f / 2133f, LiquidGlassController.fillScale(1200, 2530, 1200, 2133), 0.001f);
+        assertEquals(1f, LiquidGlassController.fillScale(1200, 2530, 1200, 1500), 0f);
+        assertEquals(1f, LiquidGlassController.fillScale(1200, 2530, 1200, 675), 0f);
+        assertEquals(1f, LiquidGlassController.fillScale(1200, 2289, 1200, 2289), 0f);
+    }
+
+    @Test
+    public void statusIconsFollowTheContentWithoutFlickering() {
+        assertTrue(StatusIconTone.darkIcons(0.9f, false));
+        assertFalse(StatusIconTone.darkIcons(0.1f, true));
+        assertTrue(StatusIconTone.darkIcons(0.5f, true));
+        assertFalse(StatusIconTone.darkIcons(0.5f, false));
+    }
+
+    @Test
+    public void anEnlargedVideoReachesTheStatusBarOnlyAtTheTop() {
+        assertEquals(2670f / 2133f, LiquidGlassController.fillScale(1200, 2670, 1200, 2133), 0.001f);
+        assertEquals(198, LiquidGlassController.fillClipTop(198, 1.25f, 140, 0));
+        assertEquals(198, LiquidGlassController.fillClipTop(198, 1.25f, 140, -900));
+        assertEquals(310, LiquidGlassController.fillClipTop(198, 1.25f, 140, 2530));
+    }
+
+    @Test
+    public void onlyTheCounterShiftIsTakenOffALiftedOverlay() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        FrameLayout overlay = new FrameLayout(context), row = new FrameLayout(context);
+        View pushed = new View(context), animating = new View(context);
+        pushed.setTranslationY(241f);
+        animating.setTranslationY(12f);
+        row.addView(pushed);
+        row.addView(animating);
+        overlay.addView(row);
+
+        LiquidGlassController.cancelCounterShift(overlay, -241f);
+
+        assertEquals(0f, pushed.getTranslationY(), 0f);
+        assertEquals(12f, animating.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void reelOverlaysAreTheViewsBesideTheVideo() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        FrameLayout pager = new FrameLayout(context), page = new FrameLayout(context);
+        View media = new View(context), overlay = new View(context);
+        media.setId(2001);
+        View behind = new View(context);
+        page.addView(behind);
+        page.addView(media);
+        page.addView(overlay);
+        pager.addView(page);
+
+        java.util.List<View> out = new java.util.ArrayList<>();
+        LiquidGlassController.collectOverlays(pager, 2001, out, 0);
+
+        assertEquals(java.util.Arrays.asList(behind, overlay), out);
     }
 }

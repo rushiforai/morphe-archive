@@ -49,7 +49,7 @@ const MAIN_SWITCH = Object.fromEntries(Object.entries({ danmaku: "niconico_comme
 // The top bar's Create and Notifications buttons depend on the swap, a navigation bar card, but they sit with the other
 // top bar cards, not inside the Navigation bar group ("Notifications button" in the navigation bar
 // group said "Toolbar")
-const NO_NEST = new Set(["disable_ambient_mode", "hide_toolbar_create_button", "hide_toolbar_notification_button"].map(layoutKey));
+const NO_NEST = new Set(["disable_ambient_mode", "disable_ambient_mode_where", "hide_toolbar_create_button", "hide_toolbar_notification_button"].map(layoutKey));
 
 // ---- the order of a screen's rows (list-render.js renderList) --------------------------------------------
 // SCREEN_TOP: the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About
@@ -74,7 +74,7 @@ const LAYOUT = Object.fromEntries(Object.entries({
     ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds", "playback_in_feeds_seek_buttons", "daily_video_limit_enabled"]],
     ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
     ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "mark_as_watched_flyout_button", "ghost_play_flyout_button"]],
-    ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
+    ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_playlist_cards", "hide_course_cards", "hide_podcast_cards", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
     ["Community posts", ["hide_community_posts_home", "hide_community_posts_subscriptions", "hide_community_posts_channel", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate", "disable_post_history"]],
     ["Search", ["hide_floating_microphone_button", "hide_search_term_thumbnails", "hide_you_may_like_section", "hide_artist_cards", "hide_album_cards", "hide_channel_buttons", "hide_image_shelf", "hide_web_search_results", "hide_show_more_button", "hide_help_feedback_menu"]],
     ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_visit_channel_button", "hide_visit_community_button", "hide_notifications_menu_header", "hide_invite_to_message_card"]],

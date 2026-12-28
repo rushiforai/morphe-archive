@@ -133,3 +133,6 @@ node_modules/
 .idea/
 local.properties
 *.apks
+*.keystore
+.local/
+App Killer-*-split-apks/

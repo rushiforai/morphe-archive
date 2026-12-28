@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.0** (`main`) · **75 patches** across **11 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.0** (`main`) · **81 patches** across **12 apps** · back to [README](README.md)
 
 ---
 
@@ -70,6 +70,21 @@
 | **Remove consent prompt** | Skips the "How we use your data" consent dialog, so the app opens straight to its content without a consent prompt. |
 | **Remove license check** | Removes the Play Integrity licence check that blocks the app from opening when it is not installed from Google Play. |
 | **Remove tracking** | Stops the AppsFlyer, comScore, Marfeel and Treasure Data SDKs and the Facebook SDK's automatic event logging and advertiser ID collection. |
+
+---
+
+## Observador (pt.observador.mobile.android)
+
+**Supported versions:** `4.12.3`
+
+| Patch | Details |
+|---|---|
+| **Local access** | Makes every article open in full, with no reading overlay. |
+| **Local profile** | Runs the app with a local profile on the device, with an active subscription and saved articles kept locally, so articles open in full, comments are available and account actions work without a login. |
+| **Remove Firebase and analytics** | Neutralises Firebase Analytics, Crashlytics, Sessions, Measurement and DataTransport, so no analytics or crash reports are collected or sent. Messaging stays so push keeps working. |
+| **Remove ads** | Stops Google Mobile Ads from starting and removes its components, the advertising ID permissions and the ad configuration from the app. |
+| **Remove consent prompt** | Stops the Google User Messaging Platform consent form from being requested or shown, so the notice never appears and no consent state is collected. |
+| **Remove tracking** | Stops Sentry, Chartbeat audience measurement, Gemius audience measurement and ACRA crash reporting from starting, and drops the app's analytics beacons before they leave the device. |
 
 ---
 

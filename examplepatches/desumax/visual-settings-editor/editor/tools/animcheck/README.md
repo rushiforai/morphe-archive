@@ -83,7 +83,8 @@ Each rule is a bug that was reported at least once.
 | `flash-off-centre` | The blue pulse is not centred on the part it marks. |
 | `animation-jump` | A part that was standing still jumps when its animation starts or ends (keyframes replacing its own transform). |
 | `sides-same`, `sides-end-same` | The two phones never differ, or end the same. |
-| `slow-start`, `still` | Nothing changes for the first 0.9 s; nothing moves at all (info: a still comparison is allowed). |
+| `slow-start`, `still` | Nothing changes for the first 0.9 s; nothing moves at all (info; a warning for a new setting, which should have motion: Max, Dec 27). |
+| `opens-moving` | A phone or its Off / On label moves or grows sideways in the first 0.6 s, while the preview area is still opening. |
 | `nothing-happens` | A live preview that never changes after the tap. |
 | `leftover`, `preview-changed` | Layers left behind after the animation is stopped; the rest preview differs before and after. |
 | `options-same` | Two options of one setting play exactly the same frames. |

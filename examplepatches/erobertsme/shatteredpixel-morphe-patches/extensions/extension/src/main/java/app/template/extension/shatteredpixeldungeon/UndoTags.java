@@ -37,6 +37,15 @@ public final class UndoTags {
 		.enabledWhen(UndoHistory::isOn)
 		.removable("Remove the Undo / Redo tag? This switches Undo / Redo off. Switch it back on in Extras.", () -> UndoHistory.setOn(false));
 
+	static final TagPlacement LAST_PLACEMENT = new TagPlacement("qol_undo_last_tag", TagPlacement.Side.LEFT, 0.35f, 1, "ARROW", 180).defaultOffset(2 * com.shatteredpixel.shatteredpixeldungeon.ui.Tag.SIZE).defaultOpacity(70);
+
+	/**
+	 * The Undo Last Action tag: goes back to the step before the last action straight away, without opening undo mode.
+	 */
+	static final ScreenTag LAST_TAG = new ScreenTag("Undo Last Action", LAST_PLACEMENT, () -> !UndoTags.modeOpen, tag -> UndoHistory.undoLast())
+		.enabledWhen(() -> UndoHistory.isOn() && UndoHistory.lastActionTag())
+		.removable("Remove the Undo Last Action tag? Switch it back on in Undo / Redo settings.", () -> UndoHistory.lastActionTag(false));
+
 	private static final int BUTTON_WIDTH = 50;
 	private static final int BUTTON_HEIGHT = 20;
 	private static final int MARGIN = 4;

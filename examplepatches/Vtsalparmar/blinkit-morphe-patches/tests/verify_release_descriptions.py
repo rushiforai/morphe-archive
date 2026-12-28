@@ -51,12 +51,6 @@ changes = {
             "Hides optional update reminders. Required updates are unaffected."
         ]
     ],
-    "patches/src/main/kotlin/dev/vtsal/blinkit/patches/OrderHistoryPatch.kt": [
-        [
-            "Fixes the Order Again tab with native order history and a grocery search hint.",
-            "Shows your grocery order history in the Order Again tab."
-        ]
-    ],
     "patches/src/main/kotlin/dev/vtsal/blinkit/patches/PrivacyPatches.kt": [
         [
             "Requests advertising identifier opt-out from AppsFlyer. Does not block all tracking.",
@@ -90,7 +84,6 @@ expected = {
     "In-app patch settings": "Adds Patches Settings to your profile to manage supported features.",
     "Show live cart value": "Shows the cart subtotal and an animated glow on the View cart button across the bottom tabs. Excludes checkout charges.",
     "Disable optional update reminders": "Hides optional update reminders. Required updates are unaffected.",
-    "Fixed Order Again tab": "Shows your grocery order history in the Order Again tab.",
     "AppsFlyer advertising identifier opt-out": "Requests advertising identifier opt-out from AppsFlyer.",
     "Reduce nonessential analytics": "Reduces selected AppsFlyer analytics events.",
     "Show spending dashboard": "Adds an Insights tab to view spending, order trends and shopping habits.",

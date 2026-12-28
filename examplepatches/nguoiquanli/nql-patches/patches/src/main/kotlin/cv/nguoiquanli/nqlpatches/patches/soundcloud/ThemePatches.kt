@@ -746,13 +746,7 @@ val soundCloudTabsPatch = bytecodePatch(
     }
 }
 
-val swipeToHideMiniPlayerPatch = bytecodePatch(
-    name = "Swipe down to hide miniplayer",
-    description = "Swipe down to dismiss the miniplayer and stop playback. The miniplayer returns when playback starts again.",
-    default = true,
-) {
-    compatibleWith(soundcloud)
-    category(INTERFACE)
+internal val playerStateObserverPatch = bytecodePatch {
     dependsOn(soundCloudMenuPatch)
     execute {
         // R8 moves the framework call between MediaSessionCompat and its implementation.
@@ -781,6 +775,43 @@ val swipeToHideMiniPlayerPatch = bytecodePatch(
             }
         }
         require(hooked) { "SoundCloud playback session not found" }
+    }
+}
+
+val swipeToHideMiniPlayerPatch = bytecodePatch(
+    name = "Swipe down to hide miniplayer",
+    description = "Swipe down to dismiss the miniplayer and stop playback. The miniplayer returns when playback starts again.",
+    default = true,
+) {
+    compatibleWith(soundcloud)
+    category(INTERFACE)
+    dependsOn(playerStateObserverPatch)
+    execute {
         installSoundCloudOption("Dismiss")
+    }
+}
+
+val screenTransitionsPatch = bytecodePatch(
+    name = "Screen transitions",
+    description = "Animate tab changes and navigation into and back from SoundCloud screens.",
+    default = true,
+) {
+    compatibleWith(soundcloud)
+    category(INTERFACE)
+    dependsOn(soundCloudExtension)
+    execute {
+        val fragment = mutableClassDefBy("Landroidx/fragment/app/Fragment;")
+        val bridge = "Lcv/nguoiquanli/nqlpatches/extension/soundcloud/ScreenTransitions;"
+        val resume = fragment.methods.single {
+            it.name == "performResume" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        }
+        // Enter before R8 can reuse the receiver register. The view exists by resume.
+        resume.addInstructions(0, "invoke-static/range {p0 .. p0}, ${bridge}->resume(Ljava/lang/Object;)V")
+        fragment.methods.filter {
+            it.name == "onHiddenChanged" && it.parameterTypes.map { t -> t.toString() } == listOf("Z") &&
+                it.returnType == "V" && it.implementation != null
+        }.forEach {
+            it.addInstructions(0, "invoke-static/range {p0 .. p1}, ${bridge}->hidden(Ljava/lang/Object;Z)V")
+        }
     }
 }

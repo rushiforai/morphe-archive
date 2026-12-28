@@ -1088,6 +1088,31 @@ public final class LocketComposeBridge {
     }
 
     /**
+     * A double tap with no ripple ({@code CombinedClickableElement} with {@code useLocalIndication}
+     * off). Scrolling and pinching over it still work, as they do over any clickable.
+     */
+    public static Object doubleClickable(Object mod, Runnable onDoubleClick) {
+        Handles h = mod == null ? null : ensureHandles();
+        if (h == null) {
+            return mod;
+        }
+        try {
+            Class<?> modifier = h.combinedClickable.getReturnType();
+            Class<?> element = Class.forName("androidx.compose.foundation.CombinedClickableElement", false,
+                    modifier.getClassLoader());
+            java.lang.reflect.Constructor<?> constructor = element.getDeclaredConstructors()[0];
+            constructor.setAccessible(true);
+            Object click = adaptRunnable(() -> {}, h.kotlinUnit);
+            Object created = constructor.newInstance(null, null, null, null, click, null,
+                    adaptRunnable(onDoubleClick, h.kotlinUnit), false, true);
+            return modifier.getMethod("H", modifier).invoke(mod, created);
+        } catch (Throwable error) {
+            safeLogWarning("doubleClickable failed", error);
+            return mod;
+        }
+    }
+
+    /**
      * Emits an empty Compose {@code Box(modifier)} leaf ({@code Lqp1;->a(La5a;Lso6;I)V}).
      */
     public static void emitBox(Object mod, Object composer) {

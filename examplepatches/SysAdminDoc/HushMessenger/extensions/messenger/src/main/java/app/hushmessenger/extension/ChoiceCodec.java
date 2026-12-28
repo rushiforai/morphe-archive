@@ -91,6 +91,8 @@ final class ChoiceCodec {
         text(CallRecordings.KEEP, CallRecording.KEY),
         text(CallRecordings.SCOPE, CallRecording.KEY),
         text(CallRecordings.FORMAT, CallRecording.KEY),
+        text(CallRecordings.BITRATE, CallRecording.KEY),
+        text(CallRecordings.VIDEO_QUALITY, CallRecording.KEY),
         text(CallRecordings.TRACKS, CallRecording.KEY),
         bool(CallRecordings.NOTIFY, CallRecording.KEY),
         bools(CallRecordings.CHAT_PREFIX, CallRecording.KEY),
@@ -271,6 +273,10 @@ final class ChoiceCodec {
                     return ReadReceiptChats.SCOPES.contains(text) ? text : null;
                 if (CallRecordings.FORMAT.equals(spec.key))
                     return CallRecordings.FORMATS.contains(text) ? text : null;
+                if (CallRecordings.BITRATE.equals(spec.key))
+                    return CallRecordings.BITRATES.contains(text) ? text : null;
+                if (CallRecordings.VIDEO_QUALITY.equals(spec.key))
+                    return CallRecordings.VIDEO_QUALITIES.contains(text) ? text : null;
                 if (CallRecordings.TRACKS.equals(spec.key))
                     return CallRecordings.TRACK_CHOICES.contains(text) ? text : null;
                 if (CallCaptions.HEARD_LANGUAGE.equals(spec.key))

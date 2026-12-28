@@ -35,27 +35,31 @@ val saveInstantsPatch = bytecodePatch(
         val itemType = findInstantItemType(media)
         val writeInstantItemHook = instantItemHook(itemType, media)
         settingsScreenType()
-        // Optional: the viewer button. Found now, before anything is written, so a miss changes nothing.
-        val viewer = findViewerAnchors(itemType)
-        val gallery = try {
-            cameraGalleryHook()
+        val controls = try {
+            instantsControlsHook()
         } catch (problem: PatchException) {
-            patchLog.warning("Save Instants: ${problem.message}. The camera gallery setting is unavailable on this APK.")
+            patchLog.warning(problem.message)
             null
+        }
+        val viewer = controls?.let { findViewerItemReader(itemType) }
+        if (controls != null && viewer == null) {
+            patchLog.warning("Save Instants: could not uniquely resolve the viewer's current Instant.")
+        }
+        val gallery = controls?.let {
+            try {
+                cameraGalleryHook()
+            } catch (problem: PatchException) {
+                patchLog.warning("Save Instants: ${problem.message}. The camera gallery setting is unavailable on this APK.")
+                null
+            }
         }
 
         writeMediaBridges()
         writeImageBridges()
         writeInstantItemHook()
         addSettingsRow()
+        if (viewer != null) hookViewer(viewer, media)
         gallery?.invoke()
-
-        when (viewer) {
-            is ViewerSearch.Found -> hookViewer(viewer.anchors, media)
-            is ViewerSearch.Missing -> patchLog.warning(
-                "$SAVE_INSTANTS_PATCH: ${viewer.reason}. The download button on the Instants viewer is left out; " +
-                    "everything else is applied.",
-            )
-        }
+        if (viewer != null || gallery != null) controls.invoke()
     }
 }

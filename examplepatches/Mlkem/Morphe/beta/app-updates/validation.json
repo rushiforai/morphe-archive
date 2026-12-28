@@ -1,5 +1,5 @@
 {
-  "mppSha256": "aabe567c8d072b2797bf62840afed238eb09a96faedbe7ddce0ecd14229649b3",
+  "mppSha256": "b4973c3bf0bb9fe61c905d9456a6a218ade52d419863cff9fd64bf81f164517b",
   "morpheDesktopVersion": "1.20.0",
   "phoneTested": false,
   "tests": [
@@ -87,6 +87,38 @@
       "missingOrChanged": 0,
       "splitCountIncludingBase": 5,
       "testedBundleVersion": "1.0.0-beta.1"
+    },
+    {
+      "packageName": "com.pushpress.psp3",
+      "version": "3.49.0",
+      "versionCode": 1850708354,
+      "sourceArchiveSha256": "b5baf80447f4d71cd70aa5b289b49e4091334b9337a334f40a7fce9c308c1572",
+      "appliedPatches": [
+        "Workouts: force CrossFit class"
+      ],
+      "patchAndRebuild": "passed"
+    },
+    {
+      "packageName": "com.thaidigitalplatform.tagthai",
+      "version": "4.26.3",
+      "versionCode": 4263001,
+      "sourceArchiveSha256": "ed456bf16cbdf3511062e67edca941b3738d8eebb0ec46bf335b54841b8956d5",
+      "appliedPatches": [
+        "Select TAGTHAi text"
+      ],
+      "patchAndRebuild": "passed"
+    },
+    {
+      "packageName": "bitpit.launcher",
+      "version": "1.16.43",
+      "versionCode": 1650,
+      "sourceArchiveSha256": "a63388fefad4be895a65a5c4f1fc231a0059d3cfed4f90ec505f6e84ed566fbd",
+      "appliedPatches": [
+        "Automatic app folders"
+      ],
+      "patchAndRebuild": "passed",
+      "originalMethods": 70193,
+      "verifiedNativeHooks": 5
     }
   ],
   "walmart": {
@@ -104,8 +136,8 @@
     "nativeBannerVisibilityAndReservedSpaceReturnFalse": true
   },
   "previousValidation": {
-    "bundleVersion": "1.0.0-beta.1",
-    "mppSha256": "e0465270de6d338554b270aeb8cc422cc7d18951c1e6a5c2d7ae8154e2fb4765",
-    "preserved": "Every pre-existing JVM patch class and extension matches beta.1 byte for byte."
+    "bundleVersion": "1.0.0-beta.2",
+    "mppSha256": "aabe567c8d072b2797bf62840afed238eb09a96faedbe7ddce0ecd14229649b3",
+    "preserved": "All previous extension files are byte-identical."
   }
 }

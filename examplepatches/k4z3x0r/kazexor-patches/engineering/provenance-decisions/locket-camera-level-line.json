@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Camera Level Line",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Granular split of existing KazeXor Locket control (CAM_LEVEL_LINE)."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Independent control wiring via LocketHooks.resolveSplitFlag(LocketPatchFeature.CAM_LEVEL_LINE).",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Registered Locket Camera Level Line (CAM_LEVEL_LINE) with live Hub control.",
+    "not_checked": "Individual standalone toggle isolation test on device."
+  }
+}

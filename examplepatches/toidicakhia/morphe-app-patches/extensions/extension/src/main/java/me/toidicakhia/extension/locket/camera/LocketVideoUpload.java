@@ -41,6 +41,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -113,7 +114,7 @@ public final class LocketVideoUpload {
 
     private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
         try {
-            if (!LocketSettings.MOTION_PHOTO_VIDEO.isActive()) {
+            if (!LocketSettings.sendsMotionPhotosAsVideo()) {
                 return false;
             }
             String type = null;
@@ -147,6 +148,11 @@ public final class LocketVideoUpload {
 
     static void buildDraft(Context context, Uri uri, Object captureVm) {
         File draftDir = null;
+        File rawVideo = null;
+        File pendingVideo = null;
+        File pendingPoster = null;
+        TranscodeSession transcodeSession = null;
+        boolean transcodeStillRunning = false;
         try {
             Object draftStore = LocketDraftReflect.readField(captureVm, "b");
             Object root = LocketDraftReflect.invokeFunction0(LocketDraftReflect.readField(draftStore, "a"));
@@ -162,28 +168,39 @@ public final class LocketVideoUpload {
             if (!draftDir.mkdirs()) {
                 throw new IllegalStateException("Could not create draft directory");
             }
-            File rawVideo = new File(draftDir, "capture.pending.raw.mp4");
-            File pendingVideo = new File(draftDir, "capture.pending.mp4");
-            File pendingPoster = new File(draftDir, "capture.pending.jpg");
+            rawVideo = new File(draftDir, "capture.pending.raw.mp4");
+            File transcodeVideo = new File(draftDir, "capture.transcode.mp4");
+            File transcodePoster = new File(draftDir, "capture.transcode.jpg");
+            pendingVideo = new File(draftDir, "capture.pending.mp4");
+            pendingPoster = new File(draftDir, "capture.pending.jpg");
             copyUri(context, uri, rawVideo);
             long durationMs = LocketDraftReflect.probeDurationMs(rawVideo);
 
             int targetSize = LocketVideoCrop.targetSizeForDurationMs(durationMs);
-            boolean transcoded = false;
+            transcodeSession = new TranscodeSession(draftDir, rawVideo, transcodeVideo, transcodePoster);
+            TranscodeOutcome outcome = TranscodeOutcome.FAILED;
             try {
-                transcoded = transcodeForDraft(context, captureVm, rawVideo, pendingVideo, pendingPoster,
-                        durationMs, targetSize);
+                outcome = transcodeForDraft(context, captureVm, transcodeSession, durationMs, targetSize);
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Stock video transcode failed", error);
             }
-            if (!transcoded) {
-
-                deleteQuietly(pendingVideo);
-                deleteQuietly(pendingPoster);
+            transcodeStillRunning = outcome == TranscodeOutcome.STILL_RUNNING;
+            if (outcome == TranscodeOutcome.SUCCEEDED) {
+                moveFile(transcodeVideo, pendingVideo);
+                moveFile(transcodePoster, pendingPoster);
+            } else {
+                if (!transcodeStillRunning) {
+                    deleteQuietly(transcodeVideo);
+                    deleteQuietly(transcodePoster);
+                }
                 if (!rawVideo.isFile() || rawVideo.length() <= 0L || rawVideo.length() > MAX_UPLOAD_BYTES) {
                     throw new IllegalStateException("Video could not be prepared for upload");
                 }
-                moveFile(rawVideo, pendingVideo);
+                if (transcodeStillRunning) {
+                    copyFile(rawVideo, pendingVideo);
+                } else {
+                    moveFile(rawVideo, pendingVideo);
+                }
                 if (!LocketVideoCrop.writePoster(pendingVideo, pendingPoster, 720, -1, durationMs)) {
                     throw new IllegalStateException("Could not extract a poster frame");
                 }
@@ -191,7 +208,11 @@ public final class LocketVideoUpload {
             if (!pendingVideo.isFile() || !pendingPoster.isFile()) {
                 throw new IllegalStateException("Video transcode produced no output");
             }
-            deleteQuietly(rawVideo);
+            if (transcodeStillRunning) {
+                transcodeSession.releaseSourceWhenFinished();
+            } else {
+                deleteQuietly(rawVideo);
+            }
             Object draft = LocketDraftReflect.finalizeDraft(draftStore, draftId, session, pendingPoster, pendingVideo);
             if (draft == null) {
                 throw new IllegalStateException("Draft finalization returned null");
@@ -212,19 +233,125 @@ public final class LocketVideoUpload {
             LocketLogger.i(TAG, "Gallery video installed as draft");
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Gallery video draft failed", error);
-            LocketDraftReflect.deleteTreeQuietly(draftDir);
+            if (transcodeStillRunning && transcodeSession != null) {
+                deleteQuietly(pendingVideo);
+                deleteQuietly(pendingPoster);
+                transcodeSession.deferDraftDeletion();
+                LocketLogger.w(TAG, "Deferring draft directory cleanup until background transcode finishes");
+            } else {
+                LocketDraftReflect.deleteTreeQuietly(draftDir);
+            }
             new Handler(Looper.getMainLooper())
                     .post(() -> Toast.makeText(context, LocketStrings.t("locket.couldn_t_use_that_video"), Toast.LENGTH_SHORT)
                             .show());
         }
     }
 
-    private static boolean transcodeForDraft(Context context, Object captureVm, File source, File output, File poster,
+    enum TranscodeOutcome {
+        SUCCEEDED,
+        FAILED,
+        STILL_RUNNING
+    }
+
+    static final class TranscodeSession {
+        final File draftDir;
+        final File source;
+        final File output;
+        final File poster;
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        final AtomicBoolean abandoned = new AtomicBoolean(false);
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        final AtomicBoolean releaseSource = new AtomicBoolean(false);
+        final AtomicBoolean deleteDraftOnFinish = new AtomicBoolean(false);
+
+        TranscodeSession(File draftDir, File source, File output, File poster) {
+            this.draftDir = draftDir;
+            this.source = source;
+            this.output = output;
+            this.poster = poster;
+        }
+
+        void finish() {
+            if (!finished.compareAndSet(false, true)) {
+                return;
+            }
+            if (abandoned.get()) {
+                deleteQuietly(output);
+                deleteQuietly(poster);
+                if (releaseSource.get()) {
+                    deleteQuietly(source);
+                }
+                if (deleteDraftOnFinish.get()) {
+                    LocketDraftReflect.deleteTreeQuietly(draftDir);
+                }
+            }
+        }
+
+        void releaseSourceWhenFinished() {
+            releaseSource.set(true);
+            if (finished.get()) {
+                deleteQuietly(source);
+            }
+        }
+
+        void deferDraftDeletion() {
+            deleteDraftOnFinish.set(true);
+            if (finished.get()) {
+                LocketDraftReflect.deleteTreeQuietly(draftDir);
+            }
+        }
+    }
+
+    private static Object[] createChildJobContext(Object baseContext) {
+        try {
+            Class<?> jobKtClass = Class.forName("kotlinx.coroutines.JobKt");
+            Class<?> jobClass = Class.forName("kotlinx.coroutines.Job");
+            Method jobFactory = jobKtClass.getMethod("Job", jobClass);
+            Object job = jobFactory.invoke(null, (Object) null);
+            if (job == null) {
+                return new Object[] {baseContext, null};
+            }
+            Class<?> contextClass = Class.forName("kotlin.coroutines.CoroutineContext");
+            Method plus = contextClass.getMethod("plus", contextClass);
+            Object childContext = plus.invoke(baseContext, job);
+            if (childContext != null) {
+                return new Object[] {childContext, job};
+            }
+        } catch (Throwable ignored) {
+            // Release APKs may obfuscate kotlinx.coroutines.JobKt/Job.
+        }
+        return new Object[] {baseContext, null};
+    }
+
+    private static void cancelTranscodeJob(Object job, Object adapter, String reason) {
+        java.util.concurrent.CancellationException cancellation =
+                new java.util.concurrent.CancellationException(reason);
+        if (job != null) {
+            try {
+                Class<?> jobClass = Class.forName("kotlinx.coroutines.Job");
+                Method cancel = jobClass.getMethod("cancel", java.util.concurrent.CancellationException.class);
+                cancel.invoke(job, cancellation);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (adapter != null) {
+            try {
+                Method cancel = adapter.getClass().getMethod("cancel", Throwable.class);
+                cancel.invoke(adapter, cancellation);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static TranscodeOutcome transcodeForDraft(Context context, Object captureVm, TranscodeSession session,
             long durationMs, int targetSize)
             throws Exception {
         Object dispatchers = LocketDraftReflect.readField(captureVm, "c");
 
-        Object coroutineContext = Class.forName("io9").getField("a").get(null);
+        Object baseContext = Class.forName("io9").getField("a").get(null);
+        Object[] contextAndJob = createChildJobContext(baseContext);
+        Object coroutineContext = contextAndJob[0];
+        Object job = contextAndJob[1];
         ClassLoader loader = LocketVideoUpload.class.getClassLoader();
         Class<?> continuationClass = Class.forName("em3");
         final CountDownLatch latch = new CountDownLatch(1);
@@ -236,6 +363,7 @@ public final class LocketVideoUpload {
                             return coroutineContext;
                         case "resumeWith":
                             resumed[0] = args == null || args.length == 0 ? null : args[0];
+                            session.finish();
                             latch.countDown();
                             return null;
                         case "toString":
@@ -255,10 +383,15 @@ public final class LocketVideoUpload {
         final Throwable[] failure = new Throwable[1];
         LocketLogger.i(
                 TAG,
-                "Preparing gallery video: " + source.length() + " bytes, " + durationMs + " ms, target " + targetSize
-                        + "x" + targetSize);
+                "Preparing gallery video: " + session.source.length() + " bytes, " + durationMs + " ms, target "
+                        + targetSize + "x" + targetSize);
 
-        new Handler(Looper.getMainLooper()).post(() -> {
+        boolean posted = new Handler(Looper.getMainLooper()).post(() -> {
+            if (session.cancelled.get()) {
+                session.finish();
+                latch.countDown();
+                return;
+            }
             try {
                 Object transformer = Class.forName("t9d")
                         .getConstructor(Context.class, Class.forName("pp0"))
@@ -266,39 +399,75 @@ public final class LocketVideoUpload {
                 Method transcode = Class.forName("t9d")
                         .getMethod("g", File.class, File.class, File.class, int.class,
                                 boolean.class, Class.forName("fm3"));
-                Object result = transcode.invoke(transformer, source, output, poster, targetSize, true, adapter);
+                Object result = transcode.invoke(transformer, session.source, session.output, session.poster,
+                        targetSize, true, adapter);
                 if (result != suspended) {
                     resumed[0] = result;
+                    session.finish();
                     latch.countDown();
                 }
             } catch (Throwable error) {
                 failure[0] = error;
+                session.finish();
                 latch.countDown();
             }
         });
-        boolean completed = latch.await(TRANSCODE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        if (!posted) {
+            session.finish();
+            cancelTranscodeJob(job, adapter, "Gallery video transcode could not be dispatched");
+            LocketLogger.w(TAG, "Gallery video transcode could not be posted to main looper");
+            return TranscodeOutcome.FAILED;
+        }
+        boolean completed;
+        try {
+            completed = latch.await(TRANSCODE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            session.cancelled.set(true);
+            cancelTranscodeJob(job, adapter, "Gallery video transcode interrupted");
+            if (session.finished.get()) {
+                return TranscodeOutcome.FAILED;
+            }
+            session.abandoned.set(true);
+            return TranscodeOutcome.STILL_RUNNING;
+        }
         if (!completed) {
             LocketLogger.w(TAG, "Gallery video transcode timed out");
-            return isUsableOutput(output, poster, durationMs, targetSize);
+            session.cancelled.set(true);
+            cancelTranscodeJob(job, adapter, "Gallery video transcode timed out");
+            if (session.finished.get()) {
+                return isUsableOutput(session.output, session.poster, durationMs, targetSize)
+                        ? TranscodeOutcome.SUCCEEDED
+                        : TranscodeOutcome.FAILED;
+            }
+            session.abandoned.set(true);
+            return TranscodeOutcome.STILL_RUNNING;
         }
         if (failure[0] != null) {
             Throwable cause = failure[0];
             if (cause instanceof java.lang.reflect.InvocationTargetException && cause.getCause() != null) {
                 cause = cause.getCause();
             }
+            cancelTranscodeJob(job, adapter, "Gallery video transcode failed");
             LocketLogger.w(TAG, "Gallery video transcode failed", cause);
-            return isUsableOutput(output, poster, durationMs, targetSize);
+            return isUsableOutput(session.output, session.poster, durationMs, targetSize)
+                    ? TranscodeOutcome.SUCCEEDED
+                    : TranscodeOutcome.FAILED;
         }
         Object value = resumed[0];
         if (value != null && !"kotlin.Unit".equals(value.getClass().getName())) {
+            cancelTranscodeJob(job, adapter, "Gallery video transcode failed");
             LocketLogger.w(TAG, "Gallery video transcode failed: " + value);
-            return isUsableOutput(output, poster, durationMs, targetSize);
+            return isUsableOutput(session.output, session.poster, durationMs, targetSize)
+                    ? TranscodeOutcome.SUCCEEDED
+                    : TranscodeOutcome.FAILED;
         }
-        boolean ok = output.isFile() && output.length() > 0L && poster.isFile() && poster.length() > 0L;
+        boolean ok = session.output.isFile() && session.output.length() > 0L
+                && session.poster.isFile() && session.poster.length() > 0L;
         if (ok) {
-            LocketLogger.i(TAG, "Transcode finished: " + output.length() + " bytes");
+            LocketLogger.i(TAG, "Transcode finished: " + session.output.length() + " bytes");
         }
-        return ok;
+        return ok ? TranscodeOutcome.SUCCEEDED : TranscodeOutcome.FAILED;
     }
 
     private static boolean isUsableOutput(File output, File poster, long durationMs, int targetSize) {
@@ -349,10 +518,7 @@ public final class LocketVideoUpload {
         }
     }
 
-    private static void moveFile(File source, File target) throws Exception {
-        if (source.renameTo(target)) {
-            return;
-        }
+    private static void copyFile(File source, File target) throws Exception {
         try (InputStream input = new FileInputStream(source);
                 OutputStream output = new FileOutputStream(target)) {
             byte[] buffer = new byte[64 * 1024];
@@ -362,8 +528,15 @@ public final class LocketVideoUpload {
             }
             output.flush();
         }
+    }
+
+    private static void moveFile(File source, File target) throws Exception {
+        if (source.renameTo(target)) {
+            return;
+        }
+        copyFile(source, target);
         if (!source.delete()) {
-            LocketLogger.w(TAG, "Could not delete the raw video import");
+            LocketLogger.w(TAG, "Could not delete " + source.getName());
         }
     }
 

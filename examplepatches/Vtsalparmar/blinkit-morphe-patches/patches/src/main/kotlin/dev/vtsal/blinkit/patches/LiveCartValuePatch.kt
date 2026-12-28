@@ -34,8 +34,8 @@ private object V3Restore : Fingerprint(definingClass = LEGACY + "cartStripV3/Car
     name = "e", parameters = emptyList(), returnType = "V")
 private object ThreeDTitle : Fingerprint(definingClass = LEGACY + "cartStrip3D/CartStrip3D;",
     name = "v", parameters = emptyList(), returnType = "V")
-private object ComposeTitle : Fingerprint(definingClass = COMPOSE + "composable/a;",
-    name = "I", parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
+private object ComposeTitle : Fingerprint(definingClass = COMPOSE + "composable/b;",
+    name = "F", parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
 private object ThreeDCount : Fingerprint(definingClass = LEGACY + "cartStrip3D/CartStrip3D;",
     name = "t", parameters = emptyList(), returnType = "V")
 private object V3Count : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
@@ -55,8 +55,8 @@ val liveCartValue = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.45.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.49.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {
@@ -65,10 +65,10 @@ val liveCartValue = patch(
         // native item-count labels; title, animation and cart actions stay stock.
         val binds = listOf(
             Triple(V2Title.method, 39, listOf(10, 1)),
-            Triple(ThreeDTitle.method, 12, listOf(6)),
+            Triple(ThreeDTitle.method, 11, listOf(6)),
             Triple(ThreeDCount.method, 4, listOf(0)),
-            Triple(V3Title.method, 42, listOf(14, 11)),
-            Triple(V3Restore.method, 33, listOf(5)),
+            Triple(V3Title.method, 41, listOf(13, 11)),
+            Triple(V3Restore.method, 35, listOf(7)),
             Triple(V3Count.method, 39, listOf(2)),
             Triple(V3Update.method, 37, listOf(7, 4))
         )
@@ -102,18 +102,18 @@ val liveCartValue = patch(
             }
         }
         // At the common point after the animation/expand/stock branches converge,
-        // v22 contains the final selected subtitle. Reading an observable state here
+        // v16 contains the final selected subtitle. Reading an observable state here
         // makes Compose invalidate this exact scope when the cart changes.
         val render = ComposeTitle.method
-        check(render.accessFlags == 17 && render.implementation?.registerCount == 39)
+        check(render.accessFlags == 17 && render.implementation?.registerCount == 40)
         val code = checkNotNull(render.implementation).instructions.toList()
         val read = code.withIndex().filter { (_, ins) ->
             val ref = (ins as? ReferenceInstruction)?.reference as? FieldReference
             ins.opcode == Opcode.IGET_BOOLEAN &&
-                ref?.definingClass == COMPOSE + "composable/a;" && ref.name == "g" && ref.type == "Z"
+                ref?.definingClass == COMPOSE + "composable/b;" && ref.name == "h" && ref.type == "Z"
         }.single()
         val reg = read.value as TwoRegisterInstruction
-        check(reg.registerA == 3 && reg.registerB == 1)
+        check(reg.registerA == 4 && reg.registerB == 2)
         // Original clipped inner pill modifier, NOT outer full-width wrapper.
         val pillBackground = code.withIndex().single { (_, ins) ->
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
@@ -142,10 +142,10 @@ val liveCartValue = patch(
                 ins.opcode == Opcode.INVOKE_STATIC &&
                 ref?.definingClass == "Landroidx/compose/ui/draw/h;" &&
                 ref.name == "b" && ref.parameterTypes.map { it.toString() } ==
-                    listOf("Landroidx/compose/ui/n;", "Landroidx/compose/ui/graphics/u0;") &&
+                    listOf("Landroidx/compose/ui/n;", "Landroidx/compose/ui/graphics/v0;") &&
                 ref.returnType == "Landroidx/compose/ui/n;" &&
                 clipCall != null && clipCall.registerCount == 2 &&
-                clipCall.registerC == 3 && clipCall.registerD == 8 &&
+                clipCall.registerC == 3 && clipCall.registerD == 9 &&
                 clipResult?.opcode == Opcode.MOVE_RESULT_OBJECT &&
                 (clipResult as? OneRegisterInstruction)?.registerA == 3
         }
@@ -155,11 +155,11 @@ val liveCartValue = patch(
         val pillClip = clipCandidates.single()
         check(pillClip.index < pillBackground.index)
         val subtitleHook = """
-            invoke-static/range {v22 .. v22}, $HELPER->composeSubtitle(Ljava/lang/Object;)Ljava/lang/Object;
-            move-result-object v22
-            check-cast v22, $TEXT
+            invoke-static/range {v16 .. v16}, $HELPER->composeSubtitle(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v16
+            check-cast v16, $TEXT
         """.trimIndent()
-        // Original offset 350: native padding modifier (v4,v3 -> v17).
+        // Original offset 350: native padding modifier (v4,v3 -> v26).
         // Attach the outer draw AFTER padding, BEFORE stock shadow and
         // graphics layer; retain the inner border hook at the verified clip.
         val parentCandidates = code.withIndex().filter { (index, ins) ->
@@ -168,20 +168,20 @@ val liveCartValue = patch(
             val next = code.getOrNull(index + 1)
             index < pillClip.index && ins.opcode == Opcode.INVOKE_STATIC &&
                 ref?.definingClass == "Lcom/blinkit/blink/elements/compose/extensions/d;" &&
-                ref.name == "j" && ref.parameterTypes.map { it.toString() } ==
+                ref.name == "i" && ref.parameterTypes.map { it.toString() } ==
                     listOf("Landroidx/compose/ui/n;", "Landroidx/compose/foundation/layout/z1;") &&
                 ref.returnType == "Landroidx/compose/ui/n;" &&
-                call != null && call.registerCount == 2 && call.registerC == 4 && call.registerD == 3 &&
-                next?.opcode == Opcode.MOVE_RESULT_OBJECT && (next as? OneRegisterInstruction)?.registerA == 17
+                call != null && call.registerCount == 2 && call.registerC == 4 && call.registerD == 2 &&
+                next?.opcode == Opcode.MOVE_RESULT_OBJECT && (next as? OneRegisterInstruction)?.registerA == 26
         }
         // Optional exterior enhancement: a missing/ambiguous parent must
         // not break the already device-tested live subtotal and border.
         val hooks = mutableListOf(read.index + 1 to subtitleHook)
         parentCandidates.singleOrNull()?.let { parent ->
             hooks.add(parent.index + 2 to """
-                invoke-static/range {v17 .. v17}, Ldev/vtsal/blinkit/extension/CartPillGlow;->composeOuterModifier(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v17
-                check-cast v17, Landroidx/compose/ui/n;
+                invoke-static/range {v26 .. v26}, Ldev/vtsal/blinkit/extension/CartPillGlow;->composeOuterModifier(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v26
+                check-cast v26, Landroidx/compose/ui/n;
             """.trimIndent())
         }
         hooks

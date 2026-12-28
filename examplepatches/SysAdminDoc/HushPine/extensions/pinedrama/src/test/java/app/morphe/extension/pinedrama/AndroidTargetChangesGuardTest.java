@@ -102,10 +102,11 @@ public class AndroidTargetChangesGuardTest {
             new ReviewedWrites("feed/SensitiveWarnings.java", 2,
                     "safe: writes the mask and the Aweme the host handed it, and already catches "
                             + "a refusal and reports it as a diagnostic row"),
-            new ReviewedWrites("feed/GridSort.java", 1,
-                    "safe: writes mmItems on the profile grid adapter the hook was given, an "
+            new ReviewedWrites("feed/GridSort.java", 2,
+                    "safe: both write mmItems on a profile grid adapter the hook was given, an "
                             + "instance field, with a sorted copy of the list PineDrama last handed "
-                            + "that adapter"),
+                            + "that adapter: one when an order is picked, one when a grid that's "
+                            + "already filled is sorted again"),
             new ReviewedWrites("feedfilter/FeedItemsFilter.java", 3,
                     "safe: writes the search results' mItems, friendFeedData and, since #12, the "
                             + "Following feed's items field (mItems up to 46.8.3, items from "
@@ -222,7 +223,7 @@ public class AndroidTargetChangesGuardTest {
         }
         int reviewed = REVIEWED_WRITES.stream().mapToInt(row -> row.writes).sum();
         assertEquals("the reviewed total no longer matches what the scan finds", reviewed, total);
-        assertEquals("the audit counted thirteen reflective writes on 2026-12-08", 13, total);
+        assertEquals("the audit counted fourteen reflective writes on 2026-12-23", 14, total);
     }
 
     @Test

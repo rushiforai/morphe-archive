@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-24
  * Written by lavinhoque33, 2026-11-23
  */
@@ -36,6 +38,7 @@ import java.util.Base64;
 
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.*;
+import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 import app.morphe.extension.youtube.settings.Settings;
 
 @RunWith(RobolectricTestRunner.class)
@@ -86,6 +89,26 @@ public class HomeFeedChannelNamesTest {
         byte[] input = localizedClassicWithHandle(source);
         Element result = Element.parseFrom(rewrite(input));
         assertEquals(source, result);
+    }
+
+    @Test
+    public void nativeCountEditRemovesThePlayAttachmentAndKeepsTheLocalizedDate() throws Exception {
+        byte[] source = Base64.getDecoder().decode(PUBLIC_CLASSIC_CARD);
+        byte[] edited = NativeFeedMetadata.transform(source, true, true, false);
+        var data = model(Element.parseFrom(edited)).getVideoWithContextModel().getData();
+        var text = details(data.getVideoData().getLockupMetadata()).getMetadataRows(1).getMetadataParts(0).getText();
+        assertEquals("every song is a scar   5 か月前", text.getContent());
+        assertEquals(0, text.getAttachmentRunsCount());
+    }
+
+    @Test
+    public void nativeCountSurvivesConversionWithNoQueueLabelOrDirectWatchCommand() throws Exception {
+        byte[] source = classicSource(opaquePlaybackCommand()).toByteArray();
+        byte[] edited = NativeFeedMetadata.transform(source, true, true, false);
+        byte[] converted = FeedCardLayoutPatch.setFeedCardLayout(edited, CLASSIC);
+        var data = model(Element.parseFrom(converted)).getVideoWithContextModel().getData();
+        assertEquals(SOURCE_HANDLE + "   8d ago", classicByline(data).getText().getContent());
+        assertEquals("2.4\u00a0M", ThumbnailQueuePatch.nativeModel(converted).viewCount());
     }
 
     private static byte[] localizedClassicWithHandle(Element source) {
@@ -151,7 +174,7 @@ public class HomeFeedChannelNamesTest {
     }
 
     @Test
-    public void classicConversionUsesNamedAvatarBeforeLosingTheSourceVideoId() throws Exception {
+    public void classicConversionUsesNamedAvatarAndKeepsTheSourceVideoId() throws Exception {
         Context app = RuntimeEnvironment.getApplication();
         useStockAvatarLabel(app);
         Object home = new Object();
@@ -166,7 +189,7 @@ public class HomeFeedChannelNamesTest {
         Settings.HOME_FEED_CHANNEL_NAMES.save(false);
         var disabled = renderAsClassic(input);
         assertEquals(watch, disabled.getOnTap());
-        assertEquals("", disabled.getVideoData().getUrl());
+        assertEquals("https://www.youtube.com/watch?v=NWItxGY5NNk", disabled.getVideoData().getUrl());
         assertEquals(SOURCE_HANDLE + "   2.4M   8d ago", classicByline(disabled).getText().getContent());
 
         Settings.HOME_FEED_CHANNEL_NAMES.save(true);
@@ -180,6 +203,93 @@ public class HomeFeedChannelNamesTest {
         Object subscriptions = new Object();
         HomeFeedChannelNamesPatch.setActiveBrowsePane(subscriptions, "FEsubscriptions", false);
         assertEquals(disabled, renderAsClassic(input));
+    }
+
+    @Test
+    public void classicCollaborationKeepsTheSheetAndPlainFallbackAndUsesTheUploaderName() throws Exception {
+        useStockAvatarLabel(RuntimeEnvironment.getApplication());
+        HomeFeedChannelNamesPatch.setActiveBrowsePane(this, HOME, false);
+        FeedCardLayoutPatch.setFeedCardLayout(Base64.getDecoder().decode(PUBLIC_CLASSIC_CARD), CLASSIC);
+
+        ByteString sheet = opaquePlaybackCommand();
+        ByteString portrait = ByteString.copyFromUtf8("first portrait");
+        var stack = AvatarStackViewModel.newBuilder()
+                .addAvatars(AvatarViewModelHolder.newBuilder().setAvatarViewModel(
+                        AvatarViewModel.newBuilder().setImage(portrait)))
+                .addAvatars(AvatarViewModelHolder.newBuilder().setAvatarViewModel(
+                        AvatarViewModel.newBuilder().setImage(ByteString.copyFromUtf8("second portrait"))))
+                .setRendererContext(RendererContext.newBuilder()
+                        .setCommandContext(CommandContext.newBuilder().setOnTap(sheet))
+                        .setAccessibilityContext(AccessibilityContext.newBuilder().setLabel("Go to channel Source")));
+        var image = LockupImage.newBuilder().setAvatarStackViewModel(stack).build();
+        byte[] input = withImage(classicSource(ByteString.EMPTY), image).toByteArray();
+
+        Settings.HOME_FEED_CHANNEL_NAMES.save(false);
+        var original = renderAsClassic(input);
+        assertEquals(SOURCE_HANDLE + "   2.4M   8d ago", classicByline(original).getText().getContent());
+
+        Settings.HOME_FEED_CHANNEL_NAMES.save(true);
+        var result = renderAsClassic(input);
+        assertEquals("Source   2.4M   8d ago", classicByline(result).getText().getContent());
+        assertEquals(image, result.getVideoData().getAvatarStack());
+        var fallback = result.getVideoData().getAvatar();
+        assertEquals(portrait, fallback.getImage());
+        assertEquals(3, fallback.getAvatarImageSize());
+        assertEquals(sheet, fallback.getEndpoint());
+        assertEquals(original.getVideoData().getAvatar(), fallback);
+    }
+
+    @Test
+    public void collaborationUsesOnlyTheLinkedAuthorAndKeepsTheSheetAction() throws Exception {
+        var author = destination(SOURCE_ID, SOURCE_HANDLE);
+        var stack = AvatarStackViewModel.newBuilder().setRendererContext(RendererContext.newBuilder()
+                .setCommandContext(CommandContext.newBuilder().setOnTap(opaquePlaybackCommand()))
+                .setAccessibilityContext(AccessibilityContext.newBuilder().setLabel("Source and colleagues")));
+        var image = LockupImage.newBuilder().setAvatarStackViewModel(stack).build();
+        var source = withImage(modern(SOURCE_HANDLE, "Source", author, author), image);
+        var result = model(Element.parseFrom(rewrite(source.toByteArray()))).getLockupModel()
+                .getViewModel().getLockupViewModel().getMetadata();
+        var text = details(result).getMetadataRows(0).getMetadataParts(0).getText();
+        assertEquals("\u2067Source" + SEPARATOR + "10K views", text.getContent());
+        assertEquals(author, text.getCommandRuns(0).getOnTap());
+        assertEquals(image, result.getLockupMetadataViewModel().getImage());
+
+        var collaborator = destination(OTHER_ID, "@Other");
+        assertUnchanged(withImage(modern(SOURCE_HANDLE, "Source", author, collaborator), image));
+        assertUnchanged(withImage(modern(SOURCE_HANDLE, "Someone Else", author, author), image));
+    }
+
+    @Test
+    public void classicLiveRingSurvivesNativePlaybackFlagsAndKeepsTheChannelAction() throws Exception {
+        useStockAvatarLabel(RuntimeEnvironment.getApplication());
+        HomeFeedChannelNamesPatch.setActiveBrowsePane(this, HOME, false);
+        Settings.HOME_FEED_CHANNEL_NAMES.save(true);
+        FeedCardLayoutPatch.setFeedCardLayout(Base64.getDecoder().decode(PUBLIC_CLASSIC_CARD), CLASSIC);
+
+        var endpoint = destination(SOURCE_ID, SOURCE_HANDLE).toByteString();
+        var live = DecoratedAvatarViewModel.newBuilder().setLiveData(AvatarLiveData.getDefaultInstance())
+                .setRendererContext(RendererContext.newBuilder()
+                        .setCommandContext(CommandContext.newBuilder().setOnTap(endpoint))
+                        .setAccessibilityContext(AccessibilityContext.newBuilder().setLabel("Go to channel Source")));
+        var image = LockupImage.newBuilder().setDecoratedAvatarViewModel(live).build();
+        var result = renderAsClassic(withImage(classicSource(opaquePlaybackCommand()), image).toByteArray());
+
+        assertTrue(result.getStyle().getShowDecoratedAvatar());
+        assertEquals(image, result.getVideoData().getDecoratedAvatar());
+        assertEquals(endpoint, result.getVideoData().getAvatar().getEndpoint());
+        assertEquals("Source   2.4M   8d ago", classicByline(result).getText().getContent());
+    }
+
+    private static Element withImage(Element source, LockupImage image) {
+        var model = model(source);
+        var lockup = model.getLockupModel();
+        var holder = lockup.getViewModel();
+        var video = holder.getLockupViewModel();
+        var metadata = video.getMetadata();
+        var view = metadata.getLockupMetadataViewModel().toBuilder().setImage(image);
+        var updated = video.toBuilder().setMetadata(metadata.toBuilder().setLockupMetadataViewModel(view));
+        return withModel(source, model.toBuilder().setLockupModel(lockup.toBuilder()
+                .setViewModel(holder.toBuilder().setLockupViewModel(updated))).build());
     }
 
     @Test

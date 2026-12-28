@@ -1,0 +1,86 @@
+{
+  "version": "0.3.4",
+  "patches": [
+    {
+      "name": "Arcgon Gecko engine",
+      "description": "GeckoView payload, extension dexes and Arc host hooks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "company.thebrowser.arc",
+          "name": "Arc Search",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2404AA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Arcgon resources",
+      "description": "Manifest, Gecko services and added resources.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "company.thebrowser.arc",
+          "name": "Arc Search",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2404AA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Arcgon native libraries",
+      "description": "Gecko native libraries, omni.ja and built-in extension assets.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "company.thebrowser.arc",
+          "name": "Arc Search",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2404AA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.12.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

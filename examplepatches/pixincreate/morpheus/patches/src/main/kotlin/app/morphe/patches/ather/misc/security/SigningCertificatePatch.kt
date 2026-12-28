@@ -7,6 +7,7 @@
 package app.morphe.patches.ather.misc.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
@@ -44,7 +45,7 @@ val signingCertificatePatch = bytecodePatch(
     description = "Reports Ather's own signing-certificate hash to Google's APIs, so " +
         "Firebase login and live vehicle data keep working after the app is re-signed.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     execute {
         val target = PackageCertificateHash1360Fingerprint.matchOrNull()

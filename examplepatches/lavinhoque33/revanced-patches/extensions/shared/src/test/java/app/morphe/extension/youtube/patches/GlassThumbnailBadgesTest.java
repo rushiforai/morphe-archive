@@ -27,6 +27,7 @@ import android.graphics.RenderNode;
 import android.graphics.drawable.ColorDrawable;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -111,10 +112,10 @@ public class GlassThumbnailBadgesTest {
             Class<?> type = ReflectionHelpers.loadClass(getClass().getClassLoader(),
                     FeedViewCountPatch.class.getName() + "$ViewCountBadge");
             Drawable count = (Drawable) ReflectionHelpers.callConstructor(type,
-                    ReflectionHelpers.ClassParameter.from(ComponentHost.class, card));
+                    ReflectionHelpers.ClassParameter.from(ViewGroup.class, card));
             ReflectionHelpers.setField(count, "glass", new GlassThumbnailBadgesPatch.Glass());
             ReflectionHelpers.callInstanceMethod(count, "bind",
-                    ReflectionHelpers.ClassParameter.from(ComponentHost.class, card),
+                    ReflectionHelpers.ClassParameter.from(ViewGroup.class, card),
                     ReflectionHelpers.ClassParameter.from(String.class, "843 K"),
                     ReflectionHelpers.ClassParameter.from(Rect.class, null),
                     ReflectionHelpers.ClassParameter.from(Rect.class, frame));
@@ -269,6 +270,24 @@ public class GlassThumbnailBadgesTest {
 
         @Override
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) { }
+    }
+
+    @Test
+    public void joinedCountsKeepOnlyTheOuterRimsWithoutMovingTheirText() {
+        RectF left = new RectF(16, 40, 80, 60);
+        RectF right = new RectF(80, 40, 128, 60);
+        RectF lens = new RectF();
+
+        assertEquals(6, GlassThumbnailBadgesPatch.extendJoinedBadge(lens, left, 6, 0), 0);
+        assertEquals(new RectF(16, 40, 86, 60), lens);
+        assertEquals(6, GlassThumbnailBadgesPatch.extendJoinedBadge(lens, right, 0, 6), 0);
+        assertEquals(new RectF(74, 40, 128, 60), lens);
+        assertEquals(80, left.right, 0);
+        assertEquals(80, right.left, 0);
+
+        // The same card can lose its likes when rebound; its remaining badge needs both rounded edges.
+        GlassThumbnailBadgesPatch.extendJoinedBadge(lens, left, 6, 6);
+        assertEquals(left, lens);
     }
 
     @Test

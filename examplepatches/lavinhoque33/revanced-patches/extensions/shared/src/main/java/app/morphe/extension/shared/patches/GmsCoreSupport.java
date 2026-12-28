@@ -260,6 +260,7 @@ public class GmsCoreSupport {
      */
     private static final String[] GMS_CORE_VENDOR_GROUP_IDS = {
             "app.revanced",
+            "app.rvx",
             "app.morphe",
             "com.mgoogle",
             "app.reseam",
@@ -275,6 +276,7 @@ public class GmsCoreSupport {
     static String getGmsCoreName(String vendorGroupId) {
         return switch (vendorGroupId) {
             case "app.revanced" -> "ReVanced GmsCore";
+            case "app.rvx" -> "RVX GmsCore";
             case "app.morphe" -> "Morphe MicroG";
             case "com.mgoogle" -> "Vanced MicroG";
             case "app.reseam" -> "Reseam GmsCore";
@@ -515,6 +517,7 @@ public class GmsCoreSupport {
         final String vendorGroupId = getGmsCoreVendorGroupId();
         return switch (vendorGroupId) {
             case "app.revanced" -> "https://github.com/revanced/gmscore/releases/latest";
+            case "app.rvx" -> "https://github.com/lavinhoque33/rvx-gmscore/releases";
             case "app.morphe" -> "https://github.com/MorpheApp/MicroG-RE/releases";
             case "com.mgoogle" -> "https://github.com/inotia00/VancedMicroG/releases/latest";
             case "app.reseam" -> "https://reseam.app/download/#gmscore";

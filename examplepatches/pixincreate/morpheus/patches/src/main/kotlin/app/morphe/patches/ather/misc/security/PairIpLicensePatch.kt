@@ -8,6 +8,7 @@ package app.morphe.patches.ather.misc.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
@@ -44,7 +45,7 @@ val pairIpLicensePatch = bytecodePatch(
     description = "Removes Google Play licence verification, so the re-signed app starts " +
         "outside the Play Store.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     execute {
         // 13.5.1 dropped PairIP, so the fingerprint matches nothing and the patch is a no-op.

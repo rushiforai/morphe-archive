@@ -63,6 +63,39 @@ public class ForwardSeveralTest {
         }
     }
 
+    /** A 591 chat row: holder, render info, row component and row model, then the message, four objects down (#398). */
+    public static final class Holder {
+        final Info info;
+
+        Holder(Model model) {
+            info = new Info(new Component(new RowModel(model)));
+        }
+    }
+
+    public static final class Info {
+        final Component component;
+
+        Info(Component component) {
+            this.component = component;
+        }
+    }
+
+    public static final class Component {
+        final RowModel row;
+
+        Component(RowModel row) {
+            this.row = row;
+        }
+    }
+
+    public static final class RowModel {
+        final Model message;
+
+        RowModel(Model message) {
+            this.message = message;
+        }
+    }
+
     /** A forward event for one message. */
     public static final class Event {
         final Model message;
@@ -143,6 +176,36 @@ public class ForwardSeveralTest {
         ForwardSeveral.opening = true;
         assertEquals("The extension's own forward screen goes through", 0, ForwardSeveral.forward(activity, null, null, null, new Event(held)));
         assertNull(ShadowDialog.getLatestDialog());
+        assertTrue("a chat with one message isn't a search that missed", Settings.hookErrors.isEmpty());
+    }
+
+    /** 0.35.0 looked three objects into each row, so on 591 Forward found nothing to list and opened Messenger's own (#398). */
+    @Test public void forwardListsMessagesKeptFourObjectsDownLike591sRows() {
+        on();
+        Model older = new Model("m1", "older", 10);
+        Model held = new Model("m2", "held", 20);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        Activity activity = controller.get();
+        FrameLayout frame = new FrameLayout(activity);
+        ChatList list = new ChatList(activity);
+        list.rows.add(new Holder(older));
+        list.rows.add(new Holder(held));
+        frame.addView(list);
+        activity.setContentView(frame);
+        idle();
+        assertEquals(1, ForwardSeveral.forward(activity, null, null, null, new Event(held)));
+        idle();
+        assertEquals(2, ((AlertDialog) ShadowDialog.getLatestDialog()).getListView().getCount());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aSearchThatMissesEvenTheHeldMessageSaysWhereItStopped() {
+        on();
+        Model held = new Model("m2", "held", 20);
+        Activity activity = chat().get();
+        assertEquals(0, ForwardSeveral.forward(activity, null, null, null, new Event(held)));
+        String missed = Settings.hookErrors.get(ForwardSeveral.KEY);
+        assertTrue(missed, missed.startsWith("Forward found no messages next to " + Model.class.getName() + ": 1 list(s); "));
     }
 
     @Test public void forwardListsTheChatsMessagesOldestFirstWithTheHeldOneTickedAndForwardsThePicks() {

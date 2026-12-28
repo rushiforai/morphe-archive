@@ -23,6 +23,6 @@ plugins {
 
 settings {
     extensions {
-        defaultNamespace = "app.noam.extension"
+        defaultNamespace = "app.showshin.extension"
     }
 }

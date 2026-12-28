@@ -140,6 +140,13 @@ public final class AuroraGeometry {
             );
             return insets;
         });
+        // A view added to an already-visible window gets no insets until it asks once attached.
+        target.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {
+                v.requestApplyInsets();
+            }
+            @Override public void onViewDetachedFromWindow(View v) { }
+        });
         target.requestApplyInsets();
     }
 }

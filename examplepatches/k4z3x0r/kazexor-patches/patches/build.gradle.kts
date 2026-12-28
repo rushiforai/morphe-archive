@@ -79,7 +79,10 @@ tasks {
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("app.zaxor.patches.shared.PatchCatalogExporterKt")
         argumentProviders.add(CommandLineArgumentProvider {
-            listOf(patchesFile.get().asFile.absolutePath)
+            val exclude = providers.gradleProperty("auditExcludePackages").orNull
+            listOf(patchesFile.get().asFile.absolutePath) + if (exclude == null) emptyList() else listOf(
+                "--exclude-packages", exclude, layout.buildDirectory.file("audit/patches-list.json").get().asFile.absolutePath,
+            )
         })
     }
 

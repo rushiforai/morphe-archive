@@ -10,18 +10,17 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
-import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.gnav.LIFETIME_PRODUCT_ID
-import me.toidicakhia.patches.gnav.extractInvokeRegisters
+import me.toidicakhia.patches.gnav.computeLiveness
+import me.toidicakhia.patches.gnav.instructionWrittenRegisters
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
 import me.toidicakhia.patches.gnav.referencesString
@@ -185,34 +184,6 @@ private val IF_BRANCH_OPCODES = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, 
 
 private val GOTO_OPCODES = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
-private val CONST_OPCODES = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16,
-    Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16, Opcode.CONST_STRING,
-    Opcode.CONST_STRING_JUMBO, Opcode.CONST_CLASS)
-
-private val TWO_ADDR_OPCODES = setOf(Opcode.ADD_INT_2ADDR, Opcode.SUB_INT_2ADDR, Opcode.MUL_INT_2ADDR,
-    Opcode.DIV_INT_2ADDR, Opcode.REM_INT_2ADDR, Opcode.AND_INT_2ADDR, Opcode.OR_INT_2ADDR, Opcode.XOR_INT_2ADDR,
-    Opcode.SHL_INT_2ADDR, Opcode.SHR_INT_2ADDR, Opcode.USHR_INT_2ADDR, Opcode.ADD_LONG_2ADDR, Opcode.SUB_LONG_2ADDR,
-    Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR, Opcode.AND_LONG_2ADDR, Opcode.OR_LONG_2ADDR,
-    Opcode.XOR_LONG_2ADDR, Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR, Opcode.ADD_FLOAT_2ADDR,
-    Opcode.SUB_FLOAT_2ADDR, Opcode.MUL_FLOAT_2ADDR, Opcode.DIV_FLOAT_2ADDR, Opcode.REM_FLOAT_2ADDR,
-    Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR, Opcode.MUL_DOUBLE_2ADDR,
-    Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR)
-
-private val WIDE_TWO_REG_SOURCE_OPCODES = setOf(Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16,
-    Opcode.NEG_LONG, Opcode.NOT_LONG, Opcode.NEG_DOUBLE, Opcode.LONG_TO_INT, Opcode.LONG_TO_FLOAT,
-    Opcode.LONG_TO_DOUBLE, Opcode.DOUBLE_TO_INT, Opcode.DOUBLE_TO_LONG, Opcode.DOUBLE_TO_FLOAT, Opcode.ADD_LONG_2ADDR,
-    Opcode.SUB_LONG_2ADDR, Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR, Opcode.AND_LONG_2ADDR,
-    Opcode.OR_LONG_2ADDR, Opcode.XOR_LONG_2ADDR, Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR,
-    Opcode.MUL_DOUBLE_2ADDR, Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR)
-
-private val WIDE_THREE_REG_SOURCE_B_OPCODES = setOf(Opcode.CMPL_DOUBLE, Opcode.CMPG_DOUBLE, Opcode.CMP_LONG,
-    Opcode.ADD_LONG, Opcode.SUB_LONG, Opcode.MUL_LONG, Opcode.DIV_LONG, Opcode.REM_LONG, Opcode.AND_LONG,
-    Opcode.OR_LONG, Opcode.XOR_LONG, Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG, Opcode.ADD_DOUBLE,
-    Opcode.SUB_DOUBLE, Opcode.MUL_DOUBLE, Opcode.DIV_DOUBLE, Opcode.REM_DOUBLE)
-
-private val WIDE_THREE_REG_SOURCE_C_OPCODES =
-    WIDE_THREE_REG_SOURCE_B_OPCODES - setOf(Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG)
-
 private fun isMoveResultOpcode(opcode: Opcode): Boolean = opcode == Opcode.MOVE_RESULT ||
     opcode == Opcode.MOVE_RESULT_WIDE ||
     opcode == Opcode.MOVE_RESULT_OBJECT
@@ -223,129 +194,6 @@ private fun isPreservedConstOpcode(opcode: Opcode): Boolean =
     opcode == Opcode.CONST_4 || opcode == Opcode.CONST_16 || opcode == Opcode.CONST
 
 private fun isCodeBranchOpcode(opcode: Opcode): Boolean = opcode in GOTO_OPCODES || opcode in IF_BRANCH_OPCODES
-
-private fun wideIf(reg: Int, wide: Boolean): List<Int> = if (wide) listOf(reg, reg + 1) else listOf(reg)
-
-private fun instructionDefs(insn: Instruction): Set<Int> {
-    val op = insn.opcode
-    if (op == Opcode.CHECK_CAST || !op.setsRegister()) return emptySet()
-    val reg = (insn as? OneRegisterInstruction)?.registerA ?: return emptySet()
-    return if (op.setsWideRegister()) setOf(reg, reg + 1) else setOf(reg)
-}
-
-private fun instructionUses(insn: Instruction): Set<Int> {
-    val op = insn.opcode
-    if (op == Opcode.CHECK_CAST) {
-        return setOf((insn as OneRegisterInstruction).registerA)
-    }
-    extractInvokeRegisters(insn)?.let { return it.toSet() }
-    return when (insn) {
-        is ThreeRegisterInstruction -> buildSet {
-            if (op.setsRegister()) {
-                addAll(wideIf(insn.registerB, op in WIDE_THREE_REG_SOURCE_B_OPCODES))
-                addAll(wideIf(insn.registerC, op in WIDE_THREE_REG_SOURCE_C_OPCODES))
-            } else {
-                addAll(wideIf(insn.registerA, op == Opcode.APUT_WIDE))
-                add(insn.registerB)
-                add(insn.registerC)
-            }
-        }
-        is TwoRegisterInstruction -> buildSet {
-            if (op.setsRegister()) {
-                addAll(wideIf(insn.registerB, op in WIDE_TWO_REG_SOURCE_OPCODES))
-                if (op in TWO_ADDR_OPCODES) {
-                    addAll(wideIf(insn.registerA, op.setsWideRegister()))
-                }
-            } else {
-                addAll(wideIf(insn.registerA, op == Opcode.IPUT_WIDE))
-                add(insn.registerB)
-            }
-        }
-        is OneRegisterInstruction -> {
-            if (op.setsRegister() || op in CONST_OPCODES || op == Opcode.NEW_INSTANCE) {
-                emptySet()
-            } else if (op == Opcode.RETURN_WIDE || op == Opcode.SPUT_WIDE) {
-                setOf(insn.registerA, insn.registerA + 1)
-            } else {
-                setOf(insn.registerA)
-            }
-        }
-        else -> emptySet()
-    }
-}
-
-private fun computeLiveOutAfterRange(
-    insns: List<Instruction>,
-    offsets: IntArray,
-    offsetToIndex: Map<Int, Int>,
-    tryBlocks: List<com.android.tools.smali.dexlib2.iface.TryBlock<*>>,
-    rangeEnd: Int,
-): Set<Int> {
-    val n = insns.size
-    val uses = Array(n) { instructionUses(insns[it]) }
-    val defs = Array(n) { instructionDefs(insns[it]) }
-    val successors = Array(n) { idx ->
-        val insn = insns[idx]
-        val op = insn.opcode
-        buildSet {
-            if (op in GOTO_OPCODES) {
-                val target = offsetToIndex[offsets[idx] + (insn as OffsetInstruction).codeOffset]
-                if (target != null) add(target)
-            } else if (op in IF_BRANCH_OPCODES && insn is OffsetInstruction) {
-                if (idx + 1 < n) add(idx + 1)
-                val target = offsetToIndex[offsets[idx] + insn.codeOffset]
-                if (target != null) add(target)
-            } else if ((op == Opcode.PACKED_SWITCH || op == Opcode.SPARSE_SWITCH) && insn is OffsetInstruction) {
-                if (idx + 1 < n) add(idx + 1)
-                val payloadIdx = offsetToIndex[offsets[idx] + insn.codeOffset]
-                val payload = payloadIdx?.let { insns[it] as? SwitchPayload }
-                payload?.switchElements?.forEach { elem ->
-                    val target = offsetToIndex[offsets[idx] + elem.offset]
-                    if (target != null) add(target)
-                }
-            } else if (op.canContinue() && idx + 1 < n) {
-                add(idx + 1)
-            }
-            if (op.canThrow()) {
-                val addr = offsets[idx]
-                for (tb in tryBlocks) {
-                    val start = tb.startCodeAddress
-                    val end = start + tb.codeUnitCount
-                    if (addr in start until end) {
-                        for (handler in tb.exceptionHandlers) {
-                            val target = offsetToIndex[handler.handlerCodeAddress]
-                            if (target != null) add(target)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    val liveIn = Array(n) { mutableSetOf<Int>() }
-    val liveOut = Array(n) { mutableSetOf<Int>() }
-    var changed = true
-    while (changed) {
-        changed = false
-        for (idx in (n - 1) downTo 0) {
-            val newOut = mutableSetOf<Int>()
-            for (succ in successors[idx]) {
-                newOut.addAll(liveIn[succ])
-            }
-            val newIn = mutableSetOf<Int>()
-            newIn.addAll(uses[idx])
-            for (reg in newOut) {
-                if (reg !in defs[idx]) newIn.add(reg)
-            }
-            if (newOut != liveOut[idx] || newIn != liveIn[idx]) {
-                liveOut[idx] = newOut
-                liveIn[idx] = newIn
-                changed = true
-            }
-        }
-    }
-    return liveOut[rangeEnd]
-}
 
 internal fun neutralizeForcedSignOutWipe(method: MutableMethod, l86Type: String): IntRange {
     val label = "${method.definingClass}->${method.name}"
@@ -447,17 +295,16 @@ internal fun neutralizeForcedSignOutWipe(method: MutableMethod, l86Type: String)
         }
     }
 
-    val liveAfterCurrent = computeLiveOutAfterRange(insns = insns, offsets = offsets, offsetToIndex = offsetToIndex,
-        tryBlocks = impl.tryBlocks, rangeEnd = rangeEnd).toMutableSet()
+    val liveAfterCurrent = computeLiveness(insns, impl.tryBlocks).liveOut[rangeEnd].toMutableSet()
 
     val preservedConsts = HashSet<Int>()
     for (idx in rangeEnd downTo rangeStart) {
         val insn = insns[idx]
         if (isPreservedConstOpcode(insn.opcode)) {
             preservedConsts.add(idx)
-            liveAfterCurrent.removeAll(instructionDefs(insn))
+            liveAfterCurrent.removeAll(instructionWrittenRegisters(insn))
         } else {
-            val defs = instructionDefs(insn)
+            val defs = instructionWrittenRegisters(insn)
             val clobbered = defs.filter { it in liveAfterCurrent }
             if (clobbered.isNotEmpty()) {
                 throw PatchException(

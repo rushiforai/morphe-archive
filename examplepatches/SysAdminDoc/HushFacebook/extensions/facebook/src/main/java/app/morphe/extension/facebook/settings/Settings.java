@@ -4009,6 +4009,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
 
     /**
+     * Over the last 5 minutes before a {@link #TAKE_BREAKS} break, the browsing screen in front turns
+     * gray a step a minute and a drag on it moves the page less (BreakFade). The settings entry's
+     * own, like Take breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_FADE =
+            new BooleanSetting("hushfacebook_break_fade", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
      * Each break {@link #BREAK_AFTER_REELS} starts lasts one more {@link #BREAK_LENGTH} than the
      * last one it started since Facebook's cold start, up to an hour. In Resume long videos' family
      * with the reel count. Off by default.
@@ -4397,12 +4405,21 @@ public class Settings extends BaseSettings {
 
     /**
      * A tablet or an unfolded phone gets Facebook's phone layout, so the tab bar switches work on
-     * the big screen too (#149, {@link app.morphe.extension.facebook.navigation.BottomTabBar#phoneLayout}).
+     * the big screen too (#149, {@link app.morphe.extension.facebook.navigation.BottomTabBar#bigScreenLayout}).
      * Facebook decides on its big screen layout as its main screen starts, so a change waits for a
      * restart.
      */
     public static final BooleanSetting PHONE_LAYOUT_ON_BIG_SCREENS =
             new BooleanSetting("hushfacebook_phone_layout_big_screens", FALSE, true);
+
+    /**
+     * A tablet or an unfolded phone gets Facebook's own tablet layout on an account Facebook's big
+     * screen rollout left out (D#752, {@link app.morphe.extension.facebook.navigation.BottomTabBar#bigScreenLayout}).
+     * Grayed out while {@link #PHONE_LAYOUT_ON_BIG_SCREENS} is on, which wins. Waits for a restart.
+     */
+    public static final BooleanSetting TABLET_LAYOUT_ON_BIG_SCREENS =
+            new BooleanSetting("hushfacebook_tablet_layout_big_screens", FALSE, true,
+                    Setting.parentNot(PHONE_LAYOUT_ON_BIG_SCREENS));
 
     /**
      * The tab bar goes away while the Reels tab is open, and the reel runs down to the bottom of the

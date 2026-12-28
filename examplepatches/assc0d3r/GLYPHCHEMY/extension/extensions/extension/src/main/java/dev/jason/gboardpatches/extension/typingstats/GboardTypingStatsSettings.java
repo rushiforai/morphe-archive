@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -36,17 +37,22 @@ public final class GboardTypingStatsSettings {
 
     public static boolean isEnabled(Context context) {
         if (context == null || !GboardFlagRuntimeContext.isUserUnlocked(context)) return false;
-        return prefs(context).getBoolean(KEY_ENABLED, true);
+        SharedPreferences preferences = prefs(context);
+        return preferences != null && preferences.getBoolean(KEY_ENABLED, true);
     }
 
     public static void writeEnabled(Context context, boolean enabled) {
-        if (context == null) return;
-        prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply();
+        if (context == null || !GboardFlagRuntimeContext.isUserUnlocked(context)) return;
+        SharedPreferences preferences = prefs(context);
+        if (preferences == null) return;
+        preferences.edit().putBoolean(KEY_ENABLED, enabled).apply();
     }
 
     public static void resetAll(Context context) {
-        if (context == null) return;
-        prefs(context).edit().remove(KEY_DAYS_JSON).apply();
+        if (context == null || !GboardFlagRuntimeContext.isUserUnlocked(context)) return;
+        SharedPreferences preferences = prefs(context);
+        if (preferences == null) return;
+        preferences.edit().remove(KEY_DAYS_JSON).apply();
     }
 
     public static String todayDayKey() {
@@ -115,7 +121,9 @@ public final class GboardTypingStatsSettings {
         if (context == null || !GboardFlagRuntimeContext.isUserUnlocked(context)) {
             return Snapshot.empty();
         }
-        List<DayBucket> buckets = parseBuckets(prefs(context).getString(KEY_DAYS_JSON, "[]"));
+        SharedPreferences preferences = prefs(context);
+        if (preferences == null) return Snapshot.empty();
+        List<DayBucket> buckets = parseBuckets(preferences.getString(KEY_DAYS_JSON, "[]"));
         return aggregateBuckets(buckets, todayKey, lastSevenDays);
     }
 
@@ -252,7 +260,8 @@ public final class GboardTypingStatsSettings {
 
     private static SharedPreferences prefs(Context context) {
         Context app = context.getApplicationContext();
-        return (app != null ? app : context).getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+        return GboardPatchesSettings.openCredentialProtectedPreferences(
+                app != null ? app : context, PREF_FILE);
     }
 
     static final class DayBucket {

@@ -235,7 +235,7 @@ val commentTranslationPatch = bytecodePatch(
             println("[Translate comments] Left out the newer comment path on ${packageMetadata.buildName}: ${problem.message}")
         }
 
-        // The languages PineDrama's automatic translation leaves alone (#121). Read off 48.3.3's
+        // The languages PineDrama's automatic translation leaves alone (#121). Read off 48.3.4's
         // dex, where DoNotAutoTranslateAnchorsTest holds it, so a missing read stops the patch.
         hookDoNotAutoTranslate()
         SettingsStatusLoadFingerprint.method.addInstruction(

@@ -203,6 +203,7 @@ public class ActionBarPatch {
                 && !(buttons.contains(Constants.AB_GHOST_MODE_ICON) && SettingsStatus.ghostSection())) return;
         LinearLayout actions = new LinearLayout(bar.getContext());
         actions.setTag(FEED_SWITCHER_BUTTONS);
+        actions.setId(View.generateViewId());
 
         View right = bar.findViewById(rightButtonsId);
         if (right instanceof ViewGroup && right.getVisibility() == View.VISIBLE

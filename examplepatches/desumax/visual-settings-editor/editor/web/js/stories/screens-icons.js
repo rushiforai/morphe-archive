@@ -6,7 +6,7 @@ import { esc, ART, AV, defaults, V } from "../core.js";
 import { scen, device, scStretch, at, fingerTo, tapF } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { pageRows, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, feed7, player7 } from "./kit-more.js";
+import { ico7, top7, big7, feed7, player7, next7 } from "./kit-more.js";
 import { hsTile, homeScreen7, MORPHE_MARK, nextMarkN } from "./screens.js";
 import { sameVal } from "../list-controls.js";
 
@@ -80,7 +80,7 @@ function appNameOf(v) {
 // (cols: App name has three columns, so the names under the icons have more room and read larger)
 function homeAppScreen(box, icon, name, cols = 4) {
   const app = (ic, label, cls = "") => `<span style="display:grid;justify-items:center;gap:3px;width:100%;min-width:0"><span style="position:relative;width:${APP_TILE}px;height:${APP_TILE}px">${ic}</span><span class="${cls}" style="position:relative;font-size:var(--anm-fs, 5.4px);line-height:1.3;color:#fff;white-space:var(--anm-ws, nowrap);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:var(--anm-d, block);-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;min-height:var(--anm-mh, 0);text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
-  const other7 = (n, c, label) => app(`<i style="position:absolute;inset:0;border-radius:6px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 12)}</i>`, label);
+  const other7 = (n, c, label) => app(`<i data-part="" style="position:absolute;inset:0;border-radius:6px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 12)}</i>`, label);
   const mine = `<span class="aic7" style="position:absolute;inset:0">${appIconTile(icon, APP_TILE, "old7")}</span>`;
   const others = [["image", "#ea4335", "Photos"], ["music", "#f29900", "Music"], ["clock", "#5f6368", "Clock"], ["search", "#9334e6", "Search"], ["gear", "#80868b", "Settings"], ["bookmark", "#00897b", "Notes"], ["chat", "#1a73e8", "Chat"]].map(o => other7(...o));
   const cells = cols === 3 ? [others[0], app(mine, esc(name), "anm7"), ...others.slice(1, 6)] : [others[0], others[1], app(mine, esc(name), "anm7"), ...others.slice(2)];
@@ -199,7 +199,7 @@ scen("look", "ungroup_notifications", (box, on) => {
 scen("look", "force_animations", (box, v) => {
   const anim = String(v) !== "ALWAYS_OFF";
   box.innerHTML = device("port", pageRows(feed7(big7(2, "Night train to Bodø") + big7(4, "Building a tiny cabin")))
-    + `<div class="wt7" style="position:absolute;inset:0;z-index:3;background:#0f0f0f;opacity:0;pointer-events:none">${pageRows(player7(2) + `<b style="font-size:7px;color:#f1f1f1">Night train to Bodø</b>` + row7(4, "Building a tiny cabin") + row7(5, "Stove install, part 1"))}</div>
+    + `<div class="wt7" style="position:absolute;inset:0;z-index:3;background:#0f0f0f;opacity:0;pointer-events:none">${pageRows(player7(2) + `<b style="font-size:7px;color:#f1f1f1">Night train to Bodø</b>` + next7(4, "Building a tiny cabin") + next7(5, "Stove install, part 1"))}</div>
     <div class="mp7" style="position:absolute;left:0;right:0;bottom:0;height:16px;z-index:4;background:#212121;display:flex;gap:4px;align-items:center;opacity:0"><i style="width:28px;height:16px;background:${ART[2]};flex:none"></i><span style="font-size:5.6px;color:#f1f1f1;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span>${ico7("pause", 7)}${ico7("close", 7)}</div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), W = dev.clientWidth, H = dev.clientHeight;
   const th = dev.querySelector(".th7"), wt = dev.querySelector(".wt7"), mp = dev.querySelector(".mp7"), [tx, ty] = midOf(dev, th);
@@ -226,7 +226,7 @@ scen("look", "force_animations", (box, v) => {
 // Ghost mode's quick controls (GhostHistoryDialog.showQuickMenu), opened by holding its top bar toggle or player button
 function ghostQuick7(state = "Off") {
   const card = (ic, t, sub) => `<div style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:5px;background:#333">${ico7(ic, 10)}<div style="min-width:0"><b style="font-size:6.5px">${t}</b><div style="color:#aaa;font-size:5.5px">${sub}</div></div></div>`;
-  return `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="${DLG7_BOX};top:18%"><b style="font-size:7.5px">Ghost mode</b>${card("ghost", "Ghost mode active · " + state, "Tap to toggle Ghost mode")}${card("timer", "Timed Ghost mode", "Tap to choose duration")}<div style="display:flex;justify-content:space-between;color:#3ea6ff;font-size:6.5px"><span>All settings</span><span>Close</span></div></div>`;
+  return `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" data-part="" style="${DLG7_BOX};top:18%"><b style="font-size:7.5px">Ghost mode</b>${card("ghost", "Ghost mode active · " + state, "Tap to toggle Ghost mode")}${card("timer", "Timed Ghost mode", "Tap to choose duration")}<div style="display:flex;justify-content:space-between;color:#3ea6ff;font-size:6.5px"><span>All settings</span><span>Close</span></div></div>`;
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.

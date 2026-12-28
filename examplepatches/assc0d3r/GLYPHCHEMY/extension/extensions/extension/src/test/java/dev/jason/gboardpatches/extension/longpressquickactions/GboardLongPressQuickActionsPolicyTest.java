@@ -3,10 +3,6 @@ package dev.jason.gboardpatches.extension.longpressquickactions;
 import org.junit.Assert;
 import org.junit.Test;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-
 public final class GboardLongPressQuickActionsPolicyTest {
     private static final String POLICY_CLASS =
             "dev.jason.gboardpatches.extension.longpressquickactions."
@@ -18,9 +14,9 @@ public final class GboardLongPressQuickActionsPolicyTest {
                 "Select all", 0x102001f);
         assertPlan(0x7f0b17f7, "A", -0x2766, 0x102001f, "ic_menu_selectall",
                 "Select all", 0x102001f);
-        assertPlan(0x7f0b1a0d, "z", -0x273d, 0, "ic_undo",
+        assertPlan(0x7f0b1a0d, "z", -0x273d, 0x20000019, "ic_undo",
                 "Undo", 0);
-        assertPlan(0x7f0b18ad, "Z", -0x273d, 0, "ic_undo",
+        assertPlan(0x7f0b18ad, "Z", -0x273d, 0x20000019, "ic_undo",
                 "Undo", 0);
         assertPlan(0x7f0b18e9, "c", -0x2767, 0x1020021, "ic_copy",
                 "Copy", 0x1020021);
@@ -30,43 +26,56 @@ public final class GboardLongPressQuickActionsPolicyTest {
                 "Cut", 0x1020020);
         assertPlan(0x7f0b18a8, "X", -0x2769, 0x1020020, "ic_cut",
                 "Cut", 0x1020020);
-        assertPlan(0x7f0b19fb, "v", -0x2768, 0x1020022, "ic_paste",
-                "Paste", 0x1020022);
-        assertPlan(0x7f0b18a3, "V", -0x2768, 0x1020022, "ic_paste",
-                "Paste", 0x1020022);
-        assertPlan(0x7f0b1a06, "y", -0x27a3, 0, "ic_redo",
+        assertPlan(0x7f0b19fb, "v", -0x2768, 0x20000015, "ic_paste",
+                "Paste Plain", 0);
+        assertPlan(0x7f0b18a3, "V", -0x2768, 0x20000015, "ic_paste",
+                "Paste Plain", 0);
+        assertPlan(0x7f0b1a06, "y", -0x27a3, 0x20000018, "ic_redo",
                 "Redo", 0);
-        assertPlan(0x7f0b18a9, "Y", -0x27a3, 0, "ic_redo",
+        assertPlan(0x7f0b18a9, "Y", -0x27a3, 0x20000018, "ic_redo",
                 "Redo", 0);
+        assertPlan(0x7f0b0001, "f", -0x27b5, 0x20000005, null,
+                "Paste Formatted", 0);
+        assertPlan(0x7f0b0002, "g", -0x27bf, 0x20000006, null,
+                "Gemini Action 1", 0);
+        assertPlan(0x7f0b0003, "q", -0x27b6, 0x20000010, null,
+                "Gemini Action 2", 0);
+        assertPlan(0x7f0b0004, "h", -0x27b0, 0x20000007, null,
+                "Line Start", 0);
+        assertPlan(0x7f0b0005, "m", -0x27c0, 0x2000000c, null,
+                "Casual Message", 0);
     }
 
     @Test
-    public void mapsExactZhuyinTargetKeysToActions() throws Exception {
+    public void resolvesLettersByLabelAcrossKeyIds() throws Exception {
         assertPlan(0x7f0b28d1, "a", -0x2766, 0x102001f, "ic_menu_selectall",
                 "Select all", 0x102001f);
-        assertPlan(0x7f0b28c8, "z", -0x273d, 0, "ic_undo",
-                "Undo", 0);
-        assertPlan(0x7f0b28cb, "c", -0x2767, 0x1020021, "ic_copy",
-                "Copy", 0x1020021);
-        assertPlan(0x7f0b28d0, "x", -0x2769, 0x1020020, "ic_cut",
-                "Cut", 0x1020020);
-        assertPlan(0x7f0b28e2, "v", -0x2768, 0x1020022, "ic_paste",
-                "Paste", 0x1020022);
-        assertPlan(0x7f0b28e4, "y", -0x27a3, 0, "ic_redo",
-                "Redo", 0);
+        assertPlan(0x7f0b28e2, "v", -0x2768, 0x20000015, "ic_paste",
+                "Paste Plain", 0);
+        assertPlan(0x12345678, "u", -0x27b8, 0x20000014, null,
+                "UPPERCASE", 0);
+        assertPlan(0x12345679, "U", -0x27b8, 0x20000014, null,
+                "UPPERCASE", 0);
     }
 
     @Test
     public void rejectsMismatchedPayloadsUnknownKeysAndDuplicateActions() throws Exception {
-        Assert.assertNull(invokePlan(0x7f0b18d4, "A", new int[0]));
-        Assert.assertNull(invokePlan(0x7f0b17f7, "a", new int[0]));
-        Assert.assertNull(invokePlan(0x7f0b28d1, "A", new int[0]));
-        Assert.assertNull(invokePlan(0x7f0b28cb, "x", new int[0]));
-        Assert.assertNull(invokePlan(0x7f0b19f6, "q", new int[0]));
         Assert.assertNull(invokePlan(0x7f0b18d4, null, new int[0]));
+        Assert.assertNull(invokePlan(0x7f0b18d4, "1", new int[0]));
         Assert.assertNull(invokePlan(0x7f0b18d4, "a", new int[] {-0x2766}));
-        Assert.assertNull(invokePlan(0x7f0b28d1, "a", new int[] {-0x2766}));
         Assert.assertNotNull(invokePlan(0x7f0b28d1, "a", new int[] {-0x2767}));
+    }
+
+    @Test
+    public void digitSnippetsAreOffUntilConfigured() throws Exception {
+        Assert.assertNull(invokePlan(0x7f0b0006, "5", new int[0]));
+        Assert.assertNull(GboardLongPressQuickActionsPolicy.snippetRouteForDigit(5));
+        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SNIPPET_5,
+                GboardEditingShortcutPolicy.snippetForDigit('5'));
+        Assert.assertEquals(-0x27f5,
+                GboardEditingShortcutPolicy.Shortcut.SNIPPET_5.actionCode);
+        Assert.assertEquals("\u2605\u2085",
+                GboardEditingShortcutPolicy.Shortcut.SNIPPET_5.popupLabel);
     }
 
     @Test
@@ -78,35 +87,18 @@ public final class GboardLongPressQuickActionsPolicyTest {
                 contextMenuActionFor(0x7f0b1808, "C", "LONG_PRESS", -0x2767));
         Assert.assertEquals(Integer.valueOf(0x1020020),
                 contextMenuActionFor(0x7f0b1a03, "x", "LONG_PRESS", -0x2769));
-        Assert.assertEquals(Integer.valueOf(0x1020022),
-                contextMenuActionFor(0x7f0b18a3, "V", "LONG_PRESS", -0x2768));
-        Assert.assertEquals(Integer.valueOf(0x102001f),
-                contextMenuActionFor(0x7f0b28d1, "a", "LONG_PRESS", -0x2766));
-        Assert.assertEquals(Integer.valueOf(0x1020021),
-                contextMenuActionFor(0x7f0b28cb, "c", "LONG_PRESS", -0x2767));
-        Assert.assertEquals(Integer.valueOf(0x1020020),
-                contextMenuActionFor(0x7f0b28d0, "x", "LONG_PRESS", -0x2769));
-        Assert.assertEquals(Integer.valueOf(0x1020022),
-                contextMenuActionFor(0x7f0b28e2, "v", "LONG_PRESS", -0x2768));
-
+        Assert.assertNull(contextMenuActionFor(
+                0x7f0b18a3, "V", "LONG_PRESS", -0x2768));
         Assert.assertNull(contextMenuActionFor(
                 0x7f0b1a0d, "z", "LONG_PRESS", -0x273d));
         Assert.assertNull(contextMenuActionFor(
-                0x7f0b18a9, "Y", "LONG_PRESS", -0x27a3));
-        Assert.assertNull(contextMenuActionFor(
-                0x7f0b28c8, "z", "LONG_PRESS", -0x273d));
-        Assert.assertNull(contextMenuActionFor(
-                0x7f0b28e4, "y", "LONG_PRESS", -0x27a3));
-        Assert.assertNull(contextMenuActionFor(
                 0x7f0b18d4, "a", "PRESS", -0x2766));
         Assert.assertNull(contextMenuActionFor(
-                0x7f0b28d1, "a", "LONG_PRESS", -0x2767));
-        Assert.assertNull(contextMenuActionFor(
-                0x7f0b19f6, "q", "LONG_PRESS", -0x2766));
+                0x7f0b18d4, "a", "LONG_PRESS", -0x2767));
     }
 
     @Test
-    public void recognizesAllSixExactInjectedActionEvents() throws Exception {
+    public void recognizesInjectedActionEvents() throws Exception {
         Assert.assertTrue(isQuickActionEvent(
                 0x7f0b18d4, "a", "LONG_PRESS", -0x2766));
         Assert.assertTrue(isQuickActionEvent(
@@ -119,40 +111,13 @@ public final class GboardLongPressQuickActionsPolicyTest {
                 0x7f0b28e2, "v", "LONG_PRESS", -0x2768));
         Assert.assertTrue(isQuickActionEvent(
                 0x7f0b18a9, "Y", "LONG_PRESS", -0x27a3));
+        Assert.assertTrue(isQuickActionEvent(
+                0x7f0b0002, "g", "LONG_PRESS", -0x27bf));
 
         Assert.assertFalse(isQuickActionEvent(
                 0x7f0b18d4, "a", "PRESS", -0x2766));
         Assert.assertFalse(isQuickActionEvent(
                 0x7f0b18d4, "a", "LONG_PRESS", -0x2767));
-        Assert.assertFalse(isQuickActionEvent(
-                0x7f0b28d1, "A", "LONG_PRESS", -0x2766));
-    }
-
-    @Test
-    public void recognizesOnlyTheAssignedActionInsidePatchedMetadata() throws Exception {
-        Assert.assertTrue(containsAssignedAction(
-                0x7f0b1a03, "x", new int[] {-0x2769}));
-        Assert.assertTrue(containsAssignedAction(
-                0x7f0b28e2, "v", new int[] {-0x2767, -0x2768}));
-        Assert.assertFalse(containsAssignedAction(
-                0x7f0b1a03, "x", new int[] {-0x2768}));
-        Assert.assertFalse(containsAssignedAction(
-                0x7f0b19f6, "q", new int[] {-0x2769}));
-    }
-
-    @Test
-    public void globeChordUsesTheSameEnglishAndZhuyinMappings() {
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_ALL,
-                GboardLongPressQuickActionsPolicy.shortcutForChord(
-                        0x7f0b18d4, "a", 'a', -10043, -10009));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CUT,
-                GboardLongPressQuickActionsPolicy.shortcutForChord(
-                        0x7f0b28d0, "x", -10009, -10043, -10009));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.REDO,
-                GboardLongPressQuickActionsPolicy.shortcutForPointerTarget(
-                        0x7f0b28e4, "y", -10043, -10043));
-        Assert.assertNull(GboardLongPressQuickActionsPolicy.shortcutForChord(
-                0x7f0b19f6, "q", 'q', -10043, -10009));
     }
 
     @Test
@@ -190,120 +155,53 @@ public final class GboardLongPressQuickActionsPolicyTest {
     }
 
     @Test
-    public void expandedShortcutEnumCoversFullEditingSuite() throws Exception {
-        // A–Z editing suite shortcuts are all present and uniquely keyed by letter.
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_ALL,
-                GboardEditingShortcutPolicy.resolveLatinKey("a"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.UNINDENT,
-                GboardEditingShortcutPolicy.resolveLatinKey("b"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.COPY,
-                GboardEditingShortcutPolicy.resolveLatinKey("c"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.DOC_START,
-                GboardEditingShortcutPolicy.resolveLatinKey("d"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.LINE_END,
-                GboardEditingShortcutPolicy.resolveLatinKey("e"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.FIND_NEXT,
-                GboardEditingShortcutPolicy.resolveLatinKey("f"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CLEAR_ALL,
-                GboardEditingShortcutPolicy.resolveLatinKey("g"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.LINE_START,
-                GboardEditingShortcutPolicy.resolveLatinKey("h"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.INDENT,
-                GboardEditingShortcutPolicy.resolveLatinKey("i"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.JOIN_LINES,
-                GboardEditingShortcutPolicy.resolveLatinKey("j"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_WORD,
-                GboardEditingShortcutPolicy.resolveLatinKey("k"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.LOWERCASE,
-                GboardEditingShortcutPolicy.resolveLatinKey("l"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CAPITALIZE,
-                GboardEditingShortcutPolicy.resolveLatinKey("m"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.FIND_PREV,
-                GboardEditingShortcutPolicy.resolveLatinKey("n"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.DOC_END,
-                GboardEditingShortcutPolicy.resolveLatinKey("o"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.PASTE_PLAIN,
-                GboardEditingShortcutPolicy.resolveLatinKey("p"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.TOGGLE_COMMENT,
-                GboardEditingShortcutPolicy.resolveLatinKey("q"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.REPLACE_ALL,
-                GboardEditingShortcutPolicy.resolveLatinKey("r"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_LINE,
-                GboardEditingShortcutPolicy.resolveLatinKey("s"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.TOGGLE_CASE,
-                GboardEditingShortcutPolicy.resolveLatinKey("t"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.UPPERCASE,
-                GboardEditingShortcutPolicy.resolveLatinKey("u"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.PASTE,
-                GboardEditingShortcutPolicy.resolveLatinKey("v"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CASUAL_MSG,
-                GboardEditingShortcutPolicy.resolveLatinKey("w"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CUT,
-                GboardEditingShortcutPolicy.resolveLatinKey("x"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.REDO,
-                GboardEditingShortcutPolicy.resolveLatinKey("y"));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.UNDO,
-                GboardEditingShortcutPolicy.resolveLatinKey("z"));
+    public void latinKeyTableMatchesDedupedSpec() {
+        Object[][] expected = {
+                {"a", "SELECT_ALL"}, {"b", "DOC_START"}, {"c", "COPY"},
+                {"d", "CLEAR_ALL"}, {"e", "DOC_END"}, {"f", "PASTE_FORMATTED"},
+                {"g", "GEMINI_ACTION_1"}, {"h", "LINE_START"}, {"i", "TOGGLE_COMMENT"},
+                {"j", "LINE_END"}, {"k", "SELECT_LINE"}, {"l", "LOWERCASE"},
+                {"m", "CASUAL_MSG"}, {"n", "FIND_NEXT"}, {"o", "REPLACE_ALL"},
+                {"p", "FIND_PREV"}, {"q", "GEMINI_ACTION_2"}, {"r", "UNINDENT"},
+                {"s", "CAPITALIZE"}, {"t", "INDENT"}, {"u", "UPPERCASE"},
+                {"v", "PASTE_PLAIN"}, {"w", "SELECT_WORD"}, {"x", "CUT"},
+                {"y", "REDO"}, {"z", "UNDO"}
+        };
+        for (Object[] row : expected) {
+            GboardEditingShortcutPolicy.Shortcut shortcut =
+                    GboardEditingShortcutPolicy.resolveLatinKey((String) row[0]);
+            Assert.assertNotNull("mapping for " + row[0], shortcut);
+            Assert.assertEquals(row[1], shortcut.name());
+        }
         Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinKey("1"));
         Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinKey(""));
         Assert.assertNull(GboardEditingShortcutPolicy.resolveLatinKey(null));
     }
 
-    @Test
-    public void snippetSlotsMapDigitsToShortcuts() {
-        for (char d = '0'; d <= '9'; d++) {
-            GboardEditingShortcutPolicy.Shortcut s =
-                    GboardEditingShortcutPolicy.snippetForDigit(d);
-            Assert.assertNotNull("snippet slot for digit " + d, s);
-            Assert.assertEquals("Snippet " + d, s.debugName);
-        }
-        Assert.assertNull(GboardEditingShortcutPolicy.snippetForDigit('a'));
-        Assert.assertNull(GboardEditingShortcutPolicy.snippetForDigit('?'));
-    }
-
     private static void assertPlan(int keyId, String pressText, int actionCode,
             int routeCode, String iconResName, String debugName, int contextMenuActionId)
             throws Exception {
-        Object plan = invokePlan(keyId, pressText, new int[0]);
-        Assert.assertNotNull("missing plan for key id 0x" + Integer.toHexString(keyId), plan);
-        Assert.assertEquals(actionCode, intField(plan, "actionCode"));
-        Assert.assertEquals(routeCode, intField(plan, "routeCode"));
-        Assert.assertEquals(iconResName, objectField(plan, "iconResName"));
-        Assert.assertEquals(debugName, objectField(plan, "debugName"));
-        Assert.assertEquals(contextMenuActionId, intField(plan, "contextMenuActionId"));
-        assertMissingField(plan, "labelResId");
-        assertMissingField(plan, "fallbackLabel");
-    }
-
-    private static Object invokePlan(int keyId, String pressText, int[] existingCodes)
-            throws Exception {
-        try {
-            Class<?> policy = Class.forName(POLICY_CLASS);
-            Method method = policy.getMethod(
-                    "plan", int.class, String.class, int[].class);
-            return method.invoke(null, Integer.valueOf(keyId), pressText, existingCodes);
-        } catch (ClassNotFoundException missing) {
-            Assert.fail("missing GboardLongPressQuickActionsPolicy");
-            throw missing;
-        } catch (InvocationTargetException invocation) {
-            throw rethrow(invocation);
-        }
+        GboardLongPressQuickActionsPolicy.QuickAction action =
+                invokePlan(keyId, pressText, new int[0]);
+        Assert.assertNotNull("plan for " + pressText, action);
+        Assert.assertEquals(actionCode, action.actionCode);
+        Assert.assertEquals(routeCode, action.routeCode);
+        Assert.assertEquals(iconResName, action.iconResName);
+        Assert.assertEquals(debugName, action.debugName);
+        Assert.assertEquals(contextMenuActionId, action.contextMenuActionId);
     }
 
     private static Integer contextMenuActionFor(int keyId, String pressText,
             String actionTypeName, int selectedCode) throws Exception {
         try {
             Class<?> policy = Class.forName(POLICY_CLASS);
-            Method method = policy.getMethod(
+            java.lang.reflect.Method method = policy.getMethod(
                     "contextMenuActionFor",
                     int.class, String.class, String.class, int.class);
             return (Integer) method.invoke(null, Integer.valueOf(keyId), pressText,
                     actionTypeName, Integer.valueOf(selectedCode));
-        } catch (ClassNotFoundException missing) {
-            Assert.fail("missing GboardLongPressQuickActionsPolicy");
-            throw missing;
-        } catch (InvocationTargetException invocation) {
-            throw rethrow(invocation);
+        } catch (ReflectiveOperationException failure) {
+            throw unwrap(failure);
         }
     }
 
@@ -311,59 +209,39 @@ public final class GboardLongPressQuickActionsPolicyTest {
             String actionTypeName, int selectedCode) throws Exception {
         try {
             Class<?> policy = Class.forName(POLICY_CLASS);
-            Method method = policy.getMethod(
+            java.lang.reflect.Method method = policy.getMethod(
                     "isQuickActionEvent",
                     int.class, String.class, String.class, int.class);
             return ((Boolean) method.invoke(null, Integer.valueOf(keyId), pressText,
                     actionTypeName, Integer.valueOf(selectedCode))).booleanValue();
-        } catch (ClassNotFoundException missing) {
-            Assert.fail("missing GboardLongPressQuickActionsPolicy");
-            throw missing;
-        } catch (InvocationTargetException invocation) {
-            throw rethrow(invocation);
+        } catch (ReflectiveOperationException failure) {
+            throw unwrap(failure);
         }
     }
 
-    private static boolean containsAssignedAction(int keyId, String pressText,
-            int[] existingCodes) throws Exception {
+    private static GboardLongPressQuickActionsPolicy.QuickAction invokePlan(
+            int keyId, String pressText, int[] existingCodes) throws Exception {
         try {
             Class<?> policy = Class.forName(POLICY_CLASS);
-            Method method = policy.getMethod(
-                    "containsAssignedAction", int.class, String.class, int[].class);
-            return ((Boolean) method.invoke(null, Integer.valueOf(keyId), pressText,
-                    existingCodes)).booleanValue();
-        } catch (ClassNotFoundException missing) {
-            Assert.fail("missing GboardLongPressQuickActionsPolicy");
-            throw missing;
-        } catch (InvocationTargetException invocation) {
-            throw rethrow(invocation);
+            java.lang.reflect.Method method = policy.getMethod(
+                    "plan", int.class, String.class, int[].class);
+            return (GboardLongPressQuickActionsPolicy.QuickAction) method.invoke(
+                    null, Integer.valueOf(keyId), pressText, existingCodes);
+        } catch (ReflectiveOperationException failure) {
+            throw unwrap(failure);
         }
     }
 
-    private static int intField(Object instance, String name) throws Exception {
-        return ((Integer) objectField(instance, name)).intValue();
-    }
-
-    private static Object objectField(Object instance, String name) throws Exception {
-        Field field = instance.getClass().getField(name);
-        return field.get(instance);
-    }
-
-    private static void assertMissingField(Object instance, String name) {
-        try {
-            instance.getClass().getField(name);
-            Assert.fail("unexpected visible-label field: " + name);
-        } catch (NoSuchFieldException expected) {
-            // Expected: icon-only actions do not carry visible label resources.
+    private static Exception unwrap(ReflectiveOperationException failure) {
+        if (failure instanceof java.lang.reflect.InvocationTargetException invocation) {
+            Throwable target = invocation.getTargetException();
+            if (target instanceof Exception exception) {
+                return exception;
+            }
+            if (target instanceof Error error) {
+                throw error;
+            }
         }
-    }
-
-    private static Exception rethrow(InvocationTargetException invocation)
-            throws Exception {
-        Throwable cause = invocation.getCause();
-        if (cause instanceof Exception exception) {
-            return exception;
-        }
-        throw invocation;
+        return (Exception) failure;
     }
 }

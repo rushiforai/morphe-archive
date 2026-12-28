@@ -274,6 +274,18 @@ public final class LiquidGlassNav {
         return safeStock;
     }
 
+    /** Looks for the dock within the scroller's own page only: every tab page shares the pager. */
+    static boolean hasVisibleInboxDock(View scroller, View pager) {
+        ViewParent p = scroller.getParent();
+        for (int up = 0; up < 3 && p instanceof ViewGroup && p != pager; up++, p = p.getParent()) {
+            View dock = ((ViewGroup) p).findViewWithTag("zaxor-inbox-filter-bar");
+            if (dock != null && dock.getVisibility() == View.VISIBLE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Pure top-padding resolver for Full-Bleed mode across all MainTab pages (including Timeline's
      * {@code Nhật ký / Zalo Video} header + floating Search pill combo, Issue #107).
@@ -316,7 +328,7 @@ public final class LiquidGlassNav {
         try {
             Screen screen = findScreenFor(listView);
             if (screen == null) return stockPadTop;
-            boolean dockVisible = screen.hasVisibleInboxDock(listView);
+            boolean dockVisible = hasVisibleInboxDock(listView, screen.pager);
             int topOverlap = screen.fullBleed ? screen.actionBarHeight() : 0;
             int prevPadTop = listView.getPaddingTop();
             int wanted = computeMessagesListPaddingTop(stockPadTop, topOverlap, dockVisible, prevPadTop);
@@ -2227,7 +2239,7 @@ public final class LiquidGlassNav {
                 if (reachesBottom(view, pagerBottom)) {
                     pad(target, overlap);
                 }
-                if (topOverlap > 0 && !hasVisibleInboxDock(view) && view.getHeight() >= pager.getHeight() / 3) {
+                if (topOverlap > 0 && !hasVisibleInboxDock(view, pager) && view.getHeight() >= pager.getHeight() / 3) {
                     view.getLocationOnScreen(location);
                     padTopToClear(target, location[1], pagerTop, topOverlap, pageHeaderBottom);
                 }
@@ -2479,17 +2491,6 @@ public final class LiquidGlassNav {
                 view.setBackground(null);
                 padTop(view, topOverlap);
             }
-        }
-
-        private boolean hasVisibleInboxDock(View scroller) {
-            ViewParent p = scroller.getParent();
-            for (int up = 0; up < 3 && p instanceof ViewGroup; up++, p = p.getParent()) {
-                View dock = ((ViewGroup) p).findViewWithTag("zaxor-inbox-filter-bar");
-                if (dock != null && dock.getVisibility() == View.VISIBLE) {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private void ensureSiblingTabRowShifted(View listView, int topOverlap) {

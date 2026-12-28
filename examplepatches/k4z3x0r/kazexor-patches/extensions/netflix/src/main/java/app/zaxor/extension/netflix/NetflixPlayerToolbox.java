@@ -7,7 +7,9 @@ package app.zaxor.extension.netflix;
 
 import app.zaxor.aurora.AuroraReflectCache;
 import android.app.Activity;
-import android.app.AlertDialog;
+import app.zaxor.aurora.AuroraComponents;
+import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraTokens;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -23,11 +25,9 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -968,26 +968,19 @@ public final class NetflixPlayerToolbox {
             return;
         }
         final android.app.Dialog[] holder = new android.app.Dialog[1];
-        final ScrollView scroll = new ScrollView(activity);
-        scroll.setBackgroundColor(0x00000000);
-        final LinearLayout container = new LinearLayout(activity);
+        dismissActiveDialog();
+        AuroraComponents.registerSecureHost(activity, NetflixAppLock.isLockEnabled());
+        AuroraConfig config = AuroraConfig.load(activity);
+        final ToolboxBody container = new ToolboxBody(activity, NetflixSettingsDialog.toolboxPalette(activity, config));
         container.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(activity, 14);
         container.setPadding(pad, pad, pad, pad);
-        scroll.addView(container);
 
         final Runnable[] rebuildRef = new Runnable[1];
         rebuildRef[0] = new Runnable() {
             @Override
             public void run() {
                 container.removeAllViews();
-
-                TextView hdr = new TextView(activity);
-                hdr.setText("Netflix Aurora  •  " + NetflixI18n.t("Hộp Công Cụ Nhanh", "Quick Toolbox"));
-                hdr.setTextColor(Color.WHITE);
-                hdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                hdr.setTypeface(Typeface.DEFAULT_BOLD);
-                container.addView(hdr);
 
                 // 1. A-B Loop section (gated strictly on active PLAYER_AB_LOOP)
                 if (NetflixSettings.isActive(NetflixPatchFeature.PLAYER_AB_LOOP)) {
@@ -1429,32 +1422,34 @@ public final class NetflixPlayerToolbox {
                 }
 
                 // 4. Sleep Timer (Minutes + Multi-Episode Countdown + Extend)
-                int rem = NetflixRuntime.getSleepTimerRemainingMinutes();
-                int epRem = NetflixRuntime.getSleepRemainingEpisodes();
-                boolean endEp = epRem > 0;
-                String sleepSuffix = endEp
-                        ? " (" + (epRem == 1 ? NetflixI18n.t("Hết tập", "1 Ep") : epRem + " Ep") + ")"
-                        : (rem > 0 ? " (" + rem + "m)" : "");
-                addSectionTitle(activity, container, NetflixI18n.t("Hẹn giờ ngủ (Fade-out êm)", "Sleep Timer (Smooth Fade-Out)") + sleepSuffix);
-                addChipRow(activity, container, new String[]{
-                        (!endEp && rem <= 0 ? "● " : "") + NetflixI18n.t("Tắt", "Off"),
-                        "15m",
-                        "30m",
-                        "60m",
-                        "+10m",
-                        (epRem == 1 ? "● " : "") + NetflixI18n.t("1 tập", "1 Ep"),
-                        (epRem == 2 ? "● " : "") + NetflixI18n.t("2 tập", "2 Ep"),
-                        (epRem == 3 ? "● " : "") + NetflixI18n.t("3 tập", "3 Ep"),
-                }, new Runnable[]{
-                        new Runnable() { @Override public void run() { NetflixRuntime.cancelSleepTimer(); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(15); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(30); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(60); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.extendSleepTimer(10); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(1); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(2); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                        new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(3); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
-                });
+                if (NetflixSettings.isApplied(NetflixPatchFeature.KEEP_SCREEN_AWAKE)) {
+                    int rem = NetflixRuntime.getSleepTimerRemainingMinutes();
+                    int epRem = NetflixRuntime.getSleepRemainingEpisodes();
+                    boolean endEp = epRem > 0;
+                    String sleepSuffix = endEp
+                            ? " (" + (epRem == 1 ? NetflixI18n.t("Hết tập", "1 Ep") : epRem + " Ep") + ")"
+                            : (rem > 0 ? " (" + rem + "m)" : "");
+                    addSectionTitle(activity, container, NetflixI18n.t("Hẹn giờ ngủ (Fade-out êm)", "Sleep Timer (Smooth Fade-Out)") + sleepSuffix);
+                    addChipRow(activity, container, new String[]{
+                            (!endEp && rem <= 0 ? "● " : "") + NetflixI18n.t("Tắt", "Off"),
+                            "15m",
+                            "30m",
+                            "60m",
+                            "+10m",
+                            (epRem == 1 ? "● " : "") + NetflixI18n.t("1 tập", "1 Ep"),
+                            (epRem == 2 ? "● " : "") + NetflixI18n.t("2 tập", "2 Ep"),
+                            (epRem == 3 ? "● " : "") + NetflixI18n.t("3 tập", "3 Ep"),
+                    }, new Runnable[]{
+                            new Runnable() { @Override public void run() { NetflixRuntime.cancelSleepTimer(); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(15); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(30); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixRuntime.startSleepTimer(60); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixRuntime.extendSleepTimer(10); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(1); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(2); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                            new Runnable() { @Override public void run() { NetflixRuntime.startSleepAfterEpisodes(3); updatePillLabel(); NetflixCinemaClock.refreshClock(activity); rebuildRef[0].run(); } },
+                    });
+                }
 
                 // 4b. Wave B Studios (Per-Device Audio & Ear Health Guard)
                 if (NetflixSettings.isApplied(NetflixPatchFeature.PER_DEVICE_AUDIO_PROFILES)
@@ -1487,43 +1482,20 @@ public final class NetflixPlayerToolbox {
                             wActions.toArray(new Runnable[0]));
                 }
 
-                // 5. IMDb / TMDB / SubDL Lookup & Full Settings shortcut
-                addChipRow(activity, container, new String[]{
-                        NetflixI18n.t("🔎 IMDb / TMDB / SubDL", "🔎 IMDb / TMDB / SubDL"),
-                        NetflixI18n.t("⚙ Mở toàn bộ Cài đặt Netflix Aurora", "⚙ Open Full Netflix Aurora Settings"),
-                }, new Runnable[]{
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (holder[0] != null) {
-                                    holder[0].dismiss();
-                                }
-                                NetflixMediaLookup.openLookupDialog(activity, "");
-                            }
-                        },
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (holder[0] != null) {
-                                    holder[0].dismiss();
-                                }
-                                NetflixRuntime.openSettings(activity);
-                            }
-                        }
-                });
+                if (NetflixSettingsDialog.hasMediaLookup()) {
+                    addChipRow(activity, container, new String[]{"IMDb / TMDB / SubDL"},
+                            new Runnable[]{() -> { dismissActiveDialog(); NetflixMediaLookup.openLookupDialog(activity, ""); }});
+                }
+                addChipRow(activity, container,
+                        new String[]{NetflixI18n.t("Mở cài đặt Netflix Aurora", "Open Netflix Aurora settings")},
+                        new Runnable[]{() -> { dismissActiveDialog(); NetflixRuntime.openSettings(activity); }});
             }
         };
 
         rebuildRef[0].run();
-        app.zaxor.aurora.AuroraConfig acfg = app.zaxor.aurora.AuroraConfig.load(activity);
-        app.zaxor.aurora.AuroraTokens.BrandSpec nBrand = new app.zaxor.aurora.AuroraTokens.BrandSpec(
-                "Netflix Aurora", "Aurora v5.0", BuildConfig.BUNDLE_VERSION, "",
-                0xFFE50914, 0xFFF43F5E, 0xFFF59E0B, "https://github.com/K4Z3X0R/kazexor-patches", new String[0]);
-        app.zaxor.aurora.AuroraTokens.AuroraPalette apal = app.zaxor.aurora.AuroraTokens.resolve(activity, true, acfg, nBrand);
-        android.app.Dialog dialog = app.zaxor.aurora.AuroraComponents.createGlassBottomSheet(activity, apal, acfg,
-                NetflixI18n.t("Hộp Công Cụ Aurora", "Aurora Quick Toolbox"),
-                NetflixI18n.t("A-B Loop • Bookmark • Âm thanh • Màn hình", "A-B Loop • Bookmarks • Audio • Screen"),
-                scroll, null);
+        android.app.Dialog dialog = AuroraComponents.createGlassBottomSheet(activity, container.palette, config,
+                NetflixI18n.t("Hộp công cụ trình phát", "Player toolbox"), "Netflix Aurora • v7.0",
+                container, null);
         holder[0] = dialog;
         activeToolboxDialog = new java.lang.ref.WeakReference<>(dialog);
         NetflixAppLock.secureAndTrackDialog(dialog);
@@ -1568,49 +1540,36 @@ public final class NetflixPlayerToolbox {
         return String.format(Locale.US, "%02d:%02d", m, s);
     }
 
-    private static void addSectionTitle(Context ctx, LinearLayout parent, String text) {
-        TextView tv = new TextView(ctx);
-        tv.setText(text);
-        tv.setTextColor(0xFFAAAAAA);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setPadding(0, dp(ctx, 10), 0, dp(ctx, 4));
-        parent.addView(tv);
+    private static final class ToolboxBody extends LinearLayout {
+        final AuroraTokens.AuroraPalette palette;
+
+        ToolboxBody(Activity activity, AuroraTokens.AuroraPalette palette) {
+            super(activity);
+            this.palette = palette;
+        }
     }
 
-    private static void addChipRow(Context ctx, LinearLayout parent, String[] labels, final Runnable[] actions) {
+    private static void addSectionTitle(Context ctx, ToolboxBody parent, String text) {
+        parent.addView(AuroraComponents.makeSectionHeading(ctx, parent.palette, text));
+    }
+
+    private static void addChipRow(Context ctx, ToolboxBody parent, String[] labels, final Runnable[] actions) {
         HorizontalScrollView hsv = new HorizontalScrollView(ctx);
         hsv.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
-            Button b = new Button(ctx);
-            b.setText(labels[i]);
-            b.setAllCaps(false);
-            b.setTextColor(Color.WHITE);
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFF282828);
-            bg.setCornerRadius(dp(ctx, 8));
-            b.setBackground(bg);
-            b.setMinHeight(0);
-            b.setMinimumHeight(0);
-            b.setMinWidth(0);
-            b.setMinimumWidth(0);
-            b.setPadding(dp(ctx, 10), dp(ctx, 6), dp(ctx, 10), dp(ctx, 6));
+            boolean selected = labels[i].startsWith("● ");
+            TextView b = AuroraComponents.makeChip(ctx, parent.palette,
+                    selected ? labels[i].substring(2) : labels[i], selected, parent.palette.accent,
+                    v -> actions[idx].run());
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i > 0) {
-                lp.leftMargin = dp(ctx, 6);
+                lp.setMarginStart(dp(ctx, 6));
             }
             b.setLayoutParams(lp);
-            b.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    actions[idx].run();
-                }
-            });
             row.addView(b);
         }
         hsv.addView(row);

@@ -1,3 +1,32 @@
+## [1.14.0](https://github.com/WZSE/aapam-patches/compare/v1.13.0...v1.14.0) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** enable hide 4K badge patch by default ([760279a](https://github.com/WZSE/aapam-patches/commit/760279a2038f0f82969f8bac58cdbc2a1cba9511))
+
+### ✨ New Features
+
+* **cred:** add Spoof Contacts patch with custom contacts support ([a87cf0c](https://github.com/WZSE/aapam-patches/commit/a87cf0cfb994eeeb687aab64b4387cca4b287eb0))
+* **jiohotstartv:** add hide live brand badge patch ([c4f29d7](https://github.com/WZSE/aapam-patches/commit/c4f29d7fcab0a086f830f5c5c3dbdfd4780920a4))
+* **jiohotstartv:** add hide live view counter patch ([ca11876](https://github.com/WZSE/aapam-patches/commit/ca11876b49814a0921e3b576283e564a844f25ba))
+
+## [1.14.0-dev.2](https://github.com/WZSE/aapam-patches/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** enable hide 4K badge patch by default ([760279a](https://github.com/WZSE/aapam-patches/commit/760279a2038f0f82969f8bac58cdbc2a1cba9511))
+
+### ✨ New Features
+
+* **jiohotstartv:** add hide live brand badge patch ([c4f29d7](https://github.com/WZSE/aapam-patches/commit/c4f29d7fcab0a086f830f5c5c3dbdfd4780920a4))
+* **jiohotstartv:** add hide live view counter patch ([ca11876](https://github.com/WZSE/aapam-patches/commit/ca11876b49814a0921e3b576283e564a844f25ba))
+
+## [1.14.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.13.0...v1.14.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* **cred:** add Spoof Contacts patch with custom contacts support ([a87cf0c](https://github.com/WZSE/aapam-patches/commit/a87cf0cfb994eeeb687aab64b4387cca4b287eb0))
+
 ## [1.13.0](https://github.com/WZSE/aapam-patches/compare/v1.12.1...v1.13.0) (2026-12-25)
 
 ### ✨ New Features

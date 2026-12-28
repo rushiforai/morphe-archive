@@ -16,6 +16,7 @@ val manageDevicesGatePatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         val permissionsClass = mutableClassDefBy(ROLE_PERMISSIONS)

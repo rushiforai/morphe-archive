@@ -42,7 +42,6 @@ PORTFOLIO_APPS: Dict[str, str] = {
     "com.instagram.android": "Instagram",
     "com.discord": "Discord",
     "com.facebook.katana": "Facebook",
-    "com.lemon.lvoverseas": "CapCut",
     "com.facebook.orca": "Messenger",
     "com.locket.Locket": "Locket Widget",
     "com.zing.zalo": "Zalo",
@@ -83,7 +82,6 @@ PRIORITY_PACKAGES: Set[str] = {
     "com.instagram.android",
     "com.discord",
     "com.facebook.katana",
-    "com.lemon.lvoverseas",
     "com.google.android.inputmethod.latin",
     "com.whatsapp",
     "com.google.android.youtube.tv",
@@ -600,7 +598,7 @@ def run_discovery(root: pathlib.Path, refresh_catalog: bool, fetch_meta: bool, p
             f"ExtDefs={row['morphe_total_external_patch_defs']:4d} | UniqueNames={row['morphe_unique_external_names']:3d}{mark}"
         )
 
-    for pk in ("com.instagram.android", "com.discord", "com.facebook.katana", "com.lemon.lvoverseas"):
+    for pk in ("com.instagram.android", "com.discord", "com.facebook.katana"):
         inv = source_inventory["applications"][pk]
         print(f"\n--- {inv['app_name']} ({pk}) Collections ({len(inv['collections'])}) ---")
         for c in inv["collections"]:

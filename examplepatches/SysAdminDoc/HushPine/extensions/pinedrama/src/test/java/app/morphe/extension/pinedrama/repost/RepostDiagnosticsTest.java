@@ -51,7 +51,7 @@ public class RepostDiagnosticsTest {
     }
 
     /**
-     * And its parsed response (LX/0QpB): the raw response in a field of that class, the body in
+     * And its parsed response (LX/0RtJ): the raw response in a field of that class, the body in
      * its one Object field. The names are R8's and move every build, so neither is read by name.
      */
     public static final class Parsed {

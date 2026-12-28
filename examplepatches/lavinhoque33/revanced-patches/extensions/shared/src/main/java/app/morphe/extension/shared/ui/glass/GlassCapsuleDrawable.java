@@ -127,6 +127,16 @@ public class GlassCapsuleDrawable extends Drawable {
         default float getSelectedTabLeft(View tab, View hostView) {
             return GlassNavigationBarLayout.getLeftIn(tab, hostView);
         }
+
+        /**
+         * Draws the whole glass in another look, with its shadow, its indicator and what is around it.
+         *
+         * @param capsule Where the capsule is drawn.
+         * @return If the glass was drawn. If not, it is drawn as usual.
+         */
+        default boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
+            return false;
+        }
     }
 
     private static final int STYLE_UNKNOWN = -1;
@@ -302,6 +312,22 @@ public class GlassCapsuleDrawable extends Drawable {
         indicatorAnimator.addUpdateListener(animation -> invalidateSelf());
 
         updateStyle();
+    }
+
+    public View getView() {
+        return view;
+    }
+
+    public float getRimScale() {
+        return rimScale;
+    }
+
+    /**
+     * @return The blurred background of the app, or null if the app gave the bar a plain color.
+     */
+    @Nullable
+    public Drawable getAppBackground() {
+        return appBackground;
     }
 
     /**
@@ -525,6 +551,10 @@ public class GlassCapsuleDrawable extends Drawable {
             if (capsule.width() <= 0 || capsule.height() <= 0) {
                 // Nothing is drawn, such as while another surface draws the card, so the indicator starts
                 // from where it is next time instead of from where it was.
+                lastIndicatorValid = false;
+                return;
+            }
+            if (host.drawCapsule(this, canvas, capsule)) {
                 lastIndicatorValid = false;
                 return;
             }

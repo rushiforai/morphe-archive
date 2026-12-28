@@ -1,0 +1,27 @@
+{
+  "patch": "Booking Attraction Schedule Privacy",
+  "package": "com.booking",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "Booking 71.8.1 DEX share method ee5f5b652b9420cc7d61 and its contract callback. See engineering/booking-71.8.1.md."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors (Codex)",
+    "basis": "Filter only attraction share text after the host callback using the local Booking query parser.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "target": {
+    "versionName": "71.8.1",
+    "versionCode": 32257,
+    "baseApkSha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203"
+  },
+  "evidence": [
+    "research/apps/booking/versions/71.8.1/inventory.json",
+    "research/apps/booking/versions/71.8.1/morphe-candidates.json"
+  ]
+}

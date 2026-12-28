@@ -15,7 +15,60 @@ import java.util.Set;
 public final class RedIdAutoNg {
     static final String KEY = "autoNgRedIds";
     static final String EXCLUSIONS = "autoNgRedIdExclusions";
+    static final String THREAD_EXCLUSIONS = "autoNgRedIdThreadExclusions";
     private static volatile SharedPreferences preferences;
+    private static final Map<Object, ThreadScope> SCOPES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Set<Object> REVEALED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** Native 242 row construction bypasses hidden NG filtering when this flag is set. */
+    public static void setReveal242(Object source, boolean reveal) {
+        if (!active()) return;
+        List<?> rows;
+        try { rows = PopularReplies.fullList(source); } catch (Exception invalid) { return; }
+        synchronized (REVEALED) {
+            if (reveal) REVEALED.addAll(rows);
+            else REVEALED.removeAll(rows);
+        }
+    }
+    private static final class ThreadScope {
+        final String url;
+        final Set<Integer> own;
+        ThreadScope(String url, Set<Integer> own) { this.url = url; this.own = own; }
+    }
+    static boolean active() {
+        Context context = Haiagaru.applicationContextForExtension();
+        return context != null && prefs(context).getBoolean(KEY, false);
+    }
+    static void bind(List<?> rows, String url) {
+        if (!active() || rows.isEmpty()) return;
+        ThreadWatchRules.Target target = ThreadWatchRules.target(url);
+        if (target == null) return;
+        Set<Integer> own = java.util.Collections.emptySet();
+        try { own = ThreadWatchOwnPosts.read(Haiagaru.applicationContextForExtension(), target); }
+        catch (Exception ignored) { }
+        ThreadScope scope = new ThreadScope(target.url, own);
+        synchronized (SCOPES) { for (Object row : rows) if (row != null) SCOPES.put(row, scope); }
+    }
+    private static Set<String> threadExclusions(String source) {
+        Set<String> urls = new java.util.LinkedHashSet<>();
+        for (String line : source.split("\\r?\\n")) {
+            if (line.trim().isEmpty()) continue;
+            ThreadWatchRules.Target target = ThreadWatchRules.target(line.trim());
+            if (target == null) throw new IllegalArgumentException("スレURLを確認してください: " + line);
+            urls.add(target.url);
+            if (urls.size() > 500) throw new IllegalArgumentException("最大500件です");
+        }
+        return urls;
+    }
+    private static String threadSource;
+    private static Set<String> threadUrls = java.util.Collections.emptySet();
+    private static synchronized boolean excludedThread(Context context, String url) {
+        String source = prefs(context).getString(THREAD_EXCLUSIONS, "");
+        if (!Objects.equals(source, threadSource)) {
+            try { threadUrls = threadExclusions(source); threadSource = source; }
+            catch (IllegalArgumentException ignored) { return true; }
+        }
+        return threadUrls.contains(url);
+    }
     private static final java.util.regex.Pattern EMPTY_ID=java.util.regex.Pattern.compile("[?？!！*＊\\-]+");
     private static String exclusionSource;
     private static Set<String> exclusionIds = java.util.Collections.emptySet();
@@ -84,6 +137,30 @@ public final class RedIdAutoNg {
         update.run();
         button.setOnClickListener(v -> showExclusions(activity, update));
         parent.addView(button);
+        Button threads = new Button(activity);
+        threads.setText("自動NGから除外するスレ");
+        threads.setOnClickListener(v -> showThreadExclusions(activity));
+        parent.addView(threads);
+    }
+    private static void showThreadExclusions(Activity activity) {
+        LinearLayout form = new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL);
+        TextView help = new TextView(activity);
+        help.setText("赤いIDの自動NGを適用しないスレのURLを1行に1件入力してください。5ch形式・したらば対応（最大500件）。保存後はスレを開き直してください。");
+        form.addView(help);
+        EditText input = new EditText(activity); input.setMinLines(4); input.setMaxLines(10);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setText(prefs(activity).getString(THREAD_EXCLUSIONS, "")); form.addView(input);
+        ScrollView scroll = new ScrollView(activity); scroll.addView(form);
+        HaiagaruDialog dialog = new HaiagaruDialog.Builder(activity).setTitle("赤いIDの自動NG：除外スレ")
+                .setView(scroll).setNegativeButton("キャンセル", null).setPositiveButton("保存", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            try {
+                Set<String> urls = threadExclusions(input.getText().toString());
+                prefs(activity).edit().putString(THREAD_EXCLUSIONS, android.text.TextUtils.join("\n", urls)).apply();
+                dialog.dismiss();
+            } catch (IllegalArgumentException invalid) { input.setError(invalid.getMessage()); }
+        }));
+        dialog.show();
     }
     public static void showExclusions(Activity activity) { showExclusions(activity, () -> {}); }
     private static void showExclusions(Activity activity, Runnable update) {
@@ -143,6 +220,9 @@ public final class RedIdAutoNg {
                 case "o.KeJ11": idField="g"; groupField="m"; countField="b"; break;
                 default: return original;
             }
+            synchronized (REVEALED) { if (REVEALED.contains(response)) return original; }
+            ThreadScope scope = SCOPES.get(response);
+            if (scope != null && (excludedThread(context, scope.url) || scope.own.contains(ExtraQuickFilters.number(response)))) return original;
             Object group = ResponseArchiveEntry.field(response, groupField);
             if (group == null || ((Number)ResponseArchiveEntry.field(group, countField)).intValue() < FREQUENT_POSTS) return original;
             Object raw = ResponseArchiveEntry.field(response, idField);

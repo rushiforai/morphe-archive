@@ -21,9 +21,15 @@ import app.zaxor.patches.locket.shared.LocketFeatureId
 import app.zaxor.patches.locket.shared.markLocketFeatureApplied
 import app.zaxor.patches.locket.shared.installWidgetImageStyling
 import app.zaxor.patches.locket.shared.installWidgetUpdates
+import app.zaxor.patches.locket.shared.installWidgetFrameScope
 import org.w3c.dom.Element
 
-private val widgetUpdates = bytecodePatch {
+internal val widgetScope = bytecodePatch {
+    dependsOn(locketAuroraHubPatch)
+    execute { installWidgetFrameScope() }
+}
+
+internal val widgetUpdates = bytecodePatch {
     dependsOn(locketAuroraHubPatch)
     execute { installWidgetUpdates() }
 }
@@ -73,7 +79,7 @@ val locketWidgetImageStylingPatch = bytecodePatch(
         )),
     ))
     category(CATEGORY_WIDGET)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(widgetScope)
     execute {
         installWidgetImageStyling()
         markLocketFeatureApplied(LocketFeatureId.WIDGET_IMAGE_STYLE)

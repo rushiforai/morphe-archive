@@ -1,6 +1,6 @@
 {
-  "created_at": "2026-12-15T04:50:37",
-  "description": "## v0.1.23\n\n* Custom reader font: keep monospace rules out of the engine's family rewrite ([64c77ba](https://github.com/sevenzip2/books-piko/commit/64c77ba1b3aad76004f63d81c8a8f9248a2f8258))\n",
-  "download_url": "https://github.com/sevenzip2/books-piko/releases/download/v0.1.23/patches-0.1.23.mpp",
-  "version": "0.1.23"
+  "created_at": "2026-12-27T13:31:42",
+  "description": "## v0.1.24\n\n* GmsCore support: default to Morphe MicroG (app.morphe) ([c0be435](https://github.com/sevenzip2/books-piko/commit/c0be435262ac05ddc370ec10b32caf19f5e007c6))\n",
+  "download_url": "https://github.com/sevenzip2/books-piko/releases/download/v0.1.24/patches-0.1.24.mpp",
+  "version": "0.1.24"
 }

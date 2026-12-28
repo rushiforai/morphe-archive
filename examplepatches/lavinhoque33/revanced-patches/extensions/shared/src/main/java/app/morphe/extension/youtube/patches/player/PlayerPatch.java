@@ -68,6 +68,8 @@ import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.innertube.NextResponseOuterClass.NewElement;
+import app.morphe.extension.shared.ui.WindowListeners;
+import app.morphe.extension.youtube.patches.GlassPlayerControlsPatch;
 import app.morphe.extension.youtube.patches.overlaybutton.VideoQualityDialogButton;
 import app.morphe.extension.youtube.patches.utils.InitializationPatch;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
@@ -346,6 +348,9 @@ public class PlayerPatch {
 
     public static void hideQuickActions(View view) {
         final boolean isEnabled = Settings.DISABLE_ENGAGEMENT_PANEL.get() || Settings.HIDE_QUICK_ACTIONS.get();
+        if (!isEnabled && view instanceof ViewGroup container) {
+            GlassPlayerControlsPatch.onQuickActionsContainer(container);
+        }
 
         Utils.hideViewBy0dpUnderCondition(
                 isEnabled,
@@ -605,10 +610,12 @@ public class PlayerPatch {
             int transportAlpha = controlBackgroundAlpha(Settings.PLAYER_TRANSPORT_BACKGROUND_OPACITY);
             int overlayAlpha = controlBackgroundAlpha(Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY);
 
-            if (hide || transportAlpha != STOCK_CONTROL_BACKGROUND || overlayAlpha != STOCK_CONTROL_BACKGROUND) {
+            boolean glass = GlassPlayerControlsPatch.ENABLED;
+            if (hide || glass || transportAlpha != STOCK_CONTROL_BACKGROUND
+                    || overlayAlpha != STOCK_CONTROL_BACKGROUND) {
                 styleControlButtons(rootView, hide, transportAlpha, overlayAlpha);
             }
-            if (hide || overlayAlpha != STOCK_CONTROL_BACKGROUND) {
+            if (hide || glass || overlayAlpha != STOCK_CONTROL_BACKGROUND) {
                 stylePillBackgrounds(rootView, hide, overlayAlpha);
             }
         } catch (Exception ex) {
@@ -679,7 +686,7 @@ public class PlayerPatch {
 
             Drawable styled = applyControlBackgroundAlpha(background, alpha);
             if (styled != background) {
-                pill.setBackground(styled);
+                GlassPlayerControlsPatch.install(pill, styled);
             }
             backgroundSnapshot = styled.getConstantState();
         }
@@ -697,12 +704,17 @@ public class PlayerPatch {
             return;
         }
 
-        PillBackground[] pills = new PillBackground[PILL_BACKGROUND_RESOURCE_NAMES.length];
-        for (int i = 0, length = pills.length; i < length; i++) {
+        int count = PILL_BACKGROUND_RESOURCE_NAMES.length;
+        PillBackground[] pills = new PillBackground[count + (GlassPlayerControlsPatch.ENABLED ? 2 : 0)];
+        for (int i = 0; i < count; i++) {
             pills[i] = new PillBackground(PILL_BACKGROUND_RESOURCE_NAMES[i]);
         }
+        if (GlassPlayerControlsPatch.ENABLED) {
+            pills[count] = new PillBackground("fullscreen_button");
+            pills[count + 1] = new PillBackground("mute_toggle_button");
+        }
 
-        controlsView.getViewTreeObserver().addOnPreDrawListener(() -> {
+        ViewTreeObserver.OnPreDrawListener listener = () -> {
             try {
                 for (PillBackground pill : pills) {
                     pill.update(controlsLayout, hide, alpha);
@@ -711,7 +723,10 @@ public class PlayerPatch {
                 Logger.printDebug(() -> "Could not style player overlay pill background", ex);
             }
             return true;
-        });
+        };
+        WindowListeners.addWhileAttached(controlsView,
+                observer -> observer.addOnPreDrawListener(listener),
+                observer -> observer.removeOnPreDrawListener(listener));
     }
 
     /**
@@ -722,7 +737,7 @@ public class PlayerPatch {
         if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) return;
 
         int alpha = controlBackgroundAlpha(Settings.PLAYER_OTHER_OVERLAY_BACKGROUND_OPACITY);
-        if (alpha != STOCK_CONTROL_BACKGROUND) {
+        if (GlassPlayerControlsPatch.ENABLED || alpha != STOCK_CONTROL_BACKGROUND) {
             styleControlButton(button, alpha);
         }
     }
@@ -734,9 +749,11 @@ public class PlayerPatch {
 
     private static Drawable applyControlBackgroundAlpha(Drawable background, int alpha) {
         // Mutate so the color does not leak into the same drawable used elsewhere.
-        Drawable styled = background.mutate();
-        setSolidColorOpacityRecursive(styled, alpha);
-        return styled;
+        if (alpha != STOCK_CONTROL_BACKGROUND) {
+            background = background.mutate();
+            setSolidColorOpacityRecursive(background, alpha);
+        }
+        return GlassPlayerControlsPatch.toGlass(background);
     }
 
     /**
@@ -772,7 +789,7 @@ public class PlayerPatch {
         if (background != null) {
             Drawable styled = applyControlBackgroundAlpha(background, alpha);
             if (styled != background) {
-                imageView.setBackground(styled);
+                GlassPlayerControlsPatch.install(imageView, styled);
             }
         }
     }
@@ -784,7 +801,7 @@ public class PlayerPatch {
             } else {
                 int alpha = transportAlpha == overlayAlpha || !TransportButtonIds.contains(imageView.getId())
                         ? overlayAlpha : transportAlpha;
-                if (alpha != STOCK_CONTROL_BACKGROUND) {
+                if (GlassPlayerControlsPatch.ENABLED || alpha != STOCK_CONTROL_BACKGROUND) {
                     styleControlButton(imageView, alpha);
                 }
             }

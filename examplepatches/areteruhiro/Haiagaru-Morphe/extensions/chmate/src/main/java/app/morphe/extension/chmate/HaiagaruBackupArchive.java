@@ -43,6 +43,7 @@ final class HaiagaruBackupArchive {
         roots.add(new Root("responses", HaiagaruSyncSnapshot.RESPONSES,
                 new File(context.getFilesDir(), "haiagaru-response-archive"), false));
         roots.add(new Root("archive", HaiagaruSyncSnapshot.THREAD_ARCHIVES, new File(external, "archive"), false));
+        roots.add(new Root("storm-logs", HaiagaruSyncSnapshot.THREAD_ARCHIVES, StormOfflineLogs.directory(context), false));
         roots.add(new Root("archive-origins", HaiagaruSyncSnapshot.THREAD_ARCHIVES, ArchiveOrigins.directory(context), false));
         // Native .idx companions contain per-response marks independently of
         // postDataList.json. Back them up even when DAT bodies are not selected.

@@ -1,7 +1,11 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["uiautomator2==3.15.4"]
+# ///
 """Install a patched APK on a device and check that its patches work.
 
-    python3 tools/device_test.py .tmp/<app>/<version>/out/<patched>.apk
+    uv run tools/device_test.py .tmp/<app>/<version>/out/<patched>.apk
 
 The APK is installed over the existing app, so its data is kept. The script never uninstalls an app,
 clears its data or signs in. It checks that:
@@ -11,7 +15,8 @@ clears its data or signs in. It checks that:
   - with a tracking patch applied, the ad permissions are gone and Analytics reports itself disabled
 
 The screenshot, logcat and package dump go to the version's `.tmp/` directory. App-specific checks
-come from the app's module in tools/device_flows/, which walks its screens.
+come from the app's module in tools/device_flows/, which walks its screens. uiautomator2 reads them
+through a helper that runs on the device during the test and stays there as /data/local/tmp/u2.apk.
 
 An emulator is used by default. A phone needs --physical, which needs the user's permission first.
 Exit codes: 0 all checks passed, 1 a check failed, 2 the test could not run, 3 the app's screens
@@ -26,12 +31,18 @@ import importlib.util
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 from check_updates import discover_apps
 from device_ui import FlowChanged, Ui
@@ -68,7 +79,7 @@ def analytics_disabled(manifest_tree: str) -> bool:
 
 
 def installed_version(package_dump: str) -> str | None:
-    match = re.search(r"^\s*versionName=(\S+)", package_dump, re.M)
+    match = re.search(r"^\s*versionName=(.*\S)", package_dump, re.M)
     return match.group(1) if match else None
 
 
@@ -131,6 +142,7 @@ def choose_device(devices_output: str, serial: str | None, physical: bool) -> st
 class Device:
     def __init__(self, serial: str) -> None:
         self.adb = (android_tool("adb", "platform-tools/adb"), "-s", serial)
+        self.reader: Any = None
 
     def shell(self, *command: str) -> str:
         return run(*self.adb, "shell", *command)
@@ -159,8 +171,62 @@ class Device:
     def log_since(self, started: str) -> str:
         return run(*self.adb, "logcat", "-d", "-b", "main,system,crash", "-T", started)
 
+    def screen_xml(self) -> str:
+        """Everything on the screen as XML. Works while the screen is moving, unlike `uiautomator dump`."""
+        try:
+            if not self.reader:
+                # Imported here so the unit tests and CI don't need the library.
+                import uiautomator2
+
+                self.reader = uiautomator2.connect_usb(self.adb[2])
+            return self.reader.dump_hierarchy()
+        except ImportError as error:
+            raise TestError(f"{error}; start the script with `uv run`") from error
+        except Exception as error:  # the library's errors share no public base class with adb's
+            raise TestError(f"uiautomator2 could not read the screen: {error}") from error
+
+    @contextmanager
+    def serve(self, name: str, content: str) -> Iterator[str]:
+        """Serve a small file from this computer and yield its address, which only the device can open."""
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(content.encode())
+
+            def log_message(self, *_: object) -> None:
+                pass
+
+        with HTTPServer(("127.0.0.1", 0), Handler) as server:
+            port = f"tcp:{server.server_port}"
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                run(*self.adb, "reverse", port, port)
+                try:
+                    yield f"http://127.0.0.1:{server.server_port}/{name}"
+                finally:
+                    run(*self.adb, "reverse", "--remove", port)
+            finally:
+                server.shutdown()
+
+    def close(self) -> None:
+        """Stop the helper, because Android allows only one UI automation client at a time."""
+        if self.reader:
+            self.reader.stop_uiautomator()
+            self.reader = None
+
     def screenshot(self, path: Path) -> None:
         path.write_bytes(run_binary(*self.adb, "exec-out", "screencap", "-p"))
+
+
+    def screen_colors(self) -> set[str]:
+        """Every color on the screen, as `#rrggbb`."""
+        raw = run_binary(*self.adb, "exec-out", "screencap")
+        # A short header with the width and height, then four bytes (RGBA) for each pixel.
+        width, height = struct.unpack_from("<II", raw)
+        pixels = memoryview(raw)[len(raw) - width * height * 4 :].cast("I")
+        return {f"#{color.to_bytes(4, 'little')[:3].hex()}" for color in set(pixels)}
 
 
 def evidence_dir(apk: Path) -> Path:
@@ -251,7 +317,10 @@ def main() -> int:
             raise TestError(f"no such file: {args.apk}")
         devices = run(android_tool("adb", "platform-tools/adb"), "devices")
         device = Device(choose_device(devices, args.serial, args.physical))
-        return test(args.apk.resolve(), device, not args.no_install, args.settle)
+        try:
+            return test(args.apk.resolve(), device, not args.no_install, args.settle)
+        finally:
+            device.close()
     except (TestError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

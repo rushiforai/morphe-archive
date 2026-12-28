@@ -1,0 +1,70 @@
+package: com.mobile.legends
+appName: Mobile Legends: Bang Bang
+version: "2.2.38.12583"
+pinnedVersions:
+  - "2.2.38.12583"
+extracted: workspace/mlbb/smali_full
+
+fingerprints:
+  - name: DisplayModeFingerprint
+    definingClass: "Lcom/moba/unityplugin/AndroidUtile;"
+    method: setDisplayMode
+    returnType: V
+    parameters:
+      - "Landroid/app/Activity;"
+      - "F"
+    requireBody: true
+    note: >-
+      Game Unity plugin method that picks a display mode for the requested FPS cap.
+      Not obfuscated; class, name and signature resolve it uniquely.
+
+  - name: FirebaseAnalyticsLogEventFingerprint
+    definingClass: "Lcom/google/firebase/analytics/FirebaseAnalytics;"
+    method: logEvent
+    returnType: V
+    parameters:
+      - "Ljava/lang/String;"
+      - "Landroid/os/Bundle;"
+    requireBody: true
+    note: >-
+      Firebase Analytics event entry point. Patching it drops all analytics events.
+
+  - name: FirebaseAnalyticsCollectionEnabledFingerprint
+    definingClass: "Lcom/google/firebase/analytics/FirebaseAnalytics;"
+    method: setAnalyticsCollectionEnabled
+    returnType: V
+    parameters:
+      - "Z"
+    requireBody: true
+    note: >-
+      Firebase Analytics collection switch. Forcing the boolean argument off
+      disables collection whenever the app enables it.
+
+  - name: InAppUpdateCheckFingerprint
+    definingClass: "Lcom/moba/unityplugin/InAppUpdateManager;"
+    method: CheckAppUpdateInfo
+    returnType: V
+    parameters:
+      - "Landroid/app/Activity;"
+    requireBody: true
+    note: >-
+      Game Unity plugin in-app update check entry point.
+
+  - name: InAppUpdateIsAvailableFingerprint
+    definingClass: "Lcom/moba/unityplugin/InAppUpdateManager;"
+    method: IsAvailable
+    returnType: Z
+    parameters: []
+    requireBody: true
+    note: >-
+      Game Unity plugin in-app update availability check.
+
+  - name: MlbbActivityResumeFingerprint
+    definingClass: "Lcom/moba/unityplugin/MobaGameUnityActivity;"
+    method: onResume
+    returnType: V
+    parameters: []
+    requireBody: true
+    note: >-
+      Game Unity activity resume lifecycle. The settings patch adds the
+      in-game switch button after the super call.

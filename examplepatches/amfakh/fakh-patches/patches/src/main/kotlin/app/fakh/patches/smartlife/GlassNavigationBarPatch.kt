@@ -176,11 +176,13 @@ val glassNavigationBarPatch = patch(
 
         // Newer apps pad the pages under the AI ask bar themselves: a layout listener of the ask bar's controller sets
         // each registered list's bottom padding to the ask bar's height on every layout. A second padding would fight
-        // it, so the bar's share goes into the padding that listener sets. The controller is found by its public
-        // registerRetreatTarget, the listener by its field of the controller's type; apps without an ask bar have neither.
+        // it, so the bar's share goes into the padding that listener sets. The controller also implements the morph
+        // registry, which distinguishes it from the activity that forwards registerRetreatTarget to it.
         var controller: String? = null
         classDefForEach { classDef ->
-            if (classDef.methods.any { it.name == "registerRetreatTarget" }) controller = classDef.type
+            if ("Lcom/thingclips/smart/ai/assistant/api/HeyEntryMorphRegistry;" in classDef.interfaces &&
+                classDef.methods.any { it.name == "registerRetreatTarget" }
+            ) controller = classDef.type
         }
         controller?.let { type ->
             var retreats = 0

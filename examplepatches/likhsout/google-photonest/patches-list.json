@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.2",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -525,6 +525,15 @@
             "Photonest Original (amber pinwheel, dark green)": "photonest",
             "Morphe classic (violet / teal pinwheel)": "morphe"
           }
+        },
+        {
+          "key": "icon-switcher",
+          "title": "In-app icon switcher",
+          "description": "Adds an \"App icon\" row to Morphe Settings that switches the launcher icon between nine extra styles without re-patching (Android 8+). To do this the launcher entry moves from the home activity to a launcher alias, so a home-screen shortcut from an older install may need to be added again. Turn off to leave the launcher entry exactly as stock.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
       ]
     },
@@ -1079,138 +1088,6 @@
       "options": []
     },
     {
-      "name": "GmsCore support",
-      "description": "Enables GmsCore / MicroG support and renames package for non-root installs. Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FC3F3C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "8.4.0.1038368332",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.3.0.1035852144",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.3.0.1034681970",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.3.0.1032258758",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.2.1.1030301731",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.2.1.1030128190",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.2.0.1026567706",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.2.0.1023899193",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.1.0.1023737660",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.1.0.1020990585",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "8.0.0.1011730683",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "package-name",
-          "title": "Package name",
-          "description": "Select a preset. To type your own name, use \"Custom package name\" below. Presets: Morphe default (app.morphe.android.apps.photos), Official (com.google.android.apps.photos), Clone (app.morphe.android.apps.photos.clone).",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "app.morphe.android.apps.photos",
-          "values": {
-            "Morphe default": "app.morphe.android.apps.photos",
-            "Official package": "com.google.android.apps.photos",
-            "Clone variant": "app.morphe.android.apps.photos.clone"
-          }
-        },
-        {
-          "key": "custom-package-name",
-          "title": "Custom package name",
-          "description": "Optional. Type your own package name (for example com.example.photos). When filled in, it overrides the \"Package name\" preset above. Leave empty to use the preset. Needs at least two dot-separated parts, each starting with a letter.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "",
-          "values": null
-        },
-        {
-          "key": "gms-provider",
-          "title": "GmsCore / MicroG provider",
-          "description": "Select which MicroG / GmsCore package to target. Use \"app.revanced\" for MicroG-RE 7.x / ReVanced GmsCore (app.revanced.android.gms), or \"app.morphe\" for Morphe MicroG 8.0+ (app.morphe.android.gms).",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "app.revanced",
-          "values": {
-            "Legacy MicroG-RE / ReVanced (app.revanced)": "app.revanced",
-            "Morphe MicroG 8.0+ (app.morphe)": "app.morphe"
-          }
-        }
-      ]
-    },
-    {
       "name": "Google Photos toolkit",
       "description": "Enables the Native Media Toolkit, Safe Offload, Storage Cleaner, and resumable Batch Export Queue inside Morphe Settings.",
       "default": true,
@@ -1403,6 +1280,138 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "MicroG support",
+      "description": "Enables GmsCore / MicroG support and renames package for non-root installs. Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FC3F3C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.3.0.1035852144",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.3.0.1034681970",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.3.0.1032258758",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.2.1.1030301731",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.2.1.1030128190",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.2.0.1026567706",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.2.0.1023899193",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.1.0.1023737660",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.1.0.1020990585",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.0.0.1011730683",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "package-name",
+          "title": "Package name",
+          "description": "Select a preset. To type your own name, use \"Custom package name\" below. Presets: Morphe default (app.morphe.android.apps.photos), Official (com.google.android.apps.photos), Clone (app.morphe.android.apps.photos.clone).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "app.morphe.android.apps.photos",
+          "values": {
+            "Morphe default": "app.morphe.android.apps.photos",
+            "Official package": "com.google.android.apps.photos",
+            "Clone variant": "app.morphe.android.apps.photos.clone"
+          }
+        },
+        {
+          "key": "custom-package-name",
+          "title": "Custom package name",
+          "description": "Optional. Type your own package name (for example com.example.photos). When filled in, it overrides the \"Package name\" preset above. Leave empty to use the preset. Needs at least two dot-separated parts, each starting with a letter.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "gms-provider",
+          "title": "GmsCore / MicroG provider",
+          "description": "Select which MicroG / GmsCore package to target. Use \"app.revanced\" for MicroG-RE 7.x / ReVanced GmsCore (app.revanced.android.gms), or \"app.morphe\" for Morphe MicroG 8.0+ (app.morphe.android.gms).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "Legacy MicroG-RE / ReVanced (app.revanced)": "app.revanced",
+            "Morphe MicroG 8.0+ (app.morphe)": "app.morphe"
+          }
+        }
+      ]
     },
     {
       "name": "Morphe settings",

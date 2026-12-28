@@ -80,6 +80,8 @@ public class Settings {
     public static final BooleanSetting HIDDEN_CHATS_MUTE = new BooleanSetting("hidden_chats_mute", true, NOT_REQUIRED);
     public static final BooleanSetting HIDE_REELS_FOLLOW_BUTTON = new BooleanSetting("hide_reels_follow_button", false, NOT_REQUIRED);
     public static final BooleanSetting HIDE_REELS_COMMENT_BAR = new BooleanSetting("hide_reels_comment_bar", false, NOT_REQUIRED);
+    public static final BooleanSetting HIDE_INSTANTS = new BooleanSetting("hide_instants", false, NOT_REQUIRED);
+    public static final BooleanSetting HIDE_COMMENT_EMOJI_ROW = new BooleanSetting("hide_comment_emoji_row", false, NOT_REQUIRED);
     public static final BooleanSetting REEL_SEEK_BAR = new BooleanSetting("reel_seek_bar", false, NOT_REQUIRED);
     public static final BooleanSetting REELS_EDGE_GESTURES = new BooleanSetting("reels_edge_gestures", false, NOT_REQUIRED);
     public static final BooleanSetting REELS_CLEAN_VIEW = new BooleanSetting("reels_clean_view", false, NOT_REQUIRED);
@@ -136,13 +138,13 @@ public class Settings {
     public static final BooleanSetting GLASS_DM_SCREEN = new BooleanSetting("liquid_glass_dm_screen", true, NOT_REQUIRED);
     // "_v2".."_v6" keys: earlier builds stored older defaults on devices; the new iOS 26
     // defaults only take effect under fresh keys.
-    public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius_v7", "3", NOT_REQUIRED);
+    public static final StringSetting GLASS_BLUR_RADIUS = new StringSetting("liquid_glass_blur_radius_v9", "2", NOT_REQUIRED);
     public static final StringSetting GLASS_REFRACTION = new StringSetting("liquid_glass_refraction_v5", "60", NOT_REQUIRED);
     public static final StringSetting GLASS_OPACITY = new StringSetting("liquid_glass_opacity_v6", "55", NOT_REQUIRED);
     public static final StringSetting GLASS_TINT = new StringSetting("liquid_glass_tint", "0", NOT_REQUIRED);
     public static final BooleanSetting GLASS_TILT_LIGHT = new BooleanSetting("liquid_glass_tilt_light", false, NOT_REQUIRED);
     public static final StringSetting GLASS_PILL_HEIGHT = new StringSetting("liquid_glass_height_v7", "54", NOT_REQUIRED);
-    public static final StringSetting GLASS_SIDE_MARGIN = new StringSetting("liquid_glass_side_margin_v8", "22", NOT_REQUIRED);
+    public static final StringSetting GLASS_SIDE_MARGIN = new StringSetting("liquid_glass_side_margin_v9", "19", NOT_REQUIRED);
     public static final StringSetting GLASS_ROUNDNESS = new StringSetting("liquid_glass_roundness", "100", NOT_REQUIRED);
     public static final BooleanSetting ROUNDED_POST_CORNERS = new BooleanSetting("rounded_post_corners", false, NOT_REQUIRED);
     public static final BooleanSetting CAROUSEL_PEEK = new BooleanSetting("carousel_peek", false, NOT_REQUIRED);

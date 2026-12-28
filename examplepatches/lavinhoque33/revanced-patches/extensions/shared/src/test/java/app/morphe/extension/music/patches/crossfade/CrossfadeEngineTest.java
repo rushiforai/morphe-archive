@@ -20,7 +20,8 @@ import org.junit.Test;
 
 public class CrossfadeEngineTest {
     private static final class Harness implements CrossfadeEngine.Output {
-        final CrossfadeEngine engine = new CrossfadeEngine(this);
+        long now;
+        final CrossfadeEngine engine = new CrossfadeEngine(this, Thread.currentThread(), () -> now);
         final Object first = new Object();
         final Map<Object, Integer> releases = new IdentityHashMap<>();
         final Map<Object, Float> anchors = new IdentityHashMap<>();
@@ -140,6 +141,73 @@ public class CrossfadeEngineTest {
         h.frames(in, 1, 512, 0, 0);
         assertEquals(2, h.envelopes.size());
         assertEquals(CrossfadeEngine.State.OVERLAPPING, h.engine.state());
+    }
+
+    @Test public void stalledIncomingKeepsTheSelectedNativeLoadAndNeverFadesLateFrames() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player pending = h.next(CrossfadeEngine.Kind.AUTO_ADVANCE);
+        h.now = 9_999;
+        assertFalse(h.engine.expirePreparation(true));
+        assertTrue(h.releases.isEmpty());
+        assertEquals(0f, h.anchors.get(pending.identity), 0);
+
+        h.now++;
+        assertTrue(h.engine.expirePreparation(true));
+        assertSame(pending.identity, h.selected);
+        assertEquals(1f, h.anchors.get(pending.identity), 0);
+        assertEquals(Integer.valueOf(1), h.releases.get(h.first));
+        h.frames(pending, 1, 512, 0, 1);
+        assertTrue(h.envelopes.isEmpty());
+        assertFalse(h.engine.expirePreparation(true));
+        assertEquals(CrossfadeEngine.State.STEADY, h.engine.state());
+    }
+
+    @Test public void cancelledQueueDispatchRestoresPlayingSourceInsteadOfSelectingAnEmptyPlayer() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player pending = h.next(CrossfadeEngine.Kind.AUTO_ADVANCE);
+        h.now = 10_000;
+        assertTrue(h.engine.expirePreparation(false));
+        assertSame(h.first, h.selected);
+        assertEquals(Integer.valueOf(1), h.releases.get(pending.identity));
+        assertNull(h.releases.get(h.first));
+        h.frames(pending, 1, 512, 0, 0);
+        assertTrue(h.envelopes.isEmpty());
+    }
+
+    @Test public void rapidReplacementAndLongPauseAllowTheLastLoadItsOwnReadinessWindow() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player pending = h.next(CrossfadeEngine.Kind.MANUAL_SKIP);
+        h.engine.nativeLoad();
+        h.now = 8_000;
+        h.engine.nativeLoad();
+        h.now = 9_000;
+        h.engine.pause(true);
+        h.now = 60_000;
+        assertFalse(h.engine.expirePreparation(true));
+        assertFalse(h.playing.get(h.first));
+        assertFalse(h.playing.get(pending.identity));
+        h.engine.pause(false);
+        h.now = 68_999;
+        assertFalse(h.engine.expirePreparation(true));
+        h.frames(pending, 1, 512, 0, 0);
+        h.now++;
+        assertFalse(h.engine.expirePreparation(true));
+        assertEquals(CrossfadeEngine.State.OVERLAPPING, h.engine.state());
+        assertEquals(2, h.envelopes.size());
+    }
+
+    @Test public void timeoutAfterDismissalCannotUnmuteOrReleaseTheNewTrack() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player pending = h.next(CrossfadeEngine.Kind.MANUAL_SKIP);
+        h.engine.dispose(pending.identity);
+        Object replacement = new Object();
+        h.engine.observe(replacement, 0, false);
+        h.now = 12_000;
+        assertFalse(h.engine.expirePreparation(true));
+        assertSame(replacement, h.engine.current().identity);
+        assertFalse(h.engine.current().playIntent);
+        assertNull(h.anchors.get(replacement));
+        assertNull(h.releases.get(replacement));
     }
 
     @Test public void realQueueAvailableAllowsAutomaticFadeWithoutNativeLinkedNextInput() {
@@ -324,6 +392,22 @@ public class CrossfadeEngineTest {
         h.frames(chained, 1, 512, 0, 0);
         assertTrue(h.envelopes.contains(in.identity));
         assertNotEquals(Float.valueOf(1), h.anchors.get(in.identity));
+    }
+
+    @Test public void aThirdTrackDoesNotStartTheFirstTracksFadeOutAllOverAgain() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player first = h.engine.current();
+        CrossfadeEngine.Player second = h.overlap();
+        h.frames(first, 1, 400000, 380000, 0.2f);
+        h.frames(second, 1, 400000, 380000, 0.9f);
+        CrossfadeEngine.Player third = h.overlap();
+
+        assertEquals(1, java.util.Collections.frequency(h.envelopes, first.identity));
+        assertEquals(2, java.util.Collections.frequency(h.envelopes, second.identity));
+        h.frames(first, 1, 480000, 480000, 0);
+        assertTrue(first.released);
+        assertFalse(second.released);
+        assertSame(third.identity, h.selected);
     }
 
     @Test public void reserveInvalidatesOldPrepareBeforeAllocation() {
@@ -765,6 +849,32 @@ public class CrossfadeEngineTest {
         assertEquals(Integer.valueOf(1), h.releases.get(h.first));
     }
 
+    @Test public void fasterIncomingSinkCannotCutAStillFadingOutgoingSource() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player outgoing = h.engine.current();
+        CrossfadeEngine.Player incoming = h.overlap();
+        h.now = 10_000;
+        h.frames(outgoing, 1, 470000, 460000, 0.05f);
+        h.frames(incoming, 1, 480512, 480512, 1);
+        assertFalse(outgoing.released);
+        h.now += 200;
+        h.frames(outgoing, 1, 480000, 479999, 0);
+        assertFalse(outgoing.released);
+        h.frames(outgoing, 1, 480000, 480000, 0);
+        assertEquals(Integer.valueOf(1), h.releases.get(h.first));
+    }
+
+    @Test public void aDeadDecoderCannotHoldAnOutgoingSourceAfterIncomingCompletion() {
+        Harness h = new Harness();
+        CrossfadeEngine.Player outgoing = h.engine.current();
+        CrossfadeEngine.Player incoming = h.overlap();
+        h.frames(outgoing, 1, 12345, 12345, 0.8f);
+        h.now = 10_000;
+        h.frames(incoming, 1, 480512, 480512, 1);
+        assertTrue(outgoing.released);
+        assertEquals(CrossfadeEngine.State.STEADY, h.engine.state());
+    }
+
     @Test public void audibleIncomingCompletionRetiresZeroGainOutgoingWithStalledHead() {
         Harness h = new Harness();
         CrossfadeEngine.Player outgoing = h.engine.current();
@@ -775,6 +885,9 @@ public class CrossfadeEngineTest {
         h.frames(incoming, 2, 481024, 480511, 1);
         assertFalse(outgoing.released);
         h.frames(incoming, 2, 481536, 480512, 1);
+        assertFalse("the outgoing server buffer can still be playing", outgoing.released);
+        h.now += 1_000;
+        h.frames(incoming, 2, 529536, 528512, 1);
         assertTrue(outgoing.released);
         h.frames(outgoing, 1, 480000, 480000, 0);
         h.engine.modeSwitch();

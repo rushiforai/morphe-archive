@@ -1,7 +1,8 @@
 # Glass design: how it is drawn and where the ideas come from
 
 The editor's Glass design (pick it under UI design) draws its surfaces as clear glass over soft glows. Two
-effects make it read as glass, and each one is a web version of an idea from another open project.
+effects make it read as glass. The surfaces and the presses are drawn with the optics of Morphe's own liquid glass
+(`editor/web/js/morpheglass.js`), and how they are used and how they move follows ideas from other open projects.
 
 ## The glass surfaces: a lens at the edges
 
@@ -9,7 +10,8 @@ The top bar, the tabs, dialogs, the menu and the snackbar bend what is behind th
 with no frost in the middle. For every size a displacement map is drawn once on a canvas and used through
 `backdrop-filter: url(#…)` with an SVG `feDisplacementMap`, then a small colour lift.
 
-- Idea and formula: [ntvien/liquid-glass](https://github.com/ntvien/liquid-glass), itself a port of
+- How far it bends: Morphe's shader, light through a curved bevel of crown glass by Snell's law (`glassBend`).
+- Idea: [ntvien/liquid-glass](https://github.com/ntvien/liquid-glass), itself a port of
   [Kyant0's](https://github.com/Kyant0) AGSL lens for Android. It is clear in the middle and has a band at the
   edge where every point moves inward along the edge's normal.
 - Code: `editor/web/js/layout.js`, in `lensFilter`, `LENS_ROLES` and `liquidSync`.
@@ -46,38 +48,45 @@ door that is not bending has no filter at all.
 The value wheel's numbers bend while they turn. On Full glass they split red and blue too, with the wheel's band
 splitting at its edge, and both fade with the bend, so a resting number is crisp.
 
+The wheel and the doors bend live page content, which WebGL can't read, so they keep the editor's own SVG map (`lensMap`
+in `layout.js`). Its bend falls to zero at the rim, unlike Morphe's, so bent and unbent content meet without a seam.
+
 The small numbered sub-settings pill beside a title (a lock while the setting is off) presses like the top bar's
 buttons.
 
 - Idea and numbers: the "Liquid glass when held" bottom bar of
   [SysAdminDoc/HushFeed](https://github.com/SysAdminDoc/HushFeed), a TikTok patch:
-  - `GlassLens.java`: the tab shader, how far and how unevenly the words bend.
   - `SeeThroughBottomBar.java`: the swell, the press and release timing, and the release spring
     `from · e^(-4t) · cos(2.5πt)`.
   - `GlassEdgeLight.java`: the 2 dp lit rim.
   
-  The editor keeps its swell (1.3×), the items growing (1.15×), the fill clearing 40% and the spring, with a 150 ms
+  The editor keeps its swell (1.3×), the items growing (1.21× since Dec 28, 1.15× before), the fill clearing 40% and the spring, with a 150 ms
   press, a slide of about 240 ms across a tab row and a 480 ms release. The colour split is 10% weaker than in the
   first version. A dropdown pill spans the row, so it swells evenly by 7.5 px in width and height.
-- How it is drawn on the web:
-  - A text-only copy of the control lies exactly over it.
-  - The copy is bent by one displacement map through three `feDisplacementMap` passes, one each for red,
-    green and blue, recombined with `screen` blends.
-  - The control's own words are hidden only where the glass is.
-  - A displacement map moves whole pixels, which makes word edges step. Where a CSS pixel has fewer than three
-    screen pixels (a computer screen), the copy is laid out up to twice as large with `zoom` and scaled back, so the
-    bend works on finer pixels. A phone already has them.
-  - The bend is measured in pixels from where the words end, so short and long labels bend alike. Tabs and pills
-    draw the two ends of the map at their real size over a neutral middle.
-  - The lit rim is drawn with CSS: a gradient border masked to 2 px.
-- Code: `editor/web/js/liquid.js`, with its styles in `editor/web/css/glass.css` (`.lqbub`). `glideRun` in
-  `list-glide.js` hands these controls to it whenever the Glass design is on.
+- How the glass is drawn: Morphe's liquid glass shader, from [Morphe Patches pull request 6768](https://github.com/MorpheApp/morphe-patches/pull/6768)
+  (`LiquidGlassEngine.java`, GPLv3), translated from Android's AGSL to WebGL 2:
+  - The words and icons of the control are painted as a picture on the screen's own pixels, again only when something
+    in it changes. The shader bends that picture on a canvas (`.lqgl`) over the control: refraction toward the rim,
+    red and blue bent apart (five looks through the glass), the soft light from above, the lit rim.
+  - A web page can't read back what is behind it, so where there are no words the glass is see-through and the
+    control's own fill (`.lqbub`) shows. Morphe's tint, shadow and touch glow are left out: the page draws those.
+  - Stronger than Morphe's since Dec 28: twice the bend (`LENS_SHIFT` .44, Morphe .22) over a wider rim (`LENS_BAND`
+    .72, Morphe .6). Single buttons bend 20% more than before, as an icon melts sooner than a word.
+  - Along the straight sides of a wide glass the bend never moves a word further than the glass goes inward, so nothing
+    is read backwards (at twice the bend the words stood mirrored along the top and bottom edge). The wheel's and the
+    doors' maps (`lensMap`) follow the same rule. The bend's strength costs nothing: only its numbers change.
+  - The editor's own additions: the words grow evenly toward the glass's middle, those near its two ends split red
+    and blue a little more, and the rim splits too.
+  - The control's own words are hidden only where the glass draws them.
+  - The canvas and its program are made while the screen is idle, and used again for every press.
+- Code: `editor/web/js/liquid.js` (how it moves, the words' picture) and `morpheglass.js` (the shader), with styles in
+  `editor/web/css/glass.css` (`.lqbub`, `.lqgl`). `glideRun` in `list-glide.js` hands these controls to it whenever the
+  Glass design is on.
 
 What was learned along the way, from [kube.io](https://kube.io) and from Aave's "Building Glass for the Web":
 
-- Skia samples a displacement map nearest-neighbour, so maps are drawn at screen pixels.
-- Words bent over their unbent selves look doubled, so the original words hide under the copy.
-- A map is only drawn once the browser has decoded it, so the words switch to the copy only after that.
+- Skia samples a displacement map nearest-neighbour, so the surfaces' maps are drawn at screen pixels.
+- Words bent over their unbent selves look doubled, so the original words hide under the bent ones.
 
 ## Device levels
 
@@ -87,10 +96,10 @@ its System WebView changes. Each level drops one more costly part:
 
 | Level | Glass surfaces | Pressing a control |
 | --- | --- | --- |
-| Full | lens on bars, tabs, dialogs, menu, snackbar, picked thumbs | words bent in three passes (colour split), split rim, lit rim |
-| Light | lens on bars, tabs, dialogs, menu, snackbar | words bent in one pass (no colour split), split rim, lit rim |
-| Flat | no `backdrop-filter` | no copy and no filter: the glass swells, slides, wobbles and lights its rim |
+| Full | lens on bars, tabs, dialogs, menu, snackbar, picked thumbs | Morphe's glass with its colour split, split rim, lit rim |
+| Light | lens on bars, tabs, dialogs, menu, snackbar | Morphe's glass, one look through it (no colour split in the words), split rim, lit rim |
+| Flat | no `backdrop-filter` | no canvas: the glass swells, slides, wobbles and lights its rim |
 
-The bend maps are pictures, made by size while the screen is idle and decoded ahead, so a press only moves them.
-To measure without that, set `localStorage["morphe-visual-editor-v1-liquidwarm"] = "0"`. With reduced motion
+A phone without WebGL 2 presses as Flat whatever its level, and so does a press whose canvas the graphics chip takes
+away. With reduced motion
 asked for, nothing moves.

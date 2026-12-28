@@ -1262,8 +1262,10 @@ public final class LocketFilmStyle {
         private void syncFisheyeRenderEffect() {
             View target = lastPreviewView;
             Preset preset = presetFor(LocketSettings.getCameraFilmStyle());
-            boolean gray = Build.VERSION.SDK_INT >= 31 && preset.saturation == 0 && hasTexture(target);
-            boolean fisheye = Build.VERSION.SDK_INT >= 33 && !fisheyeShaderFailed && "fisheye".equals(preset.id);
+            boolean texture = hasTexture(target);
+            boolean gray = Build.VERSION.SDK_INT >= 31 && preset.saturation == 0 && texture;
+            boolean fisheye = Build.VERSION.SDK_INT >= 33 && !fisheyeShaderFailed && texture
+                    && "fisheye".equals(preset.id);
             boolean want = target != null && LocketSettings.isCameraFilmStyleActive() && (gray || fisheye);
             if (!want) {
                 if (effectApplied && effectTarget != null) {
@@ -1430,7 +1432,7 @@ public final class LocketFilmStyle {
                 + "  vec4 r = uInput.eval(clamp(pos + shift, lo, hi));\n"
                 + "  vec4 g = uInput.eval(clamp(pos, lo, hi));\n"
                 + "  vec4 b = uInput.eval(clamp(pos - shift, lo, hi));\n"
-                + "  return vec4(r.r, g.g, b.b, 1.0);\n"
+                + "  return vec4(r.r, g.g, b.b, g.a);\n"
                 + "}\n";
 
         /** The style strip belongs to the camera, not to the photo under review. */

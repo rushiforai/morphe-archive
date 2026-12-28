@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T04:52:54",
-  "description": "## [1.13.0](https://github.com/WZSE/aapam-patches/compare/v1.12.1...v1.13.0) (2026-12-25)\n\n### ✨ New Features\n\n* **cheq:** disable spying, security checks, and asset DEX protection ([0754db3](https://github.com/WZSE/aapam-patches/commit/0754db39084ffb35f138acaf4c9e7514018d645e))\n* **jiohotstartv:** add hide 4K badge patch ([76b6c94](https://github.com/WZSE/aapam-patches/commit/76b6c94916aa020fd6bcb12e661ba4c07627142d))\n* **truephone:** add disable ads patch and strip ad SDK payloads ([419035d](https://github.com/WZSE/aapam-patches/commit/419035dbc081f9e39d03f6f9830e5bd0112e4f4b))",
-  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.13.0/patches-1.13.0.mpp",
+  "created_at": "2026-12-27T06:35:17",
+  "description": "## [1.14.0](https://github.com/WZSE/aapam-patches/compare/v1.13.0...v1.14.0) (2026-12-27)\n\n### 🐛 Bug Fixes\n\n* **jiohotstartv:** enable hide 4K badge patch by default ([760279a](https://github.com/WZSE/aapam-patches/commit/760279a2038f0f82969f8bac58cdbc2a1cba9511))\n\n### ✨ New Features\n\n* **cred:** add Spoof Contacts patch with custom contacts support ([a87cf0c](https://github.com/WZSE/aapam-patches/commit/a87cf0cfb994eeeb687aab64b4387cca4b287eb0))\n* **jiohotstartv:** add hide live brand badge patch ([c4f29d7](https://github.com/WZSE/aapam-patches/commit/c4f29d7fcab0a086f830f5c5c3dbdfd4780920a4))\n* **jiohotstartv:** add hide live view counter patch ([ca11876](https://github.com/WZSE/aapam-patches/commit/ca11876b49814a0921e3b576283e564a844f25ba))",
+  "download_url": "https://github.com/WZSE/aapam-patches/releases/download/v1.14.0/patches-1.14.0.mpp",
   "signature_download_url": "",
-  "version": "1.13.0"
+  "version": "1.14.0"
 }

@@ -65,6 +65,12 @@ final class PostLimitRules {
     }
     static boolean lineCharacters(Map<String,String> values){return positive(values.get("BBS_MAX_LINE_CHARS"))>0||positive(values.get("BBS_MAX_LINE_BYTES"))==0&&!"bytes".equalsIgnoreCase(values.get("BBS_MAX_LINE_UNIT"));}
     static boolean lineCharacters(Map<String,String> values,String board){return lineMaximum(values)>0?lineCharacters(values):lineMaximum(values,board)==0;}
+    /** Compact counter in the server-defined posting unit. Unknown bounds use ?. */
+    static String compact(String name, Result result, Limit limit) {
+        boolean known=limit.maximum>0&&limit.measure!=null;
+        String unit=limit.measure==null||"文字".equals(limit.unit)?"字":"B";
+        return name+" "+result.used+"/"+(known?String.valueOf(limit.maximum):"?")+unit;
+    }
     static String summary(String name,Result result,Limit limit){
         StringBuilder out=new StringBuilder(name).append("：").append(result.characters).append("文字");
         if(limit.maximum<1||limit.measure==null)return out.append("（上限未取得）").toString();

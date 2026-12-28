@@ -10,19 +10,23 @@
  *
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-12-10.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.video;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -403,6 +407,8 @@ public class AdvancedVideoQualityMenuPatch {
                 return;
             }
 
+            keepQualityListScrollable(list);
+
             Context context = view.getContext();
             View handle = new View(context);
             handle.setBackgroundResource(
@@ -417,6 +423,46 @@ public class AdvancedVideoQualityMenuPatch {
             list.addView(handle, 0, params);
         } catch (Exception ex) {
             Logger.printException(() -> "addDragHandle failure", ex);
+        }
+    }
+
+    /**
+     * The old quality sheet puts its title, choices and footer in a single ListView. Keep vertical
+     * drags inside that list when it overflows, leaving the separate handle for moving the sheet.
+     * Check on each gesture since rotation and changes to the available qualities can both change this.
+     */
+    static void keepQualityListScrollable(LinearLayout sheet) {
+        for (int i = 0; i < sheet.getChildCount(); i++) {
+            if (sheet.getChildAt(i) instanceof ListView list) {
+                list.setOnTouchListener(new QualityListTouch());
+                return;
+            }
+        }
+    }
+
+    private static final class QualityListTouch implements View.OnTouchListener {
+        private boolean restoreNestedScrolling;
+
+        @Override
+        public boolean onTouch(View view, MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                ListView list = (ListView) view;
+                if (list.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                        && (list.canScrollList(1) || list.canScrollList(-1))) {
+                    list.getParent().requestDisallowInterceptTouchEvent(true);
+                    // AbsListView starts a nested scroll on every move, even after stopNestedScroll().
+                    if (list.isNestedScrollingEnabled()) {
+                        restoreNestedScrolling = true;
+                        list.setNestedScrollingEnabled(false);
+                    }
+                }
+            } else if (restoreNestedScrolling && (action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_CANCEL)) {
+                view.setNestedScrollingEnabled(true);
+                restoreNestedScrolling = false;
+            }
+            return false;
         }
     }
 

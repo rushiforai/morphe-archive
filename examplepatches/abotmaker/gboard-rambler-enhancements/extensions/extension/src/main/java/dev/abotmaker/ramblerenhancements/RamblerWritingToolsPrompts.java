@@ -187,6 +187,8 @@ public final class RamblerWritingToolsPrompts {
         public final String label;
         public final String instruction;
         public final boolean showInMainPanel;
+        /** AI service for this prompt; empty for the usual one. */
+        public final String service;
 
         public SavedPrompt(String id, String label, String instruction) {
             this(id, label, instruction, true);
@@ -194,6 +196,16 @@ public final class RamblerWritingToolsPrompts {
 
         public SavedPrompt(
                 String id, String label, String instruction, boolean showInMainPanel) {
+            this(id, label, instruction, showInMainPanel, "");
+        }
+
+        public SavedPrompt(
+                String id,
+                String label,
+                String instruction,
+                boolean showInMainPanel,
+                String service) {
+            this.service = RamblerWritingToolsByokClient.normalizeServiceId(service);
             this.id = id == null ? "" : id.trim();
             this.instruction = normalizeInstruction(instruction);
             String cleanLabel = normalizeLabel(label);
@@ -363,6 +375,17 @@ public final class RamblerWritingToolsPrompts {
         return false;
     }
 
+    /** The AI service of the saved prompt with this instruction; empty for the usual one. */
+    static String serviceForInstruction(Context context, String instruction) {
+        String norm = normalizeInstruction(instruction);
+        for (SavedPrompt prompt : readPrompts(context)) {
+            if (prompt.instruction.equalsIgnoreCase(norm)) {
+                return prompt.service;
+            }
+        }
+        return "";
+    }
+
     /**
      * Toggles saving an instruction directly from the AI Write input bar.
      *
@@ -402,12 +425,23 @@ public final class RamblerWritingToolsPrompts {
             String label,
             String instruction,
             boolean showInMainPanel) {
+        return upsertPrompt(context, id, label, instruction, showInMainPanel, "");
+    }
+
+    public static SavedPrompt upsertPrompt(
+            Context context,
+            String id,
+            String label,
+            String instruction,
+            boolean showInMainPanel,
+            String service) {
         String normInstr = normalizeInstruction(instruction);
         if (normInstr.isEmpty()) {
             return null;
         }
         String resolvedId = (id == null || id.trim().isEmpty()) ? newPromptId() : id.trim();
-        SavedPrompt item = new SavedPrompt(resolvedId, label, normInstr, showInMainPanel);
+        SavedPrompt item = new SavedPrompt(
+                resolvedId, label, normInstr, showInMainPanel, service);
         List<SavedPrompt> list = new ArrayList<SavedPrompt>(readPrompts(context));
         int replacedIndex = -1;
         for (int i = 0; i < list.size(); i++) {
@@ -494,7 +528,8 @@ public final class RamblerWritingToolsPrompts {
             if (current.id.equals(target)) {
                 if (current.showInMainPanel != showInMainPanel) {
                     list.set(i, new SavedPrompt(
-                            current.id, current.label, current.instruction, showInMainPanel));
+                            current.id, current.label, current.instruction, showInMainPanel,
+                            current.service));
                     changed = true;
                 }
                 break;
@@ -660,6 +695,9 @@ public final class RamblerWritingToolsPrompts {
                     obj.put("label", prompt.displayLabel());
                     obj.put("instruction", prompt.instruction);
                     obj.put("showInMainPanel", prompt.showInMainPanel);
+                    if (!prompt.service.isEmpty()) {
+                        obj.put("service", prompt.service);
+                    }
                     array.put(obj);
                     if (array.length() >= MAX_SAVED_PROMPTS) {
                         break;
@@ -699,7 +737,8 @@ public final class RamblerWritingToolsPrompts {
                 }
                 String label = obj.optString("label", "");
                 boolean showInMainPanel = obj.optBoolean("showInMainPanel", true);
-                result.add(new SavedPrompt(id, label, instruction, showInMainPanel));
+                result.add(new SavedPrompt(
+                        id, label, instruction, showInMainPanel, obj.optString("service", "")));
                 if (result.size() >= MAX_SAVED_PROMPTS) {
                     break;
                 }
@@ -765,6 +804,31 @@ public final class RamblerWritingToolsPrompts {
         }
         int requestIdx = prompt.indexOf(V10_REQUEST_MARKER);
         return requestIdx >= 0 ? prompt.substring(requestIdx) : prompt;
+    }
+
+    /**
+     * Drops what was asked earlier from the live request, when its instruction is the given one.
+     * Each saved prompt works on the original text, so one must not colour the next.
+     */
+    static String withoutEarlierInstructions(String prompt, String instruction) {
+        if (prompt == null || instruction == null) {
+            return prompt;
+        }
+        String live = extractLiveRequestSection(prompt);
+        String current = extractLastTagContent(live, "INSTRUCTION");
+        if (current == null || !current.trim().equals(instruction.trim())) {
+            return prompt;
+        }
+        String cleaned = live;
+        for (String tag : new String[] {"PREVIOUS_INSTRUCTIONS", "PREVIOUS_AI_DRAFTS"}) {
+            String close = "</" + tag + ">";
+            int end = cleaned.lastIndexOf(close);
+            int start = end < 0 ? -1 : cleaned.lastIndexOf("<" + tag + ">", end);
+            if (start >= 0) {
+                cleaned = cleaned.substring(0, start) + cleaned.substring(end + close.length());
+            }
+        }
+        return prompt.substring(0, prompt.length() - live.length()) + cleaned;
     }
 
     static String extractLastTagContent(String text, String tag) {

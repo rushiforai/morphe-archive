@@ -34,8 +34,12 @@ final class JoplinSystemTypefaces {
     private static Typeface originalNativeDefault;
     private static boolean captured;
     private static boolean applied;
+    private static volatile Typeface paintDefault;
 
     private JoplinSystemTypefaces() {}
+
+    /** Custom regular face for paints created without a typeface; null when off. */
+    static Typeface paintDefault() { return paintDefault; }
 
     /** The untouched system default, valid even after {@link #apply}. */
     static synchronized Typeface systemDefault() {
@@ -72,6 +76,7 @@ final class JoplinSystemTypefaces {
             }
         }
         if (setNativeDefault(regular)) done++;
+        paintDefault = regular;
         applied = true;
         Log.i(TAG, "Global typeface override active (" + done + "/6 paths)");
     }
@@ -89,6 +94,7 @@ final class JoplinSystemTypefaces {
             } catch (RuntimeException ignored) {}
         }
         setNativeDefault(originalNativeDefault != null ? originalNativeDefault : originalFields.get("DEFAULT"));
+        paintDefault = null;
         applied = false;
         Log.i(TAG, "Global typeface override removed");
     }

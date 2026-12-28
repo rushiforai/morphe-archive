@@ -1,4 +1,4 @@
-## BYD Destroyer 05 Suite
+## BYD DESTROYER SUITE
 
 Apps, [Morphe](https://morphe.software) patches, and tools made to work together on BYD Destroyer 05 (DiLink) head units without Google services:
 
@@ -13,6 +13,7 @@ Apps, [Morphe](https://morphe.software) patches, and tools made to work together
 - **[YouTube Music & Spotify](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer)** — Adds Now playing live card & lyrics support for the patched Google Maps Automotive, and BYD Destroyer Assistant autoplay integration for BYD head units.
 - **[Files by Google](https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer)** — MicroG-RE, Android 10, and USB drive support for Files by Google on DiLink head units.
 - **[Files (DocumentsUI)](https://github.com/darkfakinaway69/documentsui-for-byd-destroyer)** — Runs Google's Files (DocumentsUI) on Android 10 BYD head units with internal storage, Downloads, SD card, and USB drive support.
+- **[Google TTS Morphe](https://github.com/darkfakinaway69/google-tts-for-byd-destroyer)** — Google's text-to-speech voices in 81 languages and variants on head units without Google services, for the patched Google Maps Automotive, BYD Destroyer Assistant, BYD Destroyer Services, and other apps.
 
 **Tools**
 - **[LiveKit wake word maker](https://github.com/darkfakinaway69/livekit-wakeword-maker)** — Generates custom on-device `.onnx` wake word models on your own Windows PC, free, for BYD Destroyer Assistant 1.1.12 and newer. An NVIDIA graphics card is recommended; without one it takes many hours.
@@ -28,7 +29,7 @@ cars without Google services.
 
 ## Install
 
-1. Install [MicroG-RE](https://github.com/MorpheApp/MicroG-RE).
+1. Install [Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases) **8.0 or newer** and open it once. It installs next to MicroG 7 and copies its accounts.
 2. Download **Files by Google 1.13458.1032388827.0-release** (arm64-v8a, nodpi)
    [from APKMirror](https://www.apkmirror.com/apk/google-inc/files-go/files-by-google-1-13458-1032388827-0-release-release/files-by-google-1-13458-1032388827-0-release-5-android-apk-download/).
 3. In Morphe Manager, add this patch source: `https://github.com/darkfakinaway69/files-by-google-for-byd-destroyer`
@@ -39,7 +40,7 @@ cars without Google services.
 
 | Patch | What it does |
 |---|---|
-| MicroG-RE support | Runs Files without Google Play services, using MicroG-RE. Replaces the original app (uninstall it first if Android refuses). |
+| MicroG-RE support | Runs Files without Google Play services, using Morphe MicroG 8.0 or newer (`1.1.4` and older: MicroG 7). Replaces the original app (uninstall it first if Android refuses). |
 | USB drives | Files only shows USB drives on Android 12 and newer: this makes them show on the head unit's Android 10, under **USB storage**, so you can install APKs and copy files from them. Files opens the drive directly where the head unit lets apps read it, and otherwise asks once for access to it. To eject, use the car's settings or unplug it. |
 | Install apps | Fixes installing APKs from Files, which stopped with "Canceling…" right after Install was pressed. |
 | Disable Recents | Optional. Removes the Recents row from the Browse screen (and from the Two panes folder pane). |

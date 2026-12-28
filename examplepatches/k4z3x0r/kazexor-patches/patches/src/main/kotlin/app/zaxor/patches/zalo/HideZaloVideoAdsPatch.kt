@@ -191,7 +191,7 @@ internal val hideZaloVideoAdsPatch = patch {
         hooks += outstreamMode
 
         // 4b. Outstream loader: report zero loaded ads. Optional; target 4 already disables it.
-        OutstreamAdsLoadFingerprint.methodOrNull?.let { outstreamLoad ->
+        OutstreamAdsLoadFingerprint.method.let { outstreamLoad ->
             check(outstreamLoad.implementation!!.registerCount - outstreamLoad.parameters.size - 1 >= 1)
             outstreamLoad.returnEarlyWhenHidden(0, 0, """
                 const/4 v0, 0x0

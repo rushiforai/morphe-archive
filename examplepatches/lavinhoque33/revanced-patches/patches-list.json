@@ -2288,6 +2288,7 @@
           "default": "app.revanced",
           "values": {
             "ReVanced MicroG": "app.revanced",
+            "RVX GmsCore": "app.rvx",
             "Morphe MicroG (8 or newer)": "app.morphe",
             "Original MicroG": "com.google",
             "Vanced MicroG": "com.mgoogle",
@@ -2375,6 +2376,7 @@
           "default": "app.revanced",
           "values": {
             "ReVanced MicroG": "app.revanced",
+            "RVX GmsCore": "app.rvx",
             "Morphe MicroG (8 or newer)": "app.morphe",
             "Original MicroG": "com.google",
             "Vanced MicroG": "com.mgoogle",

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Written by lavinhoque33, 2026-11-20
  */
@@ -27,8 +28,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-import java.util.Set;
-
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 34)
 public class FeedSubtitleTest {
@@ -41,8 +40,6 @@ public class FeedSubtitleTest {
             + "lockup_metadata_ue.eml-fe|737eb9112e8e9f54|ContainerType|";
     private static final String MODERN = HEADER + "ContainerType|content_metadata.eml-fe|a144fbab0751cd44|"
             + "ContainerType|ContainerType|ContainerType|TextType|";
-    private static final String LEARNED_CLASSIC = "video_lockup_with_attachment.eml-fe|video_lockup.eml-fe|"
-            + "video_lockup_metadata.eml-fe|lockup_metadata.eml-fe";
     private static final String FULL = "Channel 24 · 4.7M views · 2 days ago";
 
     @Test
@@ -144,39 +141,27 @@ public class FeedSubtitleTest {
     }
 
     @Test
-    public void badgeStillLearnsNormallyAndOwnsItsCountWhenBothFieldsAreHidden() {
+    public void badgeNeverHidesViewsImplicitlyAndKeepsItsCountWhenBothFieldsAreHidden() {
         SpannableString text = attachOriginalViewCount(new SpannableString(FULL));
         String count = "4.7\u00a0M";
         assertEquals(count, attachedViewCount(text));
 
-        CharSequence unlearned = transformSubtitle(CLASSIC, text, true, false, false, Set.of());
-        assertEquals(FULL, unlearned.toString());
-        assertEquals(count, attachedViewCount(unlearned));
-
-        CharSequence learned = transformSubtitle(CLASSIC, text, true, false, false, Set.of(LEARNED_CLASSIC));
-        assertEquals("Channel 24 · 2 days ago", learned.toString());
-        assertEquals(count, attachedViewCount(learned));
-
-        CharSequence ageHidden = transformSubtitle(CLASSIC, text, true, false, true, Set.of());
+        assertSame(text, transformSubtitle(CLASSIC, text, true, false, false));
+        CharSequence ageHidden = transformSubtitle(CLASSIC, text, true, false, true);
         assertEquals("Channel 24 · 4.7M views", ageHidden.toString());
         assertEquals(count, attachedViewCount(ageHidden));
 
-        CharSequence ageHiddenWithBadge = transformSubtitle(CLASSIC, text, true, false, true,
-                Set.of(LEARNED_CLASSIC));
-        assertEquals("Channel 24", ageHiddenWithBadge.toString());
-        assertEquals(count, attachedViewCount(ageHiddenWithBadge));
-
-        CharSequence viewsHidden = transformSubtitle(CLASSIC, text, true, true, false, Set.of());
+        CharSequence viewsHidden = transformSubtitle(CLASSIC, text, true, true, false);
         assertEquals("Channel 24 · 2 days ago", viewsHidden.toString());
         assertEquals(count, attachedViewCount(viewsHidden));
 
-        CharSequence hidden = transformSubtitle(CLASSIC, text, true, true, true, Set.of());
+        CharSequence hidden = transformSubtitle(CLASSIC, text, true, true, true);
         assertEquals("Channel 24", hidden.toString());
         assertEquals(count, attachedViewCount(hidden));
-        assertSame(hidden, transformSubtitle(CLASSIC, hidden, true, true, true, Set.of()));
+        assertSame(hidden, transformSubtitle(CLASSIC, hidden, true, true, true));
         assertNull(attachedViewCount(hide(CLASSIC, new SpannableString(FULL), true, true)));
 
-        CharSequence emptyRow = transformSubtitle(MODERN, "4.7M views · 2 days ago", true, true, true, Set.of());
+        CharSequence emptyRow = transformSubtitle(MODERN, "4.7M views · 2 days ago", true, true, true);
         assertEquals("\u200b", emptyRow.toString());
         assertEquals(count, attachedViewCount(emptyRow));
     }
@@ -205,7 +190,7 @@ public class FeedSubtitleTest {
     }
 
     private static CharSequence hide(String path, CharSequence text, boolean views, boolean age) {
-        return transformSubtitle(path, text, false, views, age, Set.of());
+        return transformSubtitle(path, text, false, views, age);
     }
 
     private static void setSpan(SpannableString text, Object span, int start, int end) {

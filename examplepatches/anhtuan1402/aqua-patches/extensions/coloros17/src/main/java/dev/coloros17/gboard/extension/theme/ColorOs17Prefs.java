@@ -117,6 +117,10 @@ public final class ColorOs17Prefs {
     public static void notifyChanged() {
         VERSION.incrementAndGet();
         cachedConfig = null;
+        try {
+            dev.coloros17.gboard.extension.runtime.ColorOs17KeyboardRuntime.onConfigChanged();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static SharedPreferences prefs(Context context) {

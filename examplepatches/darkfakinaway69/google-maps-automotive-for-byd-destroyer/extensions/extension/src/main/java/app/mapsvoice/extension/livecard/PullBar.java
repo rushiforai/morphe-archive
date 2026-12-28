@@ -54,6 +54,25 @@ public final class PullBar extends View {
         setContentDescription("Pull to close the card");
     }
 
+    /**
+     * In portrait, where the bar lies above the card: the space between the pill and the card, and how far its touch area reaches
+     * into the card (into its empty edge), so that it stays off what Maps shows above.
+     */
+    public static final int ABOVE_GAP_DP = 6, ABOVE_IN_DP = 12;
+    /** Portrait: the bar lies above the card, and a pull down closes it. */
+    private boolean above;
+
+    public void setAbove(boolean above) {
+        if (this.above == above) return;
+        this.above = above;
+        invalidate();
+    }
+
+    /** How far the finger is from where it went down, toward closing the card. */
+    private float pulled(MotionEvent e) {
+        return above ? e.getRawY() - downY : (e.getRawX() - downX) * edge;
+    }
+
     public void setListener(Listener listener) {
         this.listener = listener;
     }
@@ -85,6 +104,12 @@ public final class PullBar extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         float w = dp(PILL_W), h = dp(PILL_H);
+        if (above) {   // the pill on its side, just above the card
+            float x = (getWidth() - h) / 2f, y = getHeight() - dp(ABOVE_IN_DP) - dp(ABOVE_GAP_DP) - w;
+            pill.set(x, y, x + h, y + w);
+            canvas.drawRoundRect(pill, w / 2f, w / 2f, paint);
+            return;
+        }
         float left = cardOnRight ? getWidth() - pillGap() - w : pillGap();
         float top = (getHeight() - h) / 2f;
         pill.set(left, top, left + w, top + h);
@@ -106,19 +131,19 @@ public final class PullBar extends View {
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 if (velocity != null) velocity.addMovement(e);
-                float dx = (e.getRawX() - downX) * edge;
-                if (!pulling && Math.abs(e.getRawX() - downX) > slop) pulling = true;
+                float dx = pulled(e);
+                if (!pulling && Math.abs(dx) > slop) pulling = true;
                 if (pulling && listener != null) listener.onPull(dx);
                 return true;
             }
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
-                float dx = (e.getRawX() - downX) * edge;
+                float dx = pulled(e);
                 float v = 0;
                 if (velocity != null) {
                     velocity.addMovement(e);
                     velocity.computeCurrentVelocity(1000);
-                    v = velocity.getXVelocity() * edge;
+                    v = above ? velocity.getYVelocity() : velocity.getXVelocity() * edge;
                     velocity.recycle();
                     velocity = null;
                 }

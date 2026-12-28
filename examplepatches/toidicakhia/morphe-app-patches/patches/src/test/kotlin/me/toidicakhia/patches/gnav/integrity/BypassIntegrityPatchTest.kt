@@ -49,8 +49,11 @@ class BypassIntegrityPatchTest {
         assertEquals("Disable signature & license verification", gnavBypassIntegrityPatch.name)
         assertTrue(gnavBypassIntegrityPatch.default)
         assertTrue(gnavBypassIntegrityPatch.compatibility?.contains(GNAV_COMPATIBILITY) == true)
+        assertTrue(gnavBypassPairIpPatch in gnavBypassIntegrityPatch.dependencies)
         val targets = GNAV_COMPATIBILITY.targets
-        assertEquals(listOf("3.0", "2.9", "2.8", "2.7"), targets.map { it.version })
+        assertEquals(listOf("3.1"), targets.map { it.version })
+        assertEquals(2213, targets.single().versionCodes?.values?.distinct()?.singleOrNull())
+        assertEquals(29, targets.single().minSdk)
         val xiaomiDirectBle = assertNotNull(gnavBypassIntegrityPatch.options["xiaomiDirectBle"])
         assertEquals(true, xiaomiDirectBle.default)
     }

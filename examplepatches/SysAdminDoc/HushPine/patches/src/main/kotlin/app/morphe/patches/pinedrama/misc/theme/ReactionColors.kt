@@ -35,14 +35,14 @@ internal class ReactionFiles(
 )
 
 /**
- * The liked heart per build. On 48.3.3 the feed's like button builds its liked state from one of
- * the raw icons or the drawable `b5o` (LX/0F28 picks among them), and plays one of the animations
- * when tapped; the animations' red parts are the pictures and their own color arrays. 48.3.3 has no
+ * The liked heart per build. On 48.3.4 the feed's like button builds its liked state from one of
+ * the raw icons or the drawable `b5o` (LX/0F25 picks among them), and plays one of the animations
+ * when tapped; the animations' red parts are the pictures and their own color arrays. 48.3.4 has no
  * plain `icon_color_like_red_shadow` raw. ReactionColorsTest holds each declared build's fixture to
  * its entry here.
  */
 internal val LIKE_FILES: Map<String, ReactionFiles> = linkedMapOf(
-    "48.3.3" to ReactionFiles(
+    "48.3.4" to ReactionFiles(
         rawIcons = listOf(
             "icon_color_like_red_shadow_2",
             "icon_color_like_red_shadow_alt_1",
@@ -64,12 +64,12 @@ internal val LIKE_FILES: Map<String, ReactionFiles> = linkedMapOf(
 )
 
 /**
- * The saved bookmark per build. On 48.3.3 the feed's save button shows the yellow raw icon or the
- * drawable `b3m` through its helper (LX/0F06), and the fill animation draws `ic_bookmark_2.png`.
- * The older button plays the favorite animation. 48.3.3 has none of the `favoriate` raws.
+ * The saved bookmark per build. On 48.3.4 the feed's save button shows the yellow raw icon or the
+ * drawable `b3m` through its helper (LX/0F03), and the fill animation draws `ic_bookmark_2.png`.
+ * The older button plays the favorite animation. 48.3.4 has none of the `favoriate` raws.
  */
 internal val SAVE_FILES: Map<String, ReactionFiles> = linkedMapOf(
-    "48.3.3" to ReactionFiles(
+    "48.3.4" to ReactionFiles(
         rawIcons = listOf(
             "icon_color_bookmark_yellow_shadow",
             "icon_color_bookmark_yellow_shadow_alt_1",

@@ -7,6 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.gnav.account.gnavDisableForcedSignOutPatch
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
+import me.toidicakhia.patches.gnav.integrity.gnavBypassPairIpPatch
 import me.toidicakhia.patches.gnav.misc.gnavDeGoogledMapsSupportPatch
 import me.toidicakhia.patches.gnav.misc.gnavDisableUpdatePromptsPatch
 import me.toidicakhia.patches.gnav.misc.gnavNavigationUxTweaksPatch
@@ -19,28 +20,28 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
 class GNavPatchesTest {
     @Test
-    fun `patch metadata, defaults, and compatibility match G Navigation 2_7, 2_8, 2_9, and 3_0 releases`() {
+    fun `patch metadata, defaults, and compatibility match G Navigation 3_1 release`() {
         val compat = GNAV_COMPATIBILITY
         assertEquals("com.gnavigation.mobile", compat.packageName)
         assertEquals("G Navigation", compat.name)
         assertTrue(compat.signatures?.contains(GNAV_SIGNATURE_SHA256) == true)
 
-        assertEquals(listOf("3.0", "2.9", "2.8", "2.7"), compat.targets.map { it.version })
+        assertEquals(listOf("3.1"), compat.targets.map { it.version })
         assertEquals(
-            listOf(2173, 2148, 2130, 2106),
+            listOf(2213),
             compat.targets.map { it.versionCodes?.values?.distinct()?.singleOrNull() },
         )
-        assertEquals(listOf(29, 32, 32, 32), compat.targets.map { it.minSdk })
+        assertEquals(listOf(29), compat.targets.map { it.minSdk })
 
-        val defaultEnabledPatches = listOf(gnavBypassIntegrityPatch, gnavUnlockPremiumPatch, gnavUnlockMiFitnessPatch,
-            gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch,
+        val defaultEnabledPatches = listOf(gnavBypassPairIpPatch, gnavBypassIntegrityPatch, gnavUnlockPremiumPatch,
+            gnavUnlockMiFitnessPatch, gnavUnlockHuaweiHealthPatch, gnavDisableUpdatePromptsPatch,
             gnavDisableTelemetryPatch, gnavDisableForcedSignOutPatch)
         val defaultDisabledPatches = listOf(gnavMicroGSupportPatch, gnavNavigationUxTweaksPatch,
             gnavDeGoogledMapsSupportPatch)
         val allPatches = defaultEnabledPatches + defaultDisabledPatches
 
-        assertEquals(10, allPatches.size)
-        assertEquals(10, allPatches.mapNotNull { it.name }.toSet().size)
+        assertEquals(11, allPatches.size)
+        assertEquals(11, allPatches.mapNotNull { it.name }.toSet().size)
 
         for (patch in defaultEnabledPatches) {
             assertNotNull(patch.name)

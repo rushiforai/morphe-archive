@@ -25,8 +25,6 @@ import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_MANIFEST_COUNT_MISMAT
 import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_MANIFEST_DESCRIPTION
 import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_MANIFEST_ROUTED
 import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_PACKAGE
-import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_PACKAGE_NAME_GMS
-import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_PACKAGE_NAME_VENDOR
 import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_PATCH_DESCRIPTION
 import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_PATCH_NAME
 import app.zdrgon.patches.bookmyshow.shared.Strings.MICROG_PHENOTYPE
@@ -120,8 +118,6 @@ private val microgManifestPatch = resourcePatch(
             })
             meta(MICROG_SPOOFED_PACKAGE_NAME, MICROG_STOCK_PACKAGE)
             meta(MICROG_SPOOFED_PACKAGE_SIGNATURE, MICROG_STOCK_CERT_SHA1)
-            meta(MICROG_PACKAGE_NAME_VENDOR, MICROG_PACKAGE)
-            meta(MICROG_PACKAGE_NAME_GMS, MICROG_PACKAGE)
         }
     }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.3",
+  "version": "1.16.4",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -88,7 +88,7 @@
     },
     {
       "name": "Account switcher",
-      "description": "Adds an Accounts screen to Locket Extra to add, switch and remove Locket accounts on one phone. Each account keeps its own login and local data. Switching restarts Locket.",
+      "description": "Adds an Accounts screen to Locket Extra and the Danger Zone of the profile menu to log in to, create, switch and remove Locket accounts on one phone. Each account keeps its own login and local data. Switching restarts Locket.",
       "default": true,
       "category": "System",
       "compatiblePackages": [
@@ -313,15 +313,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -695,6 +695,40 @@
     },
     {
       "name": "Bypass PairIP",
+      "description": "Disables PairIP license verification and the \"Get this app from Play\" dialog so re-signed builds start without Google Play checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1",
+              "versionCodes": {
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP",
       "description": "Bypasses the PairIP license check and security-check dialog so the repacked app starts without its signature and installer checks.",
       "default": true,
       "category": null,
@@ -1045,12 +1079,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1070,12 +1104,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1172,15 +1206,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1206,15 +1240,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -1731,7 +1765,7 @@
     },
     {
       "name": "Chat long-press preview",
-      "description": "Hold on a conversation in the Chat list to preview messages in a popup without opening the chat or marking it as seen.",
+      "description": "Hold on a conversation in the Chat list to read its latest message in a popup without opening the chat or marking it as seen.",
       "default": true,
       "category": "Chat",
       "compatiblePackages": [
@@ -2535,12 +2569,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2560,12 +2594,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2594,12 +2628,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2619,12 +2653,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2687,51 +2721,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -3016,15 +3014,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3186,15 +3184,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -3486,12 +3484,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3511,12 +3509,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3647,51 +3645,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -3784,12 +3746,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3809,12 +3771,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4113,12 +4075,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4138,12 +4100,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4156,7 +4118,7 @@
     },
     {
       "name": "Disable signature & license verification",
-      "description": "Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
+      "description": "Disables APK signing certificate verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4172,51 +4134,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -4286,15 +4212,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4387,51 +4313,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -4527,6 +4417,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Double-tap a Locket to like",
+      "description": "Double-tap a friend's Locket in History to send a yellow heart.",
+      "default": true,
+      "category": "History",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -4697,15 +4621,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4974,15 +4898,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -5008,12 +4932,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5033,12 +4957,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5067,12 +4991,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5092,12 +5016,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5296,12 +5220,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5321,12 +5245,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5641,15 +5565,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -5798,6 +5722,40 @@
       "description": "Shows people your friends know in the friends list so you can add new friends. Applies after restart.",
       "default": true,
       "category": "Friends",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Front flash color",
+      "description": "Lets you choose the color of the screen light used as flash by the front camera. Off by default, which keeps Locket's white.",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -6806,51 +6764,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -7448,15 +7370,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -7505,51 +7427,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -7655,12 +7541,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -7680,12 +7566,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -8103,51 +7989,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -8559,7 +8409,7 @@
     },
     {
       "name": "Quick snap",
-      "description": "Instagram-style instant capture: pressing the shutter immediately sends the Locket without stopping on the review screen. Toggleable in Locket Extra.",
+      "description": "The shutter sends the photo at once to all your friends. There is no review screen or animation, only a short uploading or sent message. Toggleable in Locket Extra.",
       "default": false,
       "category": "Camera",
       "compatiblePackages": [
@@ -9083,12 +8933,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9108,12 +8958,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9493,6 +9343,40 @@
       "options": []
     },
     {
+      "name": "Save Wi-Fi passwords to system settings",
+      "description": "After a successful connection, offers Android's add-network prompt (at most once per credential every 30 days) so the Wi-Fi password is stored in the system saved-network list and can be viewed or shared from Android Settings. Requires Android 11+ for the system prompt; WPA2/WPA3 networks only.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.9",
+              "versionCodes": {
+                "ARM64_V8A": 2612191,
+                "ARMEABI_V7A": 2612191,
+                "X86_64": 2612191,
+                "X86": 2612191
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Save downloads to internal storage",
       "description": "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
       "default": true,
@@ -9578,12 +9462,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -9603,12 +9487,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -10009,15 +9893,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -10319,12 +10203,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -10344,12 +10228,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.88.15",
+              "version": "3.88.18",
               "versionCodes": {
-                "ARM64_V8A": 38815,
-                "ARMEABI_V7A": 38815,
-                "X86_64": 38815,
-                "X86": 38815
+                "ARM64_V8A": 38818,
+                "ARMEABI_V7A": 38818,
+                "X86_64": 38818,
+                "X86": 38818
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -10433,6 +10317,40 @@
       "description": "Silences daily streak reminder nudges. Off by default in Locket Extra.",
       "default": true,
       "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Streak keeper",
+      "description": "Optional toggle that sends one blank photo to yourself only on a day without a Locket, to keep your streak. Nobody else receives it, but it is in your own History and on Locket's servers. Off by default.",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -10615,15 +10533,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261223.19",
+              "version": "1.261225.19",
               "versionCodes": {
-                "ARM64_V8A": 26122319,
-                "ARMEABI_V7A": 26122319,
-                "X86_64": 26122319,
-                "X86": 26122319
+                "ARM64_V8A": 26122519,
+                "ARMEABI_V7A": 26122519,
+                "X86_64": 26122519,
+                "X86": 26122519
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -10931,51 +10849,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -11035,51 +10917,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -11173,51 +11019,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0",
+              "version": "3.1",
               "versionCodes": {
-                "ARM64_V8A": 2173,
-                "ARMEABI_V7A": 2173,
-                "X86_64": 2173,
-                "X86": 2173
+                "ARM64_V8A": 2213,
+                "ARMEABI_V7A": 2213,
+                "X86_64": 2213,
+                "X86": 2213
               },
               "isExperimental": false,
               "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "2.9",
-              "versionCodes": {
-                "ARM64_V8A": 2148,
-                "ARMEABI_V7A": 2148,
-                "X86_64": 2148,
-                "X86": 2148
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.8",
-              "versionCodes": {
-                "ARM64_V8A": 2130,
-                "ARMEABI_V7A": 2130,
-                "X86_64": 2130,
-                "X86": 2130
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            },
-            {
-              "version": "2.7",
-              "versionCodes": {
-                "ARM64_V8A": 2106,
-                "ARMEABI_V7A": 2106,
-                "X86_64": 2106,
-                "X86": 2106
-              },
-              "isExperimental": false,
-              "minSdk": 32,
               "description": null
             }
           ]
@@ -11401,12 +11211,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.34.0",
+              "version": "1.35.0",
               "versionCodes": {
-                "ARM64_V8A": 75,
-                "ARMEABI_V7A": 75,
-                "X86_64": 75,
-                "X86": 75
+                "ARM64_V8A": 76,
+                "ARMEABI_V7A": 76,
+                "X86_64": 76,
+                "X86": 76
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -11790,6 +11600,40 @@
       "description": "Notifies you when a moment upload fails. Applies after restart.",
       "default": true,
       "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload motion photos as still photos",
+      "description": "Optional toggle that always sends the still picture of a gallery motion (live) photo, never its video. It turns off \"Upload motion photos as videos\".",
+      "default": true,
+      "category": "Camera",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",

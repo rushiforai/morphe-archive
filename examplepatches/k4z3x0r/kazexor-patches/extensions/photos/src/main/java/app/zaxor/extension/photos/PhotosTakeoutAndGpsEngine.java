@@ -995,7 +995,7 @@ public final class PhotosTakeoutAndGpsEngine {
             ContentResolver cr = appCtx.getContentResolver();
             for (int i = 0; i < lim; i++) {
                 GpsPhotoPoint p = pts.get(i);
-                byte[] full = readBoundedBytes(cr, p.uri, PhotosExifScrubber.MAX_JPEG_BYTES);
+                byte[] full = readWholeJpeg(cr, p.uri);
                 if (full == null) continue;
                 byte[] stripped = stripGpsOnlyLossless(full);
                 if (stripped != null) {
@@ -1079,7 +1079,7 @@ public final class PhotosTakeoutAndGpsEngine {
                         }
                     }
                     if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-                        byte[] jpeg = readBoundedBytes(cr, entry.getValue(), PhotosExifScrubber.MAX_JPEG_BYTES);
+                        byte[] jpeg = readWholeJpeg(cr, entry.getValue());
                         if (jpeg == null) continue;
                         byte[] fixed = injectExifDateAndOptionalGps(
                                 jpeg,
@@ -1124,6 +1124,14 @@ public final class PhotosTakeoutAndGpsEngine {
             }
         }
         return 0L;
+    }
+
+    private static byte[] readWholeJpeg(ContentResolver cr, Uri uri) {
+        try (InputStream in = cr.openInputStream(uri)) {
+            return PhotosSafeMediaRewrite.readWhole(in, PhotosExifScrubber.MAX_JPEG_BYTES);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static byte[] readBoundedBytes(ContentResolver cr, Uri uri, int maxBytes) {

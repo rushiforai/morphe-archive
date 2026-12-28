@@ -1393,4 +1393,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">Kiểm tra rung</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Chỉ đổi chữ hoa/thường khi bôi đen văn bản để Shift hoạt động bình thường khi gõ</string>
     <string name="gboard_patches_shift_case_selection_only_title">Chỉ áp dụng cho văn bản đã chọn</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Đặt khóa API và lời nhắc cho phím tắt nhấn giữ Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Khóa API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Chạm để đặt hoặc đổi khóa API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Đã lưu · chạm để đổi</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Dán khóa API Gemini của bạn</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Lời nhắc thao tác 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Lời nhắc cho văn bản đã chọn hoặc đang sửa. Dùng --- để tách văn bản khỏi chỉ dẫn.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Lời nhắc thao tác 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Lời nhắc để trả lời từ bộ nhớ tạm hoặc văn bản đang sửa.</string>
 </resources>

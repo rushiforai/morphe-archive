@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="28" viewBox="0 0 184 28" role="img" aria-label="Orion Store: Catalog">
+  <title>Orion Store: Catalog</title>
+  <rect width="107" height="28" rx="4" fill="#0B192E"/><rect x="107" width="77" height="28" rx="4" fill="#8B5CF6"/><path d="M107 0h6v28h-6z" fill="#8B5CF6"/>
+  <g text-anchor="middle" dominant-baseline="central" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6">
+    <text x="53.5" y="14" fill="#FFFFFF">ORION STORE</text>
+    <text x="145.5" y="14" fill="#FFFFFF">CATALOG</text>
+  </g>
+</svg>

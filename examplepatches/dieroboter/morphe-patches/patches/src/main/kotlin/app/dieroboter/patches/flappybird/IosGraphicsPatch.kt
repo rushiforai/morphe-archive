@@ -19,7 +19,8 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
 val iosGraphicsPatch = resourcePatch(
     name = "iOS graphics",
     description = "Replaces the sprite atlas and legacy launcher icons with the iOS " +
-        "build's graphics. The adaptive icon is kept as is.",
+        "v1.1 graphics. The ground strip is widened slightly so it scrolls cleanly " +
+        "at Android's speed. The adaptive icon is kept as is.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)

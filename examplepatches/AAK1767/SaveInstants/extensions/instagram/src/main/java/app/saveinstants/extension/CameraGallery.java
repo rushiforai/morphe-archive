@@ -6,25 +6,15 @@
 package app.saveinstants.extension;
 
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadataRetriever;
-import android.view.Gravity;
-import android.view.View;
-import android.view.WindowInsets;
-import android.widget.FrameLayout;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
 
 /** Shows a picker in the Instants camera and hands one selection to Instagram's own capture flow. */
 public final class CameraGallery {
-    private static final String BUTTON_TAG = "save_instants_camera_gallery";
-    private static WeakReference<Activity> host = new WeakReference<>(null);
+    private static WeakReference<InstantsControls.Control> control = new WeakReference<>(null);
     private static WeakReference<Object> camera = new WeakReference<>(null);
     private static GalleryPicker.Selection pending;
     private static int pickToken;
@@ -41,34 +31,31 @@ public final class CameraGallery {
         return null;
     }
 
-    public static void onCameraOpened(Context context, Object model) {
-        Utils.runOnMainThread(() -> {
-            Activity activity = SettingsEntry.activityOf(context);
-            bind(activity != null ? activity : Viewer.foregroundActivity(), model);
-        });
-    }
-
-    private static synchronized void bind(Activity activity, Object model) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (camera.get() != model || host.get() != activity) {
-            removeButton(host.get());
+    static synchronized void open(InstantsControls.Control owner, Object model) {
+        Activity activity = SettingsEntry.activityOf(owner.getContext());
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || model == null || !enabled()) return;
+        if (control.get() != owner || camera.get() != model) {
             clearSelection();
-            host = new WeakReference<>(activity);
+            control = new WeakReference<>(owner);
             camera = new WeakReference<>(model);
         }
-        refresh();
+        GalleryPicker.open(activity);
     }
 
-    public static void onCameraClosed(Object model) {
-        Utils.runOnMainThread(() -> close(model));
-    }
-
-    private static synchronized void close(Object model) {
-        if (camera.get() != model) return;
+    static synchronized void leave(InstantsControls.Control owner) {
+        if (control.get() != owner) return;
         clearSelection();
-        removeButton(host.get());
-        host.clear();
+        control.clear();
         camera.clear();
+    }
+
+    public static synchronized void onCameraClosed(Object model) {
+        if (camera.get() != model) return;
+        InstantsControls.Control owner = control.get();
+        clearSelection();
+        control.clear();
+        camera.clear();
+        if (owner != null) Utils.runOnMainThread(() -> owner.showSelection(selection(owner)));
     }
 
     static synchronized void settingChanged() {
@@ -76,13 +63,24 @@ public final class CameraGallery {
         refresh();
     }
 
-    static synchronized int beginPick(Activity activity) {
-        if (host.get() != activity || camera.get() == null || !enabled()) return 0;
+    static synchronized GalleryPicker.Selection selection(InstantsControls.Control owner) {
+        return control.get() == owner ? pending : null;
+    }
+
+    static synchronized int beginPick() {
+        InstantsControls.Control owner = control.get();
+        if (owner == null || !owner.isAttachedToWindow() || camera.get() == null || !enabled()) return 0;
         return ++pickToken;
     }
 
+    static synchronized boolean isPickCurrent(int token) {
+        InstantsControls.Control owner = control.get();
+        return token != 0 && token == pickToken && camera.get() != null &&
+                owner != null && owner.isAttachedToWindow() && enabled();
+    }
+
     static synchronized boolean acceptPick(int token, GalleryPicker.Selection selection) {
-        if (token == 0 || token != pickToken || camera.get() == null || host.get() == null || !enabled()) {
+        if (!isPickCurrent(token)) {
             selection.discard();
             return false;
         }
@@ -170,93 +168,16 @@ public final class CameraGallery {
         }
     }
 
-    private static FrameLayout content(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
-        View view = activity.findViewById(android.R.id.content);
-        return view instanceof FrameLayout ? (FrameLayout) view : null;
-    }
-
-    private static void removeButton(Activity activity) {
-        FrameLayout root = content(activity);
-        if (root != null) {
-            View button = root.findViewWithTag(BUTTON_TAG);
-            if (button != null && button.getParent() == root) root.removeView(button);
-        }
-    }
-
     private static synchronized void refresh() {
-        Activity activity = host.get();
-        FrameLayout root = content(activity);
-        if (root == null) return;
-        if (!available() || !enabled() || camera.get() == null) {
-            removeButton(activity);
-            return;
-        }
-
-        ImageButton button = root.findViewWithTag(BUTTON_TAG);
-        if (button == null) {
-            button = createButton(activity);
-            int size = Dim.dp(48);
-            FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(size, size, Gravity.BOTTOM | Gravity.START);
-            position.setMarginStart(Dim.dp(16));
-            position.bottomMargin = bottomMargin(root.getRootWindowInsets());
-            root.addView(button, position);
-        }
-        if (pending == null) {
-            int pad = Dim.dp(12);
-            button.setPadding(pad, pad, pad, pad);
-            button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            button.setImageResource(android.R.drawable.ic_menu_gallery);
-            button.setColorFilter(Color.WHITE);
-            button.setContentDescription(L10n.t("Choose an Instant from the gallery"));
-        } else {
-            button.setPadding(0, 0, 0, 0);
-            button.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            button.clearColorFilter();
-            button.setImageBitmap(pending.preview);
-            button.setContentDescription(L10n.t(pending.file == null
-                    ? "Photo selected. Tap the shutter to post."
-                    : "Video selected. Hold the shutter to post."));
-        }
+        InstantsControls.Control owner = control.get();
+        if (owner != null) owner.showSelection(pending);
     }
 
-    private static ImageButton createButton(Activity activity) {
-        ImageButton button = new ImageButton(activity);
-        button.setTag(BUTTON_TAG);
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.OVAL);
-        background.setColor(0xCC202124);
-        button.setBackground(background);
-        button.setClipToOutline(true);
-        button.setElevation(Dim.dp(6));
-        button.setOnApplyWindowInsetsListener((view, insets) -> {
-            FrameLayout.LayoutParams position = (FrameLayout.LayoutParams) view.getLayoutParams();
-            int bottom = bottomMargin(insets);
-            if (position.bottomMargin != bottom) {
-                position.bottomMargin = bottom;
-                view.setLayoutParams(position);
-            }
-            return insets;
-        });
-        button.setOnClickListener(view -> GalleryPicker.open(activity));
-        button.setOnLongClickListener(view -> {
-            if (!discardPick()) return false;
-            Utils.showToastShort(L10n.t("Gallery selection cleared"));
-            return true;
-        });
-        return button;
-    }
-
-    private static synchronized boolean discardPick() {
-        if (pending == null) return false;
+    static synchronized boolean discardPick(InstantsControls.Control owner) {
+        if (selection(owner) == null) return false;
         clearSelection();
         refresh();
+        Utils.showToastShort(L10n.t("Gallery selection cleared"));
         return true;
-    }
-
-    @SuppressWarnings("deprecation")
-    private static int bottomMargin(WindowInsets insets) {
-        int systemBottom = insets == null ? 0 : insets.getSystemWindowInsetBottom();
-        return Math.max(Dim.dp(32), systemBottom + Dim.dp(12));
     }
 }

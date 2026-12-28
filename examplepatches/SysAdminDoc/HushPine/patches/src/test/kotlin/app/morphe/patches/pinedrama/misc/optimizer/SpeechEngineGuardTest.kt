@@ -162,7 +162,7 @@ class SpeechEngineGuardTest {
             val owners = setOf(engineType, SPEECH_GENERATOR_CLASS_DESCRIPTOR, SPEECH_LOADER_CLASS_DESCRIPTOR, SPEECH_LOG_TRACKER)
             val modules = featureModuleClasses(apk)
             assertTrue("the feature modules went unread", modules.isNotEmpty())
-            // On 48.3.3 the one caller is the studio.initASR web bridge in the base dex. Without
+            // On 48.3.4 the one caller is the studio.initASR web bridge in the base dex. Without
             // any caller the scan below would read the wrong classes and prove nothing.
             assertTrue("nothing outside the speech SDK asks the generator for the engine",
                 (classes.values + modules).filter { it.type !in owners }.any { classDef ->

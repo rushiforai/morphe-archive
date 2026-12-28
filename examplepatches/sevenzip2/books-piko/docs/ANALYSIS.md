@@ -8,6 +8,10 @@
 재서명한 앱은 순정 Play 서비스의 서명 검사(`GoogleCertificatesRslt: not allowed`)를 통과하지 못합니다.
 계정, 토큰, 계정 선택기 경로만 GmsCore로 보내고 나머지 Play 서비스 API는 건드리지 않습니다.
 
+아래 표의 `app.revanced`는 `gmsCoreVendorGroupId` 값(`<vendor>`)입니다. 패키지(`<vendor>.android.gms`), 계정 타입, 액션, provider, meta-data 이름이 모두 이 값에서 나옵니다.
+기본값은 Morphe MicroG 8.0(옛 MicroG RE, 2026-12 패키지 변경)의 `app.morphe`이고, ReVanced GmsCore와 MicroG RE 7.x는 `app.revanced`입니다.
+GmsCore를 바꿔도 다운로드 폴더, DataStore, 저장된 계정은 이메일로 찾기 때문에(계정 타입은 패치한 값으로 다시 만듦) 그대로 이어집니다.
+
 ### Manifest
 
 | 변경 | 이유 |
@@ -16,7 +20,7 @@
 | `<queries>`에 `app.revanced.android.gms` 패키지와 `…auth.accounts` provider 추가 | 패키지 가시성 |
 | `app.revanced.android.gms.SPOOFED_PACKAGE_NAME` / `…SIGNATURE` meta-data | GmsCore가 원래 앱으로 위장해 OAuth 수행 |
 
-### MicroG RE 계정 선택 화면
+### Morphe MicroG(옛 MicroG RE) 계정 선택 화면
 
 ReVanced GmsCore의 계정 선택 화면은 Google 액션(`com.google.android.gms.common.account.CHOOSE_ACCOUNT`)을 받습니다. MicroG RE는 자기 패키지 접두사 액션(`app.revanced.android.gms.common.account.CHOOSE_ACCOUNT`)만 받습니다.
 계정 선택 인텐트를 만드는 코드의 두 액션 문자열 뒤에 `GmsCoreSupport.accountPickerAction`을 넣습니다. 이 메서드는 설치된 GmsCore가 처리하는 액션으로 바꿉니다. 원래 액션을 처리하면 그대로 두고, 아니면 GmsCore 접두사 액션을 씁니다.

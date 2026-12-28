@@ -27,7 +27,7 @@ python scripts/rea_query.py --app zalo --strings "settings"
 python scripts/rea_query.py --app reddit --resources "sponsored"
 
 # Search class cross-references (caller counts & sample callers)
-python scripts/rea_query.py --app capcut --xrefs "Splash"
+python scripts/rea_query.py --app netflix --xrefs "Splash"
 
 # Inspect native .so libraries & JNI exports
 python scripts/rea_query.py --app netflix --native

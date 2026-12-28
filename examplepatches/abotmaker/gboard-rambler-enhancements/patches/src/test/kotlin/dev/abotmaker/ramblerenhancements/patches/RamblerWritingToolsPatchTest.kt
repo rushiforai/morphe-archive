@@ -18,13 +18,18 @@ class RamblerWritingToolsPatchTest {
         val dexFile = File("/private/tmp/wtv2_dex/classes2.dex")
         if (!dexFile.isFile) return
 
-        val loaded = DexFileFactory.loadDexFile(dexFile, Opcodes.forApi(35))
-        val byType = loaded.classes.associateBy { it.type }
+        val classes = DexFileFactory.loadDexFile(dexFile, Opcodes.forApi(35)).classes.toMutableList()
+        // Gboard's flags are defined in the first dex file.
+        val flagsDex = File("/private/tmp/wtv2_dex/classes.dex")
+        if (flagsDex.isFile) {
+            classes += DexFileFactory.loadDexFile(flagsDex, Opcodes.forApi(35)).classes
+        }
+        val byType = classes.associateBy { it.type }
         val mutableCache = linkedMapOf<String, MutableClass>()
 
         val lookup = object : WritingToolsClassLookup {
             override fun forEachClass(action: (ClassDef) -> Unit) {
-                loaded.classes.forEach(action)
+                classes.forEach(action)
             }
 
             override fun classDefOrNull(type: String): ClassDef? = byType[type]
@@ -96,6 +101,12 @@ class RamblerWritingToolsPatchTest {
         // AI Write main panel: WritingToolsPanelInnerControllerV2 (hsn) hook
         val hsn = mutableCache["Lhsn;"]!!
         assertTrue(hasHookCall(hsn, "J", "onMainPanelRequestStyle"))
+
+        // Older panel (Writing Tools V2 off): both places that read the "suggest" instruction
+        if (flagsDex.isFile) {
+            assertEquals(2, targets.suggestInstructionHookCount)
+            assertTrue(hasHookCall(mutableCache["Lgtn;"]!!, "apply", "resolveSuggestInstruction"))
+        }
 
         // Dynamically fingerprinted main-panel bindings match verified Gboard 18.8.3 symbols
         val b = targets.mainPanelBindings

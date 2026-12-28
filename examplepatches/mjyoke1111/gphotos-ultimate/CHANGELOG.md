@@ -1,3 +1,9 @@
+## [1.3.2](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.3.1...v1.3.2) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Google Photos - Site:** load same-origin patches-bundle.json before the raw fallback ([c474cfe](https://github.com/mjyoke1111/gphotos-ultimate/commit/c474cfec641b93f2afdb4cb351498e0c2527f07a))
+
 ## [1.3.1](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.3.0...v1.3.1) (2026-12-27)
 
 ### 🐛 Bug Fixes

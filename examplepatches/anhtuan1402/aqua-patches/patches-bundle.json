@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T01:58:19",
-  "description": "## v1.25.3\n\n* fix(facebook): target 591 arm64 APKM 708120120 and correct variant guidance (b6f3509)\n* fix(facebook): preserve sponsored edge metadata, expand feed ad detection and decouple Reels pool discovery (590a406)\n* chore: add compatible support for Block Blast! 11.2.5 (b36ae10)\n* chore(ci): auto-discover apps and prune resolved tracker issue comments (37bff0f)",
-  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.25.3/patches-1.25.3.mpp",
+  "created_at": "2026-12-28T02:13:20",
+  "description": "## v1.26.1\n\n* chore: release v1.26.1 (fde0460)\n* feat: support Morphe MicroG 8 and legacy microG for Zalo Drive and add Locket filter off buttons (9ad8f41)\n* chore: add compatible support for Block Blast! 11.2.6 (8b2c6f5)\n* feat(gboard): apply Aqua Settings changes to the live keyboard in realtime (2390108)",
+  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.26.1/patches-1.26.1.mpp",
   "signature_download_url": "",
-  "version": "1.25.3"
+  "version": "1.26.1"
 }

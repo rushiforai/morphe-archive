@@ -36,8 +36,26 @@ jobs:
           else
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]]
           fi
+          # Our Stable does not wait for an official one, and gets a higher number than the last Prerelease. Changes that are
+          # only tested in the Prerelease yet are then built again, or Manager would move its users to a Stable without them.
+          behind=false
+          if [ "$CHANNEL" = dev ]; then
+            bundle() {
+              gh api "repos/$GITHUB_REPOSITORY/git/trees/$1?recursive=1" --jq '.tree[] | select(.type == "blob" and (.path | startswith("liquid-glass/")) and (.path | endswith(".md") | not) and .path != "liquid-glass/release_notes.py" and .path != "liquid-glass/same_bundle.py") | .sha + " " + .path'
+            }
+            stable=$(gh api "repos/$GITHUB_REPOSITORY/contents/patches-bundle.json?ref=main" --jq .content | base64 -d | jq -er .version)
+            prerelease=$(jq -er .version <<< "$published")
+            prerelease=${prerelease%%-*}
+            newest=$(printf '%s\n%s\n' "$prerelease" "$stable" | sort -V | tail -n 1)
+            stable_files=$(bundle main)
+            dev_files=$(bundle dev)
+            if [ "$newest" != "$prerelease" ] && [ -n "$stable_files" ] && [ "$dev_files" != "$stable_files" ]; then
+              behind=true
+              echo "dev: Stable $stable is newer than the Prerelease, which has changes that Stable does not have."
+            fi
+          fi
           # Without an official prerelease newer than Stable, only Stable is published.
-          if [ "$CHANNEL" = dev ] && [[ "$version" != *-dev.* ]]; then
+          if [ "$CHANNEL" = dev ] && [ "$behind" = false ] && [[ "$version" != *-dev.* ]]; then
             echo "dev: official $version is a Stable version; no Prerelease build."
             exit 0
           fi
@@ -46,7 +64,7 @@ jobs:
           release=$(gh api "repos/MorpheApp/morphe-patches/releases/tags/$tag")
           jq -e --arg tag "$tag" --arg asset "patches-$version.mpp" '.tag_name == $tag and .draft == false and any(.assets[]; .name == $asset and .state == "uploaded")' <<< "$release" >/dev/null
           echo "$CHANNEL: published=$current official=$tag"
-          if [ "$current" = "$tag" ]; then
+          if [ "$current" = "$tag" ] && [ "$behind" = false ]; then
             echo 'Already published; no build needed.'
             exit 0
           fi
@@ -63,7 +81,8 @@ jobs:
             echo "::warning::$CHANNEL: $failed builds for $tag failed with these sources; not started again until they change."
             exit 0
           fi
-          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$CHANNEL"
+          # Forced if only the number is behind, as a bundle without changes is not published otherwise.
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$CHANNEL" -f force="$behind"
           echo "Dispatched $CHANNEL for $tag. Existing manifest remains until verified publication."
   # Waits without a runner: the environment "track-timer" has a wait timer (repository Settings > Environments).
   # Cancel the waiting run to stop the chain until the next scheduled run.

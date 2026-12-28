@@ -3,14 +3,16 @@
 import "./playback-ghost.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { esc, ART, AV, CAT, PREF, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
+import { PARTS } from "../parts.js";
+import { liquidTint } from "../scenes/nav.js";
+import { SCN_HOLD, scen, part7, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { vfxEffects } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive } from "./section-order.js";
 import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage, pb7,
-  player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, menu7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage, pb7, player7,
+  next7, acts7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
 
@@ -24,7 +26,7 @@ const TR_LINES = [[0, "Welcome back to the cabin"], [4, "Today: the roof"], [9, 
 // every chapter but the first, stamped like the lines with Include timestamps
 const TR_CHAPTERS = [[0, "Intro"], [9, "Raising the beams"]];
 const trTime = s => `[${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}]`;
-const trPanel7 = copy => pageRows(player7(3) + `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1">Transcript</b>${copy ? `<span class="cpt7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ico7("copy", 8)}</span>` : ""}${ico7("more", 8)}${ico7("close", 8)}</div>`
+const trPanel7 = (copy, tools = "") => pageRows(player7(3) + `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1">Transcript</b>${copy ? `<span class="cpt7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ico7("copy", 8)}</span>` : ""}${tools}${ico7("more", 8)}${ico7("close", 8)}</div>`
   + TR_LINES.map(([s, t]) => `<div style="display:flex;gap:4px;align-items:baseline;font-size:6.5px;line-height:1.25"><span style="flex:none;padding:0 2px;border-radius:2px;background:#272727;font-size:5.5px;color:#aaa">0:${String(s).padStart(2, "0")}</span><span>${t}</span></div>`).join(""));
 // the system's clipboard card (Android 13+): a small card in the bottom corner holding the start of what was copied
 const clip7 = (stamps, chapters = !!V("morphe_copy_transcript_chapters")) => `<div class="clp7" style="position:absolute;left:5%;right:5%;bottom:4%;box-sizing:border-box;background:#303134;border-radius:6px;padding:4px 5px;display:grid;gap:1.5px;font-size:5.5px;line-height:1.25;color:#e8e8e8;z-index:6;box-shadow:0 2px 6px rgba(0,0,0,.5);animation:dlgin7 .25s var(--ease)">${TR_LINES.map(([s, t]) => { const h = chapters && TR_CHAPTERS.find(c => c[0] === s); return `${h ? `<div class="tch7"${s ? ' style="margin-top:3px"' : ""}><b>${stamps ? `<span class="tst7">${trTime(s)}</span> ` : ""}${h[1]}</b></div>` : ""}<div>${stamps ? `<span class="tst7">${trTime(s)}</span> ` : ""}${t}</div>`; }).join("")}</div>`;
@@ -208,9 +210,9 @@ scen("flyout", "video_effect_button_flyout", (box, on) => {
   box.innerHTML = device("port", watch7(`<span class="vfg7" style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8, "", true)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pl = dev.querySelector(".plv7");
   pl.style.transition = "filter .3s";
-  const row = (ic, t, val = "", cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ic}<span style="flex:1;min-width:0">${t}</span><span style="color:#aaa;font-size:6px">${val}</span></div>`;
-  const menu = `<div class="vfm7" style="position:absolute;left:0;right:0;bottom:0;z-index:5;animation:sheetup .25s var(--ease)"><div style="background:#212121;border-radius:7px 7px 0 0;padding:4px 6px 6px;font-size:7px;display:grid">
-    ${on ? row(VFX_ICO, "Video effect", "", "vfi7 new7") + `<i style="height:1px;background:#3a3a3a;margin:2px 0"></i>` : ""}${row(ico7("tune"), "Quality", "Auto (1080p)")}${row(ico7("cc"), "Captions", "Off")}${row(ico7("speed"), "Playback speed", "Normal")}${row(ico7("timer"), "Sleep timer", "Off")}${row(ico7("lock"), "Lock screen")}${row(ico7("gear"), "Additional settings")}</div></div>`;
+  const row = (n, t, val = "", cls = "", ic = ico7(n)) => part7(PARTS.menu[n] || "", `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ic}<span style="flex:1;min-width:0">${t}</span><span style="color:#aaa;font-size:6px">${val}</span></div>`);
+  const menu = `<div class="vfm7" data-part="" style="position:absolute;left:0;right:0;bottom:0;z-index:5;animation:sheetup .25s var(--ease)"><div style="background:#212121;border-radius:7px 7px 0 0;padding:4px 6px 6px;font-size:7px;display:grid">
+    ${on ? row("", "Video effect", "", "vfi7 new7", VFX_ICO) + `<i style="height:1px;background:#3a3a3a;margin:2px 0"></i>` : ""}${row("tune", "Quality", "Auto (1080p)")}${row("cc", "Captions", "Off")}${row("speed", "Playback speed", "Normal")}${row("timer", "Sleep timer", "Off")}${row("lock", "Lock screen")}${row("gear", "Additional settings")}</div></div>`;
   at(0, KEEP);
   ghTap(dev, f, () => dev.querySelector('.vfg7 [data-part~="morphe_hide_settings_button"]'), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="vfd7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4;animation:ghostin .25s var(--ease)"></div>` + menu));
   if (!on) return "";
@@ -250,7 +252,7 @@ scen("playback", "video_effects_custom", (box) => {
 // All options), which starts the download in the background. Tap and hold does the other one. Drawn with Morphe's
 // download button in the player's top row (addTopControl).
 scen("behaviour", "external_downloader_quick_menu", (box, on) => {
-  box.innerHTML = device("port", pageRows(player7(3, `<span class="dlb7" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("dl", 7)}</span>`) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats")));
+  box.innerHTML = device("port", pageRows(player7(3, `<span class="dlb7" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("dl", 7)}</span>`) + `<b style="font-size:7px">Building a tiny cabin</b>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats")));
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), b = dev.querySelector(".dlb7");
   at(300, () => fingerOn(dev, f, b));
   at(600, () => tapF(f));
@@ -277,7 +279,7 @@ scen("behaviour", "external_downloader_quick_menu", (box, on) => {
 // picture and writes "Casting to <device>" over it, and the Cast button is filled
 const CAST_TV = "Living room TV";
 const castPl7 = (art, casting, title) => player7(art, `<span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${pb7("cc", 7)}${pb7("cast", 7, casting ? "#3ea6ff" : "", true)}${pb7("gear", 7)}</span>`
-  + (casting ? `<div class="cst7" style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:grid;place-content:center;justify-items:center;gap:2px;font-size:6px">${ico7("cast", 10, "#3ea6ff")}<span>Casting to ${CAST_TV}</span></div>` : ""))
+  + (casting ? `<div class="cst7" data-part="" style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:grid;place-content:center;justify-items:center;gap:2px;font-size:6px">${ico7("cast", 10, "#3ea6ff")}<span>Casting to ${CAST_TV}</span></div>` : ""))
   + `<b class="plt7" style="display:block;font-size:6.5px;margin-top:3px">${title}</b>`;
 // Show Cast devices without ads in the Cast menu (CastMenuLounge, SCREEN_NAME_SUFFIX " (no ads)"): the Cast menu lists
 // each Cast device of this network a second time, as "<name> (no ads)"; choosing it plays the video through this phone
@@ -338,33 +340,37 @@ const GLASS_DP = 86 / 412;
 // (the brightest thumbnails, the lake at dusk, the meadow with the sun, the red one, the city: behind a dark menu their
 // colours and shapes show through, blurred, where the plain ones read as a grey menu either way)
 const glassFeed7 = () => big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(5, "Roof day!") + big7(3, "Building a tiny cabin") + big7(6, "Aurora timelapse");
+// the same videos under a playing one, and its action bar: kept when they are hidden, they are what shows through the menu
+const glassNext7 = () => part7(PARTS.watch.related, `<div style="display:grid;gap:5px">${glassFeed7()}</div>`, false, true);
 const GLASS_KINDS = {
   menu: () => ({ page: pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + glassFeed7()), sheet: true,
     rows: item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + item7("plist", "Save to playlist") + item7("dl", "Download video") + item7("share", "Share")
       + item7("block", "Not interested") + item7("minusc", "Don't recommend channel") + item7("flag", "Report") }),
-  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + chips7(["48K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
-    rows: item7("tune", "Quality · Auto (1080p)") + item7("speed", "Playback speed · Normal") + item7("cc", "Captions · Off") + item7("timer", "Sleep timer · Off") + item7("loop", "Loop video · Off")
-      + item7("vol", "Stable volume · On") + item7("lock", "Lock screen") + item7("gear", "Additional settings") + item7("help", "Help & feedback") }),
-  playlist: () => ({ page: pageRows(player7(2) + `<b style="font-size:7px">Night train to Bodø</b>` + chips7(["12K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
+  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + acts7([["like", chip7("48K", true)], ["share", chip7("Share")], ["save", chip7("Save")], ["clip", chip7("Clip")]]) + glassNext7()), sheet: true,
+    rows: menu7("tune", "Quality · Auto (1080p)") + menu7("speed", "Playback speed · Normal") + menu7("cc", "Captions · Off") + menu7("timer", "Sleep timer · Off") + menu7("loop", "Loop video · Off")
+      + menu7("vol", "Stable volume · On") + menu7("lock", "Lock screen") + menu7("gear", "Additional settings") + menu7("help", "Help & feedback") }),
+  playlist: () => ({ page: pageRows(player7(2) + `<b style="font-size:7px">Night train to Bodø</b>` + acts7([["like", chip7("12K", true)], ["share", chip7("Share")], ["save", chip7("Save")], ["clip", chip7("Clip")]]) + glassNext7()), sheet: true,
     rows: `<b style="font-size:7px;padding:0 0 2px">Save video to...</b>` + ["Watch later", "Cabin builds", "Train journeys", "Lo-fi to work to", "Roof ideas", "Northern lights", "Weekend list"]
       .map((t, i) => `<div style="display:flex;gap:5px;align-items:center;padding:2px 0">${ico7(i === 1 ? "check" : "plus", 7)}<span style="flex:1">${t}</span>${ico7(i ? "list" : "clock", 6, "#aaa")}</div>`).join("") }),
   popup: () => ({ page: pageRows(top7("Cabin builds", ["cast", "search", "more"]) + `<div style="display:flex;gap:3px">${chip7("Play all", true)}${chip7("Shuffle")}${chip7("Sort")}</div>` + glassFeed7()), sheet: false,
     rows: ["Manual", "Date added (newest)", "Date added (oldest)", "Most popular", "Date published (newest)", "Date published (oldest)"]
       .map((t, i) => `<div style="padding:2.5px 0;overflow-wrap:break-word${i === 0 ? ";font-weight:700" : ""}">${t}</div>`).join("") }),
 };
-function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
+// liq: as liquid glass (LiquidGlassMenus: clearer than frosted, a dark blue tint as strong as Liquid glass's own + 10 %, a bright rim)
+function glassMenu7(box, glass, over = {}, kinds = ["menu"], liq = false) {
   const val = (k, d) => Number(over[k] ?? V("morphe_" + k) ?? d);
   const o = glass ? Math.max(0, Math.min(100, val("glass_menus_opacity", 30))) : 100;
   const bl = glass ? Math.max(4, Math.min(60, val("glass_menus_blur", 24))) : 0;
   const dm = glass ? Math.max(0, Math.min(80, val("glass_menus_dim", 20))) / 100 : .5;
-  const fill = glass ? `rgba(29,29,29,${o / 100})` : "#212121";
-  const glassCss = glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
+  const fill = liq ? `linear-gradient(rgba(255,255,255,.12), transparent 30%) rgba(21,25,34,${Math.max(.16, Math.min(.72, liquidTint() + .1))})` : glass ? `rgba(29,29,29,${o / 100})` : "#212121";
+  const lens = `blur(${(3.3 * GLASS_DP).toFixed(2)}px) saturate(1.24)`;
+  const glassCss = liq ? `backdrop-filter:${lens};-webkit-backdrop-filter:${lens};box-shadow:inset 0 0 0 .5px rgba(255,255,255,.32),inset 0 .8px .4px rgba(255,255,255,.45);` : glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
   const draw = (kind, first) => {
     const k = GLASS_KINDS[kind](), anim = scLive && first ? "" : `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
     const menu = k.sheet
-      ? `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
+      ? `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
       <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${k.rows}</div>`
-      : `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
+      : `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
     // (a popup menu dims nothing behind it, with or without the glass)
     return k.page + (k.sheet ? `<div class="gdim7" style="position:absolute;inset:0;background:rgba(0,0,0,${dm});z-index:4"></div>` : "") + menu;
   };
@@ -529,7 +535,7 @@ scen("captions", "community_captions", (box, on) => {
   box.innerHTML = device("port", watch7(`<span class="ncc7" style="position:absolute;right:5px;top:4px">${pb7("cc", 9, "", true)}</span><span class="ncl7" style="position:absolute;left:50%;bottom:7px;translate:-50% 0;font-size:6.5px;line-height:1.3;color:#fff;background:rgba(8,8,8,.8);padding:0 4px;border-radius:2px;white-space:nowrap;opacity:0;transition:opacity .25s">Welcome back to the cabin</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(0, KEEP);
-  ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));
+  ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" data-part="" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));
   if (!on) return "";
   ghTap(dev, f, () => dev.querySelector(".ncn7"), 1500, () => { fadeOut7(dev.querySelector(".ncm7")); dev.insertAdjacentHTML("beforeend", `<div class="ncd7" style="position:absolute;left:8%;right:8%;top:30%;background:#212121;border-radius:7px;padding:6px;display:grid;gap:3px;font-size:6px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.6);animation:dlgin7 .25s var(--ease)"><b style="font-size:7.5px;text-align:center;padding-bottom:2px">NekoCap</b>${ncTrack7("English", "mika", true, 128, "nct7")}${ncTrack7("Japanese", "yuki", false, 12)}</div>`); });
   ghTap(dev, f, () => dev.querySelector(".nct7"), 2600, () => { fadeOut7(dev.querySelector(".ncd7")); toast7(dev, "Community subtitles set for this video", "80%"); const l = dev.querySelector(".ncl7"); l.style.opacity = 1; });
@@ -546,7 +552,9 @@ scen("captions", "community_captions", (box, on) => {
 // YouTube on top, your Discord profile under it. No sentences: the profile says it.
 const DR_TRACK = { "video.name": "Building a tiny cabin", "channel.name": "Cabin Crafts" };
 const DR_NAMES = { YOUTUBE: "YouTube", YOUTUBE_MORPHE: "YouTube Morphe", AUTHOR: DR_TRACK["channel.name"], TITLE: DR_TRACK["video.name"] };
-const drText = (k, v) => { const t = String(v ?? V(k) ?? "").trim() ? String(v ?? V(k)) : String(PREF[k] && PREF[k].default || ""); return t.replace(/\{(video\.name|channel\.name)\}/g, (m, n) => DR_TRACK[n]); };
+const DR_HOLES = /\{(video\.name|channel\.name)\}/g;
+const drRaw = (k, v) => (String(v ?? V(k) ?? "").trim() ? String(v ?? V(k)) : String(PREF[k] && PREF[k].default || ""));
+const drText = (k, v) => drRaw(k, v).replace(DR_HOLES, (m, n) => DR_TRACK[n]);
 const drTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const DR_LEN = 250;
 // one phone: o = the values to draw (each falls back to the setting's current value)
@@ -565,8 +573,8 @@ function drPhone(o = {}) {
       <span style="position:absolute;left:5px;top:5px;width:15px;height:15px;border-radius:50%;background:${AV[1]};border:2px solid #232428"></span>
       <div style="padding:9px 4px 4px;display:grid;gap:3px"><b style="font-size:7.5px;color:#fff;padding-left:2px">max</b>
         <div class="dra7" style="display:${act ? "grid" : "none"};gap:2.5px;background:#2b2d31;border-radius:5px;padding:3px 4px;font-size:6px">
-          <div style="font-size:5.5px;color:#b5bac1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Watching ${name}</div>
-          <div style="display:flex;gap:3px;align-items:center"><span style="width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span>
+          <div class="drn7" style="font-size:5.5px;color:#b5bac1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Watching ${name}</div>
+          <div style="display:flex;gap:3px;align-items:center"><span class="dri7" style="position:relative;overflow:hidden;width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span>
             <div style="min-width:0;flex:1;display:grid;gap:1px;line-height:1.25"><div class="drl1" style="color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline">${l1}</div><div class="drl2" style="color:#b5bac1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l2}</div>
               </div></div>
           ${ts ? `<div class="drt7" style="display:flex;gap:3px;align-items:center;color:#b5bac1;font-size:5.5px"><span class="dre7">${drTime(32)}</span><i style="flex:1;height:2px;border-radius:1px;background:#4e5058;position:relative"><i class="drb7" style="position:absolute;left:0;top:0;bottom:0;width:13%;background:#dbdee1;border-radius:1px"></i></i><span>${drTime(DR_LEN)}</span></div>` : ""}
@@ -597,8 +605,19 @@ for (const k of ["activity_name", "details_template", "state_template", "button_
   SCN_HOLD["morphe_discord_rpc_" + k] = 3200;
   scen("discord", "discord_rpc_" + k, drStory(k, v => ({ enabled: true, [k]: v })));
 }
-SCN_HOLD.morphe_discord_rpc_custom_activity_name = 3200;
-scen("discord", "discord_rpc_custom_activity_name", drStory("custom_activity_name", v => ({ enabled: true, activity_name: "CUSTOM", custom_activity_name: v })));
+// (the text as it is typed first, then each placeholder turns into this video's name or channel: Max, Dec 27, "pressing on
+// it should show in live preview the actual placeholders". Its line may wrap: a cut name would hide them)
+SCN_HOLD.morphe_discord_rpc_custom_activity_name = 4600;
+scen("discord", "discord_rpc_custom_activity_name", (box, v) => {
+  box.innerHTML = device("port", drPhone({ enabled: true, activity_name: "CUSTOM", custom_activity_name: v }));
+  const dev = box.querySelector(".dev"), n = dev.querySelector(".drn7");
+  n.style.whiteSpace = "normal"; n.style.lineHeight = "1.35";
+  n.innerHTML = "Watching " + esc(drRaw("morphe_discord_rpc_custom_activity_name", v)).replace(DR_HOLES, (m, x) => `<span class="drh7" data-to="${esc(DR_TRACK[x])}" style="color:#c9cdfb;background:rgba(88,101,242,.4);border-radius:2px;padding:0 1.5px;overflow-wrap:anywhere">${m}</span>`);
+  at(0, KEEP); drPlay(dev);
+  dev.querySelectorAll(".drh7").forEach((h, i) => at(1500 + i * 700, () => {
+    h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 * scStretch, fill: "forwards" }).onfinish = () => { h.textContent = h.dataset.to; h.style.color = "#fff"; h.style.background = "none"; h.style.padding = "0"; h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 * scStretch, fill: "forwards" }); }; }));
+  return "";
+});
 // Hide when paused: the finger pauses the video; On, the activity leaves the profile; Off, it stays, without its times
 SCN_HOLD.morphe_discord_rpc_hide_when_paused = 3600;
 scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
@@ -619,6 +638,7 @@ scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
 // AI search: a list picker, no animation (Max, Dec 10 20:52: "no animation needed, remove")
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { trPanel7, CAST_TV, GLASS_DP, glassFeed7, glassMenu7, fadeOut7, drPhone, drPlay };
 expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () => trTime, trPanel7: () => trPanel7,
   clip7: () => clip7, copyTr7: () => copyTr7, AL_ICON: () => AL_ICON, alIco7: () => alIco7, AL_NEXT: () => AL_NEXT,
   AL_H: () => AL_H, alTop: () => alTop, alPage7: () => alPage7, VS_ICON: () => VS_ICON, vsIco7: () => vsIco7,
@@ -626,10 +646,11 @@ expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () =>
   vfxShader: () => vfxShader, vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST,
   TRASH7: () => TRASH7, CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
   castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassFeed7: () => glassFeed7,
-  GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7,
-  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, fadeOut7: () => fadeOut7, ncRow7: () => ncRow7,
-  ncTrack7: () => ncTrack7, DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES, drText: () => drText,
-  drTime: () => drTime, DR_LEN: () => DR_LEN, drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory },
+  glassNext7: () => glassNext7, GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS,
+  plAuto7: () => plAuto7, plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, fadeOut7: () => fadeOut7,
+  ncRow7: () => ncRow7, ncTrack7: () => ncTrack7, DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES,
+  DR_HOLES: () => DR_HOLES, drRaw: () => drRaw, drText: () => drText, drTime: () => drTime, DR_LEN: () => DR_LEN,
+  drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
   plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v), drPhone: v => (drPhone = v), drPlay: v => (drPlay = v) });

@@ -2,21 +2,26 @@ package dev.jason.gboardpatches.extension.accesspointvisibility;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import dev.jason.gboardpatches.extension.accesspoint.GboardAccessPointContributionsRuntime;
 import dev.jason.gboardpatches.extension.core.GboardReflect;
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
+import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarRuntime;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /** Filters hidden access points out of the ordered toolbar/menu list built by Gboard. */
 public final class GboardAccessPointVisibilityRuntime {
     public static final String PREF_KEY_HIDDEN_TOKENS = "pref_access_point_hidden_tokens";
+    private static final String TAG = "GboardPatches";
     private static volatile Field cachedTokenField;
     private static volatile Class<?> cachedTokenOwner;
     private static volatile Context applicationContext;
@@ -62,9 +67,42 @@ public final class GboardAccessPointVisibilityRuntime {
                 if (token != null && hidden.contains(token)) continue;
                 filtered.add(item);
             }
-            // Never leave Gboard with an empty toolbar/menu list; fall back to the full list.
-            return filtered.isEmpty() ? new ArrayList<>(accessPoints) : filtered;
+            return filtered;
         } catch (Throwable ignored) { return new ArrayList<>(accessPoints); }
+    }
+
+    /** Rebuild the active Gboard controller's bar and overflow lists immediately after a toggle. */
+    public static void refreshLiveController() {
+        refreshController(GboardAccessPointContributionsRuntime.activeController());
+        try { GboardSecondToolbarRuntime.requestLiveRefresh(); } catch (Throwable ignored) { }
+    }
+
+    static void refreshController(Object controller) {
+        if (controller == null) return;
+        try {
+            Class<?> type = controller.getClass();
+            Method listMethod = type.getDeclaredMethod("w");
+            listMethod.setAccessible(true);
+            Object list = listMethod.invoke(controller);
+            if (!(list instanceof List<?>)) return;
+            try {
+                Field panelField = type.getDeclaredField("j");
+                panelField.setAccessible(true);
+                Method updateMethod = type.getDeclaredMethod("E", List.class);
+                updateMethod.setAccessible(true);
+                if (panelField.get(controller) != null) {
+                    updateMethod.invoke(controller, list);
+                    return;
+                }
+            } catch (NoSuchFieldException | NoSuchMethodException ignored) {
+                // Fall through to the controller's own refresh method on target variants.
+            }
+            Method refreshMethod = type.getDeclaredMethod("G");
+            refreshMethod.setAccessible(true);
+            refreshMethod.invoke(controller);
+        } catch (Throwable failure) {
+            Log.w(TAG, "Could not refresh live access point toolbar", failure);
+        }
     }
 
     public static String accessPointToken(Object accessPoint) {
@@ -101,13 +139,19 @@ public final class GboardAccessPointVisibilityRuntime {
         try {
             Set<String> next = new HashSet<>(readHidden(prefs));
             if (hidden) next.add(token); else next.remove(token);
-            return prefs.edit().putStringSet(PREF_KEY_HIDDEN_TOKENS, next).commit();
+            boolean saved = prefs.edit().putStringSet(PREF_KEY_HIDDEN_TOKENS, next).commit();
+            if (saved) refreshLiveController();
+            return saved;
         } catch (Throwable ignored) { return false; }
     }
 
     public static boolean reset(SharedPreferences prefs) {
         if (prefs == null) return false;
-        try { return prefs.edit().remove(PREF_KEY_HIDDEN_TOKENS).commit(); }
+        try {
+            boolean saved = prefs.edit().remove(PREF_KEY_HIDDEN_TOKENS).commit();
+            if (saved) refreshLiveController();
+            return saved;
+        }
         catch (Throwable ignored) { return false; }
     }
 }

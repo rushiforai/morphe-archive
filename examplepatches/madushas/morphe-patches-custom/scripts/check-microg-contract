@@ -3,25 +3,25 @@
 #
 # Usage: tools/check-microg-contract <microg.apk> [--keep-manifest FILE]
 #
-# Default vendor contract (app.revanced.android.gms / group app.revanced):
+# Default vendor contract (app.morphe.android.gms / group app.morphe):
 #  - manifest permissions:
-#      app.revanced.android.providers.gsf.permission.READ_GSERVICES
-#      app.revanced.gms.EXTENDED_ACCESS
+#      app.morphe.android.providers.gsf.permission.READ_GSERVICES
+#      app.morphe.gms.EXTENDED_ACCESS
 #      android.permission.FAKE_PACKAGE_SIGNATURE (MicroG-RE 7.5.0+)
 #  - dex strings:
-#      app.revanced.android.gms.SPOOFED_PACKAGE_NAME
-#      app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE
+#      app.morphe.android.gms.SPOOFED_PACKAGE_NAME
+#      app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE
 #      .android.gms.SPOOFED_PACKAGE_NAME / .android.gms.SPOOFED_PACKAGE_SIGNATURE
-#      app.revanced.gms.EXTENDED_ACCESS
+#      app.morphe.gms.EXTENDED_ACCESS
 #      com.google.android.providers.gsf.permission.READ_GSERVICES
 #      MICROG_PACKAGE_NAME
 #  - manifest provider authorities produced by the patch's GMS_AUTHORITIES rewrite:
-#      app.revanced.android.gms.{fileprovider,auth.accounts,chimera,fonts,phenotype}
-#      app.revanced.android.gsf.gservices, app.revanced.android.gsf.subscribedfeeds,
-#      app.revanced.settings
+#      app.morphe.android.gms.{fileprovider,auth.accounts,chimera,fonts,phenotype}
+#      app.morphe.android.gsf.gservices, app.morphe.android.gsf.subscribedfeeds,
+#      app.morphe.settings
 #
 # Last verified: MicroG-RE 7.5.0 (app.revanced.android.gms, versionCode 255070329)
-# on 2026-12-19.
+# on 2026-12-19. Default vendor switched to app.morphe.android.gms for MicroG 8.0+.
 set -euo pipefail
 
 KEEP=""
@@ -112,9 +112,9 @@ echo "Derived vendor: $VENDOR  group: $GROUP"
 echo
 
 # The default contract is for the MicroG-RE vendor; refuse to pretend another
-# package matches the app.revanced expected names without the caller adapting.
-if [[ "$PACKAGE" != "app.revanced.android.gms" ]]; then
-  note "package is not app.revanced.android.gms; checks below use derived vendor/group names"
+# package matches the app.morphe expected names without the caller adapting.
+if [[ "$PACKAGE" != "app.morphe.android.gms" ]]; then
+  note "package is not app.morphe.android.gms; checks below use derived vendor/group names"
 fi
 
 echo "Manifest contract:"

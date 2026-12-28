@@ -110,6 +110,52 @@ public final class BiometricLock {
         return "g2";
     }
 
+    /** Baked by {@code BiometricAppLockPatch}: target ArrayList field names on {@code ShareView}. */
+    public static String bakedShareListFields() {
+        return "";
+    }
+
+    /** Baked by {@code BiometricAppLockPatch}: UID field on {@code ContactProfile}. */
+    public static String bakedShareProfileUidField() {
+        return "";
+    }
+
+    static boolean removeLocked(List<?> rows, Set<String> locked, java.util.function.Function<Object, String> uidOf) {
+        return !locked.isEmpty() && rows.removeIf(row -> {
+            String uid = uidOf.apply(row);
+            return uid != null && locked.contains(uid);
+        });
+    }
+
+    /** Hooked at entry of the Share / Forward list builder so locked chats cannot be picked. */
+    public static void hideLockedShareTargets(Object shareView) {
+        if (shareView == null) return;
+        try {
+            Context context = ZaloEnv.appContext(Patch.BIOMETRIC_APP_LOCK);
+            if (context == null || !locksChats(context) || !isDeviceSecure(context)) return;
+            Set<String> locked = lockedChats(context);
+            String uidName = bakedShareProfileUidField();
+            boolean changed = false;
+            for (String name : bakedShareListFields().split(",")) {
+                Field field = ZaloReflectCache.findField(shareView.getClass(), name);
+                Object value = field == null ? null : field.get(shareView);
+                if (!(value instanceof ArrayList)) continue;
+                changed |= removeLocked((ArrayList<?>) value, locked, row -> {
+                    try {
+                        Field uid = row == null ? null : ZaloReflectCache.findField(row.getClass(), uidName);
+                        Object id = uid == null ? null : uid.get(row);
+                        return id instanceof String ? (String) id : null;
+                    } catch (IllegalAccessException failure) {
+                        return null;
+                    }
+                });
+            }
+            if (changed) Hits.biometricAppLock();
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.BIOMETRIC_APP_LOCK, TAG, "hideLockedShareTargets failed", failure);
+        }
+    }
+
     public static boolean isEnabled(Context context) {
         return ZaxorPrefs.bool(context, ZaxorPrefs.BIOMETRIC_LOCK_ENABLED, false);
     }

@@ -5,6 +5,7 @@
  */
 package app.zaxor.patches.zalo
 
+import com.android.tools.smali.dexlib2.iface.Method
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -255,13 +256,13 @@ internal fun hookMiniChatHostInput(hostMethods: Iterable<MutableMethod>): List<M
     val hooked = mutableListOf<MutableMethod>()
     // The hook returns true to take the event from Zalo: the method then returns true at once.
     fun hook(name: String, eventType: String, hookName: String) {
-        val m = hostMethods.firstOrNull { m ->
+        val m = hostMethods.singleOrNull { m ->
             m.name == name && m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf(eventType) &&
                 m.implementation != null && !AccessFlags.STATIC.isSet(m.accessFlags)
-        } ?: return
+        } ?: error("Mini Chat: missing or ambiguous $name")
         val impl = m.implementation!!
         // p0 (this) and p1 (event) are the last two registers; v0 must be a free local.
-        if (impl.registerCount < 3) return
+        check(impl.registerCount >= 3) { "Mini Chat: no local in $name" }
         m.addInstructionsWithLabels(
             0,
             """
@@ -648,7 +649,7 @@ internal val chatHeadsPatch = patch {
             val wmHookedMethods = mutableListOf<MutableMethod>()
             val overlayManagerTypes = linkedSetOf<String>()
             val layoutBuilderHelpers = linkedSetOf<MethodReference>()
-            var controllerClassType: String? = null
+            val controllers = mutableSetOf<String>()
             val miniChatLiterals = setOf(65824, 65816, 8388659)
             // Every Zalo class that adds, updates or removes a window. The overlay touch fix cannot
             // depend on guessing which obfuscated classes manage the Mini Chat windows.
@@ -709,7 +710,7 @@ internal val chatHeadsPatch = patch {
                         }
                     }
                     if (hasMax && hasMin) {
-                        controllerClassType = cd.type
+                        controllers += cd.type
                         overlayManagerTypes.add(cd.type)
                     } else if (touchesHostOrWm) {
                         overlayManagerTypes.add(cd.type)
@@ -751,39 +752,19 @@ internal val chatHeadsPatch = patch {
                     wmHookedMethods.add(helperMethod)
                 }
             }
-            if (controllerClassType != null) {
-                val controllerCls = mutableClassDefBy(controllerClassType)
-                val visToggle = controllerCls.methods.firstOrNull { m ->
-                    m.returnType == "V" && m.parameterTypes == listOf("Z") &&
-                        m.implementation?.instructions?.any { ins ->
-                            ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-                                ref.name == "setVisibility" && ref.parameterTypes == listOf("I") &&
-                                    ref.definingClass == ZALO_HOST_FRAME_LAYOUT
-                            } == true
-                        } == true
-                }
-                if (visToggle != null) {
-                    val vInsns = visToggle.implementation!!.instructions.toList()
-                    var patchedVis = false
-                    for (idx in vInsns.indices) {
-                        val ins = vInsns[idx]
-                        if (ins.opcode != Opcode.INVOKE_VIRTUAL) continue
-                        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                        if (ref.name == "setVisibility" && ref.parameterTypes == listOf("I") &&
-                            (ref.definingClass == ZALO_HOST_FRAME_LAYOUT || ref.definingClass == "Landroid/view/View;")
-                        ) {
-                            val fr = ins as FiveRegisterInstruction
-                            visToggle.replaceInstruction(
-                                idx,
-                                "invoke-static {v${fr.registerC}, v${fr.registerD}}, $CHAT_HEAD_ACTION->setOverlayVisibilityAndSync(Landroid/view/View;I)V",
-                            )
-                            patchedVis = true
-                        }
-                    }
-                    if (patchedVis) wmHookedMethods.add(visToggle)
-                }
+            val controller = controllers.singleOrNull()
+                ?: error("Mini Chat: expected one maximize/minimize controller, got ${controllers.size}")
+            val toggle = mutableClassDefBy(controller).methods.singleOrNull(::isOverlayVisibilityToggle)
+                ?: error("Mini Chat: missing or ambiguous host visibility toggle in $controller")
+            val code = toggle.implementation!!.instructions.toList()
+            for (idx in overlayVisibilitySites(toggle)) {
+                val call = code[idx] as FiveRegisterInstruction
+                toggle.replaceInstruction(idx,
+                    "invoke-static {v${call.registerC}, v${call.registerD}}, $CHAT_HEAD_ACTION->setOverlayVisibilityAndSync(Landroid/view/View;I)V")
             }
+            wmHookedMethods.add(toggle)
             overlayManagerTypes.add(ZALO_HOST_FRAME_LAYOUT)
+            var windowMethods = 0
             for (clsType in overlayManagerTypes + windowCallSiteTypes) {
                 val knownManager = clsType in overlayManagerTypes
                 val mCls = mutableClassDefBy(clsType)
@@ -807,10 +788,13 @@ internal val chatHeadsPatch = patch {
                         m.replaceInstruction(idx, "$call, $CHAT_HEAD_ACTION->${windowCall.hook(knownManager)}")
                         touched = true
                     }
-                    if (touched) wmHookedMethods.add(m)
+                    if (touched) {
+                        windowMethods++
+                        wmHookedMethods.add(m)
+                    }
                 }
             }
-            check(wmHookedMethods.isNotEmpty()) { "Failed to hook Zalo Mini Chat WindowManager overlay methods" }
+            check(windowMethods > 0) { "Failed to hook Zalo Mini Chat WindowManager overlay methods" }
 
             // 7) Edge-swipe back for the open Mini Chat where the launcher keeps the back gesture.
             for (m in hookMiniChatHostInput(mutableClassDefBy(ZALO_HOST_FRAME_LAYOUT).methods)) {
@@ -818,8 +802,9 @@ internal val chatHeadsPatch = patch {
             }
 
             // 8) Mini Chat composer right above the keyboard.
-            SoftKeyboardHeightFingerprint.methodOrNull?.let { m ->
-                if (hookMiniChatKeyboardHeight(m) && m !in wmHookedMethods) wmHookedMethods.add(m)
+            SoftKeyboardHeightFingerprint.method.let { m ->
+                check(hookMiniChatKeyboardHeight(m)) { "Mini Chat: unsafe keyboard height layout" }
+                if (m !in wmHookedMethods) wmHookedMethods.add(m)
             }
 
             // 9) Prevent server config from hiding the Bubble Chat settings entry point.
@@ -830,7 +815,7 @@ internal val chatHeadsPatch = patch {
                     opcode(Opcode.MOVE_RESULT),
                 ),
             )
-            bubbleHideFp.matchAll(0..4).forEach { match ->
+            bubbleHideFp.matchAll(1..4).forEach { match ->
                 val method = match.method
                 val moveIndex = match.instructionMatches[2].index
                 val reg = (method.implementation!!.instructions.toList()[moveIndex] as OneRegisterInstruction).registerA
@@ -840,6 +825,24 @@ internal val chatHeadsPatch = patch {
 
             registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, router, *wmHookedMethods.toTypedArray())
             attachZaxorSettings("attachChatHeads")
-            return@execute
+    }
+}
+
+/** The controller method that shows or hides the Mini Chat host. R8 may type the call as `View`. */
+internal fun isOverlayVisibilityToggle(method: Method) = overlayVisibilitySites(method).isNotEmpty()
+
+internal fun overlayVisibilitySites(method: Method): List<Int> {
+    if (method.returnType != "V" || method.parameterTypes.map(CharSequence::toString) != listOf("Z")) return emptyList()
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.filter { index ->
+        val call = code[index] as? FiveRegisterInstruction ?: return@filter false
+        val ref = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
+        if (call.opcode != Opcode.INVOKE_VIRTUAL || call.registerCount != 2 || ref.name != "setVisibility" ||
+            ref.returnType != "V" || ref.parameterTypes.map(CharSequence::toString) != listOf("I")) return@filter false
+        if (ref.definingClass == ZALO_HOST_FRAME_LAYOUT) return@filter true
+        // r1 also updates two sibling Views here. Only rewrite the receiver proven to be the host.
+        val cast = code.getOrNull(index - 1) as? OneRegisterInstruction ?: return@filter false
+        ref.definingClass == "Landroid/view/View;" && cast.opcode == Opcode.CHECK_CAST &&
+            cast.registerA == call.registerC && ((cast as? ReferenceInstruction)?.reference as? TypeReference)?.type == ZALO_HOST_FRAME_LAYOUT
     }
 }

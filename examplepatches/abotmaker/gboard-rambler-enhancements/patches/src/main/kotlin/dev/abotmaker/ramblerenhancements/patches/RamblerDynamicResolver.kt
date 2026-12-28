@@ -234,6 +234,28 @@ internal data class AccessPointTargets(
     val builderBuildMethod: String,
     val builderIconField: String,
     val builderLabelField: String,
+    val placement: ToolbarPlacementTargets? = null,
+)
+
+/**
+ * What it takes to move a button onto the visible toolbar. Optional: without it the buttons are
+ * still registered and simply wait in the four-dots menu.
+ */
+internal data class ToolbarPlacementTargets(
+    val showMethod: MutableMethod,
+    /** Index of the {@code List.subList(0, visibleCount)} call the hook goes in front of. */
+    val showHookIndex: Int,
+    val showCountRegister: Int,
+    val placeMethod: String,
+    val refreshMethod: String,
+    /** Every registered button in the user's order, visible ones first. */
+    val buttonsMethod: String,
+    val removeMethod: String?,
+    val orderField: String,
+    val orderClass: String,
+    val orderCustomizedMethod: String,
+    val orderReloadMethod: String?,
+    val orderStoreCountMethod: String?,
 )
 
 internal data class SpacebarTriggerTargets(
@@ -2390,6 +2412,91 @@ internal object RamblerDynamicResolver {
             builderBuildMethod = builderBuildMethod,
             builderIconField = builderIconField,
             builderLabelField = builderLabelField,
+            placement = resolveToolbarPlacement(orderCls, orderHelperCls, controllerMutable),
+        )
+    }
+
+    /**
+     * Finds Gboard's own "drop this button at position N" and "redraw the toolbar" code by shape.
+     * Returns null when anything is unclear, so an unknown Gboard keeps today's behaviour.
+     */
+    internal fun resolveToolbarPlacement(
+        orderCls: ClassDef,
+        orderHelperCls: ClassDef,
+        controllerCls: MutableClass,
+    ): ToolbarPlacementTargets? {
+        fun Method.hasShape(returnType: String, vararg parameters: String): Boolean =
+            (accessFlags and AccessFlags.STATIC.value) == 0 &&
+                name != "<init>" &&
+                this.returnType == returnType &&
+                parameterTypes.map { it.toString() } == parameters.toList()
+
+        fun Method.callsMethod(owner: String, target: Method): Boolean = hasInstruction { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref != null &&
+                ref.definingClass == owner &&
+                ref.name == target.name &&
+                ref.returnType == target.returnType &&
+                ref.parameterTypes.map { it.toString() } ==
+                target.parameterTypes.map { it.toString() }
+        }
+
+        val listType = "Ljava/util/List;"
+        val helperType = orderHelperCls.type
+        val controllerType = controllerCls.type
+
+        val orderField = orderHelperCls.instanceFields
+            .singleOrNull { it.type == orderCls.type }?.name ?: return null
+        val customizedMethod = orderCls.methods.singleOrNull { m ->
+            m.hasShape("Z") && (m.accessFlags and AccessFlags.ABSTRACT.value) != 0
+        }?.name ?: return null
+        val countMethod = orderHelperCls.methods.singleOrNull { it.hasShape("I", "I") } ?: return null
+        val saveMethod = orderHelperCls.methods.singleOrNull { it.hasShape("V", listType) }
+            ?: return null
+
+        val showMethod = controllerCls.methods.singleOrNull { m ->
+            m.hasShape("V", listType) && m.callsMethod(helperType, countMethod)
+        } ?: return null
+        val refreshMethod = controllerCls.methods.singleOrNull { m ->
+            m.hasShape("V") && m.callsMethod(controllerType, showMethod)
+        } ?: return null
+        val buttonsMethod = controllerCls.methods.singleOrNull { m ->
+            m.hasShape(listType) && refreshMethod.callsMethod(controllerType, m)
+        }?.name ?: return null
+        val placeMethod = controllerCls.methods.singleOrNull { m ->
+            m.hasShape("V", STRING_TYPE, "I", "Z") && m.callsMethod(helperType, saveMethod)
+        }?.name ?: return null
+
+        val showImpl = showMethod.implementation ?: return null
+        val instructions = showImpl.instructions.toList()
+        val hookIndex = instructions.indexOfFirst { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref != null && ref.definingClass == listType && ref.name == "subList"
+        }
+        val subListCall = instructions.getOrNull(hookIndex) as? FiveRegisterInstruction ?: return null
+        val controllerRegister = showImpl.registerCount - 2
+        val controllerOverwritten = instructions.take(hookIndex).any { insn ->
+            insn.opcode.setsRegister() &&
+                (insn as? OneRegisterInstruction)?.registerA == controllerRegister
+        }
+        if (controllerRegister > 15 || controllerOverwritten) return null
+
+        return ToolbarPlacementTargets(
+            showMethod = showMethod,
+            showHookIndex = hookIndex,
+            showCountRegister = subListCall.registerE,
+            placeMethod = placeMethod,
+            refreshMethod = refreshMethod.name,
+            buttonsMethod = buttonsMethod,
+            // The other (String)V method also edits the saved order, which must stay as it is.
+            removeMethod = controllerCls.methods.singleOrNull { m ->
+                m.hasShape("V", STRING_TYPE) && !m.referencesType(helperType)
+            }?.name,
+            orderField = orderField,
+            orderClass = descriptorToJavaName(orderCls.type),
+            orderCustomizedMethod = customizedMethod,
+            orderReloadMethod = orderHelperCls.methods.singleOrNull { it.hasShape("V") }?.name,
+            orderStoreCountMethod = orderHelperCls.methods.singleOrNull { it.hasShape("V", "I") }?.name,
         )
     }
 

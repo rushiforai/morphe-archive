@@ -506,9 +506,7 @@
       "url": "Desktop & Mobile NLE Workflows (DaVinci Resolve, LumaFusion, VN Video Editor)",
       "author": "Community Maintainers",
       "platform": "Desktop / iOS / Android NLE",
-      "targetApps": [
-        "capcut"
-      ],
+      "targetApps": [],
       "license": "GPL-3.0",
       "commitOrTag": "2026-12-15-snapshot",
       "researchDate": "2026-12-15",

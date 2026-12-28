@@ -3,10 +3,13 @@ import static dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolba
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.*;
 import java.util.function.*;
 import static org.junit.Assert.*;
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -17,11 +20,14 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import org.junit.*;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import java.util.*;
@@ -29,6 +35,8 @@ import java.util.concurrent.TimeUnit;
 import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarConfig.CatalogEntry;
 import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarRuntime.ToolbarButton;
 import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarRuntime.ToolbarState;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+import dev.jason.gboardpatches.extension.accesspointvisibility.GboardAccessPointVisibilityRuntime;
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 35) public final class GboardSecondToolbarTest {
     private static final int FAKE_HEADER_ID = 0x7f0b05ea;
     @After public void tearDown() { GboardSecondToolbarRuntime.resetForTests(); }
@@ -44,7 +52,8 @@ import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarRuntim
             @Override public void submit(Intent intent) { }
         });
         List<Section> sections = screen.getSections(); assertEquals(2, sections.size()); List<Row> generalRows = sections.get(0).getItems();
-        assertEquals(3, generalRows.size()); assertEquals("", generalRows.get(0).getSummary()); assertEquals("", generalRows.get(2).getSummary());
+        assertEquals(3, generalRows.size()); assertEquals("", generalRows.get(0).getSummary());
+        assertFalse(generalRows.get(2).getSummary().isEmpty());
         List<Row> layoutRows = sections.get(1).getItems(); assertEquals(5, layoutRows.size()); assertTrue(layoutRows.get(0) instanceof SelectorRow);
         assertTrue(layoutRows.get(1) instanceof SelectorRow); assertTrue(layoutRows.get(2) instanceof SliderRow);
         assertTrue(layoutRows.get(3) instanceof SliderRow); assertTrue(layoutRows.get(4) instanceof SliderRow);
@@ -71,6 +80,181 @@ import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarRuntim
         assertEquals("clipboard", decoded.get(0).token); assertEquals("Clipboard", decoded.get(0).label); assertEquals(123, decoded.get(0).iconResId);
         assertEquals("ic_clip", decoded.get(0).iconResName); assertEquals(777, decoded.get(0).labelResId); assertEquals("translate", decoded.get(1).token);
         assertEquals(888, decoded.get(1).labelResId);
+    }
+    @Test public void hiddenAccessPointTokensAreRemovedFromSecondToolbarSelection() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        prefs.edit().clear().commit();
+        List<String> selected = List.of("clipboard", "translate", "settings");
+        assertEquals(selected, GboardSecondToolbarLifecycleRuntime.visibleTokens(prefs, selected));
+        GboardAccessPointVisibilityRuntime.setHidden(prefs, "clipboard", true);
+        assertEquals(List.of("translate", "settings"), GboardSecondToolbarLifecycleRuntime.visibleTokens(prefs, selected));
+        GboardAccessPointVisibilityRuntime.setHidden(prefs, "translate", true);
+        GboardAccessPointVisibilityRuntime.setHidden(prefs, "settings", true);
+        assertTrue(GboardSecondToolbarLifecycleRuntime.visibleTokens(prefs, selected).isEmpty());
+        prefs.edit().clear().commit();
+    }
+    @Test public void onRowReorderPersistsOnlyVisibleSlotsAndKeepsHiddenTokens() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        prefs.edit().clear().commit();
+        GboardSecondToolbarSettings.writeEnabled(context, true);
+        List<String> selected = List.of("clipboard", "translate", "hidden_button", "settings");
+        GboardSecondToolbarSettings.writeSelectedTokens(context, selected);
+        GboardAccessPointVisibilityRuntime.setHidden(prefs, "hidden_button", true);
+
+        assertTrue(GboardSecondToolbarLifecycleRuntime.persistVisibleOrder(context,
+                List.of("settings", "clipboard", "translate")));
+        assertEquals(List.of("settings", "clipboard", "hidden_button", "translate"),
+                GboardSecondToolbarSettings.readRuntime(prefs, null).selectedTokens);
+
+        assertFalse(GboardSecondToolbarLifecycleRuntime.persistVisibleOrder(context,
+                List.of("settings", "clipboard")));
+        assertFalse(GboardSecondToolbarLifecycleRuntime.persistVisibleOrder(context,
+                List.of("settings", "clipboard", "not_selected")));
+        prefs.edit().clear().commit();
+    }
+    @Test public void nativeDragDropPlacesAndRemovesTokensWhilePreservingHiddenSlots() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        prefs.edit().clear().commit();
+        GboardSecondToolbarSettings.writeEnabled(context, true);
+        GboardSecondToolbarSettings.writeSelectedTokens(context,
+                List.of("clipboard", "translate", "hidden_button", "settings"));
+        GboardAccessPointVisibilityRuntime.setHidden(prefs, "hidden_button", true);
+
+        assertTrue(GboardSecondToolbarLifecycleRuntime.persistPlacedToken(context, "more", 2));
+        assertEquals(List.of("clipboard", "translate", "hidden_button", "more", "settings"),
+                GboardSecondToolbarSettings.readRuntime(prefs, null).selectedTokens);
+        assertEquals(List.of("clipboard", "translate", "more", "settings"),
+                GboardSecondToolbarLifecycleRuntime.visibleTokens(prefs,
+                        GboardSecondToolbarSettings.readRuntime(prefs, null).selectedTokens));
+
+        assertTrue(GboardSecondToolbarLifecycleRuntime.persistRemovedToken(context, "translate"));
+        assertEquals(List.of("clipboard", "hidden_button", "more", "settings"),
+                GboardSecondToolbarSettings.readRuntime(prefs, null).selectedTokens);
+        assertFalse(GboardSecondToolbarLifecycleRuntime.persistRemovedToken(context, "translate"));
+        prefs.edit().clear().commit();
+    }
+    @Test public void nativeDragTokenIsReadFromGboardDragSession() {
+        DragItem item = new DragItem();
+        item.b = "clipboard";
+        DragSource source = new DragSource();
+        source.item = item;
+        DragManager manager = new DragManager();
+        manager.j = source;
+        assertEquals("clipboard", GboardSecondToolbarRuntime.resolveNativeDragToken(manager));
+    }
+    @Test public void reorderOverlayMatchesGboardLiftedDragPill() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout source = new FrameLayout(context);
+        source.setContentDescription("Clipboard");
+        ImageView icon = new ImageView(context);
+        icon.setImageDrawable(whiteIcon());
+        source.addView(icon, new FrameLayout.LayoutParams(22, 22, android.view.Gravity.CENTER));
+        source.measure(View.MeasureSpec.makeMeasureSpec(50, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(44, View.MeasureSpec.EXACTLY));
+        source.layout(0, 0, 50, 44);
+
+        View overlay = GboardSecondToolbarRuntime.buildReorderOverlayView(context, source);
+        assertNotNull(overlay);
+        assertEquals(48, overlay.getHeight());
+        assertTrue(overlay.getBackground() instanceof GradientDrawable);
+        assertEquals(Color.WHITE, ((GradientDrawable) overlay.getBackground()).getColor().getDefaultColor());
+        assertNotNull(findOverlayLabel(overlay, "Clipboard"));
+        assertNotNull(findOverlayIcon(overlay));
+    }
+    @Test public void reorderOverlayLiftsFromSourceAndFollowsThePointer() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout host = new FrameLayout(activity);
+        activity.setContentView(host);
+        LinearLayout row = new LinearLayout(activity);
+        FrameLayout source = new FrameLayout(activity);
+        source.setContentDescription("Clipboard");
+        ImageView icon = new ImageView(activity);
+        icon.setImageDrawable(whiteIcon());
+        source.addView(icon, new FrameLayout.LayoutParams(22, 22, android.view.Gravity.CENTER));
+        row.addView(source, new LinearLayout.LayoutParams(50, 44));
+        FrameLayout.LayoutParams rowLp = new FrameLayout.LayoutParams(400, 44);
+        rowLp.leftMargin = 30; rowLp.topMargin = 100;
+        host.addView(row, rowLp);
+        host.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        host.layout(0, 0, 400, 800);
+
+        int[] rowLoc = new int[2]; row.getLocationOnScreen(rowLoc);
+        int[] srcLoc = new int[2]; source.getLocationOnScreen(srcLoc);
+        assertTrue("row needs a real window position", rowLoc[1] > 0);
+        assertEquals(rowLoc[0], srcLoc[0]);
+        assertEquals(rowLoc[1], srcLoc[1]);
+
+        GboardSecondToolbarRuntime.showReorderOverlay(row, source);
+        assertTrue(GboardSecondToolbarRuntime.isReorderOverlayShowing());
+        View overlay = GboardSecondToolbarRuntime.reorderOverlayForTests();
+        assertNotNull(overlay);
+        int[] hostLoc = new int[2]; source.getRootView().getLocationOnScreen(hostLoc);
+        float liftX = srcLoc[0] + source.getWidth() * 0.5f - hostLoc[0] - overlay.getWidth() * 0.5f;
+        float liftY = srcLoc[1] + source.getHeight() * 0.5f - hostLoc[1] - overlay.getHeight() * 0.5f;
+        assertEquals(liftX, overlay.getX(), 1f);
+        assertEquals(liftY, overlay.getY(), 1f);
+        // ACTION_DRAG_STARTED's row-local coordinates seed the grip point.
+        GboardSecondToolbarRuntime.moveReorderOverlay(row, 25f, 22f);
+        assertEquals(liftX, overlay.getX(), 1f);
+        assertEquals(liftY, overlay.getY(), 1f);
+        GboardSecondToolbarRuntime.moveReorderOverlay(row, 65f, 32f);
+        assertEquals(liftX + 40f, overlay.getX(), 1f);
+        assertEquals(liftY + 10f, overlay.getY(), 1f);
+        GboardSecondToolbarRuntime.clearReorderOverlay();
+        assertFalse(GboardSecondToolbarRuntime.isReorderOverlayShowing());
+    }
+    @Test public void nativeDragMovesALiveGapAndExistingSecondToolbarTokens() {
+        Context context = RuntimeEnvironment.getApplication();
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (String token : List.of("clipboard", "translate", "settings")) {
+            View child = new View(context);
+            child.setTag(token);
+            child.setLayoutParams(new LinearLayout.LayoutParams(50, 44));
+            row.addView(child);
+        }
+        row.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(44, View.MeasureSpec.EXACTLY));
+        row.layout(0, 0, 400, 44);
+
+        GboardSecondToolbarRuntime.updateNativeDropPlaceholder(row, "more", 1);
+        assertEquals(4, row.getChildCount());
+        assertNull(row.getChildAt(1).getTag());
+        assertEquals("clipboard", row.getChildAt(0).getTag());
+        assertEquals("translate", row.getChildAt(2).getTag());
+        assertEquals("settings", row.getChildAt(3).getTag());
+
+        GboardSecondToolbarRuntime.updateNativeDropPlaceholder(row, "more", 3);
+        assertEquals(4, row.getChildCount());
+        assertNull(row.getChildAt(3).getTag());
+        assertEquals("clipboard", row.getChildAt(0).getTag());
+        assertEquals("translate", row.getChildAt(1).getTag());
+        assertEquals("settings", row.getChildAt(2).getTag());
+        GboardSecondToolbarRuntime.clearNativeDropPreview(false);
+        assertEquals(3, row.getChildCount());
+
+        row.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(44, View.MeasureSpec.EXACTLY));
+        row.layout(0, 0, 400, 44);
+        assertTrue(GboardSecondToolbarRuntime.prepareNativeDropPlaceholder(row, "translate"));
+        assertEquals(View.INVISIBLE, row.getChildAt(1).getVisibility());
+        assertEquals(1, GboardSecondToolbarRuntime.nativeDropTargetIndex(row, 0f, 110f));
+        assertFalse(GboardSecondToolbarRuntime.prepareNativeDropPlaceholder(row, "translate"));
+
+        GboardSecondToolbarRuntime.updateNativeDropPlaceholder(row, "translate", 2);
+        assertEquals(3, row.getChildCount());
+        assertEquals(View.INVISIBLE, row.getChildAt(2).getVisibility());
+        assertEquals("translate", row.getChildAt(2).getTag());
+        GboardSecondToolbarRuntime.clearNativeDropPreview(true);
+        assertEquals(3, row.getChildCount());
+        assertEquals("clipboard", row.getChildAt(0).getTag());
+        assertEquals("translate", row.getChildAt(1).getTag());
+        assertEquals(View.VISIBLE, row.getChildAt(1).getVisibility());
+        assertEquals("settings", row.getChildAt(2).getTag());
     }
     @Test public void editorLocalizesBothPatchesSyntheticAndGboardOfficialLabels() {
         TestImeService service = Robolectric.buildService(TestImeService.class).create().get(); Resources base = service.getResources();
@@ -413,6 +597,22 @@ import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarRuntim
             assertTrue("Expected custom-rendered BitmapDrawable for " + token, icon instanceof BitmapDrawable);
         }
     }
+    private static TextView findOverlayLabel(View root, String expected) {
+        if (root instanceof TextView tv && expected.contentEquals(tv.getText())) return tv;
+        if (root instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) {
+            TextView hit = findOverlayLabel(g.getChildAt(i), expected);
+            if (hit != null) return hit;
+        }
+        return null;
+    }
+    private static ImageView findOverlayIcon(View root) {
+        if (root instanceof ImageView iv && iv.getDrawable() != null) return iv;
+        if (root instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) {
+            ImageView hit = findOverlayIcon(g.getChildAt(i));
+            if (hit != null) return hit;
+        }
+        return null;
+    }
     private static Drawable whiteIcon() { return new ColorDrawable(Color.WHITE); }
     private static ToolbarButton btn(String token, String label, Drawable icon, boolean disabled) { return new ToolbarButton(token, label, icon, disabled); }
     private static void setHost(Supplier<ToolbarState> loader, List<String> triggered) { setHost(loader, triggered, null, null); }
@@ -450,4 +650,10 @@ import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarRuntim
         }
         @Override public Resources getResources() { return fakeResources; }
     }
+    private static final class DragManager { Object j; }
+    private static final class DragSource {
+        DragItem item;
+        public Object e() { return item; }
+    }
+    private static final class DragItem { String b; }
 }

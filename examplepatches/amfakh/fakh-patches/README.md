@@ -61,55 +61,63 @@ matching provider when switching, and sign in to the Google account in that prov
   <tr>
     <td align="center" width="160"><a href="apps/idn/README.md"><img src=".github/assets/icons/idn.png" alt="IDN" width="56"></a></td>
     <td align="center" width="160"><a href="apps/iontv/README.md"><img src=".github/assets/icons/iontv.png" alt="Ion TV" width="56"></a></td>
+    <td align="center" width="160"><a href="apps/airvisual/README.md"><img src=".github/assets/icons/airvisual.png" alt="IQAir AirVisual" width="56"></a></td>
     <td align="center" width="160"><a href="apps/jira/README.md"><img src=".github/assets/icons/jira.png" alt="Jira" width="56"></a></td>
     <td align="center" width="160"><a href="apps/kompas/README.md"><img src=".github/assets/icons/kompas.png" alt="KOMPAS.com" width="56"></a></td>
-    <td align="center" width="160"><a href="apps/linkedin/README.md"><img src=".github/assets/icons/linkedin.png" alt="LinkedIn" width="56"></a></td>
   </tr>
   <tr>
     <td align="center" valign="top"><a href="apps/idn/README.md">IDN</a></td>
     <td align="center" valign="top"><a href="apps/iontv/README.md">Ion TV</a></td>
+    <td align="center" valign="top"><a href="apps/airvisual/README.md">IQAir AirVisual</a></td>
     <td align="center" valign="top"><a href="apps/jira/README.md">Jira</a></td>
     <td align="center" valign="top"><a href="apps/kompas/README.md">KOMPAS.com</a></td>
-    <td align="center" valign="top"><a href="apps/linkedin/README.md">LinkedIn</a></td>
   </tr>
   <tr>
+    <td align="center" width="160"><a href="apps/linkedin/README.md"><img src=".github/assets/icons/linkedin.png" alt="LinkedIn" width="56"></a></td>
     <td align="center" width="160"><a href="apps/mazii/README.md"><img src=".github/assets/icons/mazii.png" alt="Mazii: Japanese Dictionary" width="56"></a></td>
     <td align="center" width="160"><a href="apps/moovit/README.md"><img src=".github/assets/icons/moovit.png" alt="Moovit" width="56"></a></td>
     <td align="center" width="160"><a href="apps/muslimpro/README.md"><img src=".github/assets/icons/muslimpro.png" alt="Muslim Pro" width="56"></a></td>
     <td align="center" width="160"><a href="apps/radio/README.md"><img src=".github/assets/icons/radio.png" alt="Radio Indonesia" width="56"></a></td>
-    <td align="center" width="160"><a href="apps/rbtv/README.md"><img src=".github/assets/icons/rbtv.png" alt="RBTV+" width="56"></a></td>
   </tr>
   <tr>
+    <td align="center" valign="top"><a href="apps/linkedin/README.md">LinkedIn</a></td>
     <td align="center" valign="top"><a href="apps/mazii/README.md">Mazii: Japanese Dictionary</a></td>
     <td align="center" valign="top"><a href="apps/moovit/README.md">Moovit</a></td>
     <td align="center" valign="top"><a href="apps/muslimpro/README.md">Muslim Pro</a></td>
     <td align="center" valign="top"><a href="apps/radio/README.md">Radio Indonesia</a></td>
-    <td align="center" valign="top"><a href="apps/rbtv/README.md">RBTV+</a></td>
   </tr>
   <tr>
+    <td align="center" width="160"><a href="apps/rbtv/README.md"><img src=".github/assets/icons/rbtv.png" alt="RBTV+" width="56"></a></td>
     <td align="center" width="160"><a href="apps/smartlife/README.md"><img src=".github/assets/icons/smartlife.png" alt="Smart Life" width="56"></a></td>
     <td align="center" width="160"><a href="apps/spotistats/README.md"><img src=".github/assets/icons/spotistats.png" alt="stats.fm" width="56"></a></td>
     <td align="center" width="160"><a href="apps/smartlife/README.md"><img src=".github/assets/icons/krisbow.png" alt="SYNC by Krisbow" width="56"></a></td>
-    <td align="center" width="160"><a href="apps/todaiisuper/README.md"><img src=".github/assets/icons/todaiisuper.png" alt="Todaii Super" width="56"></a></td>
-    <td align="center" width="160"><a href="apps/todaiigerman/README.md"><img src=".github/assets/icons/todaiigerman.png" alt="Todaii: Learn German A1-C1" width="56"></a></td>
+    <td align="center" width="160"><a href="apps/weather/README.md"><img src=".github/assets/icons/weather.png" alt="The Weather Channel" width="56"></a></td>
   </tr>
   <tr>
+    <td align="center" valign="top"><a href="apps/rbtv/README.md">RBTV+</a></td>
     <td align="center" valign="top"><a href="apps/smartlife/README.md">Smart Life</a></td>
     <td align="center" valign="top"><a href="apps/spotistats/README.md">stats.fm</a></td>
     <td align="center" valign="top"><a href="apps/smartlife/README.md">SYNC by Krisbow</a></td>
-    <td align="center" valign="top"><a href="apps/todaiisuper/README.md">Todaii Super</a></td>
-    <td align="center" valign="top"><a href="apps/todaiigerman/README.md">Todaii: Learn German A1-C1</a></td>
+    <td align="center" valign="top"><a href="apps/weather/README.md">The Weather Channel</a></td>
   </tr>
   <tr>
+    <td align="center" width="160"><a href="apps/todaiisuper/README.md"><img src=".github/assets/icons/todaiisuper.png" alt="Todaii Super" width="56"></a></td>
+    <td align="center" width="160"><a href="apps/todaiigerman/README.md"><img src=".github/assets/icons/todaiigerman.png" alt="Todaii: Learn German A1-C1" width="56"></a></td>
     <td align="center" width="160"><a href="apps/todaii/README.md"><img src=".github/assets/icons/todaii.png" alt="Todaii: Learn Japanese N5-N1" width="56"></a></td>
     <td align="center" width="160"><a href="apps/smartlife/README.md"><img src=".github/assets/icons/tuya.png" alt="Tuya Smart" width="56"></a></td>
     <td align="center" width="160"><a href="apps/warunglife/README.md"><img src=".github/assets/icons/warunglife.png" alt="Warung Life Simulator" width="56"></a></td>
-    <td align="center" width="160"><a href="apps/windy/README.md"><img src=".github/assets/icons/windy.png" alt="Windy" width="56"></a></td>
   </tr>
   <tr>
+    <td align="center" valign="top"><a href="apps/todaiisuper/README.md">Todaii Super</a></td>
+    <td align="center" valign="top"><a href="apps/todaiigerman/README.md">Todaii: Learn German A1-C1</a></td>
     <td align="center" valign="top"><a href="apps/todaii/README.md">Todaii: Learn Japanese N5-N1</a></td>
     <td align="center" valign="top"><a href="apps/smartlife/README.md">Tuya Smart</a></td>
     <td align="center" valign="top"><a href="apps/warunglife/README.md">Warung Life Simulator</a></td>
+  </tr>
+  <tr>
+    <td align="center" width="160"><a href="apps/windy/README.md"><img src=".github/assets/icons/windy.png" alt="Windy" width="56"></a></td>
+  </tr>
+  <tr>
     <td align="center" valign="top"><a href="apps/windy/README.md">Windy</a></td>
   </tr>
 </table>

@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -191,6 +192,19 @@ class MicroGSupportTest {
         } finally {
             MicroGResourceSession.reset()
         }
+    }
+
+    @Test
+    fun `zeroConstInstruction picks const4 for low registers and const16 for high registers`() {
+        val low = zeroConstInstruction(15)
+        assertEquals(Opcode.CONST_4, low.opcode)
+        assertEquals(15, (low as OneRegisterInstruction).registerA)
+        assertEquals(0, (low as NarrowLiteralInstruction).narrowLiteral)
+
+        val high = zeroConstInstruction(16)
+        assertEquals(Opcode.CONST_16, high.opcode)
+        assertEquals(16, (high as OneRegisterInstruction).registerA)
+        assertEquals(0, (high as NarrowLiteralInstruction).narrowLiteral)
     }
 
     @Test

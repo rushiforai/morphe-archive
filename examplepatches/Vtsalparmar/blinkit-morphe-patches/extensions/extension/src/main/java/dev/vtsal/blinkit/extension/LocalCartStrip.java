@@ -32,8 +32,8 @@ import java.util.function.BooleanSupplier;
 final class LocalCartStrip {
     private static final String HOME="com.blinkit.home.HomeActivity";
     private static final String BAR="com.blinkit.consumerapp.ui.bottomnavbar.BottomNavBar";
-    private static final int BAR_ID=0x7f0b0375;
-    private static final int PILL_ID=0x7f0b05aa;
+    private static final int BAR_ID=0x7f0b0379;
+    private static final int PILL_ID=0x7f0b05af;
     private static final String ACTION="com.blinkit.commons.ui.base.action.blinkitaction.models.BlinkitDeeplinkActionData";
     private static final WeakHashMap<View,Binding> bindings=new WeakHashMap<>();
     private static final WeakHashMap<Activity,WeakReference<Binding>> historyBindings=new WeakHashMap<>();
@@ -49,7 +49,7 @@ final class LocalCartStrip {
     // onViewCreated reaching our inset hook.
     static void attachHistoryController(Activity a,Object controller){
         if(!HOME.equals(a.getClass().getName())||controller==null||
-            !"com.blinkit.consumerapp.ui.bottomnavbar.j".equals(controller.getClass().getName()))return;
+            !"com.blinkit.consumerapp.ui.bottomnavbar.i".equals(controller.getClass().getName()))return;
         try{
             Object root=field(controller,"b"),bar=field(controller,"d");
             if(!(root instanceof FrameLayout)||!(bar instanceof View)||!BAR.equals(bar.getClass().getName())){reportHistory("Native controller views unavailable");return;}
@@ -92,12 +92,12 @@ final class LocalCartStrip {
     }
     private static String title(Object model)throws ReflectiveOperationException{
         if(model==null)return null;
-        for(String method:new String[]{"w2","y2"}){
+        for(String method:new String[]{"B2","E2"}){
             Object state=model.getClass().getMethod(method).invoke(model);
             if(state==null)continue;
             Object text=state.getClass().getMethod("getTitle").invoke(state);
             if(text==null)continue;
-            Object name=text.getClass().getMethod("d3").invoke(text);
+            Object name=text.getClass().getMethod("i3").invoke(text);
             if(name instanceof String&&!((String)name).trim().isEmpty())return ((String)name).trim();
         }
         return null;
@@ -115,7 +115,7 @@ final class LocalCartStrip {
         try{
             Object model=field(tab,"c");
             if(!"Order Again".equalsIgnoreCase(title(model)))return false;
-            Object selected=model.getClass().getMethod("w2").invoke(model);
+            Object selected=model.getClass().getMethod("B2").invoke(model);
             Object visual=field(tab,"f");
             return tab.isSelected()||(selected!=null&&selected.equals(visual));
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){return false;}

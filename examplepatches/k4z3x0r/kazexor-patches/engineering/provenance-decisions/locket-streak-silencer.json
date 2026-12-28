@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Streak Silencer",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Streak reminder silencing idea from public feature comparison; implemented independently via RemoteConfig and notification filtering."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own RemoteConfig daily_reminder_config / streak flag overrides and Notification channel/content filter in LocketHooks.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Suppresses streak reminder configs and streak/nudge notifications in LocketHooks.",
+    "not_checked": "Live server-pushed streak nudge notification suppression."
+  }
+}

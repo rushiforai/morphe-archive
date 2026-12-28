@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v44.4.2 — 3-Mode Bangla Engine, Floating Voice Orb &amp; 70 Morphe 2.6 Patches</title>
-  <desc id="desc">Flagship banner for Rambler Bangla v44.4.2 showcasing Floating Voice Toolbar, Circular Rambler+ Orb with Auto-Hide Split Wings, GTA 5 Radial Wheel, Offline Voice (Beta), Qwen3 On-Device Bangla AI, and 3-Mode On-Device Bangla Engine with 56 Zero-Alloc Waveforms.</desc>
+  <title id="title">Rambler Bangla v44.4.12 — Voice-first Bangla typing for Gboard</title>
+  <desc id="desc">Product banner for Rambler Bangla v44.4.12 showing the floating voice toolbar, compact voice orb, hold wheel, and a live Bangla dictation example.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -76,7 +76,7 @@
 
       <rect x="64" y="9" width="268" height="30" rx="15" fill="#0D203C" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.1"/>
       <circle cx="80" cy="24" r="4.2" fill="#34D399"/>
-      <text x="92" y="28.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#FCD34D" letter-spacing="0.4">v44.4.2  ·  OFFLINE BETA &amp; AI</text>
+      <text x="92" y="28.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#FCD34D" letter-spacing="0.4">v44.4.12  ·  VOICE-FIRST BANGLA</text>
     </g>
 
     <!-- Primary Title -->
@@ -84,8 +84,8 @@
     <rect x="58" y="198" width="210" height="4" rx="2" fill="url(#auroraStroke)"/>
 
     <!-- Clean 1-line subtitle + micro line -->
-    <text x="56" y="242" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17.5" font-weight="600" fill="#E2E8F0">Floating Voice Orb · GTA 5 Radial Wheel · 3-Mode Bangla Voice</text>
-    <text x="56" y="272" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="500" fill="#94A3B8">70 Morphe 2.6 Patches · Live EN &amp; Bangla Voice Commands · &lt;1 ms On-Device</text>
+    <text x="56" y="242" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17.5" font-weight="600" fill="#E2E8F0">Voice-first Bangla typing — Bangla, Banglish, or English</text>
+    <text x="56" y="272" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="500" fill="#94A3B8">Floating Voice Orb · Smart Bangla layouts · Private by default</text>
 
     <!-- 3 Clean Pill Chips -->
     <g transform="translate(56 306)" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">
@@ -103,7 +103,7 @@
     </g>
 
     <!-- Subtle bottom metric bar -->
-    <text x="56" y="382" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="600" fill="#94A3B8">Zero API keys  ·  Zero required downloads  ·  56 zero-alloc waveforms  ·  100% open source</text>
+    <text x="56" y="382" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="600" fill="#94A3B8">No account  ·  No API keys  ·  Works offline  ·  Open source</text>
   </g>
 
   <!-- RIGHT PRODUCT MOCKUP: Phone + Vertical Floating Toolbar + Circular Orb + Mini Backspace + GTA 5 Radial Wheel -->
@@ -244,6 +244,6 @@
       <rect x="-1.9" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
       <rect x="1.7" y="-0.4" width="2.2" height="2" rx="0.6" fill="#CBD5E1"/>
       <rect x="-4.8" y="2.8" width="9.6" height="1.8" rx="0.8" fill="#CBD5E1"/>
-    </g></g><text x="1127.5" y="322.6" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.8" font-weight="700" fill="#CBD5E1">Keyboard</text><path d="M 1075.13 313.57 A 88.00 88.00 0 0 1 1084.31 182.28 L 1117.87 225.85 A 33.00 33.00 0 0 0 1114.42 275.09 Z" fill="#0F1D35" fill-opacity="0.94" stroke="#284266" stroke-width="1.1"/><text x="1077.6" y="252.8" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="800" fill="#E2E8F0">EN</text><circle cx="1138" cy="252" r="30" fill="#0A162B" stroke="#38BDF8" stroke-width="1.8"/><text x="1138" y="257" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="700" fill="#FBBF24">বাংলা</text><text x="1138" y="364" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#94A3B8" letter-spacing="0.4">GTA 5 HOLD WHEEL</text>
+    </g></g><text x="1127.5" y="322.6" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.8" font-weight="700" fill="#CBD5E1">Keyboard</text><path d="M 1075.13 313.57 A 88.00 88.00 0 0 1 1084.31 182.28 L 1117.87 225.85 A 33.00 33.00 0 0 0 1114.42 275.09 Z" fill="#0F1D35" fill-opacity="0.94" stroke="#284266" stroke-width="1.1"/><text x="1077.6" y="252.8" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="800" fill="#E2E8F0">EN</text><circle cx="1138" cy="252" r="30" fill="#0A162B" stroke="#38BDF8" stroke-width="1.8"/><text x="1138" y="257" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="700" fill="#FBBF24">বাংলা</text><text x="1138" y="364" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#94A3B8" letter-spacing="0.4">HOLD WHEEL</text>
   </g>
 </svg>

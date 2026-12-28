@@ -7,6 +7,7 @@
 package app.morphe.patches.ather.datastore
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -77,7 +78,7 @@ val chargeLogPatch = bytecodePatch(
     name = "Charge log",
     description = "Records the charge sessions the scooter reports, so the Morphe history screen can show them.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     extendWith("extensions/ather.mpe")
 

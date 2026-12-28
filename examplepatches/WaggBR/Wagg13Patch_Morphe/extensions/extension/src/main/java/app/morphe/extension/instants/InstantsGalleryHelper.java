@@ -15,6 +15,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -68,12 +69,28 @@ public final class InstantsGalleryHelper {
     private static long galleryCaptureAt;
     /** The HQ renderer is about to draw a gallery photo: its camera-alignment transform must be skipped. */
     private static boolean identityAlign;
+    private static Bitmap filteredResult;
+    /** Gallery photo kept for the "peek" thumbnail after pendingBitmap is consumed at pipeline start. */
+    private static Bitmap pendingThumb;
+    /**
+     * True between the pipeline's decoded-frame substitution and its encode stage: the encode
+     * bitmap then already derives from the gallery photo (filtered on the CPU path), so it must
+     * not be overwritten with an unfiltered copy.
+     */
+    private static boolean pipelineEntered;
     // False while a screen other than the camera (Home) is on top of the navigation stack.
     private static volatile boolean cameraRoute = true;
     /** The unified screen shows the camera (true) or the friends' viewer (false). */
     private static volatile boolean cameraContent = true;
     private static volatile ImageButton button;
     private static volatile View gear;
+    // Melo-style stability: both overlays are re-anchored on every root layout pass and kept
+    // present by a periodic tick while the camera is the visible screen, so a Compose relayout
+    // or a removed child can never move or drop them.
+    private static View watchedRoot;
+    private static View.OnLayoutChangeListener rootLayoutListener;
+    private static boolean overlayTickPosted;
+    private static final long OVERLAY_TICK_MS = 400L;
 
     private InstantsGalleryHelper() {}
 
@@ -95,6 +112,7 @@ public final class InstantsGalleryHelper {
         boolean changed = home != cameraRoute;
         cameraRoute = home;
         if (changed) MAIN.post(InstantsGalleryHelper::applyVisibility);
+        if (home) scheduleOverlayTick();
         InstantsGoBack.onRoute();
     }
 
@@ -109,6 +127,7 @@ public final class InstantsGalleryHelper {
             cameraContent = camera;
             MAIN.post(InstantsGalleryHelper::applyVisibility);
         }
+        if (camera) scheduleOverlayTick();
     }
 
     /** True while the Home route (camera and friends' viewer) is on top of the navigation stack. */
@@ -136,7 +155,28 @@ public final class InstantsGalleryHelper {
     private static boolean onCameraScreen() {
         if (!cameraRoute || !cameraContent || InstantsGoBack.isViewerOnScreen()) return false;
         Activity activity = activityRef.get();
-        return activity != null && activity.hasWindowFocus();
+        if (activity == null || !activity.hasWindowFocus()) return false;
+        return cameraContainerVisible(activity);
+    }
+
+    /**
+     * The camera preview container is on screen (Melo's check): attached, shown and with a
+     * non-empty visible rect. Hides the overlays on any other page drawn over the Home host
+     * (e.g. the archive). Returns true when the lookup itself fails so an unknown layout never
+     * hides the buttons.
+     */
+    private static boolean cameraContainerVisible(Activity activity) {
+        try {
+            int id = activity.getResources().getIdentifier(
+                    "camera_container_view", "id", activity.getPackageName());
+            View container = id != 0 ? activity.findViewById(id) : null;
+            if (container == null) return false;
+            if (!container.isAttachedToWindow() || !container.isShown()) return false;
+            android.graphics.Rect rect = new android.graphics.Rect();
+            return container.getGlobalVisibleRect(rect) && rect.width() > 0 && rect.height() > 0;
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     /** Re-applies the visibility, for when the screen shown by the Home route changes. */
@@ -148,6 +188,7 @@ public final class InstantsGalleryHelper {
     public static void onCameraComposed() {
         InstantsGoBack.onCameraComposed();
         ensureGalleryButton();
+        scheduleOverlayTick();
     }
 
     /**
@@ -184,20 +225,127 @@ public final class InstantsGalleryHelper {
         return copy;
     }
 
+    // 457: crop geometry of the HQ pipeline, read from the LX/0F1B capture config at pipeline start.
+    // The pipeline crops the filtered frame in LX/0JPz.A01: horizontal inset i4 = A01 * (W/i2),
+    // top inset i3 = A08 ? A00 * (W/i2) : 0, side = min(W - 2*i4, H - i3), where i2 is the display
+    // width (LX/01ZX.A04) or A05 when set. The gallery photo must fill exactly that window; a
+    // centered square leaves the frame's backdrop strip visible at the top and shows the photo
+    // zoomed inside the output square (reproduced on Android 13's CPU path).
+    private static volatile boolean haveFrameCfg;
+    private static volatile float cfgA00;
+    private static volatile int cfgA01;
+    private static volatile int cfgA02;
+    private static volatile int cfgA03;
+    private static volatile int cfgA05;
+    private static volatile int cfgA08;
+
+    private static Object configField(Class<?> type, Object owner, String name) {
+        try {
+            java.lang.reflect.Field f = type.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(owner);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** Called at the start of the HQ still pipeline with the LX/0F0h frame info. */
+    public static void captureFrameConfig(Object frameInfo) {
+        try {
+            if (frameInfo == null) return;
+            Object cfg = configField(frameInfo.getClass(), frameInfo, "A03");
+            if (cfg == null) return;
+            Class<?> c = cfg.getClass();
+            Object a00 = configField(c, cfg, "A00");
+            Object a01 = configField(c, cfg, "A01");
+            Object a02 = configField(c, cfg, "A02");
+            Object a03 = configField(c, cfg, "A03");
+            Object a05 = configField(c, cfg, "A05");
+            Object a08 = configField(c, cfg, "A08");
+            if (!(a00 instanceof Number) || !(a01 instanceof Number)
+                    || !(a02 instanceof Number) || !(a03 instanceof Number)) return;
+            cfgA00 = ((Number) a00).floatValue();
+            cfgA01 = ((Number) a01).intValue();
+            cfgA02 = ((Number) a02).intValue();
+            cfgA03 = ((Number) a03).intValue();
+            cfgA05 = a05 instanceof Number ? ((Number) a05).intValue() : 0;
+            cfgA08 = Boolean.TRUE.equals(a08) ? 1 : 0;
+            haveFrameCfg = true;
+        } catch (Throwable t) {
+            Log.w(GalleryPickerFragment.TAG, "captureFrameConfig failed", t);
+        }
+    }
+
+    private static int displayWidth() {
+        Activity activity = activityRef.get();
+        if (activity == null) return 0;
+        try {
+            return activity.getResources().getDisplayMetrics().widthPixels;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     /**
-     * 457: called right before the native still renderer (HQ pipeline), which then applies the
-     * camera's selected filter to the gallery image like it does to a camera shot.
+     * 457: the app holds a new Instant for a 3000 ms undo window before sending (LX/0233.A0R) and
+     * falls back to the unfiltered snapshot when the HQ still is not ready at that moment ("HQ
+     * still not ready at send"). Heavy filters (Drift/cool_grain) take longer than 3 s on slow
+     * devices such as the Moto G6 (Android 13), so while a gallery photo is in the HQ pipeline the
+     * wait is extended to 7 s; camera captures keep the stock 3 s.
      */
-    public static synchronized Bitmap substituteStill(Bitmap original) {
-        Bitmap result = substituteCaptured(original);
-        if (result != original) result = letterboxTo(result, original);
-        stillSubstituted = result != original;
-        identityAlign = stillSubstituted;
+    public static long hqSendDelayMs() {
+        boolean galleryBusy = pipelineEntered || pendingBitmap != null
+                || (galleryCapture
+                    && android.os.SystemClock.uptimeMillis() - galleryCaptureAt < 15000);
+        return galleryBusy ? 7000L : 3000L;
+    }
+
+    /**
+     * 457: the native still renderer aborts a cold render after 2500 ms (withTimeout in
+     * QuickSnapStillRenderer). Heavy filters (Drift/cool_grain) need longer on slow devices
+     * (Moto G6, Android 13), and the fallback is the unfiltered snapshot. While a gallery photo is
+     * in the HQ pipeline the timeout is 12 s; camera captures keep the stock 2500 ms.
+     */
+    public static long hqRenderTimeoutMs() {
+        boolean galleryBusy = pipelineEntered || pendingBitmap != null
+                || (galleryCapture
+                    && android.os.SystemClock.uptimeMillis() - galleryCaptureAt < 15000);
+        return galleryBusy ? 12000L : 2500L;
+    }
+
+    public static synchronized Bitmap substituteSourceFrame(Bitmap original) {
+        if (original == null) return null;
+        Bitmap source = pendingBitmap;
+        if (source == null) return original;
+        Bitmap copy;
+        try {
+            copy = copyForCapture(source);
+        } catch (Throwable t) {
+            Log.w(GalleryPickerFragment.TAG, "gallery photo copy failed (source)", t);
+            copy = null;
+        }
+        if (copy == null) return safetyFallback(original, source);
+        Bitmap result = letterboxTo(copy, original);
+        pendingThumb = source;
+        pipelineEntered = true;
+        galleryCapture = true;
+        galleryCaptureAt = android.os.SystemClock.uptimeMillis();
+        pendingBitmap = null;
+        stillSubstituted = false;
+        identityAlign = false;
         lateServed = false;
         hqExpected = false;
-        Log.i(GalleryPickerFragment.TAG, "hq renderer input substituted=" + stillSubstituted + " "
-                + describe(result) + " (camera " + describe(original) + ")");
+        refreshButton(source);
+        Log.i(GalleryPickerFragment.TAG, "source frame substituted " + describe(result)
+                + " (camera " + describe(original) + ")");
         return result;
+    }
+
+    /** 457: keeps the filtered bitmap produced by QuickSnapStillRenderer.A01 for the post flow. */
+    public static synchronized void observeFilteredResult(Bitmap filtered) {
+        if (filtered == null || filtered.isRecycled()) return;
+        filteredResult = filtered;
+        Log.i(GalleryPickerFragment.TAG, "filtered HQ result " + describe(filtered));
     }
 
     /**
@@ -206,6 +354,15 @@ public final class InstantsGalleryHelper {
      */
     public static synchronized Bitmap substituteEncoded(Bitmap original) {
         Bitmap source = pendingBitmap;
+        boolean entered = pipelineEntered;
+        pipelineEntered = false;
+        if (entered) {
+            // The gallery photo entered the pipeline at decode: this bitmap is the pipeline's own
+            // result of it (the filter is applied on the CPU path, and by the renderer on the GPU
+            // one). Overwriting it here was what replaced the filtered picture with the raw photo.
+            Log.i(GalleryPickerFragment.TAG, "hq encode input is the pipeline result of the gallery photo");
+            return original;
+        }
         if (stillSubstituted || source == null || original == null) {
             Log.i(GalleryPickerFragment.TAG, "hq encode input kept (renderer substituted=" + stillSubstituted
                     + ", pending=" + (source != null) + ")");
@@ -236,9 +393,9 @@ public final class InstantsGalleryHelper {
     }
 
     /**
-     * 457: the HQ pipeline aligns the camera still to the preview (a small shift/zoom) before
-     * rendering. A gallery photo has nothing to align with, and the shift would push it off the
-     * frame (black strip at the top), so the renderer is told to use no transform for it.
+     * 457: the HQ pipeline aligns the camera still to the preview (a scale/shift from feature
+     * matching, LX/0Us1) in its pre-filter transform, before the renderer. A gallery photo has
+     * nothing to align with, so the transform is skipped when armed in time.
      * Returns true once per substituted render.
      */
     public static synchronized boolean takeIdentityAlignment() {
@@ -253,10 +410,15 @@ public final class InstantsGalleryHelper {
     }
 
     /**
-     * The HQ renderer receives the full camera frame (portrait) and the pipeline then crops the
-     * centered square out of the rendered result. So the square gallery photo is placed, uncropped,
-     * in the middle of a canvas of the camera frame size, with its side equal to the frame's short
-     * side: that centered square is exactly what survives the later crop (no zoom).
+     * Places the square gallery photo exactly over the window the HQ pipeline crops out of the
+     * decoded camera frame, and fills the rest of the frame with a cover-scaled copy of the same
+     * photo so any rounding difference shows photo pixels, never a black or stretched strip.
+     *
+     * The pipeline's crop is computed in LX/0JPz.A01 from the LX/0F1B capture config (read at
+     * pipeline start, see captureFrameConfig): horizontal inset i4 = A01 * (W / displayWidth), top
+     * inset i3 = A08 ? A00 * (W / displayWidth) : 0, side = min(W - 2*i4, H - i3). On the Moto G6
+     * (Android 13) that is left 97, top 589, side 2146 of a 2340x4160 frame - not a centered
+     * square; a centered square left a zoomed backdrop strip at the top of the posted picture.
      */
     private static Bitmap letterboxTo(Bitmap photo, Bitmap reference) {
         if (photo == null || reference == null || reference.isRecycled()) return photo;
@@ -264,16 +426,67 @@ public final class InstantsGalleryHelper {
         if (w <= 0 || h <= 0 || (photo.getWidth() == w && photo.getHeight() == h)) return photo;
         try {
             int pw = photo.getWidth(), ph = photo.getHeight();
-            float scale = Math.min((float) w / pw, (float) h / ph);
+            int side, left, top;
+            int display = displayWidth();
+            boolean exactWindow = false;
+            if (haveFrameCfg && cfgA03 > 0 && (cfgA05 > 0 || display > 0)) {
+                int i2 = cfgA05 > 0 ? cfgA05 : display;
+                float f2 = (float) w / i2;
+                int i4 = (int) (cfgA01 * f2);
+                int i3 = cfgA08 != 0 ? (int) (cfgA00 * f2) : 0;
+                if (i3 < 0) i3 = 0;
+                int i5 = w - 2 * i4;
+                int iMin = Math.min(i5, h - i3);
+                if (iMin < 1) iMin = 1;
+                if (iMin != i5) {
+                    i5 = iMin;
+                    i4 = (w - iMin) / 2;
+                }
+                side = i5;
+                left = i4;
+                top = i3;
+                exactWindow = true;
+            } else {
+                side = Math.min(w, h);
+                left = (w - side) / 2;
+                top = (h - side) / 2;
+            }
+            if (side < 1) side = Math.min(w, h);
+            if (left < 0) left = 0;
+            if (top < 0) top = 0;
+            if (left + side > w) left = Math.max(0, w - side);
+            if (top + side > h) top = Math.max(0, h - side);
+            float scale = (float) side / Math.min(pw, ph);
             int dw = Math.max(1, Math.round(pw * scale)), dh = Math.max(1, Math.round(ph * scale));
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(out);
-            canvas.drawColor(0xFF000000);
             Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-            int left = (w - dw) / 2, top = (h - dh) / 2;
-            canvas.drawBitmap(photo, null, new Rect(left, top, left + dw, top + dh), paint);
+            Paint bgPaint = new Paint(); // nearest-neighbor: fast full-frame backdrop
+            if (exactWindow) {
+                // Backdrop: the photo scaled to cover the whole frame, drawn with nearest-neighbor
+                // sampling (cheap). The area around the crop window cannot stay transparent: warp
+                // filters such as Espiral sample beyond the square at the frame edges and would
+                // pull black into the posted picture.
+                float cover = Math.max((float) w / pw, (float) h / ph);
+                int cw = Math.max(w, Math.round(pw * cover)), ch = Math.max(h, Math.round(ph * cover));
+                int cl = (w - cw) / 2, ct = (h - ch) / 2;
+                canvas.drawBitmap(photo, null, new Rect(cl, ct, cl + cw, ct + ch), bgPaint);
+                // The pipeline crops exactly this window; drawing the photo a couple of pixels
+                // larger absorbs any rounding difference on the window edge.
+                canvas.drawBitmap(photo, null,
+                        new Rect(left - 2, top - 2, left + dw + 2, top + dh + 2), paint);
+            } else {
+                // Fallback window unknown: fill the frame with a cover-scaled copy first so a
+                // shifted crop still finds photo pixels instead of black.
+                float cover = Math.max((float) w / pw, (float) h / ph);
+                int cw = Math.max(w, Math.round(pw * cover)), ch = Math.max(h, Math.round(ph * cover));
+                int cl = (w - cw) / 2, ct = (h - ch) / 2;
+                canvas.drawBitmap(photo, null, new Rect(cl, ct, cl + cw, ct + ch), paint);
+                canvas.drawBitmap(photo, null, new Rect(left, top, left + dw, top + dh), paint);
+            }
             Log.i(GalleryPickerFragment.TAG, "letterbox " + pw + "x" + ph + " -> " + dw + "x" + dh
-                    + " in " + w + "x" + h);
+                    + " at " + left + "," + top + " in " + w + "x" + h
+                    + (exactWindow ? " (exact window)" : " (centered fallback)"));
             photo.recycle();
             return out;
         } catch (OutOfMemoryError e) {
@@ -311,9 +524,11 @@ public final class InstantsGalleryHelper {
     }
 
     /**
-     * 457: called when the camera view model receives the captured bitmap. If the HQ pipeline was
-     * skipped (flag off, flash, dual camera...) the gallery image is substituted here, without the
-     * native filter; otherwise the already filtered result is left alone.
+     * 457: called when the camera view model receives the captured bitmap. When a gallery photo is
+     * pending and the HQ still pipeline is going to run (it receives the gallery photo at
+     * substituteStill), leave the view model's bitmap alone: the view model posts that early
+     * snapshot and then replaces it with the filtered HQ render. Returning an unfiltered gallery
+     * copy here made the viewer keep the unfiltered picture instead of the HQ result.
      */
     public static synchronized Bitmap substituteLateCaptured(Bitmap captured) {
         if (stillSubstituted) {
@@ -321,21 +536,19 @@ public final class InstantsGalleryHelper {
             Log.i(GalleryPickerFragment.TAG, "captured photo already rendered with the filter");
             return captured;
         }
-        Bitmap source = pendingBitmap;
-        if (hqExpected && source != null) {
-            // The app posts the camera frame first and then replaces it with the HQ render, which is
-            // where the filter is applied. Post the gallery photo now (no filter) but keep it pending,
-            // so that the HQ render (substituteStill) still gets it; if that never happens it expires.
-            Bitmap copy = copyForCapture(source);
-            if (copy != null) {
-                galleryCapture = true;
-                galleryCaptureAt = android.os.SystemClock.uptimeMillis();
-                lateServed = true;
-                lateServedAt = android.os.SystemClock.uptimeMillis();
-                MAIN.postDelayed(() -> expireLateServed(source), 20000);
-                Log.i(GalleryPickerFragment.TAG, "late substitution (no filter, kept for the HQ render)");
-                return copy;
-            }
+        if (hqExpected && pendingBitmap != null) {
+            // The HQ pipeline will substitute the gallery photo at the renderer, so let the
+            // app's own capture flow run with its camera snapshot until then.
+            Log.i(GalleryPickerFragment.TAG, "late substitution deferred to HQ pipeline");
+            return captured;
+        }
+        Bitmap filtered = filteredResult;
+        if (galleryCapture && filtered != null && !filtered.isRecycled()) {
+            filteredResult = null;
+            galleryCapture = false;
+            pendingBitmap = null;
+            Log.i(GalleryPickerFragment.TAG, "late substitution with filtered HQ result " + describe(filtered));
+            return filtered;
         }
         Bitmap result = substituteCaptured(captured);
         stillSubstituted = false;
@@ -351,11 +564,12 @@ public final class InstantsGalleryHelper {
     public static synchronized boolean forceHqGate(boolean enabled) {
         stillSubstituted = false;
         identityAlign = false;
+        pipelineEntered = false;
         // Leftover of an earlier capture whose HQ render never ran. The gate can also be evaluated
         // twice for the same capture, so only photos served a few seconds ago count as stale.
         if (lateServed && android.os.SystemClock.uptimeMillis() - lateServedAt > 6000) dropStalePending(null);
         hqExpected = pendingBitmap != null && Wagg13Settings.isGalleryFiltersEnabled();
-        boolean force = enabled || (pendingBitmap != null && Wagg13Settings.isGalleryFiltersEnabled());
+        boolean force = enabled || hqExpected;
         Log.i(GalleryPickerFragment.TAG, "hq gate enabled=" + enabled + " pending=" + (pendingBitmap != null)
                 + " -> " + force);
         return force;
@@ -478,6 +692,7 @@ public final class InstantsGalleryHelper {
         Bitmap oldThumbnail = takePendingVideo(true);
         lateServed = false;
         pendingBitmap = bitmap;
+        pendingThumb = null;
         refreshButton(old, oldThumbnail);
     }
 
@@ -485,6 +700,7 @@ public final class InstantsGalleryHelper {
     public static synchronized void clearPendingMedia() {
         Bitmap old = pendingBitmap;
         pendingBitmap = null;
+        pendingThumb = null;
         lateServed = false;
         refreshButton(old, takePendingVideo(true));
     }
@@ -522,8 +738,14 @@ public final class InstantsGalleryHelper {
      */
     public static synchronized Bitmap substituteThumbnail(Bitmap original) {
         try {
-            if (original == null || original == peekCache) return original;
             Bitmap source = pendingBitmap;
+            if (source == null || source.isRecycled()) source = pendingThumb;
+            Log.i(GalleryPickerFragment.TAG, "peek in=" + describe(original)
+                    + " galleryCapture=" + galleryCapture
+                    + " source=" + describe(source)
+                    + " sameAsCache=" + (original != null && original == peekCache));
+            if (original == null || original == peekCache) return original;
+            if (source == null || source.isRecycled()) source = pendingThumb;
             if (source != null && !source.isRecycled()) {
                 int max = 720;
                 int w = source.getWidth(), h = source.getHeight();
@@ -534,6 +756,7 @@ public final class InstantsGalleryHelper {
                         : source.copy(Bitmap.Config.ARGB_8888, false);
                 if (thumb != null) {
                     peekCache = thumb;
+                    pendingThumb = null;
                     Log.i(GalleryPickerFragment.TAG, "peek thumbnail: gallery photo " + thumb.getWidth() + "x"
                             + thumb.getHeight() + " instead of the camera frame");
                     return thumb;
@@ -551,6 +774,22 @@ public final class InstantsGalleryHelper {
             Log.w(GalleryPickerFragment.TAG, "peek thumbnail not replaced", t);
         }
         return original;
+    }
+
+    /**
+     * Called with the bitmap fed to LX/0VPL.A00 (the Medium/local "Seus instants" thumbnail).
+     * Returns the gallery photo when one is being posted so the icon is correct immediately.
+     */
+    public static synchronized Bitmap substituteMediumThumbnail(Bitmap original) {
+        Bitmap source = pendingThumb;
+        if (source == null || source.isRecycled()) source = pendingBitmap;
+        Log.i(GalleryPickerFragment.TAG, "medium in=" + describe(original)
+                + " source=" + describe(source) + " galleryCapture=" + galleryCapture);
+        if (source == null || source.isRecycled()) return original;
+        // The Medium is built before the HQ pipeline consumes pendingBitmap, so the pending
+        // selection itself is the gallery photo to show. pendingThumb covers the late case.
+        Log.i(GalleryPickerFragment.TAG, "medium thumbnail: gallery photo");
+        return source;
     }
 
     /**
@@ -675,6 +914,7 @@ public final class InstantsGalleryHelper {
             View content = current.findViewById(android.R.id.content);
             if (!(content instanceof FrameLayout)) return;
             FrameLayout root = (FrameLayout) content;
+            attachRootWatcher(current, root);
 
             ensureGear(current, root);
             if (root.getTag(GEAR_ID) == null) {
@@ -684,6 +924,7 @@ public final class InstantsGalleryHelper {
             View existing = root.findViewById(BUTTON_ID);
             if (existing instanceof ImageButton) {
                 button = (ImageButton) existing;
+                positionOverlays(current, root);
                 applyVisibility();
                 return;
             }
@@ -724,9 +965,98 @@ public final class InstantsGalleryHelper {
             lp.leftMargin = dp(current, 16);
             root.addView(gallery, lp);
             button = gallery;
+            positionOverlays(current, root);
             showGalleryIcon();
             applyVisibility();
         });
+    }
+
+    private static void attachRootWatcher(Activity activity, FrameLayout root) {
+        if (watchedRoot == root && rootLayoutListener != null) {
+            positionOverlays(activity, root);
+            return;
+        }
+        if (watchedRoot != null && rootLayoutListener != null) {
+            try {
+                watchedRoot.removeOnLayoutChangeListener(rootLayoutListener);
+            } catch (Throwable ignored) { }
+        }
+        watchedRoot = root;
+        rootLayoutListener = new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b,
+                                       int ol, int ot, int or, int ob) {
+                if (v instanceof FrameLayout) positionOverlays(activity, (FrameLayout) v);
+            }
+        };
+        root.addOnLayoutChangeListener(rootLayoutListener);
+        positionOverlays(activity, root);
+    }
+
+    /** Re-applies the fixed anchors: gallery at the bottom, gear at the top of the camera. */
+    private static void positionOverlays(Activity activity, FrameLayout root) {
+        ImageButton b = button;
+        if (b != null && b.getParent() == root) {
+            int size = dp(activity, 48);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
+            lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            lp.leftMargin = dp(activity, 16);
+            lp.bottomMargin = dp(activity, 32);
+            applyOverlayParams(b, lp);
+        }
+        View g = gear;
+        if (g != null && g.getParent() == root) {
+            int size = dp(activity, GEAR_SIZE_DP);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
+            lp.gravity = Gravity.TOP | Gravity.RIGHT;
+            lp.rightMargin = dp(activity, GEAR_RIGHT_DP);
+            lp.topMargin = statusBarHeight(activity) + dp(activity, GEAR_TOP_DP);
+            applyOverlayParams(g, lp);
+        }
+    }
+
+    private static void applyOverlayParams(View view, FrameLayout.LayoutParams target) {
+        ViewGroup.LayoutParams current = view.getLayoutParams();
+        if (current instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) current;
+            if (lp.gravity == target.gravity && lp.leftMargin == target.leftMargin
+                    && lp.topMargin == target.topMargin && lp.rightMargin == target.rightMargin
+                    && lp.bottomMargin == target.bottomMargin
+                    && lp.width == target.width && lp.height == target.height) {
+                return;
+            }
+        }
+        view.setLayoutParams(target);
+    }
+
+    private static final Runnable OVERLAY_TICK = new Runnable() {
+        @Override
+        public void run() {
+            overlayTickPosted = false;
+            Activity activity = activityRef.get();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            if (!cameraRoute || !cameraContent || InstantsGoBack.isViewerOnScreen()) return;
+            View content = activity.findViewById(android.R.id.content);
+            if (content instanceof FrameLayout) {
+                FrameLayout root = (FrameLayout) content;
+                if (root.findViewById(BUTTON_ID) == null || root.findViewById(GEAR_ID) == null) {
+                    ensureGalleryButton();
+                } else {
+                    if (button == null) button = (ImageButton) root.findViewById(BUTTON_ID);
+                    if (gear == null) gear = root.findViewById(GEAR_ID);
+                    positionOverlays(activity, root);
+                }
+            }
+            applyVisibility();
+            scheduleOverlayTick();
+        }
+    };
+
+    private static void scheduleOverlayTick() {
+        if (overlayTickPosted) return;
+        overlayTickPosted = true;
+        MAIN.removeCallbacks(OVERLAY_TICK);
+        MAIN.postDelayed(OVERLAY_TICK, OVERLAY_TICK_MS);
     }
 
     /**

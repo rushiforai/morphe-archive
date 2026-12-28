@@ -12,7 +12,11 @@ patches {
     }
 }
 
+val stormRealmRuntime = configurations.create("stormRealmRuntime") { isTransitive = false }
+
 dependencies {
+    add(stormRealmRuntime.name, "io.realm:realm-android-library:10.19.0@aar")
+    implementation("org.tukaani:xz:1.10")
     // Required due to smali, or build fails. Can be removed once smali is bumped.
     implementation(libs.guava)
 
@@ -20,6 +24,19 @@ dependencies {
 
     // Android API stubs defined here.
     compileOnly(project(":patches:stub"))
+}
+
+val compressedStormRealmRuntime = layout.buildDirectory.dir("generated/storm-realm-compressed")
+val compressStormRealmRuntime = tasks.register<Exec>("compressStormRealmRuntime") {
+    val python = if (System.getProperty("os.name").lowercase().contains("win")) "python" else "python3"
+    inputs.file(stormRealmRuntime.singleFile)
+    outputs.dir(compressedStormRealmRuntime)
+    commandLine(
+        python,
+        rootProject.file("scripts/compress_realm_runtime.py"),
+        stormRealmRuntime.singleFile,
+        compressedStormRealmRuntime.get().asFile,
+    )
 }
 
 tasks.named<ProcessResources>("processResources") {
@@ -35,6 +52,15 @@ tasks.named<ProcessResources>("processResources") {
         include("**/LICENSE", "NOTICE.md")
         into("chmate/image-vpn/licenses/image-stack")
     }
+}
+
+val optionalStormRealmRuntime = tasks.register<Zip>("optionalStormRealmRuntime") {
+    dependsOn(compressStormRealmRuntime)
+    from(compressedStormRealmRuntime)
+    archiveFileName.set("haiagaru-storm-realm-runtime.zip")
+    destinationDirectory.set(rootProject.layout.buildDirectory.dir("optional-assets"))
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
 }
 
 // Downloadable optional data stays outside the MPP. The release CI publishes it separately.
@@ -75,4 +101,4 @@ val optionalImageVpnV2 = tasks.register<Zip>("optionalImageVpnV2") {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
 }
-tasks.named("buildAndroid") { dependsOn(optionalImageNg, optionalImageVpn, optionalImageVpnV2) }
+tasks.named("buildAndroid") { dependsOn(optionalImageNg, optionalImageVpn, optionalImageVpnV2, optionalStormRealmRuntime) }

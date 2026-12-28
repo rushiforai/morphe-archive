@@ -1,6 +1,6 @@
 # User guide
 
-Welcome to **Rambler Bangla (`v44.1.0`)** — a Bengali-first voice typing & Gboard 70-patch power suite built on **Morphe 2.6** for Gboard `18.5.4`.
+Welcome to **Rambler Bangla (`v44.4.12`)** — a Bengali-first voice typing and Gboard enhancement suite built on **Morphe 2.6** for Gboard `18.5.4`.
 
 ## Contents
 
@@ -20,7 +20,7 @@ Welcome to **Rambler Bangla (`v44.1.0`)** — a Bengali-first voice typing & Gbo
 
 Choose either install path — both install **Rambler Bangla** side-by-side (`com.aidev2024.ramblerbangla`) without replacing stock Gboard:
 
-1. **Direct APK (Fastest):** Download `RamblerBangla-v44.1.0-gboard-18.5.4-arm64-v8a.apk` from the [Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest) and install it. Signed consistently by the maintainer certificate so future in-app updates under **Settings → About → App updates** (or **Patches → System & Preferences → App Updates**) verify `SHA256SUMS.txt` (with automatic rate-limit-proof web fallback) and update in-place.
+1. **Direct APK (Fastest):** Download `RamblerBangla-v44.4.12-gboard-18.5.4-arm64-v8a.apk` from the [Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest) and install it. Signed consistently by the maintainer certificate so future in-app updates under **Settings → About → App updates** (or **Patches → System & Preferences → App Updates**) verify `SHA256SUMS.txt` (with automatic rate-limit-proof web fallback) and update in-place.
 2. **Self-Patch via Morphe Manager:** Install [Morphe Manager](https://morphe.software), tap [Add Patch Source to Morphe](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard) (or paste `https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json`), pick an official Gboard `18.5.4.993608717-release-arm64-v8a` APK you obtain yourself, select patches, and tap **Patch**.
 
 ---
@@ -63,7 +63,7 @@ How dictation behaves by active keyboard:
 
 ## Toolbar, scripts, waveforms & sounds
 
-- **Second Toolbar Row & Snippets & Scripts (`QuickJS-NG v0.18.0`):** Enable a persistent second row of Gboard toolbar buttons (with Material 3 sliders for alignment, icon size `50–150%`, row height `0–150%`, and drag-to-reorder editing) under **Patches → Keyboard → Layout & Toolbar → Second Toolbar Row**, and launch the **Snippets & Scripts** floating panel (**34 searchable Host APIs**, **15 built-in examples**, persistent cross-script storage, JSON import/export) under **Patches → Keyboard → Typing Tools & Gestures**.
+- **Second Toolbar Row & Snippets & Scripts (`QuickJS-NG v0.18.0`):** Enable a persistent second row of Gboard toolbar buttons (with Material 3 sliders for alignment, icon size `50–150%`, row height `0–150%`, and full drag-and-drop editing) under **Patches → Keyboard → Layout & Toolbar → Second Toolbar Row**; drag buttons from the toolbar menu onto the second row to add, hold-drag icons within the row to reorder, and drag them out to remove. Launch the **Snippets & Scripts** floating panel (**34 searchable Host APIs**, **15 built-in examples**, persistent cross-script storage, JSON import/export) under **Patches → Keyboard → Typing Tools & Gestures**.
 - **Hide Long-Press Accents, Row Swipe Undo, Unlimited Undo/Translate & Inline Spell Chips:** All toggle cleanly inside **Patches → Keyboard → Typing Tools & Gestures**:
   - **Hide Long-Press Accents:** Hides Latin accent popups while keeping digits, symbols, editing shortcuts, and Bengali layouts intact (10 language presets + custom kept letters).
   - **Row Swipe Undo & Redo:** Swipe left/right across the 2nd & 3rd keyboard rows for Gboard-native Undo/Redo or Bengali-safe Flexboard word delete/restore (strictly password/incognito-private).

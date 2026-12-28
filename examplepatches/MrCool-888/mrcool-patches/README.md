@@ -11,7 +11,7 @@ Get the Morphe patch bundle from the [latest stable release](https://github.com/
 Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe Manager, then select the patches you want for your app.
 
 <!-- PATCHES_START -->
-> **[v1.12.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v1.13.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.13.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
 <details open>
 <summary>📦 Smart Launcher&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -20,9 +20,9 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 
 **🎯 Supported versions:**
 
-| 6.6 build 033 |
+| 6.6 build 034 |
 | :---: |
-| Universal APK, version code 660330. |
+| Universal APK, version code 660340. |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -99,6 +99,13 @@ Editing re-locks 15 minutes after you manually unlock it or when the screen turn
 Open **Settings → Home screen → Auto-lock home screen editing** to change the timeout (0 disables the timer),
 toggle screen-off locking, or turn off auto-lock. Tap **Save** to apply changes immediately.
 
+Turn on **Allow app menus while locked** in the same dialog to long-press an app on the
+home screen or in the app drawer, including **All apps** and sorted categories.
+Choose **Get details** (App Info), **Play Store**, or **Uninstall**. If the popup shows app
+shortcuts, tap its gear to see these actions. Apps in other profiles only get **Get details**.
+Icons and widgets stay locked. This switch defaults to off and works even when automatic
+re-locking is off.
+
 ### Fix Galaxy Buds3 Pro widget
 
 When the Buds widget is in a stack, the patch uses the stack's current dimensions when
@@ -107,14 +114,14 @@ from switching a 4×1 stack to the compact layout. Resizing the stack to 1×1 st
 
 ### Smart Launcher version support
 
-Smart Launcher 6.6 build 033 (universal APK, version code 660330) is the only supported version.
+Smart Launcher 6.6 build 034 (universal APK, version code 660340) is the only supported version.
 **Auto-lock home screen editing**, **Enable Pro**, **Fix Galaxy Buds3 Pro widget**, and
 **True app hiding** are supported.
 
 **Re-signed copies.** The patches include the shared signature-check bypass. Morphe
-applied each patch separately and all four together to the stock build 033 APK with
+applied each patch separately and all four together to the stock build 034 APK with
 strict fingerprint validation, and re-patching the UI patches made no further DEX
-changes. Build 033 startup and in-app behavior remain unverified on a device or emulator.
+changes. Build 034 startup and in-app behavior remain unverified on a device or emulator.
 
 ### Icon Pack Studio
 

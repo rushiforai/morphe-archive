@@ -1,3 +1,23 @@
+## [0.1.51](https://github.com/desumax/visual-settings-editor/compare/v0.1.50...v0.1.51) (2026-12-27)
+
+### ✨ New Features
+
+* 87 new Morphe settings have their own preview ([edcfd7c](https://github.com/desumax/visual-settings-editor/commit/edcfd7cedde5c788bb19b84b5a9359228183a1b9))
+* locked settings unlock in one press, also from the New tab, and the question offers only what unlocks them ([7c0580c](https://github.com/desumax/visual-settings-editor/commit/7c0580cb38ace99293f2b308a4d2a9590fc36bc7))
+* previews follow the header logo, labels, bar styles, layouts and hidden parts you pick in other settings ([4c8844e](https://github.com/desumax/visual-settings-editor/commit/4c8844e8e7fdc1c2d0993c0b1cc9ee097d53059b))
+* settings Morphe 2.9 merged into lists are shown as those lists ([2401d4f](https://github.com/desumax/visual-settings-editor/commit/2401d4f99efc2af0ef0bbd9fd3c3970f516c6fa5))
+* the Glass design draws its glass with Morphe's own liquid glass ([2cdff42](https://github.com/desumax/visual-settings-editor/commit/2cdff424adc55478fbac0101d90ca903009f0d08))
+
+### 🐛 Bug Fixes
+
+* a change you cancel goes back in sight, with a message that says what it is on ([698eb46](https://github.com/desumax/visual-settings-editor/commit/698eb463e4de64265c7b628b8a163ccab9a5f228))
+* Clear search on open, Save to playlist search and the music playlist settings are back under App look ([6133d46](https://github.com/desumax/visual-settings-editor/commit/6133d46574a60f29ceb182362c4994eb66d02ef0))
+* in the Glass design a pressed toggle's words stay exactly where they are ([5071083](https://github.com/desumax/visual-settings-editor/commit/5071083e30c1bbf6e2f4211f6e3b2fd8572cfb9c))
+* pop-ups move together with the keyboard ([0ffc931](https://github.com/desumax/visual-settings-editor/commit/0ffc931c4412b5e40f18d5cf6c6193771a19ecc0))
+* previews follow more of your other settings (one shared table of screen parts) ([b4cf2dc](https://github.com/desumax/visual-settings-editor/commit/b4cf2dc5dc21b525d553150c07b247943ff4cab4))
+* settings under a list (Avoid the display cutout, the DeepL key and four more) unlock with any of its other choices ([383b51c](https://github.com/desumax/visual-settings-editor/commit/383b51cc8d593e29428a4562c40f9e771b7b68de))
+* Visual settings editor can be picked for the YouTube versions of Morphe 2.8 (21.35.448, 21.49.128 and 21.50.524) ([e0694da](https://github.com/desumax/visual-settings-editor/commit/e0694da3435ebd33bc51c2e1daaf6d9589788b81))
+
 ## [0.1.50](https://github.com/desumax/visual-settings-editor/compare/v0.1.49...v0.1.50) (2026-12-26)
 
 ### 🔧 Improvements

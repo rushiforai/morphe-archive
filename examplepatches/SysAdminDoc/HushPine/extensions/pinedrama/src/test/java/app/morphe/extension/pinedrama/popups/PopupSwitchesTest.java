@@ -84,7 +84,7 @@ public class PopupSwitchesTest {
     }
 
     /**
-     * The labels and triggers PineDrama 48.3.3 gives these together. The label alone reads like any
+     * The labels and triggers PineDrama 48.3.4 gives these together. The label alone reads like any
      * other popup, or is only a number, and the trigger is what says the account has to answer.
      */
     @Test public void aHarmlessLabelDoesNotHideWhatRaisedThePopup() {

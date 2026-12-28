@@ -202,9 +202,12 @@ public class SettingsL10nTest {
         return found;
     }
 
+    /** languages() lower-cases a name, and only Windows opens pt-rBR.tsv as pt-rbr.tsv. */
     private static java.io.File tableFile(String language, String extension) {
-        java.io.File file = new java.io.File(l10nDirectory(), language + extension);
-        return file.isFile() ? file : null;
+        for (java.io.File file : java.util.Objects.requireNonNull(l10nDirectory().listFiles())) {
+            if (file.isFile() && file.getName().equalsIgnoreCase(language + extension)) return file;
+        }
+        return null;
     }
 
     /** The keys are English text, so the base is a list of source strings, not a translation. */

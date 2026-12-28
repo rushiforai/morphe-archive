@@ -500,7 +500,7 @@ internal val PROFILE_348119500 = ControlProfile(
         "unsent_recall" to setOf("LX/9uC;->A00(Lcom/facebook/auth/usersession/FbUserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z"),
         "view_once_anywhere" to setOf("LX/933;->render(LX/755;LX/c9D;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V"),
         "voice_autoplay" to setOf("LX/cNZ;->FTK()V"),
-        "voice_keep_playing" to setOf("LX/79v;->A04()V", "LX/96D;->A04()V"),
+        "voice_keep_playing" to setOf("LX/79v;->A04()V", "LX/79v;->A05()V", "LX/96D;->A04()V"),
         "wifi_identity" to setOf(
             "LX/1gQ;->A02()LX/h8D;", "LX/3EI;->A09(Landroid/net/NetworkInfo;)Ljava/lang/String;", "LX/3EI;->CfB()J",
             "LX/8bb;->A03()Ljava/lang/String;", "LX/8bb;->A04(Ljava/util/Map;)V",
@@ -995,7 +995,7 @@ internal val PROFILE_348119478 = ControlProfile(
         "unsent_recall" to setOf("LX/9uz;->A00(Lcom/facebook/auth/usersession/FbUserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z"),
         "view_once_anywhere" to setOf("LX/93q;->render(LX/773;LX/PmA;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V"),
         "voice_autoplay" to setOf("LX/ZCB;->FTQ()V"),
-        "voice_keep_playing" to setOf("LX/7Bt;->A04()V", "LX/970;->A04()V"),
+        "voice_keep_playing" to setOf("LX/7Bt;->A04()V", "LX/7Bt;->A05()V", "LX/970;->A04()V"),
         "wifi_identity" to setOf(
             "LX/1gq;->A02()LX/hRR;", "LX/3El;->A09(Landroid/net/NetworkInfo;)Ljava/lang/String;", "LX/3El;->CfF()J",
             "LX/8cO;->A03()Ljava/lang/String;", "LX/8cO;->A04(Ljava/util/Map;)V",
@@ -1490,7 +1490,7 @@ internal val PROFILE_348119480 = ControlProfile(
         "unsent_recall" to setOf("LX/9vX;->A00(Lcom/facebook/auth/usersession/FbUserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z"),
         "view_once_anywhere" to setOf("LX/94O;->render(LX/76e;LX/c9o;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V"),
         "voice_autoplay" to setOf("LX/cO8;->FTK()V"),
-        "voice_keep_playing" to setOf("LX/7BU;->A04()V", "LX/97Y;->A04()V"),
+        "voice_keep_playing" to setOf("LX/7BU;->A04()V", "LX/7BU;->A05()V", "LX/97Y;->A04()V"),
         "wifi_identity" to setOf(
             "LX/1gQ;->A02()LX/h8Y;", "LX/3EJ;->A09(Landroid/net/NetworkInfo;)Ljava/lang/String;", "LX/3EJ;->CfB()J",
             "LX/8cw;->A03()Ljava/lang/String;", "LX/8cw;->A04(Ljava/util/Map;)V",
@@ -1985,7 +1985,7 @@ internal val PROFILE_348119485 = ControlProfile(
         "unsent_recall" to setOf("LX/9va;->A00(Lcom/facebook/auth/usersession/FbUserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z"),
         "view_once_anywhere" to setOf("LX/94R;->render(LX/76c;LX/c9p;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V"),
         "voice_autoplay" to setOf("LX/cO8;->FTK()V"),
-        "voice_keep_playing" to setOf("LX/7BS;->A04()V", "LX/97b;->A04()V"),
+        "voice_keep_playing" to setOf("LX/7BS;->A04()V", "LX/7BS;->A05()V", "LX/97b;->A04()V"),
         "wifi_identity" to setOf(
             "LX/1gQ;->A02()LX/h8S;", "LX/3EJ;->A09(Landroid/net/NetworkInfo;)Ljava/lang/String;", "LX/3EJ;->CfB()J",
             "LX/8cz;->A03()Ljava/lang/String;", "LX/8cz;->A04(Ljava/util/Map;)V",
@@ -2479,7 +2479,7 @@ internal val PROFILE_348119494 = ControlProfile(
         "unsent_recall" to setOf("LX/9tG;->A00(Lcom/facebook/auth/usersession/FbUserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z"),
         "view_once_anywhere" to setOf("LX/927;->render(LX/75E;LX/Pk7;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V"),
         "voice_autoplay" to setOf("LX/ZB5;->FTP()V"),
-        "voice_keep_playing" to setOf("LX/7A4;->A04()V", "LX/95H;->A04()V"),
+        "voice_keep_playing" to setOf("LX/7A4;->A04()V", "LX/7A4;->A05()V", "LX/95H;->A04()V"),
         "wifi_identity" to setOf(
             "LX/1gq;->A02()LX/hR2;", "LX/3Ek;->A09(Landroid/net/NetworkInfo;)Ljava/lang/String;", "LX/3Ek;->CfE()J",
             "LX/8af;->A03()Ljava/lang/String;", "LX/8af;->A04(Ljava/util/Map;)V",
@@ -2973,7 +2973,7 @@ internal val PROFILE_348119501 = ControlProfile(
         "unsent_recall" to setOf("LX/9uJ;->A00(Lcom/facebook/auth/usersession/FbUserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z"),
         "view_once_anywhere" to setOf("LX/93A;->render(LX/756;LX/c9F;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V"),
         "voice_autoplay" to setOf("LX/cNa;->FTK()V"),
-        "voice_keep_playing" to setOf("LX/79w;->A04()V", "LX/96K;->A04()V"),
+        "voice_keep_playing" to setOf("LX/79w;->A04()V", "LX/79w;->A05()V", "LX/96K;->A04()V"),
         "wifi_identity" to setOf(
             "LX/1gQ;->A02()LX/h8B;", "LX/3EI;->A09(Landroid/net/NetworkInfo;)Ljava/lang/String;", "LX/3EI;->CfB()J",
             "LX/8bi;->A03()Ljava/lang/String;", "LX/8bi;->A04(Ljava/util/Map;)V",

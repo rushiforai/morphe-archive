@@ -2,6 +2,89 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [44.4.12] - 2026-12-27
+
+### Fixed
+- **Bangla/Akkhor keyboard background color now matches the active Gboard theme:** The cloned stock Bangla and Akkhor body layouts no longer set an explicit `android:tag` on the root `SoftKeyboardView`. That tag overrode the `.keyboard-body-area` tag supplied by the view's style, so Gboard's styled inflater stopped applying the active theme's background color and fell back to the stock teal `#263238` while English stayed on the proper theme color. The runtime now identifies Bangla layouts only by the marker view ID, preserving the style tag and theme background.
+
+### Testing
+- Updated `RamblerBanglaAkkhorLayoutPatchTest` to assert cloned layouts keep the marker ID without overriding the style-provided `android:tag`.
+- Refreshed `RamblerAkkhorLayoutRuntimeTest` and version assertions for `44.4.12`.
+
+## [44.4.11] - 2026-12-27
+
+### Fixed
+- **Bangla/Akkhor Spacebar width on first open:** Added the `ExpandedChildLinearLayout.onMeasure` entry hook alongside `SoftKeyboardView.onLayout` so the ZWNJ/ZWJ key is hidden before measurement and `ExpandedChildLinearLayout` immediately gives its weight to Spacebar. This removes the temporary 10% right-side gap after switching to stock Bangla or Akkhor until a later relayout.
+- **Toggle still OFF by default and in Patches → Layout & Toolbar → Keyboard Layouts:** The **Bangla ZWNJ/ZWJ Key** page (row: **Show ZWNJ/ZWJ key on Bangla layouts**) remains hidden by default and restores the key when turned ON.
+
+## [44.4.10] - 2026-12-27
+
+### Fixed
+- **Bangla ZWNJ/ZWJ key now hidden by default and the toggle works (Issue #293):** The extra Zero-Width Non-Joiner / Joiner key (`◀┆▶`) is now hidden by default on both stock Bangla (`bengali_bangladesh`) and Akkhor layouts, so Spacebar uses the extra width. The runtime marker now uses a proper Android-namespaced tag plus a stable view ID, and the hook runs on `SoftKeyboardView.onLayout` so phone, split, and tablet layouts all apply the hide/restore immediately.
+- **Toggle moved and renamed:** The option now lives under **Patches → Layout & Toolbar → Keyboard Layouts → Bangla ZWNJ/ZWJ Key** (renamed **Show ZWNJ/ZWJ key on Bangla layouts**). It applies to both stock Bangla (Bangladesh) and Akkhor layouts; turn it ON to restore the key.
+- **Removed the duplicate toggle** from Rambler Bangla → Bengali script & voice engine.
+
+### Testing
+- Added coverage for Android-namespaced body tagging/marker ID and the Bangla runtime default-hidden/hide/restore flow (`RamblerBanglaAkkhorLayoutPatchTest`, `RamblerAkkhorLayoutRuntimeTest`).
+- Extended settings organization/grouping tests for the Patches → Keyboard Layouts toggle.
+
+## [44.4.9] - 2026-12-27
+
+### Fixed
+- **Optional toggle for the Akkhor ZWNJ/ZWJ bottom-row key (Issue #293):** The button between Spacebar and Dari (`।`) / Period (`.`) on the Bangla Akkhor layout is Gboard's stock **Zero-Width Non-Joiner / Joiner** key (`◀┆▶`, U+200C tap / U+200D long-press), not a cursor key. It stays **ON by default** to match the standard Bangla layout. Added **Show ZWNJ/ZWJ key on Akkhor** under **Rambler Bangla → Bengali script & voice engine** so users who prefer a wider Spacebar can turn it off and hide the button cleanly.
+- **Restored Akkhor Dari (`।`) long-press punctuation:** Reverted the v44.4.5 bottom-punctuation include removal (`res/KaT.xml`), which had missed the ZWNJ/ZWJ key and instead dropped the long-press punctuation popup on the `।` key.
+
+### Testing
+- Added unit tests for Akkhor body layout tagging, `bn` ZWNJ/ZWJ `view_id` lookup, and runtime show/hide/restore isolation (`RamblerBanglaAkkhorLayoutPatchTest`, `RamblerAkkhorLayoutRuntimeTest`).
+
+## [44.4.8] - 2026-12-27
+
+### Fixed
+- **Second Toolbar drag now lifts the same overlay as Gboard's primary toolbar:** Long-pressing and dragging a second-row button lifts a floating white pill with the icon and label that tracks your finger. The live insertion gap and sliding neighbors reflow underneath, the plain system drag shadow is suppressed, and the overlay removes cleanly on drop, cancel, or leaving the row.
+
+### Testing
+- Added Robolectric coverage for the lifted drag pill (icon + label + white surface) and its finger-offset tracking.
+
+## [44.4.7] - 2026-12-27
+
+### Fixed
+- **Second Toolbar drag now reflows live instead of waiting for the drop:** Dragging a button within the second row or into it from Gboard's primary toolbar/menu now moves a live insertion gap under the pointer. Neighboring icons slide together immediately as the gap crosses each icon center, matching the primary toolbar's arrangement feel. Dropping commits the arranged order instantly, including when an existing second-row button is repositioned.
+
+### Testing
+- Added unit coverage for live gap movement, first-move indexing of an existing second-row token, and restoring the original order on leave/cancel.
+
+## [44.4.6] - 2026-12-27
+
+### Fixed
+- **Second Toolbar drag-and-drop parity:** The persistent second row now accepts Gboard access points dragged from the toolbar menu, with a live insertion marker and drop-position persistence. Long-pressing an icon on the second row drags it to reorder in place, and dragging it out of the row removes it. Hidden toolbar items keep their saved slots, and the Settings button editor remains available for tap-based add/remove.
+
+### Testing
+- Added unit coverage for visible-order persistence with hidden items, native drop insertion and removal, and the Gboard native drag-token bridge.
+
+## [44.4.5] - 2026-12-27
+
+### Fixed
+- **Akkhor bottom-row cleanup (Issue #287):** Removed the extra unlabeled cursor/dot key between the Spacebar and Enter from the Bangla Akkhor layout by dropping the stock phone punctuation key mapping only for Akkhor. Symbol, emoji, Spacebar, and Enter keys remain unchanged.
+
+## [44.4.4] - 2026-12-27
+
+### Fixed
+- **Persistent Second Toolbar row now honors Customize toolbar items (Issue #282 follow-up):** Tokens hidden from **Patches → Layout & Toolbar → Customize toolbar items** are also removed from the persistent Second Toolbar row; when all selected tokens are hidden the row detaches, and toggling visibility refreshes it live.
+- **Access-point list filtering hardening:** The visibility filter is now applied both when the controller builds its ordered list and again at the controller list-update entry, covering every path that feeds the main toolbar and four-dot menu.
+
+## [44.4.3] - 2026-12-27
+
+### Fixed
+- **Toolbar visibility filtering and live refresh (Issue #282):** Hiding every item in **Patches → Layout & Toolbar → Customize toolbar items** now returns an empty toolbar/menu list instead of falling back to the full list, and toggling any item or tapping **Reset to defaults** immediately refreshes the active Gboard access-point controller (`bar` + overflow menu). The settings note now clarifies that the persistent **Second Toolbar** row is configured separately.
+- **Common Bangla word “সমস্যা” repaired (Issue #285):** `সমস্সয়া` (and its precomposed/inflected forms) now normalizes to `সমস্যা` in both Pure Bangla and mixed `BN • EN` voice output. Added direct spelling-map entries plus a lexicon-gated geminate `স্স + য়` → `স্যা` repair, with user-dictionary overrides preserved.
+
+### Added
+- **Spacebar language swipe style (Issue #283):** Restores the fast **Quick short swipe** (`28dp`, switches immediately) as the default behavior and adds an opt-in **Ridmik — 80% width, on release** style. Available under **Rambler Enhancements → Quick access → Spacebar swipe style** and **Patches → Keyboard → Row 2 & 3 Swipe Undo & Redo**, with Backup & Restore support.
+
+### Testing
+- Added toolbar-visibility tests for hiding every item, keeping one item, and replaying the filtered list into the active controller.
+- Added unit tests for quick vs. Ridmik spacebar swipe thresholds/timing, settings persistence, and the exact #285 sentence plus inflected and dictionary-override variants.
+
 ## [44.4.2] - 2026-12-26
 
 ### Fixed

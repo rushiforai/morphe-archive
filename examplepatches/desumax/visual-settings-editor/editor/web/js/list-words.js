@@ -61,6 +61,10 @@ const CAPTION_ABOUT = [["Automatic visibility", "Choose whether captions follow 
   ["Transcript export", "Enable Copy transcript under Advanced, then open the video’s transcript panel."],
   ["Playback modes", "Captions follow the player when you seek or switch to fullscreen."], ["Limitations", "Caption and translation availability depends on the video and the selected service."]];
 const DYN_SUMMARY = {
+  // Morphe's own words change with the choice (AiSearchTypePreference) and the catalogue holds none ("this option has no
+  // description, is this regarding searching morphe settings?")
+  morphe_settings_ai_search_type: () => { const v = String(state.morphe_settings_ai_search_type);
+    return "For the search in Morphe's settings. " + (v === "GEMINI_NANO" ? "Describe what you want in your own words, Gemini Nano finds the settings on your phone" : v === "GEMMA_EMBEDDINGS" ? "Describe what you want in your own words, a downloaded Gemma model finds the settings on your phone" : "Finds settings by the words in their name and description"); },
   "morphe_captions_about_$section": () => CAPTION_ABOUT.filter(([, , need]) => !need || PREF[need]).map(([t, x]) => `• ${t}: ${x}`).join("\n"),
   // App name on Custom ("this must be made clear when pressing but patching was not done, otherwise it
   // silently does nothing"): Custom is the name given in the "App name" patch option while patching

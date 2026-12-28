@@ -75,6 +75,7 @@ public final class RamblerEnhancementsSettings {
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS = "pref_rambler_row_swipe_undo_rows";
     public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE = "pref_rambler_spacebar_swipe_language";
     public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION = "pref_rambler_spacebar_swipe_language_direction";
+    public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_STYLE = "pref_rambler_spacebar_swipe_language_style";
     public static final String PREF_KEY_BLUETOOTH_AUDIO_MODE = "pref_rambler_bluetooth_audio_mode";
     public static final String PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC = "pref_rambler_bluetooth_sco_keep_warm_sec";
     public static final String PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK = "pref_rambler_custom_instruction_fallback_ce";
@@ -137,6 +138,7 @@ public final class RamblerEnhancementsSettings {
     public static final String PREF_KEY_SPOKEN_EDIT_COMMANDS_ENABLED = "pref_rambler_spoken_edit_commands_enabled";
     public static final String PREF_KEY_SPOKEN_EDIT_BANGLA_ALIASES = "pref_rambler_spoken_edit_bangla_aliases";
     public static final String PREF_KEY_BANGLA_ITN_ENABLED = "pref_rambler_bangla_itn_enabled";
+    public static final String PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED = "pref_rambler_akkhor_zwnj_key_enabled";
     public static final String PREF_KEY_NATIVE_VOICE_TOOLBAR = "rambler_native_voice_toolbar_enabled";
     public static final String PREF_KEY_AUTO_COLLAPSE_ON_MIC = "rambler_auto_collapse_on_mic";
     public static final String PREF_KEY_DIRECT_TO_VOICE_TOOLBAR = "rambler_direct_to_voice_toolbar";
@@ -255,6 +257,9 @@ public final class RamblerEnhancementsSettings {
     public static final String SPACEBAR_SWIPE_DIR_RIGHT_NEXT = "right_next";
     public static final String SPACEBAR_SWIPE_DIR_LEFT_NEXT = "left_next";
     public static final String DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION = SPACEBAR_SWIPE_DIR_RIGHT_NEXT;
+    public static final String SPACEBAR_SWIPE_STYLE_QUICK = "quick";
+    public static final String SPACEBAR_SWIPE_STYLE_RIDMIK = "ridmik";
+    public static final String DEFAULT_SPACEBAR_SWIPE_LANGUAGE_STYLE = SPACEBAR_SWIPE_STYLE_QUICK;
     public static final String BLUETOOTH_AUDIO_MODE_PHONE_MIC = "phone_mic";
     public static final String BLUETOOTH_AUDIO_MODE_EARBUDS_FAST = "earbuds_fast";
     public static final String BLUETOOTH_AUDIO_MODE_STOCK = "stock";
@@ -274,6 +279,7 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_SPOKEN_EDIT_COMMANDS_ENABLED = true;
     public static final boolean DEFAULT_SPOKEN_EDIT_BANGLA_ALIASES = true;
     public static final boolean DEFAULT_BANGLA_ITN_ENABLED = true;
+    public static final boolean DEFAULT_AKKHOR_ZWNJ_KEY_ENABLED = false;
     public static final boolean DEFAULT_NATIVE_VOICE_TOOLBAR = false;
     public static final boolean DEFAULT_AUTO_COLLAPSE_ON_MIC = false;
     public static final boolean DEFAULT_DIRECT_TO_VOICE_TOOLBAR = false;
@@ -561,6 +567,15 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeSpokenEditBanglaAliasesEnabled(Context ctx, boolean v) { return writeSpokenEditBanglaAliases(ctx, v); }
     public static boolean readBanglaItnEnabled(Context ctx) { return getBool(ctx, PREF_KEY_BANGLA_ITN_ENABLED, DEFAULT_BANGLA_ITN_ENABLED); }
     public static boolean writeBanglaItnEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_BANGLA_ITN_ENABLED, v); }
+    public static boolean readAkkhorZwnjKeyEnabled(Context ctx) {
+        return RamblerPrefCache.bucket(PREF_FILE).getBoolean(ctx, PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED, DEFAULT_AKKHOR_ZWNJ_KEY_ENABLED, false);
+    }
+    public static boolean writeAkkhorZwnjKeyEnabled(Context ctx, boolean enabled) {
+        boolean ok = putBool(ctx, PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED, enabled);
+        RamblerPrefCache.bucket(PREF_FILE).invalidateKey(PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED);
+        RamblerAkkhorLayoutRuntime.onPreferenceChanged(enabled);
+        return ok;
+    }
     public static boolean readSpacebarLongPressRamblerEnabled(Context ctx) { return getBool(ctx, PREF_KEY_SPACEBAR_LONG_PRESS_RAMBLER, DEFAULT_SPACEBAR_LONG_PRESS_RAMBLER); }
     public static boolean writeSpacebarLongPressRamblerEnabled(Context ctx, boolean v) { return putBool(ctx, PREF_KEY_SPACEBAR_LONG_PRESS_RAMBLER, v); }
     public static String normalizeSpacebarLongPressMode(String m) { return normalizeOneOf(m, SPACEBAR_MODE_HYBRID, false, SPACEBAR_MODE_HOLD, SPACEBAR_MODE_TOGGLE); }
@@ -717,6 +732,9 @@ public final class RamblerEnhancementsSettings {
     public static String normalizeSpacebarSwipeDirection(String raw) { return normalizeOneOf(raw, SPACEBAR_SWIPE_DIR_RIGHT_NEXT, false, SPACEBAR_SWIPE_DIR_LEFT_NEXT); }
     public static String readSpacebarSwipeLanguageDirection(Context ctx) { return normalizeSpacebarSwipeDirection(getStr(ctx, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION, DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION)); }
     public static boolean writeSpacebarSwipeLanguageDirection(Context ctx, String dir) { return invalidateRowSwipe(putStr(ctx, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION, normalizeSpacebarSwipeDirection(dir))); }
+    public static String normalizeSpacebarSwipeStyle(String raw) { return normalizeOneOf(raw, SPACEBAR_SWIPE_STYLE_QUICK, false, SPACEBAR_SWIPE_STYLE_RIDMIK); }
+    public static String readSpacebarSwipeLanguageStyle(Context ctx) { return normalizeSpacebarSwipeStyle(getStr(ctx, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_STYLE, DEFAULT_SPACEBAR_SWIPE_LANGUAGE_STYLE)); }
+    public static boolean writeSpacebarSwipeLanguageStyle(Context ctx, String style) { return invalidateRowSwipe(putStr(ctx, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_STYLE, normalizeSpacebarSwipeStyle(style))); }
 
     public static String normalizeBluetoothAudioMode(String raw) { return normalizeOneOf(raw, BLUETOOTH_AUDIO_MODE_PHONE_MIC, false, BLUETOOTH_AUDIO_MODE_EARBUDS_FAST, BLUETOOTH_AUDIO_MODE_STOCK); }
     public static String readBluetoothAudioMode(Context ctx) { return normalizeBluetoothAudioMode(getStr(ctx, PREF_KEY_BLUETOOTH_AUDIO_MODE, DEFAULT_BLUETOOTH_AUDIO_MODE)); }

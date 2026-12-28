@@ -1,5 +1,6 @@
 package org.ungoogled.car;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -61,8 +62,9 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
     private float downX, downY, startX, startY;
     private boolean moved;
 
-    PhoneOverlay(FrameLayout decor) {
-        super(decor.getContext());
+    PhoneOverlay(Activity activity, FrameLayout decor) {
+        // The window's decor context may not be an Activity. Launch consent in Maps' task.
+        super(activity);
         this.decor = decor;
         Context context = getContext();
         prefs = WazeModSource.preferences(context);
@@ -186,7 +188,7 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
 
     private Button createSourceButton(String pkg) {
         if (pkg == null) return null;
-        Context context = decor.getContext();
+        Context context = getContext();
         Intent launch = context.getPackageManager().getLaunchIntentForPackage(pkg);
         if (launch == null) return null;
         Button button = new Button(context);

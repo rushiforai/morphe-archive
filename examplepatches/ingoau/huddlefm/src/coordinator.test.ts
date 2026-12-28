@@ -1217,8 +1217,10 @@ test("picks up media that played on through a restart without starting it again"
     expect.objectContaining({ type: "display_mode" }),
   );
   await result.coordinator.requestMediaStatus();
-  expect(result.media.slice(-2)).toEqual([
+  expect(result.media.slice(-3)).toEqual([
     { type: "status" },
+    // A game of Doom from before a crash has lost its buttons.
+    { type: "doom", on: false },
     { type: "announce" },
   ]);
   // Paused before the restart, but the media says it is playing.
@@ -12772,4 +12774,249 @@ test("taking your name off the songs you added takes it off the session's recap"
   ).toBe("guest");
   await result.coordinator.endFromSlack();
   store.close();
+});
+
+// Starts Doom as the media process would answer, and says which message has
+// its buttons.
+async function playDoom(result: ReturnType<typeof setup>, userId = "host") {
+  const started = result.coordinator.startDoom(userId);
+  result.coordinator.mediaEvent("doom_started");
+  expect(await started).toEqual({ ok: true });
+  expect(JSON.stringify(result.posted.at(-1))).toContain("doom_quit");
+  return String(result.posted.length);
+}
+
+const clickDoom = (
+  { coordinator }: ReturnType<typeof setup>,
+  userId: string,
+  actionId: string,
+  messageTs = "",
+) =>
+  coordinator.action({
+    ...interaction(coordinator, actionId, coordinator.id),
+    userId,
+    messageTs,
+  });
+
+const doomOver = { type: "doom", on: false };
+
+test("anyone in the huddle starts and plays Doom, and nobody outside it", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  expect(await result.coordinator.startDoom("outsider")).toEqual({
+    ok: false,
+    error: "Join the huddle before playing Doom.",
+  });
+  expect(result.media).not.toContainEqual({ type: "doom", on: true });
+
+  await playDoom(result, "guest");
+  const [channelId, threadTs] = result.posted.at(-1) as string[];
+  expect([channelId, threadTs]).toEqual(["channel", "1.0"]);
+  // Not even the bot's manager, who can use the player from outside.
+  expect(await result.coordinator.startDoom("manager")).toMatchObject({
+    ok: false,
+  });
+  await clickDoom(result, "host", "doom_fire");
+  expect(result.media.at(-1)).toEqual({
+    type: "doom_press",
+    button: "fire",
+    name: "Display host",
+  });
+  const sent = result.media.length;
+  await clickDoom(result, "outsider", "doom_fire");
+  await clickDoom(result, "outsider", "doom_quit");
+  await clickDoom(result, "manager", "doom_fire");
+  expect(result.media).toHaveLength(sent);
+  expect(result.ephemeralCalls.map(([, userId]) => userId)).toEqual([
+    "outsider",
+    "outsider",
+    "manager",
+  ]);
+  await result.coordinator.endFromSlack();
+});
+
+test("Doom's buttons work while the session is busy", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  await playDoom(result);
+  const busy = Promise.withResolvers<void>();
+  const queued = Reflect.get(result.coordinator, "enqueue").call(
+    result.coordinator,
+    () => busy.promise,
+  );
+  await clickDoom(result, "guest", "doom_forward");
+  expect(result.media.at(-1)).toMatchObject({ button: "forward" });
+  busy.resolve();
+  await queued;
+  await result.coordinator.endFromSlack();
+});
+
+test("whoever started Doom can quit it, and so can the host, but not others", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  const first = await playDoom(result, "guest");
+  await clickDoom(result, "guest", "doom_quit", first);
+  expect(result.media.at(-1)).toEqual(doomOver);
+  expect(result.deleted).toContainEqual(["channel", first]);
+
+  await playDoom(result, "guest");
+  await clickDoom(result, "host", "doom_quit");
+  expect(result.media.at(-1)).toEqual(doomOver);
+
+  await playDoom(result, "host");
+  await clickDoom(result, "guest", "doom_quit");
+  expect(result.media.at(-1)).toEqual({ type: "doom", on: true });
+  expect(result.ephemeralCalls.at(-1)).toEqual([
+    "channel",
+    "guest",
+    "Only whoever started Doom, or someone who can end the session, can quit it.",
+    "1.0",
+  ]);
+  expect(result.audit.at(-1)).toMatchObject([
+    "action.denied",
+    "guest",
+    { actionId: "doom_quit", capability: "end-session" },
+  ]);
+
+  // Letting everyone end the session lets everyone quit the game.
+  Reflect.set(result.coordinator, "allowed", new Set(["end-session"]));
+  await clickDoom(result, "guest", "doom_quit");
+  expect(result.media.at(-1)).toEqual(doomOver);
+  await result.coordinator.endFromSlack();
+});
+
+test("a channel manager who can end the session can quit Doom from outside", async () => {
+  const result = channelManagerSetup();
+  await result.coordinator.start();
+  await playDoom(result, "guest");
+  // Ending things is all they may do from there.
+  await clickDoom(result, "channel-manager", "doom_fire");
+  expect(result.media.at(-1)).toEqual({ type: "doom", on: true });
+  await clickDoom(result, "channel-manager", "doom_quit");
+  expect(result.media.at(-1)).toEqual(doomOver);
+  await result.coordinator.endFromSlack();
+});
+
+test("a workspace admin who can end the session can quit Doom from outside", async () => {
+  for (const [permissions, quits] of [
+    ["end", true],
+    ["none", false],
+  ] as const) {
+    const result = setup(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      workspaceAdmins(permissions),
+    );
+    await result.coordinator.start();
+    await playDoom(result, "guest");
+    await clickDoom(result, "admin", "doom_quit");
+    expect(Bun.deepEquals(result.media.at(-1), doomOver)).toBe(quits);
+    await result.coordinator.endFromSlack();
+  }
+});
+
+test("Doom's buttons go when its game is gone", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  await clickDoom(result, "guest", "doom_fire", "left-behind");
+  await clickDoom(result, "host", "doom_fire", "left-behind");
+  expect(result.deleted).toEqual([["channel", "left-behind"]]);
+  expect(result.ephemeral).toEqual(["That game of Doom is over."]);
+
+  const crashed = await playDoom(result);
+  result.coordinator.mediaEvent("doom_failed", { message: "Out of memory" });
+  expect(result.deleted).toContainEqual(["channel", crashed]);
+
+  const ended = await playDoom(result);
+  await result.coordinator.endFromSlack();
+  expect(result.media.filter((sent) => Bun.deepEquals(sent, doomOver))).toEqual(
+    [doomOver, doomOver],
+  );
+  expect(result.deleted).toContainEqual(["channel", ended]);
+  expect(await result.coordinator.startDoom("host")).toMatchObject({
+    ok: false,
+  });
+  expect(result.media.at(-1)).not.toEqual({ type: "doom", on: true });
+});
+
+test("quitting ends only the game whose button was pressed", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  const first = await playDoom(result, "host");
+  result.coordinator.mediaEvent("doom_failed");
+  const second = await playDoom(result, "guest");
+  // A confirmation left open since the first game.
+  await clickDoom(result, "host", "doom_quit", first);
+  expect(result.media.at(-1)).toEqual({ type: "doom", on: true });
+
+  // The game ends, and another starts, while Slack is asked about roles.
+  const asked = Promise.withResolvers<void>();
+  Reflect.set(result.coordinator, "primeRoles", () => asked.promise);
+  const quit = clickDoom(result, "host", "doom_quit", second);
+  result.coordinator.mediaEvent("doom_failed");
+  await playDoom(result, "guest");
+  asked.resolve();
+  await quit;
+  expect(result.media.at(-1)).toEqual({ type: "doom", on: true });
+  await result.coordinator.endFromSlack();
+});
+
+test("Doom's buttons move with the controls", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  result.coordinator.room.sourceChannelId = "channel";
+  const old = await playDoom(result);
+  await result.coordinator.moveControls("replacement");
+  expect(result.posted.at(-1)).toMatchObject({ 0: "replacement" });
+  expect(JSON.stringify(result.posted.at(-1))).toContain("doom_quit");
+  expect(result.deleted).toContainEqual(["channel", old]);
+  const moved = String(result.posted.length);
+  expect(await result.coordinator.startDoom("guest")).toEqual({
+    ok: true,
+    channelId: "replacement",
+  });
+  expect(result.deleted).toContainEqual(["replacement", moved]);
+  await result.coordinator.endFromSlack();
+});
+
+test("checking on media after a restart leaves a new game alone", async () => {
+  const result = setup();
+  await result.coordinator.start();
+  await playDoom(result);
+  await result.coordinator.requestMediaStatus();
+  expect(result.media).not.toContainEqual(doomOver);
+  await result.coordinator.endFromSlack();
+});
+
+test("HuddleFM doesn't leave a game of Doom for being idle or paused", async () => {
+  const result = setup(undefined, {
+    aloneMs: 60_000,
+    idleMs: 60,
+    pausedMs: 60,
+    warningMs: 30,
+  });
+  await result.coordinator.start();
+  const timers = () =>
+    ["idleTimer", "pausedTimer"].map((timer) =>
+      Boolean(Reflect.get(result.coordinator, timer)),
+    );
+  Reflect.set(result.coordinator, "state", "paused");
+  Reflect.get(result.coordinator, "refreshIdle").call(result.coordinator);
+  expect(timers()).toEqual([true, true]);
+  await playDoom(result);
+  expect(timers()).toEqual([false, false]);
+  await Bun.sleep(150);
+  expect(ended(result)).toBeFalse();
+  expect(JSON.stringify(result.posted)).not.toContain("I’ll leave");
+
+  // The wait starts over once the game ends.
+  await clickDoom(result, "host", "doom_quit");
+  expect(timers()).toEqual([true, true]);
+  await until(() => ended(result));
 });

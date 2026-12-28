@@ -630,10 +630,11 @@ internal object PhotosPatchKernel {
         }
 
         companion object {
-            const val VENDOR_NAMESPACE = "app.revanced"
-            const val MORPHE_VENDOR_NAMESPACE = "app.morphe"
+            const val LEGACY_VENDOR_NAMESPACE = "app.revanced"
+            const val VENDOR_NAMESPACE = "app.morphe"
+            const val MORPHE_VENDOR_NAMESPACE = VENDOR_NAMESPACE
             const val GMS_PACKAGE = "$VENDOR_NAMESPACE.android.gms"
-            const val MORPHE_GMS_PACKAGE = "$MORPHE_VENDOR_NAMESPACE.android.gms"
+            const val LEGACY_GMS_PACKAGE = "$LEGACY_VENDOR_NAMESPACE.android.gms"
             const val C2DM_NAMESPACE = "$VENDOR_NAMESPACE.android.c2dm"
 
             private val DEFAULT_TABLE = MicroGRouteTable(VENDOR_NAMESPACE)

@@ -14,19 +14,21 @@ import android.provider.Settings;
 import android.util.Log;
 
 /**
- * Runtime side of the "MicroG-RE support" patch for Google Maps Automotive: the location service MicroG-RE answers
- * to, whether Android has the car library, and the start-up check that MicroG-RE is there.
+ * Runtime side of the "MicroG-RE support" patch for Google Maps Automotive: the location service MicroG answers
+ * to, whether Android has the car library, and the start-up check that MicroG is there.
  */
 @SuppressWarnings("unused")
 public final class MapsSupport {
     private static final String TAG = "MapsMicroG";
 
-    /** MicroG-RE's package (ReVanced GmsCore). */
-    public static final String MICROG = "app.revanced.android.gms";
+    /** Morphe MicroG's package, from 8.0. */
+    public static final String MICROG = "app.morphe.android.gms";
+    /** MicroG 7 and older (MicroG-RE): it stays installed next to 8.0, and Maps can't use it. */
+    private static final String OLD_MICROG = "app.revanced.android.gms";
     private static final String GOOGLE_LOCATION_ACTION =
             "com.google.android.location.internal.GoogleLocationManagerService.START";
     private static final String MICROG_LOCATION_ACTION =
-            "app.revanced.android.location.internal.GoogleLocationManagerService.START";
+            "app.morphe.android.location.internal.GoogleLocationManagerService.START";
 
     private static Boolean carLibrary;
     private static boolean checked;
@@ -37,8 +39,8 @@ public final class MapsSupport {
     // ---- Location ----
 
     /**
-     * Injection point: the location service action Maps binds to in Play services, now MicroG-RE. MicroG-RE versions
-     * answer to Google's name or to their own; the one MicroG-RE has wins. Not cached: MicroG-RE can be updated
+     * Injection point: the location service action Maps binds to in Play services, now MicroG. MicroG versions
+     * answer to Google's name or to their own; the one MicroG has wins. Not cached: MicroG can be updated
      * while Maps runs.
      */
     public static String locationAction() {
@@ -82,11 +84,11 @@ public final class MapsSupport {
         return carLibrary;
     }
 
-    // ---- MicroG-RE check ----
+    // ---- MicroG check ----
 
     /**
-     * Injection point: Maps' main screen opening. Once per process, says what is missing when MicroG-RE is not
-     * installed or is turned off, and offers to let Maps run in the background for MicroG-RE's notifications.
+     * Injection point: Maps' main screen opening. Once per process, says what is missing when MicroG is not
+     * installed or is turned off, and offers to let Maps run in the background for MicroG's notifications.
      */
     public static void checkMicroG(Activity activity) {
         if (checked || activity == null) return;
@@ -102,19 +104,37 @@ public final class MapsSupport {
                 installed = false;
             }
             if (!installed) {
-                show(activity, "MicroG-RE is not installed",
-                        "Maps needs MicroG-RE (" + MICROG + ") for sign-in, location and traffic. Install MicroG-RE, "
-                                + "then open Maps again.", null);
+                boolean old = isInstalled(packages, OLD_MICROG);
+                show(activity, old ? "Maps needs MicroG 8.0" : "Morphe MicroG is not installed", missingText(old), null);
             } else if (!enabled) {
-                show(activity, "MicroG-RE is turned off",
-                        "Maps needs MicroG-RE for sign-in, location and traffic. Turn MicroG-RE on in Settings > Apps.",
+                show(activity, "Morphe MicroG is turned off",
+                        "Maps needs Morphe MicroG for sign-in, location and traffic. Turn it on in Settings > Apps.",
                         appSettings(MICROG));
             } else if (!ignoresBatteryOptimizations(activity, MICROG)) {
-                Log.i(TAG, "MicroG-RE is restricted in the background; its notifications may be late");
+                Log.i(TAG, "MicroG is restricted in the background; its notifications may be late");
             }
         } catch (Throwable error) {
-            Log.w(TAG, "MicroG-RE check", error);
+            Log.w(TAG, "MicroG check", error);
         }
+    }
+
+    private static boolean isInstalled(PackageManager packages, String name) {
+        try {
+            packages.getPackageInfo(name, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException missing) {
+            return false;
+        }
+    }
+
+    /** What to do without MicroG 8.0; {@code old}: MicroG 7 or older is there. */
+    static String missingText(boolean old) {
+        return old
+                ? "This Maps works with Morphe MicroG 8.0 or newer (" + MICROG + "). You have MicroG 7 or older, which has "
+                        + "another name and isn't updated by it. Install MicroG 8.0 next to it and open it once: it copies your "
+                        + "accounts and settings. Then open Maps again. Keep the old one while other apps still need it."
+                : "Maps needs Morphe MicroG 8.0 or newer (" + MICROG + ") for sign-in, location and traffic. Install it, "
+                        + "then open Maps again.";
     }
 
     private static boolean ignoresBatteryOptimizations(Context context, String packageName) {

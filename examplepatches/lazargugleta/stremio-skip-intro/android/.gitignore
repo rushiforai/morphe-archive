@@ -1,0 +1,9 @@
+.gradle
+**/build/
+!src/**/build/
+.idea/
+local.properties
+*.apk
+morphe-signing.key
+/patches-list.json
+/skip-intro-patches-*.mpp

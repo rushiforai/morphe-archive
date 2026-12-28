@@ -284,6 +284,12 @@ else
     "${PYTHON_BIN}" "${SCRIPT_DIR}/tools/check-settings-text-references.py"
 fi
 
+# 4f. Verify every settings preview asset exists before packaging. GboardPatchesPreviewAssetsPatch
+# copies each line of settings-previews/index.txt into the target APK and only then stops with
+# "Preview asset resource ... not found", after the bundle is built and the APK is being patched.
+echo "Checking settings preview assets..."
+bash "${SCRIPT_DIR}/tools/check-settings-preview-assets.sh"
+
 # 5a. Verify the Smart bar case swipe hook before anything is packaged: the invoke it injects
 # must pass the commit funnel's CharSequence parameter, never the flags int. Shipping the wrong
 # register builds and patches fine, then crashes the keyboard on every input field (VerifyError).

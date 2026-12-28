@@ -1,0 +1,73 @@
+{
+  "families": {
+    "PlayingRows265": "helper",
+    "Registration265": "helper",
+    "WebTls265": "tls",
+    "QueueDialog265": "helper",
+    "DestinationIndex265": "helper"
+  },
+  "parts": {
+    "helper": {
+      "replace": [
+        "Le/e/a/DestinationIndex265$Item;",
+        "Le/e/a/DestinationIndex265;",
+        "Le/e/a/PatchVersion237;",
+        "Le/e/a/PlayingRows265$Binding;",
+        "Le/e/a/PlayingRows265$Mark;",
+        "Le/e/a/QueueDialog265$0;",
+        "Le/e/a/QueueDialog265$1;",
+        "Le/e/a/QueueDialog265$2;",
+        "Le/e/a/QueueDialog265$3;",
+        "Le/e/a/QueueDialog265$4;",
+        "Le/e/a/QueueDialog265$6;",
+        "Le/e/a/QueueDialog265$7;",
+        "Le/e/a/QueueDialog265$Drag;",
+        "Le/e/a/QueueDialog265$Holder;",
+        "Le/e/a/QueueDialog265;",
+        "Le/e/a/Registration265$1;",
+        "Le/e/a/Registration265$Adapter;",
+        "Le/e/a/Registration265$Tile;",
+        "Le/e/a/Registration265;"
+      ],
+      "add": [
+        "Le/e/a/QueueDialog265$8;",
+        "Le/e/a/QueueDialog265$9;",
+        "Le/e/a/QueueDialog265$QueueList;"
+      ]
+    },
+    "tls": {
+      "replace": [
+        "Le/e/a/MyPageSite299$Guard;",
+        "Le/e/a/MyPageSite299;",
+        "Le/e/a/MyPageWebPolicy299;"
+      ],
+      "add": [
+        "Le/e/a/WebTls265$0;",
+        "Le/e/a/WebTls265$Event;",
+        "Le/e/a/WebTls265$Record;",
+        "Le/e/a/WebTls265$State;",
+        "Le/e/a/WebTls265;"
+      ]
+    }
+  },
+  "added": [
+    "Le/e/a/QueueDialog265$8;",
+    "Le/e/a/QueueDialog265$9;",
+    "Le/e/a/QueueDialog265$QueueList;",
+    "Le/e/a/WebTls265$0;",
+    "Le/e/a/WebTls265$Event;",
+    "Le/e/a/WebTls265$Record;",
+    "Le/e/a/WebTls265$State;",
+    "Le/e/a/WebTls265;"
+  ],
+  "members": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/MaterialPilotExtension.class",
+    "classes.dex",
+    "nicoid/helpers.mpe",
+    "nicoid/material-slider.mpe"
+  ],
+  "raw": "ba0cef5818e3fb041ee32d128edb09b70d11cdab9f953a216d3babc0e00f6980",
+  "mpp": "c65b5054ed5d707bfe55f2e8c7adbe3b6d17fbce672249a29a4ac04eb279a85d"
+}

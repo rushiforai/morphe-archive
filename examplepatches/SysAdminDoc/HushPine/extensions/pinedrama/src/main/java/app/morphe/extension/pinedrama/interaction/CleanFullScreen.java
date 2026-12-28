@@ -287,8 +287,8 @@ public final class CleanFullScreen {
 
         private void collectProgressBars(View view) {
             if (view == bar) return;
-            // PineDrama carries both an AbsSeekBar (0FiY) and a thin determinate VideoPlayerProgressbar
-            // (0FfP, extends ProgressBar directly). Hide both, but leave indeterminate loading spinners.
+            // PineDrama carries both an AbsSeekBar (0FiV) and a thin determinate VideoPlayerProgressbar
+            // (0FfM, extends ProgressBar directly). Hide both, but leave indeterminate loading spinners.
             if (view instanceof AbsSeekBar
                     || (view instanceof ProgressBar && !((ProgressBar) view).isIndeterminate())) {
                 if (!progressBars.containsKey(view)) progressBars.put(view, Boolean.FALSE);

@@ -7,25 +7,25 @@
 
 **Website:** [tikkamasalla.github.io/stremio-morphe-patches](https://tikkamasalla.github.io/stremio-morphe-patches/) | [Latest release](https://github.com/tikkamasalla/stremio-morphe-patches/releases/latest) | [Feature guide](https://github.com/tikkamasalla/stremio-morphe-patches/blob/main/docs/FEATURES.md)
 
-Stremio Morphe Patches is a set of ReVanced-style patches for the Stremio Android TV app and the Vimu media player, applied with the Morphe app patcher. They add skip intro and skip credits buttons, automatic best stream selection, per-show audio and subtitle memory, and external player support for TV series on Android TV, Google TV and Fire TV.
-
-Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no database has timed. The patches add on-device skip detection, theme-song fingerprints for more than 4,000 shows, automatic stream selection, per-show audio and subtitle memory, an SDH subtitle filter (SDH: subtitles for the deaf and hard of hearing), and external player hand-off. Built for Android TV, with phone support since 1.7. Apply them to your own APK with the Morphe app patcher.
+Skip intros, recaps, and credits in Stremio and Vimu — including episodes no online database has timed — with Morphe (ReVanced-style) patches for Android TV, Google TV, Fire TV, and Android phones. The patches add on-device skip detection, theme-song fingerprints for more than 4,000 shows, coloured progress bar skip marks, a player clock overlay for Stremio 1.6.12, automatic best stream selection, per-show audio and subtitle memory, an SDH subtitle filter (subtitles for the deaf and hard of hearing), external player progress and binge support, and tracking/ad-permission removal. Apply them to your own APK with the Morphe app patcher.
 
 ## At a glance
 
 | Feature | What you get | Where you turn it on |
 |---|---|---|
-| [Fingerprint Lookahead](#fingerprint-lookahead) | Skip times for episodes no online source covers, worked out from the season's audio while you watch the previous episode. | Mod settings, `Fingerprint Lookahead` (off by default) |
-| [Chapter-aware skip sources](#chapter-aware-skip-sources) | Intros, recaps, and credits skipped from the file's chapters first, then this project's timings and four online sources. | `Intro Skip` patch |
-| [Borrowed chapters](#borrowed-chapters-with-audio-proof-alignment) | Intro and credits marks for a release that has none, copied from another release once audio proves the files match. | Mod settings, `Borrow chapters from other releases` (off by default) |
+| [Fingerprint Lookahead](#fingerprint-lookahead) | Skip times for episodes no online source covers, worked out from the season's audio while you watch the previous episode. | Mod settings, `Fingerprint Lookahead` (on by default) |
+| [Chapter-aware skip sources](#chapter-aware-skip-sources) | Intros, recaps, and credits skipped from the file's chapters first, then this project's timings and four online sources, with distinct progress bar mark colours. | `Intro Skip` patch |
+| [Borrowed chapters](#borrowed-chapters-with-audio-proof-alignment) | Intro and credits marks for a release that has none, copied from another release once audio proves the files match. | Mod settings, `Borrow chapters from other releases` (on by default) |
 | [Anime theme-song matching](#anime-theme-song-matching) | Anime intros and credits found from the show's official theme songs, in a single episode. | Runs with `Fingerprint Lookahead` |
 | [Theme-song fingerprints](#theme-song-fingerprints) | The opening skipped in one jump, seconds into the first episode you play, from a small published fingerprint of the show's theme song. More than 4,000 shows so far. | Runs with `Fingerprint Lookahead` |
-| [Credits from on-screen text](#credits-from-on-screen-text) | The start of the end credits found by reading the credit lines on screen. | Mod settings, `Read credits text` (needs the text models installed) |
+| [Credits from on-screen text](#credits-from-on-screen-text) | The start of the end credits found by reading the credit lines on screen. | Mod settings, `Read credits text` (on by default; needs the text models installed) |
 | [Early-outro guard](#early-outro-guard) | An early outro is never offered as "Skip intro". | Always on |
+| [Player clock](#also-included) | Shows the current time and estimated finish time (`Ends at`) in the player overlay on Stremio 1.6.12, matching newer Stremio TV versions. | `Player clock` patch (on by default) |
 | [Auto-pick best stream](#auto-pick-best-stream) | Press play and the best stream starts, without a selection list. | `Auto-pick best stream` patch (on by default) |
 | [Per-show track memory](#per-show-track-memory) | Choose audio and subtitle languages once. Every later episode of the show starts with them. | `Remember tracks per show` patch |
 | [External player hand-off](#external-player-hand-off) | Your external player gets the episode, position, and subtitles. Progress comes back, and the next episode starts there. | `External player progress` and `Binge with external players` patches |
-| [Spoiler shield](#spoiler-shield) | Browse a series without seeing what happens next. | `Hide spoilers` patch |
+| [Spoiler shield](#spoiler-shield) | Browse a series without seeing what happens next. | `Hide spoilers` patch (off by default) |
+| [Tracking & ad-permission removal](#also-included) | Turns off Firebase Analytics and Facebook SDK automatic events and removes ad-only permissions. | `Block tracking` and `Remove unneeded permissions` patches (on by default) |
 
 ## Install
 
@@ -37,23 +37,25 @@ Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no d
 
 **Patch a clean Vimu 12.00 APK.** Do not use pre-modified APKs from third parties, which include extra tamper checks these patches do not remove. Stock Vimu also closes if its signing certificate changes. Keep the `Re-sign check (Vimu)` patch enabled so the re-signed build runs.
 
-**Open Mod settings.** Every patch option lives in the Mod settings screen:
-* **Android TV:** Select Mod settings from the top row of Stremio Settings, or press the `MENU` key on your remote.
-* **Phone:** Long-press the Stremio icon on your home screen.
+**Open Mod settings.** Every patch option lives in Mod settings:
+* **Android TV (1.10.4 and newer):** Select `Mod settings` from the top row of Stremio Settings, or hold `Back` anywhere outside the player.
+* **Android TV (1.6.12):** Patch options appear directly inside Stremio Settings (`Interface` for `Hide spoilers`, `Playback` for everything else).
+* **Phone (2.4.0, 2.5.0):** Long-press the Stremio icon on your home screen, or open Android App info -> Settings.
 
 ## Supported versions
 
-The patch list at the end of this page names every patch. `Side-by-side install` is off by default. Support for 1.12.0 and 2.5.0 arrived in 1.7.
+The patch list at the end of this page names every patch. `Hide spoilers` and `Side-by-side install` are off by default; all other patches are on by default.
 
 | App | Version | Notes |
 |---|---|---|
-| Stremio TV (`com.stremio.one`, Android TV) | 1.6.12 | Best-supported build. Supports every feature, exact seeks, and progress bar skip marks. |
-| Stremio TV | 1.10.4 | `arm64` and `armeabi-v7a` builds. |
-| Stremio TV | 1.12.0 | `arm64` and `armeabi-v7a` (bundle). |
-| Stremio phone (`com.stremio.one`, touch UI) | 2.4.0, 2.5.0 | Touch skip button. Open Mod settings from the launcher shortcut. |
-| Vimu Media Player (`net.gtvbox.videoplayer`) | 12.00 | Seven dedicated Vimu patches. |
+| Stremio TV (`com.stremio.one`, Android TV) | 1.6.12 | Reference build. Settings live inside Stremio Settings; adds the `Player clock` overlay, exact seeks, progress bar skip marks, and cold-start external player recovery. |
+| Stremio TV | 1.10.4 | `arm64` and `armeabi-v7a` builds. Exact seeks, progress bar skip marks, and Stremio's built-in player clock. |
+| Stremio TV | 1.12.0 | `arm64` and `armeabi-v7a` (bundle). Exact seeks, progress bar skip marks, and Stremio's built-in player clock. |
+| Stremio TV | 1.13.1, 1.14.0, 1.14.1 | `arm64` and `armeabi-v7a` (bundle). Exact seeks, progress bar skip marks, and Mod settings (top of Settings or hold `Back`). |
+| Stremio phone (`com.stremio.one`, touch UI) | 2.4.0, 2.5.0 | Touch skip button, exact seeks, and progress bar skip marks. Open Mod settings from the launcher shortcut or App info. |
+| Vimu Media Player (`net.gtvbox.videoplayer`) | 12.00 | Seven dedicated Vimu patches, including exact seeks and progress bar skip marks. |
 
-On every Stremio version except 1.6.12, skips snap to keyframes (landing 1-2 seconds early) and the progress bar does not show skip marks. See the [feature guide](docs/FEATURES.md) for a full version breakdown.
+Exact seeks (on ExoPlayer and mpv) and coloured progress bar skip marks work across all supported Stremio versions (`1.6.12`, `1.10.4` through `1.14.1`, `2.4.0`, and `2.5.0`) as well as Vimu `12.00`. Progress bar marks use four distinct colours: **yellow** for intros, **coral-red** for recaps, **blue** for credits, and **green** for previews. See the [feature guide](docs/FEATURES.md) for the full version breakdown.
 
 ## Features
 
@@ -160,7 +162,7 @@ Intros, recaps, and credits skip automatically, or on a button press in Manual m
 | 4 | TheIntroDB | |
 | 5 | IntroDB.app | Fills in whichever of intro, recap, or credits is missing |
 | 6 | SkipDB | Final online fallback |
-| 7 | Fingerprint Lookahead | Lowest priority, only when switched on |
+| 7 | Fingerprint Lookahead | Lowest priority; on by default (can be toggled in Mod settings) |
 
 Online timestamps apply only when your file's duration matches the source's runtime to within 2 seconds. Playback never waits for a slow or offline server. Failed sources retry at 5, 20, and 60 seconds.
 
@@ -173,7 +175,7 @@ Online timestamps apply only when your file's duration matches the source's runt
 </picture>
 </p>
 
-A release with no chapters gets the intro and credits marks of another release of the same episode. Releases of the same episode are cut differently, so a copied timestamp is safe only once audio proves how far the two files are shifted. Both files are lined up and the match is checked before any mark is copied. If the files cannot be lined up, nothing is copied. `Borrow chapters from other releases` is off by default and works independently of `Fingerprint Lookahead`.
+A release with no chapters gets the intro and credits marks of another release of the same episode. Releases of the same episode are cut differently, so a copied timestamp is safe only once audio proves how far the two files are shifted. Both files are lined up and the match is checked before any mark is copied. If the files cannot be lined up, nothing is copied. `Borrow chapters from other releases` is on by default and works independently of `Fingerprint Lookahead`.
 
 | Offline test, 40 file pairs | Result |
 |---|---:|
@@ -323,12 +325,15 @@ Watch in your own player and keep Stremio's progress and your binge. The title, 
 
 | Feature | What it does |
 |---|---|
+| Player clock | Shows the current time and estimated finish time (`Ends at`) in the top-right player overlay on Stremio 1.6.12 (`With controls`, `Always`, or `Off` in Playback settings), matching the native clock built into Stremio 1.10.4 and newer. |
+| Block tracking | Disables Google Analytics for Firebase and Facebook SDK automatic event collection via AndroidManifest flags. |
+| Remove unneeded permissions | Strips ad-only permissions (Advertising ID, Android AdServices, and Play install referrer) from the manifest. |
 | Smoother playback | Frame-rate matching in Stremio's own player: `Seamless only`, `Always`, or `Off`. |
 | Larger playback buffer | Buffers 50-120 seconds ahead (up to 256 MB), on by default, to cut stalls on high-bitrate streams. |
-| Skip broken styled subtitle lines | A styled (ASS/SSA) subtitle line with a single time is skipped instead of stopping playback. In 25 days of logs on one streamer this caused 14 of 39 playback failures. |
-| Faster matching | Matching runs as native code on 32-bit ARM. On two test shows the skip came 8.1 instead of 10.2 seconds, and 5.7 instead of 7.3 seconds, after the first picture. The next episode's opening was ready 43 seconds sooner. |
-| Resume after a crash | When the external player and Stremio both stop mid-episode, the position saved every 10 seconds is restored at the next start. In 2 of 2 tests the episode resumed 9 seconds before the cut. |
-| Mod settings | One screen with every patch option. |
+| Skip broken styled subtitle lines | A styled (ASS/SSA) subtitle line with a single time is skipped instead of stopping playback (Stremio `1.6.12`, `1.10.4`, and `2.4.0`). In 25 days of logs on one streamer this caused 14 of 39 playback failures. |
+| Faster matching | Matching runs as native code on 32-bit and 64-bit ARM (`armeabi-v7a` and `arm64-v8a`). On two test shows the skip came 8.1 instead of 10.2 seconds, and 5.7 instead of 7.3 seconds, after the first picture. The next episode's opening was ready 43 seconds sooner. |
+| Resume after a crash | When the external player and Stremio both stop mid-episode, the position saved every 10 seconds is restored at the next start (cold-start recovery on `1.6.12`). In 2 of 2 tests the episode resumed 9 seconds before the cut. |
+| Mod settings | One screen with every patch option (top of Stremio Settings or hold `Back` on TV `1.10.4`+, launcher shortcut or App info on phone `2.x`). |
 | Side-by-side install | Installs the patched app as Stremio Morphe next to the original. Off by default. |
 
 ## Known limits
@@ -363,7 +368,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 * [Website](https://tikkamasalla.github.io/stremio-morphe-patches/): the same documentation with a page for every patch.
 
 <!-- PATCHES_START -->
-> **[v1.9.0](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;21 patches total
+> **[v1.10.0](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
 <details>
 <summary> Vimu&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
@@ -386,14 +391,20 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 </details>
 
 <details>
-<summary> Stremio&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
+<summary> Stremio&nbsp;&nbsp;•&nbsp;&nbsp;17 patches</summary>
 <br>
+
+**Supported versions:**
+
+| 1.6.12 | 1.10.4 | 1.12.0 | 1.13.1 | 1.14.0 | 1.14.1 | 2.4.0 | 2.5.0 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | [Auto-pick best stream](#auto-pick-best-stream) | Skips the stream list and plays the top ranked stream. Enable Always show stream list to see every stream. |  |
 | [Avoid SDH subtitles](#avoid-sdh-subtitles) | Prefers full dialogue subtitles over SDH/CC tracks and strips sound notes when none remain.<br><br>Avoid SDH v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
 | [Binge with external players](#binge-with-external-players) | Auto-plays the next episode in the same external player when an episode finishes in Vimu, MX Player, VLC or mpv. |  |
+| [Block tracking](#block-tracking) | Turns off Google Analytics for Firebase and the Facebook SDK's automatic events. |  |
 | [External player progress](#external-player-progress) | Saves watch progress in Stremio when playing in an external player, and starts the player at the saved position. |  |
 | [External player progress manifest](#external-player-progress-manifest) | Declares the keep-alive service for External player progress. Runs with that patch. |  |
 | [Hide spoilers](#hide-spoilers) | Hides thumbnails and synopses for unwatched episodes in Stremio.<br><br>Hide spoilers v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
@@ -401,7 +412,9 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 | [LiveEar tap](#liveear-tap) | Copies the player's buffered audio ahead of playback so the detector can build features with no extra download. Runs only while Fingerprint Lookahead is on. |  |
 | [Mod settings](#mod-settings) | Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, from the launcher shortcut or App info on phone 2.x. |  |
 | [Mod settings manifest](#mod-settings-manifest) | Declares the Mod settings screen in the manifest. Runs with Mod settings. |  |
+| [Player clock](#player-clock) | Shows the current time and estimated finish time ('Ends at') in the player overlay on Stremio 1.6.12, matching the player clock built into newer Stremio TV versions. |  |
 | [Remember tracks per show](#remember-tracks-per-show) | Remembers the last audio and subtitle choice for each series and applies it to other episodes. |  |
+| [Remove unneeded permissions](#remove-unneeded-permissions) | Removes permissions that only serve ads: the advertising ID, Android's ad services, and the Play install referrer. |  |
 | [Side-by-side install](#side-by-side-install) | Installs the patched app separately as Stremio Morphe (package com.stremio.one.morphe) so it can sit next to the normal Stremio instead of replacing it. Off by default. |  |
 | [Skip broken styled subtitle lines](#skip-broken-styled-subtitle-lines) | A styled (ASS/SSA) subtitle entry with a single time is skipped instead of stopping the video. |  |
 | [Smoother playback](#smoother-playback) | Frame-rate matching (Seamless only / Always / Off), a larger, debrid-friendly playback buffer, and no stream re-open freeze when arriving addon subtitles would not change what is on screen, for Stremio's own player. |  |

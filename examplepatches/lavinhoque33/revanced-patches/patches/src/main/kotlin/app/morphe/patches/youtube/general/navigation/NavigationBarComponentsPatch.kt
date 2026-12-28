@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches
  * https://github.com/MorpheApp/morphe-patches/pull/2451
  * https://github.com/MorpheApp/morphe-patches/pull/5255
+ * https://github.com/MorpheApp/morphe-patches/pull/6768
  *
  * Portions of this file are modified by anddea:
  * Copyright (C) 2026 anddea
@@ -207,6 +208,8 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
     "$GENERAL_PATH/NavigationButtonsPatch;"
 private const val THEME_EXTENSION_CLASS_DESCRIPTOR =
     "$PATCHES_PATH/theme/ThemePatch;"
+private const val LIQUID_GLASS_EXTENSION_CLASS_DESCRIPTOR =
+    "$PATCHES_PATH/liquidglass/LiquidGlassNavBar;"
 
 private object AccountSwitcherTouchFingerprint : Fingerprint(
     definingClass = YOUTUBE_PIVOT_BAR_CLASS_TYPE,
@@ -239,6 +242,62 @@ private object AccountSwitcherModeFingerprint : Fingerprint(
     parameters = emptyList(),
     returnType = "I",
 )
+
+private object LiquidGlassTouchSupportedFingerprint : Fingerprint(
+    definingClass = LIQUID_GLASS_EXTENSION_CLASS_DESCRIPTOR,
+    name = "isTouchSupported",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = emptyList(),
+    returnType = "Z",
+)
+
+/**
+ * Lets the liquid glass handle the touches of the navigation bar, for its search button and its lens.
+ * Without this the glass is only drawn, and the settings of its touches are not shown.
+ */
+private fun BytecodePatchContext.installLiquidGlassTouch() {
+    val pivotBar = mutableClassDefBy(YOUTUBE_PIVOT_BAR_CLASS_TYPE)
+    val dispatch = pivotBar.methods.find {
+        it.name == "dispatchTouchEvent" && it.returnType == "Z" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/MotionEvent;")
+    }
+    val touchHook = "$LIQUID_GLASS_EXTENSION_CLASS_DESCRIPTOR->" +
+            "onTouch(Landroid/view/View;Landroid/view/MotionEvent;)Landroid/view/MotionEvent;"
+
+    // The hook returns the event the bar handles, or null if the bar does not get it.
+    // v0 is a local, not a parameter.
+    val touchHookSmali = """
+        invoke-static/range { p0 .. p1 }, $touchHook
+        move-result-object p1
+        if-nez p1, :dispatch
+        const/4 v0, 0x1
+        return v0
+    """
+
+    if (dispatch == null) {
+        pivotBar.addBridge(
+            "dispatchTouchEvent", listOf("Landroid/view/MotionEvent;"), "Z", 3,
+            """
+                $touchHookSmali
+                :dispatch
+                invoke-super { p0, p1 }, ${pivotBar.superclass}->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+                move-result v0
+                return v0
+            """,
+            AccessFlags.PUBLIC.value
+        )
+    } else if ((dispatch.implementation?.registerCount ?: 0) >= 3) {
+        dispatch.addInstructionsWithLabels(
+            0,
+            touchHookSmali,
+            ExternalLabel("dispatch", dispatch.getInstruction(0)),
+        )
+    } else {
+        printWarn("Liquid glass search button and lens are not supported: PivotBar touch dispatcher changed.")
+        return
+    }
+    LiquidGlassTouchSupportedFingerprint.method.returnEarly(true)
+}
 
 private fun BytecodePatchContext.installAccountSwitcherShortcut(): Boolean {
     val unsupportedReason = when {
@@ -502,6 +561,7 @@ val navigationBarComponentsPatch = bytecodePatch(
                         )
                     }
                     addBottomBarContainerHook("$EXTENSION_CLASS_DESCRIPTOR->setNavigationBarGlass(Landroid/view/View;)V")
+                    installLiquidGlassTouch()
                     glassSupported = true
                 }
             }

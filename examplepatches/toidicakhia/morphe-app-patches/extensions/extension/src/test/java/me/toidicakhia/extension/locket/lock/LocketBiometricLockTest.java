@@ -291,4 +291,31 @@ class LocketBiometricLockTest {
         assertTrue(LocketBiometricLock.shouldClearLockWindowOnResume(false, true));
         assertTrue(LocketBiometricLock.shouldClearLockWindowOnResume(false, false));
     }
+
+    @Test
+    void unexpectedDismissKeepsShieldAndReshowsOnlyForLiveStartedUnchangingOwner() {
+        // Locked, active, alive, not changing configs, started -> keep shield and re-show
+        assertTrue(LocketBiometricLock.shouldKeepShieldOnUnexpectedDismiss(true, true, true, false));
+        assertTrue(LocketBiometricLock.shouldReshowOnUnexpectedDismiss(true, true, true, false, true));
+
+        // Locked, active, alive, not changing configs, stopped -> keep shield, do NOT loop re-show
+        assertTrue(LocketBiometricLock.shouldKeepShieldOnUnexpectedDismiss(true, true, true, false));
+        assertFalse(LocketBiometricLock.shouldReshowOnUnexpectedDismiss(true, true, true, false, false));
+
+        // Unlocked, disabled, dead owner, or changing configs -> restore flags and do NOT re-show
+        assertFalse(LocketBiometricLock.shouldKeepShieldOnUnexpectedDismiss(false, true, true, false));
+        assertFalse(LocketBiometricLock.shouldKeepShieldOnUnexpectedDismiss(true, false, true, false));
+        assertFalse(LocketBiometricLock.shouldKeepShieldOnUnexpectedDismiss(true, true, false, false));
+        assertFalse(LocketBiometricLock.shouldKeepShieldOnUnexpectedDismiss(true, true, true, true));
+        assertFalse(LocketBiometricLock.shouldReshowOnUnexpectedDismiss(true, true, true, true, true));
+
+        // LockState tracks started identity accurately for dismiss reshow gating
+        LocketBiometricLock.LockState state = new LocketBiometricLock.LockState();
+        Object owner = new Object();
+        assertFalse(state.isActivityStarted(owner));
+        state.onActivityStarted(owner);
+        assertTrue(state.isActivityStarted(owner));
+        state.onActivityStopped(owner, 1_000L);
+        assertFalse(state.isActivityStarted(owner));
+    }
 }

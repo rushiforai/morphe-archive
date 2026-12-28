@@ -87,7 +87,7 @@ public final class SkipButton extends View {
     }
 
     /** Stremio's own typeface from the app itself, else the system's medium. */
-    private static Typeface playerFont(Context c) {
+    static Typeface playerFont(Context c) {
         if (Build.VERSION.SDK_INT >= 26) {
             for (String pkg : new String[] {c.getPackageName(), "com.stremio.one"}) {
                 try {

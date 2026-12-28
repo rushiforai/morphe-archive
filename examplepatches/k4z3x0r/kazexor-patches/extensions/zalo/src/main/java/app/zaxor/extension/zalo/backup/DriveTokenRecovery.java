@@ -82,10 +82,7 @@ public final class DriveTokenRecovery {
     private static final java.util.concurrent.atomic.AtomicReference<Intent> LAST_CONSENT_INTENT =
         new java.util.concurrent.atomic.AtomicReference<>(null);
 
-    private static final String MICROG_PACKAGE = "app.revanced.android.gms";
     private static final String GMS_PACKAGE = "com.google.android.gms";
-    /** Account type the Drive patch rewrites Zalo's "com.google" accounts to, so microG accepts them. */
-    private static final String EXPECTED_ACCOUNT_TYPE = "app.revanced";
 
     // Only a failure classification is kept, scoped to this synchronous refresh.
     private static final ThreadLocal<Boolean> NETWORK_FAILURE = new ThreadLocal<>();
@@ -240,7 +237,7 @@ public final class DriveTokenRecovery {
      */
     static void wakeMicroGIfStopped(Context context) {
         try {
-            if (context == null || isMainThread() || !isStopped(context, MICROG_PACKAGE)) return;
+            if (context == null || isMainThread() || !isStopped(context, ZaloMicroGSupport.providerPackage(context))) return;
             Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
             CountDownLatch connected = new CountDownLatch(1);
             ServiceConnection connection = new ServiceConnection() {
@@ -249,7 +246,8 @@ public final class DriveTokenRecovery {
                 @Override public void onBindingDied(ComponentName name) { connected.countDown(); }
                 @Override public void onNullBinding(ComponentName name) { connected.countDown(); }
             };
-            Intent intent = new Intent().setComponent(new ComponentName(MICROG_PACKAGE, GET_TOKEN_SERVICE));
+            Intent intent = new Intent("com.google.android.gms.auth.service.START")
+                .setComponent(new ComponentName(ZaloMicroGSupport.providerPackage(context), GET_TOKEN_SERVICE));
             boolean bound = false;
             boolean connectedInTime = false;
             try {
@@ -266,7 +264,7 @@ public final class DriveTokenRecovery {
                     // bindService failed, nothing to unbind.
                 }
             }
-            boolean stillStopped = isStopped(context, MICROG_PACKAGE);
+            boolean stillStopped = isStopped(context, ZaloMicroGSupport.providerPackage(context));
             String message = "microG was stopped before Drive getToken; wake bind=" + bound
                 + ", connected=" + connectedInTime + ", stopped now=" + stillStopped;
             if (stillStopped) ZaxorLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message);
@@ -288,7 +286,7 @@ public final class DriveTokenRecovery {
 
     private static String stoppedState(Context context) {
         try {
-            return context == null ? "unknown" : String.valueOf(isStopped(context, MICROG_PACKAGE));
+            return context == null ? "unknown" : String.valueOf(isStopped(context, ZaloMicroGSupport.providerPackage(context)));
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG stopped state unavailable", failure);
             return "unknown";
@@ -308,8 +306,8 @@ public final class DriveTokenRecovery {
                 message.append("; account=null");
             } else {
                 message.append("; accountType=").append(account.type)
-                    .append(EXPECTED_ACCOUNT_TYPE.equals(account.type) ? " (expected)" : " (UNEXPECTED, want "
-                        + EXPECTED_ACCOUNT_TYPE + ")")
+                    .append(ZaloMicroGSupport.accountType(context).equals(account.type) ? " (expected)" : " (UNEXPECTED, want "
+                        + ZaloMicroGSupport.accountType(context) + ")")
                     .append("; email=").append(account.name == null || account.name.isEmpty() ? "missing" : "present");
             }
             if (isUserRecoverable(failure)) {
@@ -508,7 +506,7 @@ public final class DriveTokenRecovery {
             ZaxorLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "process importance unavailable", failure);
             out.append("unknown");
         }
-        out.append("; microG=").append(packageState(context, MICROG_PACKAGE, false));
+        out.append("; microG=").append(packageState(context, ZaloMicroGSupport.providerPackage(context), false));
         out.append("; microGStopped=").append(stoppedState(context));
         out.append("; gms=").append(packageState(context, GMS_PACKAGE, true));
         return out.toString();
@@ -662,11 +660,11 @@ public final class DriveTokenRecovery {
     private static void notifyMicroGStoppedIfNeeded() {
         try {
             Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
-            if (context == null || !isStopped(context, MICROG_PACKAGE)) return;
+            if (context == null || !isStopped(context, ZaloMicroGSupport.providerPackage(context))) return;
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             long now = System.currentTimeMillis();
             if (now - prefs.getLong(KEY_LAST_STOPPED_NOTIFIED, 0L) < NOTIFY_INTERVAL_MS) return;
-            Intent open = context.getPackageManager().getLaunchIntentForPackage(MICROG_PACKAGE);
+            Intent open = context.getPackageManager().getLaunchIntentForPackage(ZaloMicroGSupport.providerPackage(context));
             NotificationManager manager = context.getSystemService(NotificationManager.class);
             if (open == null || manager == null) return;
             boolean vietnamese = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, context);

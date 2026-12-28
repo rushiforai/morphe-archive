@@ -84,345 +84,176 @@ public final class AuroraHubChrome {
             Runnable onThemeChanged, Runnable onOptionalClose, boolean showTopActions) {
         String lang = AuroraI18n.resolveForAurora(activity, vi);
         AuroraConfig safeCfg = config != null ? config : AuroraConfig.load(activity);
-        boolean plainBannerSurface = safeCfg.bannerStyle == AuroraConfig.BANNER_STYLE_MINIMAL || !safeCfg.bannerGlow;
-        int bannerPrimaryInk = plainBannerSurface ? p.textPrimary : p.heroTextPrimary;
-        int bannerSecondaryInk = plainBannerSurface ? p.textSecondary : p.heroTextSecondary;
         AuroraGraphics.AuroraHeroContainer hero = new AuroraGraphics.AuroraHeroContainer(activity, p);
         AuroraI18n.applyLayoutDirection(hero, lang);
         hero.setBannerSurfaceMode(true);
-        GradientDrawable heroSurface = new GradientDrawable();
-        heroSurface.setColor(p.dark ? 0xFF1C1C1E : 0xFFFFFFFF);
-        heroSurface.setCornerRadius(AuroraMotion.dp(activity, 20));
-        hero.setBackground(heroSurface);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(p.dark ? 0xFF1C1C1E : 0xFFFFFFFF);
+        surface.setCornerRadius(AuroraMotion.dp(activity, 20));
+        if (safeCfg.bannerGlow) {
+            surface.setStroke(AuroraMotion.dp(activity, 1), AuroraTokens.withAlpha(p.accent, 60));
+        }
+        hero.setBackground(surface);
 
         LinearLayout col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
-        int pad = AuroraMotion.dp(activity,
-            safeCfg.bannerStyle != AuroraConfig.BANNER_STYLE_GLASS ? 12 : 16);
-        col.setPadding(pad, pad, pad, AuroraMotion.dp(activity,
-            safeCfg.bannerStyle == AuroraConfig.BANNER_STYLE_MINIMAL ? 10 : 14));
+        int pad = AuroraMotion.dp(activity, 14);
+        // Narrow card padding lets all seven dock actions fit; the telemetry row adds its own.
+        int edge = AuroraMotion.dp(activity, 4);
+        col.setPadding(edge, pad, edge, AuroraMotion.dp(activity, 8));
 
-        // Top row: Brand medallion + full-width Title/Version + Ring Gauge + optional Close button.
-        LinearLayout topRow = new LinearLayout(activity);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        AuroraGraphics.IconMedallionView med = new AuroraGraphics.IconMedallionView(
-            activity, AuroraGraphics.Icon.SPARKLE, p.accent, p);
-        int mSz = AuroraMotion.dp(activity, 38);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(mSz, mSz);
-        mlp.setMarginEnd(AuroraMotion.dp(activity, 11));
-        topRow.addView(med, mlp);
-
-        LinearLayout titleCol = new LinearLayout(activity);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        TextView title = new TextView(activity);
-        title.setText(brand.appName);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(bannerPrimaryInk);
-        AuroraTextSafety.configureTitle(title, 2);
-        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
-        titleCol.addView(title);
-
-        float hz = AuroraMotion.detectRefreshRate(activity);
-        StringBuilder subSb = new StringBuilder();
-        if (!brand.bundleVersion.isEmpty()) {
-            subSb.append("v").append(AuroraDiagnosticReport.stripLeadingV(brand.bundleVersion));
-        }
-        if (!brand.hostVersion.isEmpty()) {
-            String compactHost = compactHostVersion(brand.hostVersion);
-            if (subSb.length() > 0) subSb.append(" \u2022 ");
-            subSb.append(compactHost);
-        }
-        if (subSb.length() > 0) subSb.append(" • ");
-        subSb.append(String.format(Locale.US, "%.0fHz", hz));
-
-        TextView sub = new TextView(activity);
-        // Unicode LTR Isolate preserves "v1.66.0 • 9.95.0 • 120Hz" order while aligning to START in RTL!
-        sub.setText("\u2066" + subSb + "\u2069");
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        sub.setTextColor(bannerSecondaryInk);
-        sub.setGravity(Gravity.START);
-        sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        sub.setMaxLines(1);
-        sub.setEllipsize(TextUtils.TruncateAt.END);
-        titleCol.addView(sub);
-        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tLp.setMarginEnd(AuroraMotion.dp(activity, 8));
-        topRow.addView(titleCol, tLp);
-
+        // Telemetry row: ring, app identity with version and refresh rate, close.
+        LinearLayout top = new LinearLayout(activity);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(pad - edge, 0, pad - edge, 0);
         int denom = Math.max(appliedCount, activeCount);
-        float ratio = denom > 0 ? ((float) activeCount / (float) denom) : 0f;
-        int btnSz = AuroraMotion.dp(activity, 48);
-        if (denom > 0) {
-            AuroraComponents.AuroraRingGauge ring = new AuroraComponents.AuroraRingGauge(activity, p, ratio);
-            ring.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(btnSz, btnSz);
-            if (showTopActions && onOptionalClose != null) {
-                rLp.setMarginEnd(AuroraMotion.dp(activity, 6));
-            }
-            topRow.addView(ring, rLp);
-        }
-        if (showTopActions && onOptionalClose != null) {
-            FrameLayout closeBtn = AuroraComponents.makeIconButton(activity, p,
-                AuroraGraphics.Icon.CLOSE, p.textSecondary,
-                AuroraI18n.s(lang, AuroraGlobalStrings.K_CLOSE), v -> onOptionalClose.run());
-            topRow.addView(closeBtn, new LinearLayout.LayoutParams(btnSz, btnSz));
-        }
-        col.addView(topRow);
+        float ratio = denom > 0 ? (float) activeCount / denom : 0f;
+        int ringSize = AuroraMotion.dp(activity, 56);
+        AuroraComponents.AuroraRingGauge ring = new AuroraComponents.AuroraRingGauge(activity, p, ratio);
+        ring.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams ringLp = new LinearLayout.LayoutParams(ringSize, ringSize);
+        ringLp.setMarginEnd(AuroraMotion.dp(activity, 12));
+        top.addView(ring, ringLp);
 
-        boolean largeText = activity.getResources().getConfiguration().fontScale >= 1.5f;
-
-        // Metrics row + Live progress gauge (stacks cleanly at >=1.5x font scale)
-        LinearLayout statsRow = new LinearLayout(activity);
-        statsRow.setOrientation(largeText ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        statsRow.setGravity(largeText ? Gravity.START : Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        stLp.topMargin = AuroraMotion.dp(activity, 12);
-        stLp.bottomMargin = AuroraMotion.dp(activity, 6);
-
-        TextView statText = new TextView(activity);
-        String rawStat = denom > 0
+        LinearLayout info = new LinearLayout(activity);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView title = heroLine(activity, brand.appName, 17f, p.textPrimary, true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+        info.addView(title);
+        String count = denom > 0
             ? AuroraI18n.sf(lang, AuroraGlobalStrings.K_FEATURES_ACTIVE_RATIO, activeCount, denom)
             : AuroraI18n.sf(lang, AuroraGlobalStrings.K_FEATURES_ACTIVE_COUNT, activeCount);
         if (denom > 0 && AuroraI18n.isRtl(lang)) {
-            String spaced = activeCount + " / " + denom;
-            String compact = activeCount + "/" + denom;
             String isolated = "\u2066\u200E" + activeCount + "\u200E / \u200E" + denom + "\u200E\u2069";
-            if (rawStat.contains(spaced)) {
-                rawStat = rawStat.replace(spaced, isolated);
-            } else if (rawStat.contains(compact)) {
-                rawStat = rawStat.replace(compact, "\u2066\u200E" + activeCount + "\u200E/\u200E" + denom + "\u200E\u2069");
-            }
+            count = count.replace(activeCount + " / " + denom, isolated)
+                .replace(activeCount + "/" + denom, isolated);
         }
-        statText.setText(rawStat);
-        statText.setGravity(Gravity.START);
-        statText.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        statText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        statText.setTypeface(Typeface.DEFAULT_BOLD);
-        statText.setTextColor(bannerPrimaryInk);
-        if (largeText) {
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            sl.bottomMargin = AuroraMotion.dp(activity, 4);
-            statsRow.addView(statText, sl);
-        } else {
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            sl.setMarginEnd(AuroraMotion.dp(activity, 8));
-            statsRow.addView(statText, sl);
-        }
+        info.addView(heroLine(activity, count, 12.5f, p.textSecondary, false));
 
-        String modeTag = compactPerfBadge(AuroraConfig.perfModeLabel(safeCfg.perfMode, lang));
-        TextView perfPill = new TextView(activity);
-        perfPill.setText(hero.isAgslActive() ? (modeTag + " \u2022 AGSL") : modeTag);
-        perfPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-        perfPill.setTypeface(Typeface.DEFAULT_BOLD);
-        perfPill.setMaxLines(1);
-        perfPill.setEllipsize(TextUtils.TruncateAt.END);
-        perfPill.setTextColor(p.textPrimary);
-        perfPill.setPadding(AuroraMotion.dp(activity, 9), AuroraMotion.dp(activity, 4),
-            AuroraMotion.dp(activity, 9), AuroraMotion.dp(activity, 4));
+        StringBuilder telemetry = new StringBuilder();
+        if (!brand.bundleVersion.isEmpty()) {
+            telemetry.append('v').append(AuroraDiagnosticReport.stripLeadingV(brand.bundleVersion)).append(" \u2022 ");
+        }
+        if (!brand.hostVersion.isEmpty()) {
+            telemetry.append(compactHostVersion(brand.hostVersion)).append(" \u2022 ");
+        }
+        telemetry.append(String.format(Locale.US, "%.0fHz", AuroraMotion.detectRefreshRate(activity)));
+        // LTR isolate keeps version order inside RTL layouts.
+        TextView pill = heroLine(activity, "\u2066" + telemetry + "\u2069", 10.5f, p.textPrimary, true);
+        pill.setPadding(AuroraMotion.dp(activity, 8), AuroraMotion.dp(activity, 3),
+            AuroraMotion.dp(activity, 8), AuroraMotion.dp(activity, 3));
         GradientDrawable pillBg = new GradientDrawable();
         pillBg.setColor(p.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
         pillBg.setCornerRadius(AuroraMotion.dp(activity, 10));
-        perfPill.setBackground(pillBg);
-        statsRow.addView(perfPill);
-        col.addView(statsRow, stLp);
+        pill.setBackground(pillBg);
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillLp.topMargin = AuroraMotion.dp(activity, 5);
+        info.addView(pill, pillLp);
+        info.setClickable(true);
+        info.setFocusable(true);
+        info.setContentDescription(AuroraI18n.s(lang, AuroraGlobalStrings.K_ABOUT_CHANGELOG) + ": " + brand.appName);
+        info.setOnClickListener(v -> AuroraAboutDialog.show(activity, brand, activeCount, appliedCount, vi));
+        top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        col.addView(AuroraComponents.makeProgressMeter(activity, p, ratio));
+        int touch = AuroraMotion.dp(activity, 48);
+        if (showTopActions && onOptionalClose != null) {
+            top.addView(AuroraComponents.makeIconButton(activity, p, AuroraGraphics.Icon.CLOSE, p.textSecondary,
+                AuroraI18n.s(lang, AuroraGlobalStrings.K_CLOSE), v -> onOptionalClose.run()),
+                new LinearLayout.LayoutParams(touch, touch));
+        }
+        col.addView(top);
 
-        // Subtle luminous hairline separating Status Hero from the sleek 2-row Bento Command Dock
-        View dockDivider = new View(activity);
-        dockDivider.setBackgroundColor(AuroraTokens.withAlpha(p.accent, p.dark ? 42 : 34));
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, AuroraMotion.dp(activity, 1f)));
-        divLp.topMargin = AuroraMotion.dp(activity, 12);
-        divLp.bottomMargin = AuroraMotion.dp(activity, 10);
-        col.addView(dockDivider, divLp);
-
-        // Action Dock Row 1 (Zero duplicate buttons): Theme Studio pill + 1-tap Surface Mode + About
-        Set<String> favs = AuroraConfig.getFavorites(activity);
-        List<String> recents = AuroraConfig.getRecents(activity);
-        LinearLayout bentoRow = new LinearLayout(activity);
-        bentoRow.setOrientation(LinearLayout.HORIZONTAL);
-        bentoRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
+        // Utility dock: seven 1-tap actions; scrolls only when the width cannot fit them.
+        LinearLayout dock = new LinearLayout(activity);
+        String langMode = AuroraConfig.getLanguageMode(activity);
+        boolean safe = AuroraSafeMode.isEnabled(activity);
+        int health = AuroraHookHealth.computeHealthScore(safe);
+        View theme = dockItem(activity, p, AuroraGraphics.Icon.PALETTE, p.accentInk, tr(lang, "Theme", "Giao diện"),
+            v -> AuroraThemeStudioDialog.show(activity, brand, vi, onThemeChanged));
+        theme.setOnLongClickListener(v -> {
+            AuroraConfig.cycleSurfaceMode(activity);
+            if (onThemeChanged != null) onThemeChanged.run();
+            return true;
+        });
+        dock.addView(theme, dockSlot(activity));
+        dock.addView(dockItem(activity, p, AuroraGraphics.Icon.GLOBE, p.accentInk, tr(lang, "Language", "Ngôn ngữ"),
+            v -> AuroraLanguagePickerDialog.show(activity, brand, langMode, chosen -> {
+                if (onThemeChanged != null) onThemeChanged.run();
+            })), dockSlot(activity));
+        dock.addView(dockItem(activity, p, AuroraGraphics.Icon.BOLT, p.accentInk, tr(lang, "Presets", "Kịch bản"),
+            v -> AuroraPresetProfiles.showScenarioSheet(activity, brand, onThemeChanged)), dockSlot(activity));
+        dock.addView(dockItem(activity, p, AuroraGraphics.Icon.SHIELD, safe ? p.warning : p.accentInk,
+            tr(lang, "Safe Mode", "An toàn"),
+            v -> AuroraSafeMode.showSafeModeSheet(activity, brand, onThemeChanged)), dockSlot(activity));
+        dock.addView(dockItem(activity, p, AuroraGraphics.Icon.CHECK, health >= 90 ? p.success : p.warning,
+            health + "%",
+            v -> AuroraHookHealth.showHealthDashboardSheet(activity, brand, activeCount, appliedCount)),
+            dockSlot(activity));
+        dock.addView(dockItem(activity, p, AuroraGraphics.Icon.EXPORT, p.accentInk, ".kxprof",
+            v -> AuroraProfileBackup.showProfileBackupSheet(activity, brand, onThemeChanged)), dockSlot(activity));
+        dock.addView(dockItem(activity, p, AuroraGraphics.Icon.SUPPORT, p.accentInk, tr(lang, "Support", "Hỗ trợ"),
+            v -> AuroraSupportCenterDialog.show(activity, brand, activeCount, appliedCount, lang)),
+            dockSlot(activity));
+        HorizontalScrollView dockScroll = new HorizontalScrollView(activity);
+        dockScroll.setFillViewport(true);
+        dockScroll.setHorizontalScrollBarEnabled(false);
+        dockScroll.addView(dock);
+        LinearLayout.LayoutParams dockLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-
-        View themePill = makeVectorPillButton(activity, p, AuroraGraphics.Icon.PALETTE, p.accentInk,
-            AuroraConfig.themePresetName(safeCfg.themePreset, lang),
-            AuroraI18n.s(lang, AuroraGlobalStrings.K_OPEN_THEME_STUDIO), v ->
-                AuroraThemeStudioDialog.show(activity, brand, vi, onThemeChanged));
-        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        c1.setMarginEnd(AuroraMotion.dp(activity, 8));
-        bentoRow.addView(themePill, c1);
-
-        if (showTopActions) {
-            FrameLayout modeBtn = AuroraComponents.makeIconButton(activity, p,
-                p.dark ? AuroraGraphics.Icon.SUN : AuroraGraphics.Icon.MOON,
-                AuroraTokens.ensureReadableInk(p.accentSecondary, p.chipBg, 4.5),
-                AuroraI18n.s(lang, AuroraGlobalStrings.K_CYCLE_SURFACE_MODE), v -> {
-                    AuroraConfig next = AuroraConfig.cycleSurfaceMode(activity);
-                    boolean viNow = "vi".equals(lang);
-                    String modeLabel;
-                    if (next.surfaceMode == AuroraConfig.SURFACE_DARK) {
-                        modeLabel = viNow ? "Chế độ Tối" : "Dark Mode";
-                    } else if (next.surfaceMode == AuroraConfig.SURFACE_AMOLED) {
-                        modeLabel = viNow ? "AMOLED Đen tuyền" : "AMOLED Black";
-                    } else if (next.surfaceMode == AuroraConfig.SURFACE_LIGHT) {
-                        modeLabel = viNow ? "Chế độ Sáng" : "Light Mode";
-                    } else {
-                        modeLabel = viNow ? "Tự động theo Zalo / Hệ thống" : "Auto (Follow App & System)";
-                    }
-                    android.widget.Toast.makeText(activity, modeLabel, android.widget.Toast.LENGTH_SHORT).show();
-                    if (onThemeChanged != null) onThemeChanged.run();
-                });
-            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(btnSz, btnSz);
-            bLp.setMarginEnd(AuroraMotion.dp(activity, 6));
-            bentoRow.addView(modeBtn, bLp);
-
-            FrameLayout infoBtn = AuroraComponents.makeIconButton(activity, p,
-                AuroraGraphics.Icon.INFO, p.textPrimary,
-                AuroraI18n.s(lang, AuroraGlobalStrings.K_ABOUT_CHANGELOG), v ->
-                    AuroraAboutDialog.show(activity, brand, activeCount, appliedCount, vi));
-            bentoRow.addView(infoBtn, new LinearLayout.LayoutParams(btnSz, btnSz));
-        } else {
-            TextView chipMeta = AuroraComponents.makeChip(activity, p,
-                "★ " + favs.size() + "  •  ◷ " + recents.size(),
-                false, 0, v -> AuroraAboutDialog.show(activity, brand, activeCount, appliedCount, vi));
-            bentoRow.addView(chipMeta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        col.addView(bentoRow, brLp);
-
-        // Action Dock Row 2 (Universal across ALL apps):
-        // Left = SINGLE unified auto-detect Language tile (Vietnamese / Foreign auto-applied, 1 tap to change among 222+);
-        // Right = Prominent Support & Feedback Center tile (Export Logs -> GitHub / Telegram).
-        LinearLayout globalRow = new LinearLayout(activity);
-        globalRow.setOrientation(largeText ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        globalRow.setBaselineAligned(false);
-        globalRow.setMeasureWithLargestChildEnabled(!largeText);
-        globalRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams grLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        grLp.topMargin = AuroraMotion.dp(activity, 8);
-
-        String currentLangMode = AuroraConfig.getLanguageMode(activity);
-        String unifiedLangTitle = AuroraI18n.formatUnifiedLanguageBadge(currentLangMode);
-        String unifiedLangSub = AuroraI18n.formatUnifiedLanguageHint(lang);
-        View langTile = makeBentoActionTile(activity, p, AuroraGraphics.Icon.GLOBE, p.accentInk,
-            unifiedLangTitle, unifiedLangSub,
-            AuroraI18n.s(lang, AuroraGlobalStrings.K_LANGUAGE_PICKER), v ->
-                AuroraLanguagePickerDialog.show(activity, brand, currentLangMode, chosen -> {
-                    if (onThemeChanged != null) onThemeChanged.run();
-                }));
-
-        String supportTitle = AuroraI18n.formatCompactSupportTitle(lang);
-        String supportSub = "GitHub \u2022 Telegram";
-        View supportTile = makeBentoActionTile(activity, p, AuroraGraphics.Icon.SUPPORT,
-            AuroraTokens.ensureReadableInk(p.accentSecondary, p.cardElevated, 4.6),
-            supportTitle, supportSub,
-            AuroraI18n.s(lang, AuroraGlobalStrings.K_SUPPORT_TITLE), v ->
-                AuroraSupportCenterDialog.show(activity, brand, activeCount, appliedCount, lang));
-
-        if (largeText) {
-            LinearLayout.LayoutParams gl1 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            gl1.bottomMargin = AuroraMotion.dp(activity, 8);
-            globalRow.addView(langTile, gl1);
-            globalRow.addView(supportTile, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else {
-            LinearLayout.LayoutParams gl1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-            gl1.setMarginEnd(AuroraMotion.dp(activity, 8));
-            globalRow.addView(langTile, gl1);
-            globalRow.addView(supportTile, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        }
-        col.addView(globalRow, grLp);
-
-        // Action Dock Row 3 (Aurora v5.1 Pro-Grade Command Strip — universal across ALL 4 apps):
-        // 1-Tap Scenarios • 1-Tap Safe Mode • Live Hook Health & Flight Recorder • Portable .kxprof
-        LinearLayout proStrip = new LinearLayout(activity);
-        proStrip.setOrientation(LinearLayout.HORIZONTAL);
-        proStrip.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams psLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        psLp.topMargin = AuroraMotion.dp(activity, 8);
-
-        boolean safeActive = AuroraSafeMode.isEnabled(activity);
-        boolean isViLang = "vi".equals(lang);
-        String activePreset = AuroraPresetProfiles.getActivePreset(activity, brand.appName);
-        boolean hasPreset = activePreset != null && !activePreset.isEmpty();
-        String presetLabel = isViLang ? "Kịch bản" : "Presets";
-        TextView presetPill = AuroraComponents.makeChip(activity, p, presetLabel, hasPreset,
-            hasPreset ? p.accent : 0, v ->
-                AuroraPresetProfiles.showScenarioSheet(activity, brand, onThemeChanged));
-
-        String safeLabel = safeActive
-            ? (isViLang ? "An toàn: BẬT" : "Safe: ON")
-            : (isViLang ? "An toàn" : "Safe Mode");
-        TextView safePill = AuroraComponents.makeChip(activity, p, safeLabel, safeActive,
-            safeActive ? p.warning : 0, v ->
-                AuroraSafeMode.showSafeModeSheet(activity, brand, onThemeChanged));
-
-        int healthScore = AuroraHookHealth.computeHealthScore(safeActive);
-        String healthLabel = "\u2713 " + healthScore + "%";
-        TextView healthPill = AuroraComponents.makeChip(activity, p, healthLabel, false,
-            healthScore >= 90 ? p.success : p.warning, v ->
-                AuroraHookHealth.showHealthDashboardSheet(activity, brand, activeCount, appliedCount));
-
-        String backupLabel = isViLang ? ".kxprof" : ".kxprof";
-        TextView backupPill = AuroraComponents.makeChip(activity, p, backupLabel, false, 0, v ->
-            AuroraProfileBackup.showProfileBackupSheet(activity, brand, onThemeChanged));
-
-        TextView[] stripPills = { presetPill, safePill, healthPill, backupPill };
-        for (TextView sp : stripPills) {
-            if ((sp == presetPill && hasPreset) || (sp == safePill && safeActive)) continue;
-            GradientDrawable cleanPillBg = new GradientDrawable();
-            cleanPillBg.setColor(p.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
-            cleanPillBg.setCornerRadius(AuroraMotion.dp(activity, 12));
-            sp.setBackground(cleanPillBg);
-        }
-
-        int pGap = AuroraMotion.dp(activity, 5);
-        if (largeText) {
-            proStrip.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout rA = new LinearLayout(activity);
-            rA.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams a1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            a1.setMarginEnd(pGap);
-            rA.addView(presetPill, a1);
-            rA.addView(safePill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            LinearLayout rB = new LinearLayout(activity);
-            rB.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            b1.setMarginEnd(pGap);
-            rB.addView(healthPill, b1);
-            rB.addView(backupPill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            LinearLayout.LayoutParams rbLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rbLp.topMargin = pGap;
-            proStrip.addView(rA);
-            proStrip.addView(rB, rbLp);
-        } else {
-            LinearLayout.LayoutParams p0 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            p0.setMarginEnd(pGap);
-            LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            p1.setMarginEnd(pGap);
-            LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            p2.setMarginEnd(pGap);
-            LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            proStrip.addView(presetPill, p0);
-            proStrip.addView(safePill, p1);
-            proStrip.addView(healthPill, p2);
-            proStrip.addView(backupPill, p3);
-        }
-        col.addView(proStrip, psLp);
+        dockLp.topMargin = AuroraMotion.dp(activity, 10);
+        col.addView(dockScroll, dockLp);
 
         hero.addView(col);
         AuroraMotion.animateEntrance(hero, 0, p);
         return hero;
+    }
+
+    private static String tr(String lang, String en, String vi) {
+        return AuroraI18n.localize(lang, en, vi);
+    }
+
+    private static TextView heroLine(Context ctx, String text, float sp, int color, boolean bold) {
+        TextView view = new TextView(ctx);
+        view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setMaxLines(1);
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        return view;
+    }
+
+    private static LinearLayout.LayoutParams dockSlot(Context ctx) {
+        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    }
+
+    private static View dockItem(Context ctx, AuroraTokens.AuroraPalette p, AuroraGraphics.Icon icon,
+            int tint, String label, View.OnClickListener onClick) {
+        LinearLayout item = new LinearLayout(ctx);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER_HORIZONTAL);
+        item.setMinimumWidth(AuroraMotion.dp(ctx, 48));
+        item.setMinimumHeight(AuroraMotion.dp(ctx, 56));
+        item.setPadding(0, AuroraMotion.dp(ctx, 4), 0, AuroraMotion.dp(ctx, 4));
+        item.setContentDescription(label);
+        item.setClickable(true);
+        item.setFocusable(true);
+        AuroraComponents.setButtonRole(item);
+        item.addView(new AuroraGraphics.IconMedallionView(ctx, icon, tint, p),
+            new LinearLayout.LayoutParams(AuroraMotion.dp(ctx, 34), AuroraMotion.dp(ctx, 34)));
+        TextView text = heroLine(ctx, label, 10f, p.textSecondary, false);
+        text.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        text.setGravity(Gravity.CENTER);
+        item.addView(text, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AuroraMotion.attachSpringPress(item, p);
+        item.setOnClickListener(v -> {
+            AuroraMotion.hapticTick(v, p);
+            onClick.onClick(v);
+        });
+        return item;
     }
 
     /**

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <resources>
     <string name="accessibility_settings_edu_opt_in_text">Включить элементы управления специальными возможностями для видеоплеера?</string>
     <string name="accessibility_settings_edu_opt_out_text">Ваши элементы управления изменены, поскольку включена служба специальных возможностей</string>
@@ -298,7 +299,8 @@
     <string name="morphe_feed_card_layout_title">Макет карточек ленты</string>
     <string name="morphe_feed_long_press_menu_summary">При долгом нажатии в любом месте видео в ленте открывается его меню</string>
     <string name="morphe_feed_long_press_menu_title">Открывать меню видео долгим нажатием</string>
-    <string name="morphe_feed_view_count_summary">Количество просмотров видео в ленте отображается в левом нижнем углу значков вместо места под названием. В некоторых видео (например, на полках) количество просмотров может не отображаться</string>
+    <string name="morphe_feed_view_count_summary"
+        >Показывать просмотры в левом нижнем углу значков в ленте. На некоторых полках их может не быть.</string>
     <string name="morphe_feed_view_count_title">Показывать количество просмотров на значках</string>
     <string name="morphe_feed_watch_later_button_summary">Кнопка \"Смотреть позже\" отображается на превью видео в ленте. Долгое нажатие по ней открывает меню \"Сохранить в плейлист\"</string>
     <string name="morphe_feed_watch_later_button_title">Показывать кнопку \"Смотреть позже\" на превью</string>

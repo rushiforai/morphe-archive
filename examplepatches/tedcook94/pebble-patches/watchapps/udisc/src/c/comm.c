@@ -16,6 +16,9 @@
 #define INBOX_SIZE 2304
 #define OUTBOX_SIZE 64
 
+// Queued message that must not be sent (again).
+#define MSG_DROPPED 0
+
 typedef struct {
   uint8_t type;
   uint8_t player;
@@ -33,6 +36,7 @@ typedef struct {
   uint8_t player;
   uint8_t hole;
   uint8_t state;
+  uint8_t score;
   time_t acked_at;
 } Edit;
 
@@ -78,14 +82,44 @@ static Edit *alloc_edit(int player, int hole) {
   return edit;
 }
 
-static bool keep_local(int player, int hole) {
+static int merge_score(int player, int hole, int phone_score) {
   Edit *edit = find_edit(player, hole);
-  if (!edit) return false;
+  if (!edit) return phone_score;
   if (edit->state == EDIT_ACKED && time(NULL) - edit->acked_at > EDIT_HOLD_SECONDS) {
     edit->state = EDIT_FREE;
-    return false;
+    return phone_score;
   }
-  return true;
+  return edit->score;
+}
+
+static void drop_edit(Edit *edit) {
+  if (edit->state == EDIT_WAITING || edit->state == EDIT_QUEUED) s_handlers.score_dropped();
+  edit->state = EDIT_FREE;
+}
+
+// Changes for one round must never reach another one.
+static void round_changed(void) {
+  for (int i = 0; i < EDIT_COUNT; i++) drop_edit(&s_edits[i]);
+  // The message being sent stays until its result arrives, but isn't sent again if that fails.
+  s_queue_len = s_in_flight ? 1 : 0;
+  s_queue[s_queue_head].type = MSG_DROPPED;
+}
+
+// Keeps unsent scores with their player, and drops those of removed players.
+static void players_moved(const uint8_t *new_index) {
+  for (int i = 0; i < s_queue_len; i++) {
+    Message *m = &s_queue[(s_queue_head + i) % QUEUE_SIZE];
+    if (m->type != MSG_SET_SCORE) continue;
+    m->player = new_index[m->player];
+    if (m->player == PLAYER_GONE) m->type = MSG_DROPPED;
+  }
+  for (int i = 0; i < EDIT_COUNT; i++) {
+    Edit *edit = &s_edits[i];
+    if (edit->state == EDIT_FREE) continue;
+    edit->player = new_index[edit->player];
+    if (edit->player == PLAYER_GONE) drop_edit(edit);
+  }
+  s_handlers.players_moved(new_index);
 }
 
 static void enqueue(uint8_t type, int player, int hole) {
@@ -115,7 +149,12 @@ static void retry_timer_fired(void *data) {
 }
 
 static void send_next(void) {
-  if (s_in_flight || s_queue_len == 0 || s_retry_timer) return;
+  if (s_in_flight || s_retry_timer) return;
+  while (s_queue_len > 0 && s_queue[s_queue_head].type == MSG_DROPPED) {
+    s_queue_head = (s_queue_head + 1) % QUEUE_SIZE;
+    s_queue_len--;
+  }
+  if (s_queue_len == 0) return;
   Message *m = &s_queue[s_queue_head];
 
   DictionaryIterator *iter;
@@ -125,11 +164,14 @@ static void send_next(void) {
   }
   dict_write_uint8(iter, MESSAGE_KEY_MSG_TYPE, m->type);
   if (m->type == MSG_SET_SCORE) {
+    // The position is for patches that don't know IDs.
     dict_write_uint8(iter, MESSAGE_KEY_PLAYER, m->player);
+    if (g_round.has_ids) dict_write_int32(iter, MESSAGE_KEY_PLAYER_ID, g_round.player_id[m->player]);
     dict_write_uint8(iter, MESSAGE_KEY_SCORE, g_round.score[m->player][m->hole]);
   }
   if (m->type != MSG_REQUEST_SCORECARD) {
     dict_write_uint8(iter, MESSAGE_KEY_HOLE, m->hole);
+    if (g_round.has_ids) dict_write_int32(iter, MESSAGE_KEY_ROUND_ID, g_round.id);
   }
   if (app_message_outbox_send() == APP_MSG_OK) {
     s_in_flight = true;
@@ -179,7 +221,7 @@ static void inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *type = dict_find(iter, MESSAGE_KEY_MSG_TYPE);
   if (!type) return;
   if (type->value->uint8 == MSG_SCORECARD) {
-    int current = round_apply_scorecard(iter, keep_local);
+    int current = round_apply_scorecard(iter, (ScorecardHooks){round_changed, players_moved, merge_score});
     if (current >= 0 && s_handlers.scorecard) s_handlers.scorecard(current);
   } else if (type->value->uint8 == MSG_NO_ROUND) {
     g_round.has_round = false;
@@ -219,6 +261,7 @@ void comm_deinit(void) {
 void comm_score_edited(int player, int hole) {
   Edit *edit = alloc_edit(player, hole);
   edit->state = EDIT_WAITING;
+  edit->score = g_round.score[player][hole];
   if (s_debounce_timer) {
     app_timer_reschedule(s_debounce_timer, DEBOUNCE_MS);
   } else {

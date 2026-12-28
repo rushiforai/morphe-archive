@@ -41,6 +41,7 @@ public final class AddonStore {
     private final SharedPreferences prefs;
     private List<String> cachedUrls;
     private Set<String> cachedDisabled;
+    private volatile boolean decryptError = false;
 
     private AddonStore(Context context) {
         this.prefs = context.getApplicationContext()
@@ -60,6 +61,26 @@ public final class AddonStore {
         if (initializedAsync) return;
         initializedAsync = true;
         INIT_POOL.execute(this::getManifestUrls);
+    }
+
+    /** Returns true once if encrypted addon storage could not be decrypted (e.g. Keystore invalidated). */
+    public boolean consumeDecryptError() {
+        boolean had = decryptError;
+        decryptError = false;
+        return had;
+    }
+
+    /** Resets unreadable encrypted addon storage and restores the default Cinemeta addon. */
+    public synchronized void resetEncryptedStore() {
+        decryptError = false;
+        cachedDisabled = new HashSet<>();
+        List<String> defaults = new ArrayList<>();
+        defaults.add(CINEMETA_URL);
+        prefs.edit()
+            .putBoolean(KEY_DEFAULTS_SEEDED, true)
+            .remove(KEY_DISABLED)
+            .apply();
+        save(defaults);
     }
 
     public synchronized List<String> getManifestUrls() {
@@ -91,6 +112,8 @@ public final class AddonStore {
             cachedUrls = list;
             return new ArrayList<>(list);
         } catch (Throwable t) {
+            decryptError = true;
+            cachedUrls = new ArrayList<>();
             return Collections.emptyList();
         }
     }
@@ -126,16 +149,30 @@ public final class AddonStore {
         return cachedDisabled;
     }
 
+    public synchronized Set<String> getDisabledUrls() {
+        return new HashSet<>(getDisabledSetInternal());
+    }
+
     public synchronized boolean isEnabled(String manifestUrl) {
         if (manifestUrl == null) return false;
-        return !getDisabledSetInternal().contains(manifestUrl);
+        Set<String> disabled = getDisabledSetInternal();
+        if (disabled.contains(manifestUrl)) return false;
+        String norm = normalizeManifestUrl(manifestUrl);
+        return norm.isEmpty() || !disabled.contains(norm);
     }
 
     public synchronized void setEnabled(String manifestUrl, boolean enabled) {
         if (manifestUrl == null) return;
+        String norm = normalizeManifestUrl(manifestUrl);
+        String key = norm.isEmpty() ? manifestUrl : norm;
         Set<String> disabled = new HashSet<>(getDisabledSetInternal());
-        if (enabled) disabled.remove(manifestUrl);
-        else disabled.add(manifestUrl);
+        if (enabled) {
+            disabled.remove(manifestUrl);
+            disabled.remove(key);
+        } else {
+            disabled.remove(manifestUrl);
+            disabled.add(key);
+        }
         cachedDisabled = disabled;
         prefs.edit().putStringSet(KEY_DISABLED, disabled).apply();
     }
@@ -217,7 +254,49 @@ public final class AddonStore {
 
     public static String redactForDisplay(String url) {
         if (url == null || url.isEmpty()) return "";
-        String masked = url.replaceAll("([A-Za-z0-9_=%:-]{14,})", "••••");
-        return masked.replaceAll("\\?.*$", "?••••");
+        try {
+            java.net.URI uri = new java.net.URI(url.trim());
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null) {
+                return url.replaceAll("\\?.*$", "?••••");
+            }
+            StringBuilder out = new StringBuilder();
+            out.append(scheme).append("://");
+            if (uri.getRawUserInfo() != null && !uri.getRawUserInfo().isEmpty()) {
+                out.append("••••@");
+            }
+            out.append(host);
+            if (uri.getPort() > 0) out.append(':').append(uri.getPort());
+            String rawPath = uri.getRawPath();
+            if (rawPath != null && !rawPath.isEmpty()) {
+                String[] parts = rawPath.split("/");
+                for (String seg : parts) {
+                    if (seg.isEmpty()) continue;
+                    out.append('/');
+                    if (shouldMaskPathSegment(seg)) {
+                        String prefix = seg.length() >= 4 ? seg.substring(0, 4) : "";
+                        out.append(prefix).append("••••");
+                    } else {
+                        out.append(seg);
+                    }
+                }
+            }
+            if (uri.getRawQuery() != null && !uri.getRawQuery().isEmpty()) {
+                out.append("?••••");
+            }
+            return out.toString();
+        } catch (Throwable ignored) {
+            return url.replaceAll("([A-Za-z0-9_=%:-]{24,})", "••••").replaceAll("\\?.*$", "?••••");
+        }
+    }
+
+    private static boolean shouldMaskPathSegment(String seg) {
+        if ("manifest.json".equalsIgnoreCase(seg)) return false;
+        if (seg.length() >= 24) return true;
+        if (seg.contains("=") || seg.contains("|") || seg.contains(":") || seg.contains("%")) return true;
+        if (seg.matches("(?i)[0-9a-f]{16,}")) return true;
+        if (seg.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) return true;
+        return false;
     }
 }

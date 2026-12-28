@@ -1,5 +1,6 @@
 package me.toidicakhia.patches.gnav
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.patch.PatchException
@@ -13,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -32,10 +34,13 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import me.toidicakhia.patches.gnav.misc.clearBooleanParamAndReturn
 import me.toidicakhia.patches.gnav.misc.injectForceRoadSignDisplay
 import me.toidicakhia.patches.gnav.misc.resolveConsentGeneration
 import me.toidicakhia.patches.gnav.misc.skipAutoWatchUpdateCheck
+import me.toidicakhia.patches.gnav.premium.SignOutHandlerFingerprint
 import me.toidicakhia.patches.gnav.premium.injectNullSafeStringEmptyCheck
 import me.toidicakhia.patches.gnav.premium.neutralizeFileDelete
 import me.toidicakhia.patches.gnav.premium.neutralizeForcedSignOutWipe
@@ -67,6 +72,79 @@ class GNavPremiumAndMiscPatchTest {
                 impl,
             ),
         )
+    }
+
+    private fun Fingerprint.readReturnType(): String? =
+        Fingerprint::class.java.getMethod("getReturnType").invoke(this) as String?
+
+    @Suppress("UNCHECKED_CAST")
+    private fun Fingerprint.readParameters(): List<String>? =
+        Fingerprint::class.java.getMethod("getParameters").invoke(this) as List<String>?
+
+    @Test
+    fun `SignOutHandlerFingerprint matches 3_1 sign-out handler signature, strings, and File delete predicate`() {
+        assertEquals(
+            listOf("Lcom/gnavigation/mobile/MainActivity;", "Z"),
+            SignOutHandlerFingerprint.readParameters(),
+        )
+        assertEquals("V", SignOutHandlerFingerprint.readReturnType())
+        assertTrue(
+            SignOutHandlerFingerprint.strings?.containsAll(
+                listOf("access_token", "https://api.gnavigation.men"),
+            ) == true,
+        )
+
+        val params = listOf(
+            ImmutableMethodParameter("Lcom/gnavigation/mobile/MainActivity;", emptySet(), null),
+            ImmutableMethodParameter("Z", emptySet(), null),
+        )
+        val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
+        val withDelete = ImmutableMethod(
+            "Lpw4;",
+            "m",
+            params,
+            "V",
+            flags,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                2,
+                listOf(
+                    ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0, fileDeleteRef),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val withoutDelete = ImmutableMethod(
+            "Lpw4;",
+            "n",
+            params,
+            "V",
+            flags,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                2,
+                listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val fakeClassDef = ImmutableClassDef(
+            "Lpw4;",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            "Ljava/lang/Object;",
+            emptyList(),
+            null,
+            emptySet(),
+            emptySet(),
+            listOf(withDelete, withoutDelete),
+        )
+
+        assertTrue(SignOutHandlerFingerprint.custom?.invoke(withDelete, fakeClassDef) == true)
+        assertFalse(SignOutHandlerFingerprint.custom?.invoke(withoutDelete, fakeClassDef) == true)
     }
 
     @Test

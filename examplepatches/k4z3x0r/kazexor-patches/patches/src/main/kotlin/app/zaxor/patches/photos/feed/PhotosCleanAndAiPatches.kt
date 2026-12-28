@@ -104,6 +104,8 @@ private val MEMORY_PROMO_DISABLE_FLAGS = listOf(
     "debug.photos.disable_non_native_memory_promos",
 )
 
+private const val NAMED_FLAGS_CLASS = "${EXTENSION_PREFIX}PhotosNamedFlags;"
+
 internal fun wirePhotosOptionalBooleanSupplier(flagKey: String, supplierField: String): Boolean {
     val hit = photosMethodsUsing(setOf(flagKey))[flagKey]?.singleOrNull() ?: return false
     val mut = photosMutable(hit)
@@ -116,20 +118,17 @@ internal fun wirePhotosOptionalBooleanSupplier(flagKey: String, supplierField: S
             ref?.parameterTypes?.map(CharSequence::toString) == listOf(DESC_BOOL_SUPPLIER)
     }?.takeIf { it - keyIdx < 12 } ?: return false
     val supplierReg = (insns[bindIdx] as? FiveRegisterInstruction)?.registerD ?: return false
-    if (supplierField == "LAB_TIMELINE_FACE_UI_SUPPLIER") {
-        mut.addInstructions(
-            bindIdx,
-            """
-                invoke-static {v$supplierReg}, $HOOKS_CLASS->wrapTimelineFaceUiSupplier($DESC_BOOL_SUPPLIER)$DESC_BOOL_SUPPLIER
-                move-result-object v$supplierReg
-            """.trimIndent(),
-        )
-    } else {
-        mut.addInstruction(
-            bindIdx,
-            "sget-object v$supplierReg, $HOOKS_CLASS->$supplierField:$DESC_BOOL_SUPPLIER",
-        )
-    }
+    // Only this register is known to be free, so the stock supplier is parked in the extension while ours loads.
+    // Keeping it lets a switched-off feature fall back to the value Google chose.
+    mut.addInstructions(
+        bindIdx,
+        """
+            invoke-static {v$supplierReg}, $NAMED_FLAGS_CLASS->rememberStock($DESC_BOOL_SUPPLIER)V
+            sget-object v$supplierReg, $HOOKS_CLASS->$supplierField:$DESC_BOOL_SUPPLIER
+            invoke-static {v$supplierReg}, $NAMED_FLAGS_CLASS->overStock($DESC_BOOL_SUPPLIER)$DESC_BOOL_SUPPLIER
+            move-result-object v$supplierReg
+        """.trimIndent(),
+    )
     return true
 }
 
@@ -362,22 +361,9 @@ val photosHideAiToolsPatch = patch(
         }
 
         // 1e. Wire live BooleanSupplier for Magic Editor ("debug.photos.disable_udon")
-        val udonHit = index[ANCHOR_UDON_FLAG]?.singleOrNull()
-            ?: throw PatchException("Photos: Magic Editor flag anchor missing.")
-        val mutUdon = photosMutable(udonHit)
-        val udonInsns = mutUdon.implementation!!.instructions.toList()
-        val keyIdx = udonInsns.indexOfFirst { it.photosStringRef() == ANCHOR_UDON_FLAG }
-        val bindIdx = (keyIdx + 1 until udonInsns.size).firstOrNull { idx ->
-            val ref = udonInsns[idx].photosMethodRef()
-            udonInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
-                ref?.parameterTypes?.map(CharSequence::toString) == listOf(DESC_BOOL_SUPPLIER)
-        }?.takeIf { it - keyIdx < 12 }
-            ?: throw PatchException("Photos: Magic Editor BooleanSupplier call site drifted.")
-        val supplierReg = (udonInsns[bindIdx] as FiveRegisterInstruction).registerD
-        mutUdon.addInstruction(
-            bindIdx,
-            "sget-object v$supplierReg, $HOOKS_CLASS->MAGIC_EDITOR_OFF_SUPPLIER:$DESC_BOOL_SUPPLIER",
-        )
+        if (!wirePhotosOptionalBooleanSupplier(ANCHOR_UDON_FLAG, "MAGIC_EDITOR_OFF_SUPPLIER")) {
+            throw PatchException("Photos: Magic Editor flag not found.")
+        }
 
         // 1f. Wire hidden Magic Editor (Udon) experimental & expansion flags when AI tools are enabled
         UDON_HIDDEN_ENABLE_FLAGS.forEach { flagKey ->

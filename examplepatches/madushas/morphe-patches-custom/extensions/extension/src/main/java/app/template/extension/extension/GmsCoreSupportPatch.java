@@ -29,7 +29,7 @@ import android.widget.Toast;
  * This class supplies the three values the patch rewrites/injects:
  *
  *   - {@link #getGmsCoreVendorGroupId()} — the MicroG vendor group id (rewritten at patch
- *     time to the vendor the user configured, default {@code app.revanced}),
+ *     time to the vendor the user configured, default {@code app.morphe}),
  *   - {@link #getOriginalPackageName()} — the app's pre-patch package name (rewritten),
  *   - {@link #checkGmsCore(Context)} — invoked once from the main activity's onCreate to
  *     tell the user if the MicroG/GmsCore app is missing (without it, sign-in silently
@@ -43,9 +43,47 @@ public final class GmsCoreSupportPatch {
 
     private static final String TAG = "GmsCoreSupport";
 
-    /** Rewritten by the patch to the configured vendor group id (default "app.revanced"). */
+    /** Rewritten by the patch to the configured vendor group id (default "app.morphe"). */
     public static String getGmsCoreVendorGroupId() {
-        return "app.revanced";
+        return "app.morphe";
+    }
+
+    /** Resolves the MicroG/GmsCore package name for the configured vendor group or package. */
+    public static String resolveGmsCorePackageName(String vendorGroup) {
+        if (vendorGroup == null || vendorGroup.isEmpty()) {
+            return "app.morphe.android.gms";
+        }
+        if (vendorGroup.endsWith(".android.gms")
+                || vendorGroup.endsWith(".manager")
+                || vendorGroup.endsWith(".gms")) {
+            return vendorGroup;
+        }
+        return vendorGroup + ".android.gms";
+    }
+
+    /** Returns the active MicroG/GmsCore package name for the patched vendor. */
+    public static String getGmsCorePackageName() {
+        return resolveGmsCorePackageName(getGmsCoreVendorGroupId());
+    }
+
+    /** Resolves the MicroG EXTENDED_ACCESS permission name for the configured vendor. */
+    public static String resolveExtendedAccessPermission(String vendorGroup) {
+        String pkg = resolveGmsCorePackageName(vendorGroup);
+        if (pkg.startsWith("org.microg.gms")) {
+            return pkg + ".EXTENDED_ACCESS";
+        }
+        String group = vendorGroup == null || vendorGroup.isEmpty() ? "app.morphe" : vendorGroup;
+        if (group.endsWith(".android.gms")) {
+            group = group.substring(0, group.length() - ".android.gms".length());
+        } else if (group.endsWith(".manager")) {
+            group = group.substring(0, group.length() - ".manager".length());
+        }
+        return group + ".gms.EXTENDED_ACCESS";
+    }
+
+    /** Returns the active MicroG EXTENDED_ACCESS permission name for the patched vendor. */
+    public static String getExtendedAccessPermission() {
+        return resolveExtendedAccessPermission(getGmsCoreVendorGroupId());
     }
 
     /** Rewritten by the patch to the app's original (Google-signed) package name. */
@@ -70,8 +108,7 @@ public final class GmsCoreSupportPatch {
         gmsCoreChecked = true;
 
         try {
-            String vendor = getGmsCoreVendorGroupId();
-            String gmsCorePackage = vendor + ".android.gms";
+            String gmsCorePackage = getGmsCorePackageName();
 
             PackageManager pm = context.getPackageManager();
             boolean installed;

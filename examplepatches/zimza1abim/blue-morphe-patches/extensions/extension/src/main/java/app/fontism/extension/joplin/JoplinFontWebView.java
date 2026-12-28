@@ -4,9 +4,8 @@ import android.util.Log;
 import android.webkit.WebView;
 
 /**
- * Bundle-independent WebView coverage. The JS bundle only styles HTML it builds
- * itself, with a fixed selector list; this adds a document-wide rule to every page
- * committed by the RN WebView client (editor, viewer, plugin panels, URI loads).
+ * One document-wide font rule for every WebView page (editor, viewer, plugin panels).
+ * JoplinFontRequests puts it in the head of Joplin's own pages; inject() covers the rest.
  * Icon, math and SVG text keep their own fonts. Idempotent per font revision.
  */
 public final class JoplinFontWebView {
@@ -22,27 +21,41 @@ public final class JoplinFontWebView {
         try {
             JoplinFontInjector.Snapshot font = JoplinFontInjector.current();
             if (view == null || font == null || font.base == null || font.webFile == null) return;
-            view.evaluateJavascript(script(font.family, font.revision, font.webFile), null);
+            view.evaluateJavascript(script(font), null);
             if (!reported) { reported = true; Log.i("JoplinFontPatch", "WebView global font rule injected"); }
         } catch (Throwable error) {
             Log.w("JoplinFontPatch", "WebView font injection skipped", error);
         }
     }
 
-    static String script(String family, long revision, String webFile) {
-        String face = "\"" + family + "\"";
+    private static String css(JoplinFontInjector.Snapshot font, String display) {
+        String face = "\"" + font.family + "\"";
         // Two rules: the :is() rule may be rejected by very old WebViews, the
         // html/body rule still lets ordinary text inherit the custom font.
-        String css = "@font-face{font-family:" + face + ";src:url(\"https://morphe-font.invalid/" + webFile
-                + "\") format(\"truetype\");font-display:swap;}"
+        return "@font-face{font-family:" + face + ";src:url(\"" + url(font) + "\") format(\"truetype\");"
+                + "font-display:" + display + ";}"
                 + "html,body{font-family:" + face + ",sans-serif!important;}"
                 + "body *:not(:is(" + PROTECTED + ")),input,textarea,select,button,::placeholder"
                 + "{font-family:" + face + ",sans-serif!important;}";
+    }
+
+    private static String url(JoplinFontInjector.Snapshot font) {
+        return "https://morphe-font.invalid/" + font.webFile;
+    }
+
+    /** For a page's head: text stays hidden for the moment the local font needs, so nothing flashes. */
+    static String headStyle(JoplinFontInjector.Snapshot font) {
+        return "<link rel=\"preload\" as=\"font\" type=\"font/ttf\" crossorigin href=\"" + url(font) + "\">"
+                + "<style id=\"" + STYLE_ID + "\" data-rev=\"" + font.revision + "\">" + css(font, "block") + "</style>";
+    }
+
+    /** For a page that is already showing. Does nothing when this revision's style is there. */
+    private static String script(JoplinFontInjector.Snapshot font) {
         return "(function(){try{var d=document;if(!d||!d.documentElement)return;"
-                + "var s=d.getElementById('" + STYLE_ID + "');var r='" + revision + "';"
+                + "var s=d.getElementById('" + STYLE_ID + "');var r='" + font.revision + "';"
                 + "if(s&&s.getAttribute('data-rev')===r)return;"
                 + "if(!s){s=d.createElement('style');s.id='" + STYLE_ID + "';}"
-                + "s.setAttribute('data-rev',r);s.textContent=" + jsString(css) + ";"
+                + "s.setAttribute('data-rev',r);s.textContent=" + jsString(css(font, "swap")) + ";"
                 + "(d.head||d.documentElement).appendChild(s);}catch(e){}})();";
     }
 

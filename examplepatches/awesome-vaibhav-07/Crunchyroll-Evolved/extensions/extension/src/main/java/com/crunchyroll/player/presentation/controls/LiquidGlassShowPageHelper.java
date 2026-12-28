@@ -36,17 +36,26 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
 /**
  * Liquid Glass redesign helper for Anime Details (ShowPageActivity), Dynamic Poster Backdrop,
@@ -63,7 +72,20 @@ public class LiquidGlassShowPageHelper {
     private static final int TAG_GLASS_CIRCLE = 0x7f0b7744;
     private static final int TAG_TITLE_CAPSULE = 0x7f0b7745;
     private static final int TAG_BULK_STYLED = 0x7f0b7746;
+    private static final int TAG_EPISODE_POS = 0x7f0b7747;
+    private static final int TAG_EPISODE_BADGE = 0x7f0b7748;
+    private static final int TAG_BADGE_LAYOUT_WIRED = 0x7f0b7749;
+    private static final int TAG_EPISODE_ID = 0x7f0b774a;
+    private static final int TAG_IS_FEATURED_MUSIC = 0x7f0b774b;
     private static final int BRAND_ORANGE = LiquidGlassNavBarHelper.BRAND_ORANGE;
+
+    static final int AVAIL_UNKNOWN = -1;
+    static final int AVAIL_NEITHER = 0;
+    static final int AVAIL_DUB = 1;
+    static final int AVAIL_SUB = 2;
+
+    private static final Pattern DUB_WORD_PATTERN = Pattern.compile("\\bdub(bed|s)?\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SUB_WORD_PATTERN = Pattern.compile("\\bsub(titled|titles|s)?\\b", Pattern.CASE_INSENSITIVE);
 
     private static final int KIND_EMPTY = 0;
     private static final int KIND_TOOLBAR = 1;
@@ -83,8 +105,26 @@ public class LiquidGlassShowPageHelper {
         }
     };
 
+    // Bounded LRU cache of resolved per-episode Dub/Sub availability flags (keyed by episode ID only)
+    private static final Map<String, Integer> AVAILABILITY_CACHE = new LinkedHashMap<String, Integer>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
+            return size() > 256;
+        }
+    };
+
+    // Cached reflection lookups per class to keep scrolling allocation-free and fast
+    private static final Map<Class<?>, Method> RV_POS_METHOD_CACHE = new HashMap<Class<?>, Method>();
+    private static final Map<Class<?>, Method> RV_ADAPTER_METHOD_CACHE = new HashMap<Class<?>, Method>();
+    private static final Map<Class<?>, Method> ADAPTER_GET_ITEM_CACHE = new HashMap<Class<?>, Method>();
+    private static final Map<Class<?>, Method> ADAPTER_LIST_CACHE = new HashMap<Class<?>, Method>();
+    private static final Map<Class<?>, List<Field>> MODEL_FIELDS_CACHE = new HashMap<Class<?>, List<Field>>();
+
     public static void attachToShowPageActivity(final Activity activity) {
         if (activity == null) return;
+        synchronized (AVAILABILITY_CACHE) {
+            AVAILABILITY_CACHE.clear();
+        }
         if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
 
         try {
@@ -123,6 +163,9 @@ public class LiquidGlassShowPageHelper {
 
     public static void onShowContentLoaded(final Activity activity, final Object contentContainer) {
         if (activity == null || contentContainer == null) return;
+        synchronized (AVAILABILITY_CACHE) {
+            AVAILABILITY_CACHE.clear();
+        }
         if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
 
         try {
@@ -501,6 +544,7 @@ public class LiquidGlassShowPageHelper {
         if (ctx == null || !LiquidGlassNavBarHelper.isLiquidGlassEnabled(ctx)) return;
 
         try {
+            rv.setTag(TAG_IS_FEATURED_MUSIC, Boolean.TRUE);
             rv.setBackgroundColor(Color.TRANSPARENT);
             rv.setClipToPadding(false);
             int bottomPad = LiquidGlassNavBarHelper.dp(ctx, 92f);
@@ -541,6 +585,7 @@ public class LiquidGlassShowPageHelper {
     }
 
     private static void reconcileRecyclerChildren(ViewGroup rv) {
+        boolean isMusic = Boolean.TRUE.equals(rv.getTag(TAG_IS_FEATURED_MUSIC));
         for (int i = 0; i < rv.getChildCount(); i++) {
             View child = rv.getChildAt(i);
             Object cachedKind = child.getTag(TAG_EPISODE_KIND);
@@ -550,6 +595,12 @@ public class LiquidGlassShowPageHelper {
                     || ((Integer) cachedKind).intValue() != curKind
                     || (curKind == KIND_TOOLBAR && !hasStyledBulkPill(child))) {
                 styleEpisodeItemView(child);
+            } else if (!isMusic && curKind == KIND_EPISODE) {
+                int pos = resolveAdapterPosition(rv, child);
+                Object prevPos = child.getTag(TAG_EPISODE_POS);
+                if (pos >= 0 && (!(prevPos instanceof Integer) || ((Integer) prevPos).intValue() != pos)) {
+                    updateEpisodeDubSubIndicator(rv, child, pos);
+                }
             }
         }
     }
@@ -621,9 +672,20 @@ public class LiquidGlassShowPageHelper {
     public static void styleEpisodeItemView(final View itemView) {
         if (itemView == null) return;
         Context ctx = itemView.getContext();
-        if (ctx == null || !LiquidGlassNavBarHelper.isLiquidGlassEnabled(ctx)) return;
+        if (ctx == null) return;
 
+        boolean glassOn = LiquidGlassNavBarHelper.isLiquidGlassEnabled(ctx);
         try {
+            if (!glassOn) {
+                int kindOff = classifyEpisodeItem(itemView);
+                if (kindOff == KIND_EPISODE && itemView.getParent() instanceof ViewGroup) {
+                    ViewGroup parentRv = (ViewGroup) itemView.getParent();
+                    if (!Boolean.TRUE.equals(parentRv.getTag(TAG_IS_FEATURED_MUSIC))) {
+                        updateEpisodeDubSubIndicator(parentRv, itemView, resolveAdapterPosition(parentRv, itemView));
+                    }
+                }
+                return;
+            }
             if (itemView instanceof TextView) {
                 itemView.setTag(TAG_EPISODE_STYLED, 1);
                 itemView.setTag(TAG_EPISODE_KIND, KIND_EMPTY);
@@ -635,6 +697,10 @@ public class LiquidGlassShowPageHelper {
             int kind = classifyEpisodeItem(itemView);
             itemView.setTag(TAG_EPISODE_STYLED, 1);
             itemView.setTag(TAG_EPISODE_KIND, kind);
+
+            if (kind != KIND_EPISODE) {
+                clearEpisodeDubSubIndicator(itemView);
+            }
 
             if (kind == KIND_EMPTY) {
                 itemView.setBackgroundColor(Color.TRANSPARENT);
@@ -686,7 +752,30 @@ public class LiquidGlassShowPageHelper {
             }
             clearInnerDarkBackgrounds(itemView, true);
             styleEpisodeChildren(ctx, itemView);
+
+            ViewGroup parentRv = (itemView.getParent() instanceof ViewGroup) ? (ViewGroup) itemView.getParent() : null;
+            if (parentRv != null && !Boolean.TRUE.equals(parentRv.getTag(TAG_IS_FEATURED_MUSIC))) {
+                updateEpisodeDubSubIndicator(parentRv, itemView, resolveAdapterPosition(parentRv, itemView));
+            } else {
+                // Pending position until attached to RecyclerView (handled on next pre-draw)
+                itemView.setTag(TAG_EPISODE_POS, Integer.valueOf(-1));
+                clearEpisodeDubSubIndicator(itemView);
+            }
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Public overload allowing direct adapter binding (itemView, PlayableAssetUiModel).
+     */
+    public static void styleEpisodeItemView(final View itemView, final Object uiModel) {
+        styleEpisodeItemView(itemView);
+        if (itemView != null && uiModel != null) {
+            try {
+                if (classifyEpisodeItem(itemView) == KIND_EPISODE) {
+                    applyEpisodeDubSubIndicatorFromModel(itemView, uiModel);
+                }
+            } catch (Throwable ignored) {}
+        }
     }
 
     private static void applyMargins(View v, int left, int right, int top, int bottom) {
@@ -1750,6 +1839,928 @@ public class LiquidGlassShowPageHelper {
         protected void onDraw(Canvas canvas) {
             // Pure AMOLED black background behind the episode screen
             canvas.drawColor(0xFF000000);
+        }
+    }
+
+    // =========================================================================
+    // Episode Dub / Sub Availability Indicators (bottom-left thumbnail overlay)
+    // =========================================================================
+
+    private static void updateEpisodeDubSubIndicator(ViewGroup rv, View itemView, int pos) {
+        if (itemView == null) return;
+        if (rv == null || pos < 0) {
+            itemView.setTag(TAG_EPISODE_POS, Integer.valueOf(-1));
+            clearEpisodeDubSubIndicator(itemView);
+            return;
+        }
+        try {
+            Object model = resolveAdapterItem(rv, pos);
+            if (model == null) {
+                itemView.setTag(TAG_EPISODE_POS, Integer.valueOf(-1));
+                clearEpisodeDubSubIndicator(itemView);
+                return;
+            }
+            boolean applied = applyEpisodeDubSubIndicatorFromModel(itemView, model);
+            itemView.setTag(TAG_EPISODE_POS, Integer.valueOf(applied ? pos : -1));
+        } catch (Throwable ignored) {
+            itemView.setTag(TAG_EPISODE_POS, Integer.valueOf(-1));
+            clearEpisodeDubSubIndicator(itemView);
+        }
+    }
+
+    private static boolean applyEpisodeDubSubIndicatorFromModel(View itemView, Object model) {
+        if (itemView == null || model == null) {
+            clearEpisodeDubSubIndicator(itemView);
+            return false;
+        }
+
+        // Skip non-episode adapter items (headers, season nav, tools row)
+        String clsName = model.getClass().getName();
+        if (clsName.contains("HeaderAsset") || clsName.contains("SeasonHeader")
+                || clsName.contains("SeasonNavigator") || clsName.contains("AssetsToolsHeader")) {
+            clearEpisodeDubSubIndicator(itemView);
+            return true;
+        }
+
+        String episodeId = extractEpisodeId(model);
+        int flags = AVAIL_UNKNOWN;
+        if (episodeId != null && !episodeId.isEmpty()) {
+            synchronized (AVAILABILITY_CACHE) {
+                Integer cached = AVAILABILITY_CACHE.get(episodeId);
+                if (cached != null) {
+                    flags = cached.intValue();
+                }
+            }
+        }
+
+        if (flags == AVAIL_UNKNOWN) {
+            flags = resolveAvailabilityFromModel(model);
+            if (episodeId != null && !episodeId.isEmpty() && flags != AVAIL_UNKNOWN) {
+                synchronized (AVAILABILITY_CACHE) {
+                    AVAILABILITY_CACHE.put(episodeId, Integer.valueOf(flags));
+                }
+            }
+        }
+
+        itemView.setTag(TAG_EPISODE_ID, episodeId);
+        return applyBadgeToThumbnail(itemView, flags);
+    }
+
+    private static void clearEpisodeDubSubIndicator(View itemView) {
+        if (itemView == null) return;
+        itemView.setTag(TAG_EPISODE_ID, null);
+        ImageView thumb = findEpisodeThumbnail(itemView);
+        if (thumb == null) return;
+        Object existing = thumb.getTag(TAG_EPISODE_BADGE);
+        if (existing instanceof DubSubBadgeDrawable) {
+            try {
+                thumb.getOverlay().remove((DubSubBadgeDrawable) existing);
+            } catch (Throwable ignored) {}
+            thumb.setTag(TAG_EPISODE_BADGE, null);
+            thumb.invalidate();
+        }
+    }
+
+    private static boolean applyBadgeToThumbnail(View itemView, int flags) {
+        final ImageView thumb = findEpisodeThumbnail(itemView);
+        if (thumb == null) return false;
+
+        Object existingObj = thumb.getTag(TAG_EPISODE_BADGE);
+        DubSubBadgeDrawable existing = (existingObj instanceof DubSubBadgeDrawable)
+                ? (DubSubBadgeDrawable) existingObj
+                : null;
+
+        if (flags <= AVAIL_NEITHER) {
+            if (existing != null) {
+                try {
+                    thumb.getOverlay().remove(existing);
+                } catch (Throwable ignored) {}
+                thumb.setTag(TAG_EPISODE_BADGE, null);
+                thumb.invalidate();
+            }
+            return true;
+        }
+
+        Context ctx = thumb.getContext();
+        if (ctx == null) return false;
+
+        DubSubBadgeDrawable badge = existing;
+        if (badge == null) {
+            badge = new DubSubBadgeDrawable(ctx, flags);
+            thumb.setTag(TAG_EPISODE_BADGE, badge);
+            try {
+                thumb.getOverlay().add(badge);
+            } catch (Throwable ignored) {
+                return false;
+            }
+        } else if (badge.getFlags() != flags) {
+            badge.setFlags(flags);
+        }
+
+        positionBadgeOnThumbnail(thumb, badge);
+
+        if (!Integer.valueOf(1).equals(thumb.getTag(TAG_BADGE_LAYOUT_WIRED))) {
+            thumb.setTag(TAG_BADGE_LAYOUT_WIRED, Integer.valueOf(1));
+            thumb.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                    Object cur = v.getTag(TAG_EPISODE_BADGE);
+                    if (cur instanceof DubSubBadgeDrawable && v instanceof ImageView) {
+                        positionBadgeOnThumbnail((ImageView) v, (DubSubBadgeDrawable) cur);
+                    }
+                }
+            });
+        }
+        thumb.invalidate();
+        return true;
+    }
+
+    private static void positionBadgeOnThumbnail(ImageView thumb, DubSubBadgeDrawable badge) {
+        Context ctx = thumb.getContext();
+        if (ctx == null) return;
+        int w = thumb.getWidth();
+        int h = thumb.getHeight();
+        int minW = LiquidGlassNavBarHelper.dp(ctx, 72f);
+        int minH = LiquidGlassNavBarHelper.dp(ctx, 40f);
+        if (w < minW || h < minH) {
+            badge.setBounds(0, 0, 0, 0);
+            return;
+        }
+        int badgeW = badge.getIntrinsicWidth();
+        int badgeH = badge.getIntrinsicHeight();
+        int left = LiquidGlassNavBarHelper.dp(ctx, 6f);
+        int bottomMargin = LiquidGlassNavBarHelper.dp(ctx, 6f);
+        int top = h - bottomMargin - badgeH;
+        if (top < 0 || left + badgeW > w) {
+            badge.setBounds(0, 0, 0, 0);
+            return;
+        }
+        badge.setBounds(left, top, left + badgeW, top + badgeH);
+    }
+
+    private static ImageView findEpisodeThumbnail(View root) {
+        if (root == null) return null;
+        Context ctx = root.getContext();
+        if (ctx == null) return null;
+        int minW = LiquidGlassNavBarHelper.dp(ctx, 52f);
+        int minH = LiquidGlassNavBarHelper.dp(ctx, 40f);
+        ImageView[] best = new ImageView[1];
+        long[] bestScore = new long[] { -1L };
+        findLargestThumbnail(root, minW, minH, best, bestScore);
+        return best[0];
+    }
+
+    private static void findLargestThumbnail(View v, int minW, int minH, ImageView[] best, long[] bestScore) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return;
+        if (v instanceof ImageView) {
+            ImageView iv = (ImageView) v;
+            ViewGroup.LayoutParams lp = iv.getLayoutParams();
+            int w = Math.max(iv.getWidth(), lp != null && lp.width > 0 ? lp.width : 0);
+            int h = Math.max(iv.getHeight(), lp != null && lp.height > 0 ? lp.height : 0);
+            if (w >= minW || h >= minH) {
+                long area = Math.max(1L, (long) Math.max(w, minW)) * Math.max(1L, (long) Math.max(h, minH));
+                // Prefer landscape episode thumbnails over square/portrait icons
+                if (w > h) area += 100000L;
+                if (area > bestScore[0]) {
+                    bestScore[0] = area;
+                    best[0] = iv;
+                }
+            }
+            return;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                findLargestThumbnail(vg.getChildAt(i), minW, minH, best, bestScore);
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // RecyclerView / Adapter reflection helpers (cached per class)
+    // -------------------------------------------------------------------------
+
+    static int resolveAdapterPosition(ViewGroup rv, View itemView) {
+        if (rv == null || itemView == null) return -1;
+        Class<?> rvCls = rv.getClass();
+        Method posMethod;
+        synchronized (RV_POS_METHOD_CACHE) {
+            if (RV_POS_METHOD_CACHE.containsKey(rvCls)) {
+                posMethod = RV_POS_METHOD_CACHE.get(rvCls);
+            } else {
+                posMethod = findMethod(rvCls, "getChildAdapterPosition", View.class);
+                if (posMethod == null) {
+                    posMethod = findMethod(rvCls, "getChildLayoutPosition", View.class);
+                }
+                RV_POS_METHOD_CACHE.put(rvCls, posMethod);
+            }
+        }
+        if (posMethod == null) return -1;
+        try {
+            Object res = posMethod.invoke(rv, itemView);
+            return (res instanceof Integer) ? ((Integer) res).intValue() : -1;
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    static Object resolveAdapterItem(ViewGroup rv, int position) {
+        if (rv == null || position < 0) return null;
+        Object adapter = getRecyclerAdapter(rv);
+        if (adapter == null) return null;
+
+        Class<?> adapterCls = adapter.getClass();
+        Method getItem;
+        synchronized (ADAPTER_GET_ITEM_CACHE) {
+            if (ADAPTER_GET_ITEM_CACHE.containsKey(adapterCls)) {
+                getItem = ADAPTER_GET_ITEM_CACHE.get(adapterCls);
+            } else {
+                // androidx.recyclerview.widget.x (ListAdapter) getItem(int) is obfuscated to c(int) in 3.132.1
+                getItem = findMethod(adapterCls, "c", int.class);
+                if (getItem == null) {
+                    getItem = findMethod(adapterCls, "getItem", int.class);
+                }
+                ADAPTER_GET_ITEM_CACHE.put(adapterCls, getItem);
+            }
+        }
+        if (getItem != null) {
+            try {
+                return getItem.invoke(adapter, Integer.valueOf(position));
+            } catch (Throwable ignored) {}
+        }
+
+        Method getList;
+        synchronized (ADAPTER_LIST_CACHE) {
+            if (ADAPTER_LIST_CACHE.containsKey(adapterCls)) {
+                getList = ADAPTER_LIST_CACHE.get(adapterCls);
+            } else {
+                getList = findMethod(adapterCls, "getCurrentList");
+                if (getList == null) getList = findMethod(adapterCls, "a");
+                if (getList == null) getList = findMethod(adapterCls, "b");
+                if (getList != null && !List.class.isAssignableFrom(getList.getReturnType())) {
+                    getList = null;
+                }
+                ADAPTER_LIST_CACHE.put(adapterCls, getList);
+            }
+        }
+        if (getList != null) {
+            try {
+                Object listObj = getList.invoke(adapter);
+                if (listObj instanceof List) {
+                    List<?> list = (List<?>) listObj;
+                    if (position >= 0 && position < list.size()) {
+                        return list.get(position);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    private static Object getRecyclerAdapter(ViewGroup rv) {
+        Class<?> rvCls = rv.getClass();
+        Method m;
+        synchronized (RV_ADAPTER_METHOD_CACHE) {
+            if (RV_ADAPTER_METHOD_CACHE.containsKey(rvCls)) {
+                m = RV_ADAPTER_METHOD_CACHE.get(rvCls);
+            } else {
+                m = findMethod(rvCls, "getAdapter");
+                RV_ADAPTER_METHOD_CACHE.put(rvCls, m);
+            }
+        }
+        if (m == null) return null;
+        try {
+            return m.invoke(rv);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Method findMethod(Class<?> cls, String name, Class<?>... params) {
+        Class<?> cur = cls;
+        while (cur != null && cur != Object.class) {
+            try {
+                Method m = cur.getDeclaredMethod(name, params);
+                m.setAccessible(true);
+                return m;
+            } catch (Throwable ignored) {
+                cur = cur.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // Dynamic per-episode Dub / Sub metadata analyzer (strict, no guessing)
+    // -------------------------------------------------------------------------
+
+    private static final class AvailState {
+        boolean hasDub;
+        boolean hasSub;
+        boolean knownDub;
+        boolean knownSub;
+
+        void markDub(boolean value) {
+            knownDub = true;
+            if (value) hasDub = true;
+        }
+
+        void markSub(boolean value) {
+            knownSub = true;
+            if (value) hasSub = true;
+        }
+
+        int toFlags() {
+            if (!knownDub && !knownSub) return AVAIL_UNKNOWN;
+            int f = AVAIL_NEITHER;
+            if (hasDub) f |= AVAIL_DUB;
+            if (hasSub) f |= AVAIL_SUB;
+            return f;
+        }
+    }
+
+    static String extractEpisodeId(Object model) {
+        if (model == null) return null;
+        IdentityHashMap<Object, Boolean> visited = new IdentityHashMap<Object, Boolean>();
+        return extractEpisodeIdRecursive(model, visited, 0);
+    }
+
+    private static String extractEpisodeIdRecursive(Object obj, IdentityHashMap<Object, Boolean> visited, int depth) {
+        if (obj == null || depth > 2 || isSkippableObject(obj)) return null;
+        if (visited.put(obj, Boolean.TRUE) != null) return null;
+
+        String[] idGetters = { "getId", "getGuid", "getEpisodeId", "getMediaId" };
+        for (int i = 0; i < idGetters.length; i++) {
+            Object val = invokeAnyZeroArg(obj, idGetters[i]);
+            if (val instanceof String) {
+                String s = ((String) val).trim();
+                if (!s.isEmpty()) return s;
+            }
+        }
+        if (depth < 2) {
+            String[] nestedGetters = { "getAsset", "getPlayableAsset", "getEpisode", "getMedia", "getPanel" };
+            for (int i = 0; i < nestedGetters.length; i++) {
+                Object child = invokeAnyZeroArg(obj, nestedGetters[i]);
+                if (child != null) {
+                    String id = extractEpisodeIdRecursive(child, visited, depth + 1);
+                    if (id != null) return id;
+                }
+            }
+            List<Field> fields = getCachedModelFields(obj.getClass());
+            for (int i = 0; i < fields.size(); i++) {
+                try {
+                    Object child = fields.get(i).get(obj);
+                    if (child != null && isEpisodeModelCandidate(child)) {
+                        String id = extractEpisodeIdRecursive(child, visited, depth + 1);
+                        if (id != null) return id;
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+        return null;
+    }
+
+    static int resolveAvailabilityCached(Object model) {
+        if (model == null) return AVAIL_UNKNOWN;
+        String episodeId = extractEpisodeId(model);
+        if (episodeId != null && !episodeId.isEmpty()) {
+            synchronized (AVAILABILITY_CACHE) {
+                Integer cached = AVAILABILITY_CACHE.get(episodeId);
+                if (cached != null) {
+                    return cached.intValue();
+                }
+            }
+        }
+        int flags = resolveAvailabilityFromModel(model);
+        if (episodeId != null && !episodeId.isEmpty() && flags != AVAIL_UNKNOWN) {
+            synchronized (AVAILABILITY_CACHE) {
+                AVAILABILITY_CACHE.put(episodeId, Integer.valueOf(flags));
+            }
+        }
+        return flags;
+    }
+
+    static int resolveAvailabilityFromModel(Object model) {
+        if (model == null) return AVAIL_UNKNOWN;
+        AvailState state = new AvailState();
+        IdentityHashMap<Object, Boolean> visited = new IdentityHashMap<Object, Boolean>();
+        inspectEpisodeAvailability(model, state, visited, 0);
+        return state.toFlags();
+    }
+
+    private static void inspectEpisodeAvailability(Object obj, AvailState state, IdentityHashMap<Object, Boolean> visited, int depth) {
+        if (obj == null || depth > 3 || isSkippableObject(obj)) return;
+        String clsName = obj.getClass().getName();
+        if (isDisallowedParentType(clsName)) return;
+        if (visited.put(obj, Boolean.TRUE) != null) return;
+
+        // 1. Direct MediaLanguageModel display text (e.g. "Sub | Dub", "Subtitled", "Dubbed")
+        if (clsName.contains("MediaLanguageModel")) {
+            Object txt = invokeAnyZeroArg(obj, "getDisplayText");
+            if (txt instanceof CharSequence) {
+                parseLanguageDisplayText(txt.toString(), state);
+            }
+            return;
+        }
+
+        // 2. Explicit boolean dub/sub getters on episode/asset/metadata models
+        String[] dubGetters = { "isDubbed", "getIsDubbed", "isDub", "hasDub", "hasDubbedAudio", "getHasDub", "isDubAvailable" };
+        for (int i = 0; i < dubGetters.length; i++) {
+            Boolean b = asBoolean(invokeAnyZeroArg(obj, dubGetters[i]));
+            if (b != null) state.markDub(b.booleanValue());
+        }
+        String[] subGetters = { "isSubbed", "getIsSubbed", "isSub", "hasSub", "hasSubtitles", "getHasSub", "isSubAvailable", "hasClosedCaptions" };
+        for (int i = 0; i < subGetters.length; i++) {
+            Boolean b = asBoolean(invokeAnyZeroArg(obj, subGetters[i]));
+            if (b != null) state.markSub(b.booleanValue());
+        }
+
+        // 3. Subtitle track / locale collections
+        String[] subListGetters = {
+                "getSubtitleLocales", "getAvailableSubtitleLocales", "getSubtitles",
+                "getSubtitleTracks", "getClosedCaptionLocales", "getCcLocales"
+        };
+        for (int i = 0; i < subListGetters.length; i++) {
+            Object listObj = invokeAnyZeroArg(obj, subListGetters[i]);
+            if (listObj instanceof Collection) {
+                int count = countValidLocales((Collection<?>) listObj);
+                if (count > 0) {
+                    state.markSub(true);
+                } else {
+                    state.markSub(false);
+                }
+            }
+        }
+
+        // 4. Audio track / locale collections (multiple distinct locales => dub exists)
+        String[] audioListGetters = {
+                "getAudioLocales", "getAvailableAudioLocales", "getAudioTracks", "getDubLocales"
+        };
+        for (int i = 0; i < audioListGetters.length; i++) {
+            Object listObj = invokeAnyZeroArg(obj, audioListGetters[i]);
+            if (listObj instanceof Collection) {
+                int distinct = countValidLocales((Collection<?>) listObj);
+                if (distinct > 1) {
+                    state.markDub(true);
+                }
+            }
+        }
+
+        // 5. Crunchyroll episode versions list (each version represents an audio track variant)
+        Object versionsObj = invokeAnyZeroArg(obj, "getVersions");
+        if (versionsObj instanceof Collection) {
+            inspectVersionsCollection((Collection<?>) versionsObj, state);
+        }
+
+        // 6. Named MediaLanguageModel getter on episode/ui model
+        Object mlm = invokeAnyZeroArg(obj, "getMediaLanguageModel");
+        if (mlm != null) {
+            inspectEpisodeAvailability(mlm, state, visited, depth + 1);
+        }
+
+        // 7. Named fields fallback on episode model classes (covers @SerializedName / Kotlin backing fields)
+        inspectNamedFields(obj, state);
+
+        // 8. Descend into nested episode-specific objects ONLY (never series/show/season/parent)
+        if (depth < 3) {
+            String[] nestedGetters = {
+                    "getAsset", "getPlayableAsset", "getEpisode", "getEpisodeMetadata",
+                    "getMetadata", "getMedia", "getPanel", "getLabelUiModel"
+            };
+            for (int i = 0; i < nestedGetters.length; i++) {
+                Object child = invokeAnyZeroArg(obj, nestedGetters[i]);
+                if (child != null && !isSkippableObject(child)) {
+                    inspectEpisodeAvailability(child, state, visited, depth + 1);
+                }
+            }
+            List<Field> fields = getCachedModelFields(obj.getClass());
+            for (int i = 0; i < fields.size(); i++) {
+                try {
+                    Object child = fields.get(i).get(obj);
+                    if (child != null && isEpisodeModelCandidate(child)) {
+                        inspectEpisodeAvailability(child, state, visited, depth + 1);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private static void inspectVersionsCollection(Collection<?> versions, AvailState state) {
+        if (versions == null || versions.isEmpty()) return;
+        Set<String> distinctLocales = new HashSet<String>();
+        boolean foundNonOriginal = false;
+        boolean sawOriginalFlag = false;
+        for (Object v : versions) {
+            if (v == null) continue;
+            Boolean isOrig = asBoolean(invokeAnyZeroArg(v, "isOriginal"));
+            if (isOrig == null) isOrig = asBoolean(invokeAnyZeroArg(v, "getOriginal"));
+            if (isOrig == null) isOrig = readBooleanField(v, "original", "isOriginal");
+            if (isOrig != null) {
+                sawOriginalFlag = true;
+                if (!isOrig.booleanValue()) {
+                    foundNonOriginal = true;
+                }
+            }
+
+            Boolean vDub = asBoolean(invokeAnyZeroArg(v, "isDubbed"));
+            if (vDub == null) vDub = asBoolean(invokeAnyZeroArg(v, "getIsDubbed"));
+            if (vDub != null && vDub.booleanValue()) state.markDub(true);
+
+            Boolean vSub = asBoolean(invokeAnyZeroArg(v, "isSubbed"));
+            if (vSub == null) vSub = asBoolean(invokeAnyZeroArg(v, "getIsSubbed"));
+            if (vSub != null && vSub.booleanValue()) state.markSub(true);
+
+            Object vSubList = invokeAnyZeroArg(v, "getSubtitleLocales");
+            if (vSubList instanceof Collection && countValidLocales((Collection<?>) vSubList) > 0) {
+                state.markSub(true);
+            }
+
+            Object loc = invokeAnyZeroArg(v, "getAudioLocale");
+            if (loc == null) loc = invokeAnyZeroArg(v, "getAudio_locale");
+            if (loc != null) {
+                String ls = normalizeLocaleToken(loc);
+                if (ls != null) distinctLocales.add(ls);
+            }
+        }
+        if (foundNonOriginal || distinctLocales.size() > 1) {
+            state.markDub(true);
+        } else if (sawOriginalFlag && !distinctLocales.isEmpty()) {
+            state.markDub(false);
+        }
+    }
+
+    private static void inspectNamedFields(Object obj, AvailState state) {
+        Class<?> cls = obj.getClass();
+        while (cls != null && cls != Object.class) {
+            String cn = cls.getName();
+            if (cn.startsWith("android.") || cn.startsWith("java.") || cn.startsWith("kotlin.")) break;
+            try {
+                Field[] fields = cls.getDeclaredFields();
+                for (int i = 0; i < fields.length; i++) {
+                    Field f = fields[i];
+                    if (Modifier.isStatic(f.getModifiers())) continue;
+                    String fn = f.getName().toLowerCase(Locale.US);
+                    if (fn.equals("isdubbed") || fn.equals("is_dubbed") || fn.equals("dubbed")
+                            || fn.equals("hasdub") || fn.equals("has_dub")) {
+                        f.setAccessible(true);
+                        Boolean b = asBoolean(f.get(obj));
+                        if (b != null) state.markDub(b.booleanValue());
+                    } else if (fn.equals("issubbed") || fn.equals("is_subbed") || fn.equals("subbed")
+                            || fn.equals("hassub") || fn.equals("has_sub") || fn.equals("hasclosedcaptions")) {
+                        f.setAccessible(true);
+                        Boolean b = asBoolean(f.get(obj));
+                        if (b != null) state.markSub(b.booleanValue());
+                    } else if (fn.equals("subtitlelocales") || fn.equals("subtitle_locales")
+                            || fn.equals("availablesubtitlelocales") || fn.equals("subtitles")) {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof Collection) {
+                            state.markSub(countValidLocales((Collection<?>) v) > 0);
+                        }
+                    } else if (fn.equals("audiolocales") || fn.equals("audio_locales")
+                            || fn.equals("availableaudiolocales") || fn.equals("dublocales")) {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof Collection && countValidLocales((Collection<?>) v) > 1) {
+                            state.markDub(true);
+                        }
+                    } else if (fn.equals("versions")) {
+                        f.setAccessible(true);
+                        Object v = f.get(obj);
+                        if (v instanceof Collection) {
+                            inspectVersionsCollection((Collection<?>) v, state);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            cls = cls.getSuperclass();
+        }
+    }
+
+    private static Boolean readBooleanField(Object obj, String name1, String name2) {
+        Class<?> cls = obj.getClass();
+        while (cls != null && cls != Object.class) {
+            try {
+                Field f = cls.getDeclaredField(name1);
+                f.setAccessible(true);
+                Boolean b = asBoolean(f.get(obj));
+                if (b != null) return b;
+            } catch (Throwable ignored) {}
+            try {
+                Field f = cls.getDeclaredField(name2);
+                f.setAccessible(true);
+                Boolean b = asBoolean(f.get(obj));
+                if (b != null) return b;
+            } catch (Throwable ignored) {}
+            cls = cls.getSuperclass();
+        }
+        return null;
+    }
+
+    private static void parseLanguageDisplayText(String raw, AvailState state) {
+        if (raw == null) return;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return;
+        if (DUB_WORD_PATTERN.matcher(trimmed).find()) {
+            state.markDub(true);
+        }
+        if (SUB_WORD_PATTERN.matcher(trimmed).find()) {
+            state.markSub(true);
+        }
+    }
+
+    private static int countValidLocales(Collection<?> items) {
+        if (items == null || items.isEmpty()) return 0;
+        Set<String> unique = new HashSet<String>();
+        for (Object item : items) {
+            String tok = normalizeLocaleToken(item);
+            if (tok != null) {
+                unique.add(tok);
+            }
+        }
+        return unique.size();
+    }
+
+    private static String normalizeLocaleToken(Object item) {
+        if (item == null) return null;
+        String s = item.toString();
+        if (s == null) return null;
+        s = s.trim();
+        if (s.isEmpty()) return null;
+        String lower = s.toLowerCase(Locale.US);
+        if (lower.equals("null") || lower.equals("none") || lower.equals("unknown") || lower.equals("und")) {
+            return null;
+        }
+        return lower;
+    }
+
+    private static Boolean asBoolean(Object obj) {
+        return (obj instanceof Boolean) ? (Boolean) obj : null;
+    }
+
+    private static boolean isSkippableObject(Object obj) {
+        if (obj == null) return true;
+        if (obj instanceof CharSequence || obj instanceof Number || obj instanceof Boolean
+                || obj instanceof Character || obj instanceof Enum || obj instanceof View
+                || obj instanceof Context || obj instanceof Drawable || obj instanceof Bitmap
+                || obj instanceof Class || obj instanceof Throwable || obj instanceof Thread
+                || obj instanceof Collection || obj instanceof Map) {
+            return true;
+        }
+        String cn = obj.getClass().getName();
+        return cn.startsWith("java.") || cn.startsWith("javax.") || cn.startsWith("kotlin.")
+                || cn.startsWith("android.") || cn.startsWith("androidx.") || obj.getClass().isArray();
+    }
+
+    private static boolean isDisallowedParentType(String clsName) {
+        String lower = clsName.toLowerCase(Locale.US);
+        return lower.endsWith(".series") || lower.endsWith(".show") || lower.endsWith(".season")
+                || lower.contains("seriesmetadata") || lower.contains("seasonmetadata")
+                || lower.contains("showsummary");
+    }
+
+    private static boolean isEpisodeModelCandidate(Object obj) {
+        if (obj == null || isSkippableObject(obj)) return false;
+        String cn = obj.getClass().getName();
+        if (isDisallowedParentType(cn)) return false;
+        return cn.startsWith("com.ellation.crunchyroll.model.")
+                || cn.startsWith("com.ellation.crunchyroll.api.")
+                || cn.startsWith("com.ellation.crunchyroll.ui.labels.")
+                || cn.contains("PlayableAsset")
+                || cn.contains("EpisodeMetadata")
+                || cn.contains("MediaLanguageModel")
+                || cn.contains("LabelUiModel");
+    }
+
+    private static List<Field> getCachedModelFields(Class<?> cls) {
+        synchronized (MODEL_FIELDS_CACHE) {
+            List<Field> cached = MODEL_FIELDS_CACHE.get(cls);
+            if (cached != null) return cached;
+        }
+        List<Field> result = new ArrayList<Field>();
+        Class<?> cur = cls;
+        while (cur != null && cur != Object.class) {
+            String cn = cur.getName();
+            if (cn.startsWith("android.") || cn.startsWith("androidx.") || cn.startsWith("java.") || cn.startsWith("kotlin.")) {
+                break;
+            }
+            try {
+                Field[] declared = cur.getDeclaredFields();
+                for (int i = 0; i < declared.length; i++) {
+                    Field f = declared[i];
+                    if (Modifier.isStatic(f.getModifiers())) continue;
+                    String fn = f.getName().toLowerCase(Locale.US);
+                    if (fn.contains("series") || fn.contains("show") || fn.contains("season")
+                            || fn.contains("parent") || fn.contains("next") || fn.contains("prev")
+                            || fn.contains("similar") || fn.contains("related")
+                            || fn.contains("listener") || fn.contains("callback") || fn.contains("handler")) {
+                        continue;
+                    }
+                    if (f.getType().isPrimitive() || f.getType() == String.class) continue;
+                    f.setAccessible(true);
+                    result.add(f);
+                }
+            } catch (Throwable ignored) {}
+            cur = cur.getSuperclass();
+        }
+        synchronized (MODEL_FIELDS_CACHE) {
+            MODEL_FIELDS_CACHE.put(cls, result);
+        }
+        return result;
+    }
+
+    /**
+     * Compact dark translucent liquid-glass indicator badge drawn directly onto
+     * the episode thumbnail's ViewOverlay (bottom-left corner).
+     * - Dub only:   [headphones]
+     * - Sub only:   [CC]
+     * - Dub + Sub:  [headphones  CC]
+     */
+    private static final class DubSubBadgeDrawable extends Drawable {
+        private final float d;
+        private int flags;
+
+        private final float heightPx;
+        private final float hPadPx;
+        private final float gapPx;
+        private final float cornerPx;
+        private final float hpWidthPx;
+        private final float ccWidthPx;
+
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint hpFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF containerRect = new RectF();
+        private final RectF tmpRect = new RectF();
+
+        DubSubBadgeDrawable(Context ctx, int flags) {
+            this.d = ctx.getResources().getDisplayMetrics().density;
+            this.flags = flags;
+
+            this.heightPx = 17.5f * d;
+            this.hPadPx = 4.5f * d;
+            this.gapPx = 4.0f * d;
+            this.cornerPx = 4.8f * d;
+            this.hpWidthPx = 11.2f * d;
+            this.ccWidthPx = 13.0f * d;
+
+            fillPaint.setStyle(Paint.Style.FILL);
+
+            rimPaint.setStyle(Paint.Style.STROKE);
+            rimPaint.setStrokeWidth(Math.max(0.75f, 0.7f * d));
+            rimPaint.setColor(0x42FFFFFF);
+
+            iconPaint.setStyle(Paint.Style.STROKE);
+            iconPaint.setColor(0xF5FFFFFF);
+            iconPaint.setStrokeCap(Paint.Cap.ROUND);
+            iconPaint.setStrokeJoin(Paint.Join.ROUND);
+
+            hpFillPaint.setStyle(Paint.Style.FILL);
+            hpFillPaint.setColor(0xF5FFFFFF);
+        }
+
+        int getFlags() {
+            return flags;
+        }
+
+        void setFlags(int flags) {
+            this.flags = flags;
+            invalidateSelf();
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            boolean dub = (flags & AVAIL_DUB) != 0;
+            boolean sub = (flags & AVAIL_SUB) != 0;
+            float contentW = 0f;
+            if (dub && sub) {
+                contentW = hpWidthPx + gapPx + ccWidthPx;
+            } else if (dub) {
+                contentW = hpWidthPx;
+            } else if (sub) {
+                contentW = ccWidthPx;
+            }
+            return contentW > 0f ? Math.round(hPadPx * 2f + contentW) : 0;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return Math.round(heightPx);
+        }
+
+        @Override
+        protected void onBoundsChange(Rect b) {
+            super.onBoundsChange(b);
+            float inset = Math.max(0.5f, 0.4f * d);
+            containerRect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+            if (containerRect.height() > 0f) {
+                fillPaint.setShader(new LinearGradient(
+                        0f, containerRect.top, 0f, containerRect.bottom,
+                        new int[] { 0xD1171A21, 0xCC090A0D }, // ~80-82% dark translucent glass
+                        new float[] { 0f, 1f },
+                        Shader.TileMode.CLAMP
+                ));
+            }
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (flags <= AVAIL_NEITHER) return;
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+
+            canvas.drawRoundRect(containerRect, cornerPx, cornerPx, fillPaint);
+            canvas.drawRoundRect(containerRect, cornerPx, cornerPx, rimPaint);
+
+            boolean dub = (flags & AVAIL_DUB) != 0;
+            boolean sub = (flags & AVAIL_SUB) != 0;
+            float cy = (b.top + b.bottom) * 0.5f;
+            float x = b.left + hPadPx;
+
+            if (dub) {
+                drawHeadphonesIcon(canvas, x, cy);
+                x += hpWidthPx + gapPx;
+            }
+            if (sub) {
+                drawCcIcon(canvas, x, cy);
+            }
+        }
+
+        private void drawHeadphonesIcon(Canvas canvas, float left, float cy) {
+            float cx = left + hpWidthPx * 0.5f;
+            float arcR = hpWidthPx * 0.40f;
+            float arcCy = cy + 0.1f * d;
+
+            iconPaint.setStrokeWidth(Math.max(1.1f, 1.25f * d));
+            tmpRect.set(cx - arcR, arcCy - arcR - 0.5f * d, cx + arcR, arcCy + arcR - 0.5f * d);
+            canvas.drawArc(tmpRect, 180f, 180f, false, iconPaint);
+
+            // Side stems connecting headband into earcups
+            float stemTop = arcCy - 0.5f * d;
+            float stemBottom = arcCy + 1.4f * d;
+            canvas.drawLine(cx - arcR, stemTop, cx - arcR, stemBottom, iconPaint);
+            canvas.drawLine(cx + arcR, stemTop, cx + arcR, stemBottom, iconPaint);
+
+            // Left & right rounded earcups matching the crisp reference silhouette
+            float cupW = 2.6f * d;
+            float cupH = 4.6f * d;
+            float cupR = 1.15f * d;
+            float cupTop = cy - 0.1f * d;
+            tmpRect.set(cx - arcR - cupW * 0.32f, cupTop, cx - arcR + cupW * 0.68f, cupTop + cupH);
+            canvas.drawRoundRect(tmpRect, cupR, cupR, hpFillPaint);
+
+            tmpRect.set(cx + arcR - cupW * 0.68f, cupTop, cx + arcR + cupW * 0.32f, cupTop + cupH);
+            canvas.drawRoundRect(tmpRect, cupR, cupR, hpFillPaint);
+        }
+
+        private void drawCcIcon(Canvas canvas, float left, float cy) {
+            float boxH = 9.8f * d;
+            float boxTop = cy - boxH * 0.5f;
+            float boxBottom = cy + boxH * 0.5f;
+            float boxRight = left + ccWidthPx;
+
+            iconPaint.setStrokeWidth(Math.max(1.0f, 1.05f * d));
+            tmpRect.set(left + 0.5f * d, boxTop + 0.3f * d, boxRight - 0.5f * d, boxBottom - 0.3f * d);
+            canvas.drawRoundRect(tmpRect, 2.0f * d, 2.0f * d, iconPaint);
+
+            // Two clean stroked 'C' letters centered inside the CC frame
+            float cW = 3.2f * d;
+            float cH = 4.4f * d;
+            float cTop = cy - cH * 0.5f;
+            float cBottom = cy + cH * 0.5f;
+            float cGap = 1.3f * d;
+            float totalCW = cW * 2f + cGap;
+            float c1Left = left + (ccWidthPx - totalCW) * 0.5f + 0.25f * d;
+            float c2Left = c1Left + cW + cGap;
+
+            iconPaint.setStrokeWidth(Math.max(0.95f, 1.05f * d));
+            tmpRect.set(c1Left, cTop, c1Left + cW, cBottom);
+            canvas.drawArc(tmpRect, 45f, 270f, false, iconPaint);
+
+            tmpRect.set(c2Left, cTop, c2Left + cW, cBottom);
+            canvas.drawArc(tmpRect, 45f, 270f, false, iconPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            fillPaint.setAlpha(alpha);
+            rimPaint.setAlpha(alpha);
+            iconPaint.setAlpha(alpha);
+            hpFillPaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            fillPaint.setColorFilter(colorFilter);
+            rimPaint.setColorFilter(colorFilter);
+            iconPaint.setColorFilter(colorFilter);
+            hpFillPaint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 }

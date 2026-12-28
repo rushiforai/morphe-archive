@@ -20,7 +20,8 @@ This file covers the web editor and the tooling around it.
 - `js/scenes/*.js`: the live preview screens (live UI icons, `def(section, kind, keys)` adapters).
 - `js/stories/*.js`: the Off / On comparison stories (`scen(section, key, fn)`), shared kit in `kit.js` / `kit-more.js`,
   round timing in `section-order.js` (`SC_TOTAL`, `SCN_HOLD`, `loopRuns`), framing in `plan-framing.js` (generated).
-- `js/motion.js`, `liquid.js`: shared motion and the Glass lens (`MOVE_PROPS` / `isMove` decide which transitions count).
+- `js/morpheglass.js`: Morphe's liquid glass shader (WebGL 2) and its bend for the SVG lenses.
+- `js/motion.js`, `liquid.js`: shared motion and the Glass press (`MOVE_PROPS` / `isMove` decide which transitions count).
 - ES modules; `tools/esm/convert.js` writes imports/exports and the `expose(...)` window access the checks use.
 
 ## App (`editor/app`)
@@ -63,7 +64,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   a capped number of thumbs (`LENS_CAP`). Lenses never depend on scroll position and never change in the frames a layer is
   made or dropped.
 - Lens maps are built at device pixels (`lensMap`) because Skia samples displacement maps nearest-neighbour.
-- `liquid.js` kinds: switch, tabs, pills, seg, seg3, button. What the glass writes (`.lqbub`, `.lenscopy`, `lq*`) is drawing,
+- `liquid.js` kinds: switch, tabs, pills, seg, seg3, button. What the glass writes (`.lqbub`, `.lqgl`, `lq*`) is drawing,
   not content: observers and "last child" rules skip it. `LQ_MOVES` / `motion.js MOVE_PROPS` list every moving geometry
   property.
 
@@ -74,6 +75,8 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
 - Story framing and pills come from the generated `plan-framing.js`; `kit.js ENGINE` hooks are off unless the plan sets them.
 
 ### Parts that follow the settings (stories)
+- The parts are named once: `parts.js` `PARTS` (zone, name, the settings that hide it; "" is YouTube's own look-alike) and, for the two bars' buttons,
+  `btnorder.js` `BTNS`. Live scenes, the story kit and the engine check read them; a new part is added there first.
 - A part of YouTube's screen that a setting hides is drawn through `part7(keys, html, keep, lend)` (`kit.js`): it is
   left out when another setting hides it (`keep`: stays in place unseen, for parts steps look up), dimmed with a dashed
   outline when the story's own setting needs it or the story acts on it (`lend`, `NEEDS`), and tagged `data-part` /
@@ -83,12 +86,24 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   Morphe's added buttons in, the Create / Notifications swap and the saved order applied. `nav7`, `top7`, `shortsNav7`
   and `navL7` use it. A name is an icon name, `[name, markup]` for a button drawn the story's way, or raw markup for
   the button the story acts on (it always stays and its bar is lent).
+- Under a video: `next7(i, title)` for a video that comes next, `acts7([[name in PARTS.watch, markup], ...], lend)` for the action bar.
+- A menu row: `item7(icon, text, class, part, lend)`; a row of the player's settings menu, by its name in `PARTS.menu`: `menu7(name, text, class, lend)`.
+  A video's view count after its channel: `views7(text, lend)`.
+- A setting that changes a part's look is read by the part's builder through `val7(key)` (`kit-more.js`): the drawn value, or the
+  default when it is the story's own setting. `navBox7` (bar style, glass, narrow), `tab7` / `tabName7` (Library, labels), `top7`
+  (`headerLogo`), `big7(i, title, ..., end)` (`feedCards`; `end` stands at the end of the title line), `shortUI7` (labels) and `acts7`
+  (action bar layout) do it; a story that draws one of these parts itself does not follow.
 - Player buttons: `pb7(icon, size, colour, lend)`; a Short's buttons: `sb7(icon, size, colour)`.
 - A story draws when it plays: pages passed to `hidePage` are functions, never strings built when the file loads.
 - A story finds a button by its tag (`[data-part~="morphe_hide_cast_button"]`) or its own class, never by position.
 - The private engine's `follow.js` plays every story with everything shown, everything hidden and everything moved,
-  and stops on: a story that throws, a story acting on an unseen part, a part that ignores its setting, two or more
-  look-alike icons drawn untagged in one place, and a live scene that draws a bar by hand.
+  and stops on: a story that throws, a story acting on an unseen part, a part that ignores its setting, a part drawn
+  before its setting could be read (`early`), a finger that taps another part once parts are hidden or moved
+  (`position`), an icon the table names drawn untagged, a tag the table does not have, and a live scene that draws a
+  bar by hand. A finding that is something else is listed with its reason in `records/follow-known.json`.
+  `follow.js --measure` ranks the settings whose parts stories still draw by hand outside the table (the plan's batches).
+- A story that acts on a part another setting hides gets it lent: the seekbar through `SEEKBAR_USERS`, others through
+  `NEEDS` (`core.js`), or by passing its own button as markup to the bar.
 
 ### Catalogue and the app adapter
 - The editor reads titles, entries and availability live from the app; the catalogue only adds hints and is never a

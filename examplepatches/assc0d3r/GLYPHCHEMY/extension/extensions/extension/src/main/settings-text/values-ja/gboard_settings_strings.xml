@@ -1378,4 +1378,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">振動をテスト</string>
     <string name="gboard_patches_shift_case_selection_only_summary">テキスト選択時のみ大文字・小文字を切り替え、入力中は通常のShiftとして動作します</string>
     <string name="gboard_patches_shift_case_selection_only_title">選択中のテキストのみ</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Gemini 長押しショートカットの API キーとプロンプトを設定</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Gemini API キー</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">タップして Gemini API キーを設定または変更</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">保存済み・タップして変更</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Gemini API キーを貼り付け</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">アクション 1 プロンプト（G）</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">選択または編集中のテキスト用プロンプト。テキストと指示は --- で区切ります。</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">アクション 2 プロンプト（Q）</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">クリップボードまたは編集中のテキストから返信するプロンプト。</string>
 </resources>

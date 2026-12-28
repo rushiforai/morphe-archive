@@ -1,7 +1,5 @@
-// Additional pink themes beside Blush Pink. Guarded, repeatable source edits:
-// each anchor must exist exactly once; already-applied edits are skipped.
-const fs = require('node:fs');
-const path = require('node:path');
+// The pink themes added to Joplin. They are listed only when the theme patch turns the
+// feature on (morpheFeatures.ts).
 
 // Baby pink (#F8C8DC family) is the brand color. It is used for surfaces
 // (header, primary button, highlights) with deep plum ink on top; text-level
@@ -9,6 +7,22 @@ const path = require('node:path');
 // contrast.test.cjs enforces the ratios.
 const BABY = '#f8c8dc', BABY_DEEP = '#f3b3cf', INK = '#3e2433';
 const themes = [
+  { id: 23, constant: 'THEME_BLUSH_PINK', module: 'blushPink', label: 'Blush Pink', base: 'light', colors: {
+    backgroundColor: '#fff8fb', backgroundColorTransparent: 'rgba(255,248,251,0.95)', oddBackgroundColor: '#fdeef4',
+    color: '#4b3540', colorFaded: '#785866', dividerColor: '#ead5de', selectedColor: '#f6d9e5',
+    colorError: '#c62828', colorErrorSelected: '#b71c1c', colorCorrect: '#2e7d32', colorWarn: '#b45309',
+    urlColor: '#a02d5a', colorWarnUrl: '#a02d5a',
+    backgroundColor2: '#96335a', color2: '#ffffff', colorBright2: '#ffffff', selectedColor2: '#742644',
+    colorPublished2: '#ffd6e6', colorWarn2: '#ffe0a8', colorWarn3: '#b45309', colorError2: '#ffd0d0',
+    backgroundColor3: '#fff0f5', backgroundColorHover3: '#f7d9e5', color3: '#725260',
+    backgroundColor4: '#fff8fb', color4: '#a02d5a', backgroundColor4Dimmed: '#f8dce7',
+    backgroundColor5: '#96335a', color5: '#ffffff',
+    raisedBackgroundColor: '#f7e4ec', raisedColor: '#4b3540',
+    searchMarkerBackgroundColor: '#f7d26e', searchMarkerColor: '#2b1520',
+    warningBackgroundColor: '#ffe3c4', destructiveColor: '#c62828',
+    tableBackgroundColor: '#fff0f5', codeBackgroundColor: '#f9eaf0', codeBorderColor: '#ead5de', codeColor: '#3a1f2c',
+    headerBackgroundColor: '#fbeaf1', textSelectionColor: '#c9638a',
+  } },
   { id: 24, constant: 'THEME_BABY_PINK', module: 'babyPink', label: 'Baby Pink', base: 'light', colors: {
     backgroundColor: '#fffafc', backgroundColorTransparent: 'rgba(255,250,252,0.94)', oddBackgroundColor: '#fff1f6',
     color: '#3b2732', colorFaded: '#7d5f6e', dividerColor: '#f5dbe6', selectedColor: '#fde3ee',
@@ -62,62 +76,50 @@ const themes = [
   } },
 ];
 
-module.exports = function planPinkThemes(source) {
-  const lib = path.join(source, 'packages/lib');
-  const edits = new Map();
-  const read = file => edits.has(file) ? edits.get(file) : fs.readFileSync(file, 'utf8');
-  function insertAfter(file, anchor, lines) {
-    let text = read(file);
-    const missing = lines.filter(line => !text.includes(line.trim()));
-    if (!missing.length) return;
-    if (missing.length !== lines.length) throw Error('Partially applied pink themes in ' + path.basename(file));
-    const at = text.indexOf(anchor);
-    if (at < 0 || text.indexOf(anchor, at + 1) >= 0) throw Error('Pink theme anchor not unique in ' + path.basename(file) + ': ' + anchor);
-    const lineStart = text.lastIndexOf('\n', at) + 1;
-    const indent = /^[\t ]*/.exec(text.slice(lineStart))[0];
-    const end = text.indexOf('\n', at) + 1;
-    edits.set(file, text.slice(0, end) + lines.map(line => indent + line + '\n').join('') + text.slice(end));
-  }
-  const setting = path.join(lib, 'models/Setting.ts');
+module.exports = function planPinkThemes(edits) {
+  const { read, replace, addImport, write } = edits;
+  const features = "import morpheFeatures from '@joplin/lib/morpheFeatures';";
+  const setting = 'lib/models/Setting.ts';
   const used = new Set([...read(setting).matchAll(/public static THEME_[A-Z_]+ = (\d+);/g)].map(m => +m[1]));
-  for (const t of themes) {
-    if (used.has(t.id) && !read(setting).includes(`THEME_${t.constant.slice(6)} = ${t.id};`))
-      throw Error('Theme id ' + t.id + ' already used upstream');
-  }
-  insertAfter(setting, 'public static THEME_BLUSH_PINK = 23;',
-    themes.map(t => `public static ${t.constant} = ${t.id};`));
-  insertAfter(path.join(lib, 'models/settings/builtInMetadata.ts'), "output[Setting.THEME_BLUSH_PINK] = 'Blush Pink';",
-    themes.map(t => `output[Setting.${t.constant}] = '${t.label}';`));
-  const themeFile = path.join(lib, 'theme.ts');
-  insertAfter(themeFile, "import theme_blushPink from './themes/blushPink';",
-    themes.map(t => `import theme_${t.module} from './themes/${t.module}';`));
-  insertAfter(themeFile, '[Setting.THEME_BLUSH_PINK]: theme_blushPink,',
-    themes.map(t => `[Setting.${t.constant}]: theme_${t.module},`));
+  for (const t of themes) if (used.has(t.id)) throw Error('Theme id ' + t.id + ' already used upstream');
+  const oled = '\tpublic static THEME_OLED_DARK = 22;\n';
+  replace(setting, oled, oled + themes.map(t => `\tpublic static ${t.constant} = ${t.id};\n`).join(''));
+
+  const metadata = 'lib/models/settings/builtInMetadata.ts';
+  addImport(metadata, features.replace('@joplin/lib/', '../../'));
+  const label = "\t\toutput[Setting.THEME_OLED_DARK] = _('OLED Dark');\n";
+  replace(metadata, label, label + '\t\tif (morpheFeatures.themes) {\n'
+    + themes.map(t => `\t\t\toutput[Setting.${t.constant}] = '${t.label}';\n`).join('') + '\t\t}\n');
+
+  const theme = 'lib/theme.ts';
+  addImport(theme, features.replace('@joplin/lib/', './'));
+  for (const t of themes) addImport(theme, `import theme_${t.module} from './themes/${t.module}';`);
+  const last = '\t[Setting.THEME_OLED_DARK]: theme_oledDark,\n';
+  replace(theme, last, last + '\t...(morpheFeatures.themes ? {\n'
+    + themes.map(t => `\t\t[Setting.${t.constant}]: theme_${t.module},\n`).join('') + '\t} : {}),\n');
+  // A saved id that is not available (themes left out later) would stop the app at startup.
+  replace(theme, '\tif (!themes[themeId]) throw new Error(`Invalid theme ID: ${themeId}`);\n',
+    '\tif (!themes[themeId]) return { ...themes[Setting.THEME_LIGHT] };\n');
+  replace(theme, 'withDerivedColors(themes[themeId])', 'withDerivedColors(themeById(themeId))');
+
   // Status bar icons were always white; follow the header luminance instead so
   // a baby pink header keeps readable (dark) icons. Other themes are unchanged.
-  const root = path.join(source, 'packages/app-mobile/root.tsx');
-  const before = "const statusBarStyle = 'light-content';";
-  const after = "const statusBarStyle = morpheIsLightColor(theme.backgroundColor2) ? 'dark-content' : 'light-content';";
-  const helper = 'const morpheIsLightColor = (hex: string) => { const m = /^#([0-9a-f]{6})$/i.exec(hex || \'\'); if (!m) return false;'
+  const root = 'app-mobile/root.tsx';
+  replace(root, "const statusBarStyle = 'light-content';",
+    "const statusBarStyle = morpheIsLightColor(theme.backgroundColor2) ? 'dark-content' : 'light-content';");
+  const logger = /^const logger = .*$/m.exec(read(root));
+  if (!logger) throw Error('Unsupported root.tsx layout');
+  replace(root, logger[0], 'const morpheIsLightColor = (hex: string) => { const m = /^#([0-9a-f]{6})$/i.exec(hex || \'\'); if (!m) return false;'
     + ' const [r, g, b] = [0, 2, 4].map(i => { const c = parseInt(m[1].slice(i, i + 2), 16) / 255;'
     + ' return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });'
-    + ' return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4; };';
-  let rootText = read(root);
-  if (!rootText.includes(after)) {
-    if (rootText.split(before).length !== 2) throw Error('Unsupported status bar layout in root.tsx');
-    const firstImport = rootText.search(/^const logger = /m);
-    if (firstImport < 0) throw Error('Unsupported root.tsx layout');
-    rootText = rootText.replace(before, after);
-    rootText = rootText.slice(0, firstImport) + helper + '\n' + rootText.slice(firstImport);
-    edits.set(root, rootText);
-  }
+    + ` return 0.2126 * r + 0.7152 * g + 0.0722 * b > ${module.exports.statusBarThreshold}; };\n` + logger[0]);
+
   for (const t of themes) {
     const body = Object.entries(t.colors).map(([k, v]) => `\t${k}: '${v}',`).join('\n');
-    edits.set(path.join(lib, 'themes', t.module + '.ts'),
-      `import base from './${t.base}';\nimport { Theme } from './type';\n\n// Morphe pink theme.\n`
+    write(`lib/themes/${t.module}.ts`,
+      `import base from './${t.base}';\nimport { Theme } from './type';\n\n// Morphe: pink theme.\n`
       + `const theme: Theme = {\n\t...base,\n${body}\n};\nexport default theme;\n`);
   }
-  return () => { for (const [file, text] of edits) fs.writeFileSync(file, text); };
 };
 module.exports.themes = themes;
 module.exports.statusBarThreshold = 0.4;

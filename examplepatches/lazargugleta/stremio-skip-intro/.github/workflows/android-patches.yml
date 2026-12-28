@@ -1,0 +1,53 @@
+name: Android patches
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build and check phone patches
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ./gradlew :patches:buildAndroid :patches:generatePatchesList --no-daemon --stacktrace
+          sdk=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          javac -cp "$sdk" -d build/checks extensions/extension/src/main/java/io/github/osamudazai666/skipintro/*.java test/PhoneChecks.java
+          java -ea -cp "build/checks:$sdk" io.github.osamudazai666.skipintro.PhoneChecks
+          version=$(sed -n 's/^version *= *//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$GITHUB_REF_NAME" == "android-v$version" ]]
+          fi
+          jq -e --arg v "$version" '.version == $v and any(.patches[].compatiblePackages[]; .packageName == "com.stremio.one")' patches-list.json
+          bundle="patches/build/libs/patches-$version.mpp"
+          unzip -t "$bundle" classes.dex extensions/extension.mpe
+          cp "$bundle" "skip-intro-patches-$version.mpp"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skip-intro-patches
+          path: |
+            android/skip-intro-patches-*.mpp
+            android/patches-list.json
+          if-no-files-found: error
+          retention-days: 1

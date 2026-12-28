@@ -62,7 +62,7 @@ public final class BlockAuthorService {
      * one the stock app makes. On 48.2.3 the menu's Block confirm ({@code LX/0NCF.invoke}) calls
      * {@code UserProfileBlockVM.tQ0(context, 1, uid, 4, secUid)} and its Unblock
      * ({@code ProfileNavbarMoreProtocol.handleMsg}) calls {@code tQ0(context, 0, uid, 0, secUid)};
-     * both reach {@code LX/0S4W.LJJIIZI(type, source, uid, secUid)}, which calls
+     * both reach {@code LX/0MBX.LJJIIZI(type, source, uid, secUid)}, which calls
      * {@code BlockService.block(uid, secUid, type, source).execute()}.
      */
     static final int SOURCE_PROFILE_BLOCK = 4;

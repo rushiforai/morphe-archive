@@ -11,7 +11,7 @@ A personal [Morphe](https://morphe.software/) patch bundle covering several Andr
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.9.0-dev.9](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.9.0-dev.9)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**112 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.0](https://gitlab.com/slyakot/slyakot-patches/-/releases/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**112 patches** across **11 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

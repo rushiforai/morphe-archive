@@ -30,6 +30,7 @@ public final class PebbleBridge {
     private static final String PREF_LAST_OPENED_SCORECARD = "last_opened_scorecard";
     // How long a started watchapp gets to contact the phone before it counts as not installed.
     private static final long WATCHAPP_RESPONSE_TIMEOUT_MS = 20_000;
+    private static final long NO_ID = Long.MIN_VALUE;
 
     private static Context context;
     private static Handler bridgeHandler;
@@ -137,7 +138,9 @@ public final class PebbleBridge {
         WatchappPrompt.markWatchappSeen();
         if (manager == null || bridgeHandler == null) return false;
         int type = (int) data.getNumber(KEY_MSG_TYPE, -1);
-        int player = (int) data.getNumber(KEY_PLAYER, -1);
+        int position = (int) data.getNumber(KEY_PLAYER, -1);
+        long playerId = data.getNumber(KEY_PLAYER_ID, NO_ID);
+        long roundId = data.getNumber(KEY_ROUND_ID, NO_ID);
         int hole = (int) data.getNumber(KEY_HOLE, -1);
         int score = (int) data.getNumber(KEY_SCORE, -1);
 
@@ -148,7 +151,12 @@ public final class PebbleBridge {
                 return;
             }
             if (round == null || hole < 0 || hole >= round.holeIndexes.length) return;
+            if (roundId != NO_ID && roundId != round.id()) {
+                Log.i(TAG, "Ignoring a change for another round");
+                return;
+            }
             int holeIndex = round.holeIndexes[hole];
+            int player = playerId == NO_ID ? position : round.playerPositionOf((int) playerId);
 
             if (type == MSG_SET_SCORE && player >= 0 && player < round.entryIds.length && score >= 0) {
                 String entryId = round.entryIds[player];

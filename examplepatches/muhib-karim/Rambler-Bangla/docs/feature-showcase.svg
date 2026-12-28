@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v44.4.2 — 6-Pillar Feature Overview</title>
-  <desc id="desc">Six-pillar visual overview of Rambler Bangla v44.4.2: AI Studio 2.0 &amp; Visual Voice Animations Studio across Reorderable Floating Voice Toolbar with Full-Area Glow, Customizable Settings Target &amp; Shrinkable Circular Orb with Auto-Hide Split Wings (Backspace + Enter), Live Voice Control &amp; GTA 5 Radial Wheel, 3-Mode Bangla &amp; Mixed Engine (RBLM v5, RBLR v2, RBCS v2, RBPN v2 in 14.43 MB flat arrays), 56 Zero-Alloc Waveforms &amp; Orb Borders, 70 Morphe 2.6 Patches, and Privacy-First SHA-256 OTA (with Offline Voice Mode (Beta), Zipformer2 Bangla + keyboard-language sync, Undo-on-typing fix, localized Bengali digits keypad, and full opt-in Qwen3 0.6B/1.7B On-Device Bangla AI).</desc>
+  <title id="title">Rambler Bangla v44.4.12 — Product feature overview</title>
+  <desc id="desc">Six-card product overview of Rambler Bangla v44.4.12 covering the voice orb and floating toolbar, hands-free voice control, three Bangla typing modes, voice visualizers and sounds, everyday keyboard tools, and privacy plus verified updates.</desc>
   <defs>
     <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -15,8 +15,8 @@
   <rect width="1280" height="560" rx="22" fill="url(#canvas)"/>
   <rect x="0.75" y="0.75" width="1278.5" height="558.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
 
-  <text x="40" y="48" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Inside Rambler Bangla <tspan fill="#FBBF24">v44.4.2</tspan></text>
-  <text x="40" y="75" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="500" fill="#94A3B8">70 Morphe 2.6 Patches for Gboard 18.5.4 · Floating Voice Orb &amp; GTA 5 Wheel · 3-Mode Bangla Voice · Zero Telemetry</text>
+  <text x="40" y="48" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Inside Rambler Bangla <tspan fill="#FBBF24">v44.4.12</tspan></text>
+  <text x="40" y="75" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="500" fill="#94A3B8">Voice-first Bangla typing for Gboard 18.5.4 · Private by default · Works offline</text>
 
     <g transform="translate(40 104)">
       <rect width="384" height="200" rx="16" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.35"/>
@@ -29,13 +29,13 @@
       <line x1="-3.4" y1="8.6" x2="3.4" y2="8.6" stroke="#38BDF8" stroke-width="1.85" stroke-linecap="round"/>
       <path d="M 7.8 -9.4 L 8.6 -6.9 L 11.1 -6.1 L 8.6 -5.3 L 7.8 -2.8 L 7.0 -5.3 L 4.5 -6.1 L 7.0 -6.9 Z" fill="#FBBF24"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#38BDF8" letter-spacing="0.6">v44.4.2 · VISUAL STUDIO</text>
-      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Orb &amp; Reorderable Toolbar</text>
-      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Full-Bar Glow, Auto-Hide Wings ([ ⌫ ] &amp; [ ↵ ]),</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">same-cursor wake, customizable ⚙ Settings &amp;</text>
-      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">long-tap drag-to-reorder all 8 toolbar buttons.</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#38BDF8" letter-spacing="0.6">v44.4.12 · VOICE ORB</text>
+      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Voice Orb &amp; Floating Toolbar</text>
+      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">A draggable voice toolbar, compact orb, and</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">quick hold wheel — without covering your chat.</text>
+      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Reorder buttons and match your keyboard theme.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
-      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#38BDF8">Lives inside Gboard IME · Zero overlay perms</text>
+      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#38BDF8">Works inside Gboard · No overlay permissions</text>
     </g>    <g transform="translate(448 104)">
       <rect width="384" height="200" rx="16" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.35"/>
       <rect x="18" y="0" width="348" height="3.2" rx="1.6" fill="#FBBF24" fill-opacity="0.85"/>
@@ -44,13 +44,13 @@
       <path d="M -5.8 -2.2 L 1.8 -2.2 A 4.8 4.8 0 1 1 1.8 7.4 L -3.5 7.4" fill="none" stroke="#FBBF24" stroke-width="1.85" stroke-linecap="round"/>
       <path d="M -3.2 -5.5 L -6.8 -2.2 L -3.2 1.1" fill="none" stroke="#FBBF24" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#FBBF24" letter-spacing="0.6">v44.4.2 · HANDS-FREE EDITING</text>
-      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Live Voice Control &amp; GTA 5 Wheel</text>
-      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Top-split Toolbar + Settings wheel, + Langs</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">shortcut, zero-flash languages, Undo &amp; Enter —</text>
-      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">plus live EN &amp; Bangla hands-free voice edits.</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#FBBF24" letter-spacing="0.6">v44.4.12 · HANDS-FREE</text>
+      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Hands-free voice control</text>
+      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Say undo, delete, send, or start a new line in</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">English or Bangla. Get instant visual feedback</text>
+      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">and keep your flow without reaching for a key.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
-      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#FBBF24">185 ms radial bloom · Live action confirmation</text>
+      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#FBBF24">Quick radial menu · Clear action feedback</text>
     </g>    <g transform="translate(856 104)">
       <rect width="384" height="200" rx="16" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.35"/>
       <rect x="18" y="0" width="348" height="3.2" rx="1.6" fill="#34D399" fill-opacity="0.85"/>
@@ -58,13 +58,13 @@
       <g transform="translate(37 35)"><g transform="scale(0.950)">
       <path d="M -5.5 0.3 L -1.6 4.2 L 6.0 -4.2" fill="none" stroke="#34D399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#34D399" letter-spacing="0.6">100% ON-DEVICE · &lt;1 ms MEAN</text>
-      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">3-Mode Bangla &amp; Mixed Engine</text>
-      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">150,887-word BD lexicon, RBLM v5 (116 BERT</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">confusables), RBLR v2 (16,412 loan repairs) &amp;</text>
-      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Viterbi RBCS v2 + RBPN v2 CRFs in 14.43 MB.</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#34D399" letter-spacing="0.6">ON-DEVICE · THREE MODES</text>
+      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Three natural Bangla modes</text>
+      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Pure Bangla, mixed Bangla-English, or untouched</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">English. Clean spelling, punctuation, and digits</text>
+      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">work on-device with no account or API key.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
-      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#34D399">6,726 V37-V40 cases · 0.00% pure-English FP</text>
+      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#34D399">Works offline · No required downloads</text>
     </g>    <g transform="translate(40 324)">
       <rect width="384" height="200" rx="16" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.35"/>
       <rect x="18" y="0" width="348" height="3.2" rx="1.6" fill="#818CF8" fill-opacity="0.85"/>
@@ -73,13 +73,13 @@
       <circle cx="0" cy="0" r="7.5" fill="none" stroke="#A5B4FC" stroke-width="1.65" stroke-dasharray="3.2 2.2"/>
       <circle cx="0" cy="0" r="3.4" fill="#A5B4FC"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#818CF8" letter-spacing="0.6">ZERO-ALLOC VISUALIZERS &amp; AUDIO</text>
-      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">56 Waveforms &amp; Orb Borders</text>
-      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">29 Listening + 27 Processing — 3×5 Full-Area Matrix,</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Plasma &amp; 3D Spheres + Perplexity, Gemini, Claude,</text>
-      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">280 ms Commit Sweep &amp; 5 44.1 kHz sounds.</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#818CF8" letter-spacing="0.6">SMOOTH VISUALS &amp; SOUND</text>
+      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Voice visualizers &amp; sounds</text>
+      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Choose from 56 smooth listening and processing</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">styles, from subtle waveforms to full-screen</text>
+      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">LED, plasma, and 3D looks, plus five sounds.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
-      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#818CF8">0 per-frame allocs · Reduce-motion aware</text>
+      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#818CF8">Respects reduced motion · Smooth at 60fps</text>
     </g>    <g transform="translate(448 324)">
       <rect width="384" height="200" rx="16" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.35"/>
       <rect x="18" y="0" width="348" height="3.2" rx="1.6" fill="#38BDF8" fill-opacity="0.85"/>
@@ -95,13 +95,13 @@
       <rect x="1.7" y="-0.4" width="2.2" height="2" rx="0.6" fill="#7DD3FC"/>
       <rect x="-4.8" y="2.8" width="9.6" height="1.8" rx="0.8" fill="#7DD3FC"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#38BDF8" letter-spacing="0.6">70 MORPHE 2.6 PATCHES · GBOARD 18.5.4</text>
-      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">GboardWu · QuickJS · PixelBoard</text>
-      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Second Toolbar Row, QuickJS v0.18 Snippets &amp;</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Scripts, Hide Accents, Unlimited Undo/Translate,</text>
-      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Spell Chips, Strip 2.0, Calculator 2.0 &amp; Row Swipe.</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#38BDF8" letter-spacing="0.6">EVERYDAY TYPING TOOLS</text>
+      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Everyday Gboard power tools</text>
+      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Clipboard search, unlimited history, snippets,</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">inline calculator, undo/redo, row swipe, emoji</text>
+      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">shortcuts, and a clean second toolbar row.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
-      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#38BDF8">Top strip drag-remove · Emoji Kitchen Browse</text>
+      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#38BDF8">70 focused fixes &amp; enhancements</text>
     </g>    <g transform="translate(856 324)">
       <rect width="384" height="200" rx="16" fill="url(#card)" stroke="#1E3A5F" stroke-width="1.35"/>
       <rect x="18" y="0" width="348" height="3.2" rx="1.6" fill="#34D399" fill-opacity="0.85"/>
@@ -112,12 +112,12 @@
       <circle cx="0" cy="0" r="1.4" fill="#6EE7B7"/>
       <circle cx="4.2" cy="0" r="1.4" fill="#6EE7B7"/>
     </g></g>
-      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#34D399" letter-spacing="0.6">FAIL-CLOSED PRIVACY &amp; UPDATES</text>
-      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Zero Telemetry &amp; SHA-256 OTA</text>
-      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Strict password, PIN, OTP, incognito &amp; Direct</text>
-      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Boot CE isolation, AMOLED #000000 toggle, 5 MB</text>
-      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">JSON/ZIP backups &amp; 1-tap SHA256SUMS.txt OTA.</text>
+      <text x="66" y="31" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.2" font-weight="700" fill="#34D399" letter-spacing="0.6">PRIVACY &amp; UPDATES</text>
+      <text x="66" y="51" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.8" font-weight="800" fill="#F8FAFC">Private by default</text>
+      <text x="20" y="84" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">Your core typing runs on your phone. Password,</text>
+      <text x="20" y="104" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">PIN, OTP, banking, and incognito fields stay</text>
+      <text x="20" y="124" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#CBD5E1">protected. Extras stay off until you enable them.</text>
       <rect x="20" y="148" width="344" height="32" rx="9" fill="#060F1E" stroke="#1A3254"/>
-      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#34D399">Source-only git repo · GPLv3 open source</text>
+      <text x="192" y="168.5" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#34D399">Zero telemetry · Verified in-app updates</text>
     </g>
 </svg>

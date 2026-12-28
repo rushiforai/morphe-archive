@@ -184,12 +184,12 @@ public final class UnsendPicking {
     static int tickAll(View root, boolean on) {
         Picking at = last;
         if (at == null) {
-            android.util.Log.i("HushMessenger", "unsend_more: Select all found no message picked yet");
+            Settings.searchMissed(KEY, "Select all found no message picked yet");
             return 0;
         }
         Object who = at.picker.get(), key = at.key.get(), sink = at.sink.get(), held = at.message.get();
         if (who == null || sink == null || held == null) {
-            android.util.Log.i("HushMessenger", "unsend_more: Select all lost the picked message (picker " + (who != null)
+            Settings.searchMissed(KEY, "Select all lost the picked message (picker " + (who != null)
                 + ", sink " + (sink != null) + ", message " + (held != null) + ")");
             return 0;
         }
@@ -204,8 +204,8 @@ public final class UnsendPicking {
             UnsendMore.trace = null;
         }
         if (messages.isEmpty()) {
-            android.util.Log.i("HushMessenger", "unsend_more: Select all found no messages next to the picked "
-                + held.getClass().getName() + (heldId == null ? " (no id)" : "") + ", searched " + seen);
+            Settings.searchMissed(KEY, "Select all found no messages next to " + held.getClass().getName()
+                + (heldId == null ? " (no id)" : "") + ": " + seen);
         }
         IdentityHashMap<Object, Boolean> done = new IdentityHashMap<>();
         ticking = true;

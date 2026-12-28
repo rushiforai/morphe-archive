@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-18.
  */
@@ -18,6 +19,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
@@ -32,6 +35,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
@@ -111,6 +115,25 @@ public class GlassMinimalMiniplayerTest {
         assertSame(MINIMAL_BAR, GlassMinimalMiniplayer.resolveType(MINIMAL, true));
         assertSame(MINIMAL_BAR_2, GlassMinimalMiniplayer.resolveType(MINIMAL_BAR_2, true));
         assertSame(MiniplayerType.MODERN_4, GlassMinimalMiniplayer.resolveType(MiniplayerType.MODERN_4, false));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void unsupportedRendererStillPaintsAnOverlayWithoutBlackingOutTheVideo() throws Exception {
+        var context = installAppContext();
+        View container = new View(context);
+        View player = new View(context);
+        player.layout(0, 0, 220, 56);
+        GlassMinimalMiniplayer glass = new GlassMinimalMiniplayer(container, true);
+        glass.update(player, true);
+
+        Bitmap pixels = Bitmap.createBitmap(320, 96, Bitmap.Config.ARGB_8888);
+        Drawable background = container.getBackground();
+        background.setBounds(0, 0, pixels.getWidth(), pixels.getHeight());
+        background.draw(new Canvas(pixels));
+        assertTrue(Color.alpha(pixels.getPixel(110, 28)) > 0);
+        assertEquals(Color.TRANSPARENT, pixels.getPixel(300, 28));
+        glass.release();
     }
 
     @Test

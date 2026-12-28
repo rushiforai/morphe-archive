@@ -2,11 +2,20 @@ package app.hushmessenger.extension;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Looper;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -34,6 +43,7 @@ public class ViewOnceSaveTest {
     private ActivityController<Activity> controller;
     private Activity activity;
     private final List<String> written = new ArrayList<>();
+    private final List<Bitmap> pictures = new ArrayList<>();
     /** Whether the Save button was out of the picture each time the window was copied. */
     private final List<Boolean> hidden = new ArrayList<>();
     private Bitmap taken;
@@ -45,9 +55,13 @@ public class ViewOnceSaveTest {
         Settings.hookErrors.clear();
         CrashGuard.resetForTests();
         written.clear();
+        pictures.clear();
         hidden.clear();
         ViewOnceSave.writes = Runnable::run;
-        ViewOnceSave.gallery = (context, name, picture) -> written.add(name);
+        ViewOnceSave.gallery = (context, name, picture) -> {
+            written.add(name);
+            pictures.add(picture);
+        };
         ViewOnceSave.shot = (window, got) -> {
             View pill = pill(window);
             hidden.add(pill == null || pill.getVisibility() != View.VISIBLE);
@@ -59,6 +73,7 @@ public class ViewOnceSaveTest {
 
     @After public void close() {
         ViewOnceSave.shot = ViewOnceSave::capture;
+        ViewOnceSave.surfaceShot = ViewOnceSave::captureSurface;
         ViewOnceSave.gallery = new ViewOnceSave.SharedPictures();
         controller.close();
     }
@@ -180,6 +195,123 @@ public class ViewOnceSaveTest {
         assertTrue(written.isEmpty());
         assertTrue(Settings.hookErrors.containsKey(ViewOnceSave.KEY));
         assertEquals(View.VISIBLE, pill.getVisibility());
+    }
+
+    /** Like the image library's own drawables, which keep the picture a few fields down behind their layers. */
+    static final class Layers extends Drawable {
+        private final Drawable[] layers;
+        Layers(Drawable... layers) { this.layers = layers; }
+        @Override public void draw(Canvas canvas) {}
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
+
+    static final class Holding extends Drawable {
+        private final Object reference;
+        Holding(Object reference) { this.reference = reference; }
+        @Override public void draw(Canvas canvas) {}
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+    }
+
+    static final class Reference {
+        private final Object value;
+        Reference(Object value) { this.value = value; }
+    }
+
+    static final class Decoded {
+        private final Bitmap bitmap;
+        Decoded(Bitmap bitmap) { this.bitmap = bitmap; }
+    }
+
+    /** The viewer's screen: a message box under the media, the way Messenger draws its own over and under the photo. */
+    private void viewerShows(View media, int width, int height) {
+        FrameLayout screen = new FrameLayout(activity);
+        screen.addView(media, new FrameLayout.LayoutParams(width, height));
+        View messageBox = new View(activity);
+        screen.addView(messageBox, new FrameLayout.LayoutParams(-1, 60, android.view.Gravity.BOTTOM));
+        activity.setContentView(screen);
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 480, 800);
+    }
+
+    private ImageView photo(Drawable drawable) {
+        ImageView view = new ImageView(activity);
+        view.setImageDrawable(drawable);
+        return view;
+    }
+
+    private void tapSave() {
+        on(true, true);
+        View pill = viewerOpens();
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 480, 800);
+        pill.performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(View.VISIBLE, pill.getVisibility());
+        assertTrue(pill.isEnabled());
+    }
+
+    @Test public void aPhotoIsSavedAsItsOwnPictureWithoutTheScreenAroundIt() {
+        Bitmap original = Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888);
+        original.eraseColor(0xFF336699);
+        Bitmap blur = Bitmap.createBitmap(8, 6, Bitmap.Config.ARGB_8888);
+        Drawable shown = new Layers(new ColorDrawable(0xFF000000), new BitmapDrawable(activity.getResources(), blur),
+            new Holding(new Reference(new Decoded(original))));
+        viewerShows(photo(shown), -1, -1);
+        tapSave();
+
+        assertEquals(1, written.size());
+        assertTrue("the window isn't copied", hidden.isEmpty());
+        Bitmap kept = pictures.get(0);
+        assertEquals("the biggest picture behind the photo, not its placeholder", 40, kept.getWidth());
+        assertEquals(30, kept.getHeight());
+        assertEquals(0xFF336699, kept.getPixel(5, 5));
+        assertNotSame("a copy, so the viewer can let go of its own", original, kept);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void anIconIsNeverTakenForThePhoto() {
+        Bitmap avatar = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888);
+        viewerShows(photo(new BitmapDrawable(activity.getResources(), avatar)), 48, 48);
+        tapSave();
+
+        assertEquals(List.of(true), hidden);
+        assertSame("the window copy, as before", taken, pictures.get(0));
+    }
+
+    @Test public void aPhotoViewWithNoPictureYetFallsBackToTheWindow() {
+        viewerShows(photo(new Layers(new ColorDrawable(0xFF000000))), -1, -1);
+        tapSave();
+
+        assertEquals(List.of(true), hidden);
+        assertSame(taken, pictures.get(0));
+    }
+
+    @Test public void aVideoKeepsTheFrameOffItsSurfaceOrElseTheWindow() {
+        Bitmap frame = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888);
+        List<SurfaceView> asked = new ArrayList<>();
+        ViewOnceSave.surfaceShot = (surface, got) -> {
+            asked.add(surface);
+            got.shot(frame);
+        };
+        SurfaceView video = new SurfaceView(activity);
+        viewerShows(video, -1, -1);
+        tapSave();
+        assertEquals(List.of(video), asked);
+        assertTrue(hidden.isEmpty());
+        assertSame(frame, pictures.get(0));
+
+        ViewOnceSave.surfaceShot = (surface, got) -> got.shot(null);
+        View pill = pill(activity.getWindow());
+        pill.performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a surface that can't be copied leaves the window copy", List.of(true), hidden);
+        assertSame(taken, pictures.get(1));
     }
 
     /** The name has to sort by when it was saved and tell two pictures apart. */

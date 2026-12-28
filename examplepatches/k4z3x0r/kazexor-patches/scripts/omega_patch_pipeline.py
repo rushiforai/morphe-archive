@@ -31,7 +31,8 @@ import zipfile
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from repo_paths import ROOT
+from anchor_coverage import CONTRACTS, check, digest
 SSOT_PATH = ROOT / "docs" / "compatibility" / "app-baseline.json"
 PIPELINE_DIR = ROOT / "build" / "omega-pipeline"
 INPUTS_DIR = PIPELINE_DIR / "inputs"
@@ -45,9 +46,8 @@ DEFAULT_LOCAL_TEST_KS = pathlib.Path.home() / ".kazexor" / "signing" / "kazexor-
 DEFAULT_LOCAL_TEST_PASS_FILE = pathlib.Path.home() / ".kazexor" / "signing" / "kazexor-local-test.pass"
 
 CLONE_PATCH_NAMES: Dict[str, str] = {
-    "capcut": "CapCut Isolated Workspace",
     "warp1111": "WARP Side-by-Side Clone Package",
-    "booking": "Booking Side-by-Side Clone Package",
+    "booking": "Booking Isolated Travel Profile",
     "duolingo": "Duolingo Side-by-Side Clone Package",
     "facebook": "Facebook Side-by-Side Clone Package",
     "fblite": "Facebook Lite Side-by-Side Clone Package",
@@ -118,12 +118,14 @@ def prepare_stock_input(app_entry: Dict[str, Any]) -> Dict[str, Any]:
         )
 
     splits = sorted(p for p in app_dir.glob("split_*.apk") if p.is_file())
+    if len(splits) != baseline['splitCount']:
+        raise RuntimeError(f'Unexpected split inventory for {slug}')
     if slug == "messenger":
         if [p.name for p in splits] != ["split_executorch.apk"] or sha256_file(splits[0]) != baseline["executorchSha256"]:
             raise RuntimeError("Messenger requires the verified executorch split from the same installation")
     pinned = baseline.get("splitSha256")
-    if slug == "capcut" and not pinned:
-        raise RuntimeError("Missing verified CapCut split inventory")
+    if slug == "booking" and not pinned:
+        raise RuntimeError(f"Missing verified {slug} split inventory")
     if pinned is not None:
         if len(splits) != baseline["splitCount"] or {sp.name for sp in splits} != set(pinned):
             raise RuntimeError(f"Unexpected split inventory for {slug}")
@@ -141,7 +143,7 @@ def prepare_stock_input(app_entry: Dict[str, Any]) -> Dict[str, Any]:
 
     bundle_path = INPUTS_DIR / f"{slug}-{baseline['versionCode']}.apks"
     expected_members = ["base.apk"] + [s.name for s in splits]
-    rebuild = slug == "messenger" or not bundle_path.is_file()
+    rebuild = pinned is None or not bundle_path.is_file()
     if not rebuild:
         try:
             with zipfile.ZipFile(bundle_path, "r") as zf:
@@ -286,6 +288,7 @@ def patch_single_app(
     cmd = [
         "java",
         "-Xmx5g",
+        "-Dkazexor.anchorCoverage=true",
         "-jar",
         str(morphe_jar),
         "patch",
@@ -316,7 +319,8 @@ def patch_single_app(
                             "-e=Messenger Advertising ID Opt-out"])
 
     for en in extra_enables:
-        cmd.append(f"-e={en}")
+        if f"-e={en}" not in cmd:
+            cmd.append(f"-e={en}")
     for dis in extra_disables:
         cmd.append(f"-d={dis}")
 
@@ -353,7 +357,7 @@ def patch_single_app(
             if clone_mode:
                 align_and_sign_with_local_keystore(out_apk, zipalign_bin, apksigner_bin)
             sig_info = verify_alignment_and_signature(out_apk, zipalign_bin, apksigner_bin)
-            # minSdk < 24 (e.g. CapCut minSdk=23) requires v1 JAR MANIFEST.MF in addition to v2/v3
+            # minSdk < 24 (e.g. minSdk=23) requires v1 JAR MANIFEST.MF in addition to v2/v3
             if not sig_info.get("apksignerPass") and "Missing META-INF/MANIFEST.MF" in (sig_info.get("apksignerError") or ""):
                 align_and_sign_with_local_keystore(out_apk, zipalign_bin, apksigner_bin)
                 sig_info = verify_alignment_and_signature(out_apk, zipalign_bin, apksigner_bin)
@@ -361,7 +365,7 @@ def patch_single_app(
         out_sha256 = sha256_file(out_apk)
 
     output_package = None
-    if slug == "capcut" and out_apk.is_file():
+    if out_apk.is_file():
         aapt = build_tools / ("aapt2.exe" if os.name == "nt" else "aapt2")
         badging = subprocess.run([str(aapt), "dump", "badging", str(out_apk)],
                                  capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
@@ -380,13 +384,29 @@ def patch_single_app(
         if any(tok in line for tok in ("PatchException", "SEVERE:", "Failed to apply", "Exception:", "Error:")):
             failed_steps.append(line.strip())
 
-    if slug == "capcut" and output_package != (pkg + ".x0r" if clone_mode else pkg):
-        failed_steps.append(f"Unexpected CapCut output package {output_package!r}")
+    if not output_package or (not clone_mode and output_package != pkg) or (clone_mode and output_package == pkg):
+        failed_steps.append(f'Unexpected output package {output_package!r} for {mode_tag}')
 
+    coverage = {'status': 'NOT_RUN'}
+    if out_apk.is_file() and proc.returncode == 0:
+        try:
+            tool = build_tools / ('dexdump.exe' if os.name == 'nt' else 'dexdump')
+            required = {arg[3:] for arg in cmd if arg.startswith('-e=')}
+            catalog = json.loads((ROOT / 'patches-list.json').read_bytes())
+            required.update(p['name'] for p in catalog['patches'] if p['default'] and p['name'] not in extra_disables
+                            and any(cp['packageName'] == pkg and any(t.get('version') in (None, ver)
+                                    and not t.get('isExperimental') for t in cp['targets'])
+                                    for cp in p['compatiblePackages'] or []))
+            coverage = check(app_entry, out_apk, morphe_json, tool, log=combined_log, required=required)
+            failed_steps.extend(coverage['errors'])
+        except (ValueError, OSError, KeyError, TypeError, zipfile.BadZipFile) as exc:
+            coverage = {'status': 'FAIL', 'errors': [str(exc)]}
+            failed_steps.append(f'Anchor coverage: {exc}')
     success = (
-        proc.returncode == 0
+        coverage['status'] == 'PASS'
+        and not failed_steps
+        and proc.returncode == 0
         and out_apk.is_file()
-        and (slug != "capcut" or output_package == (pkg + ".x0r" if clone_mode else pkg))
         and isinstance(morphe_json, dict)
         and morphe_json.get("success") is True
         and not morphe_json.get("failedPatches")
@@ -399,13 +419,17 @@ def patch_single_app(
         "slug": slug,
         "appName": app_entry["appName"],
         "packageName": pkg,
-        **({"outputPackage": output_package} if slug == "capcut" else {}),
+        "outputPackage": output_package,
         "targetVersion": ver,
         "mode": mode_tag,
         "validateFlag": validate,
         "clonePatchEnabled": clone_patch_used,
+        "anchorCoverage": coverage,
+        "morpheReportSha256": digest(morphe_report) if morphe_report.is_file() else None,
+        "logSha256": digest(REPORTS_DIR / f"{slug}-{mode_tag}.log"),
         "mppArtifact": mpp_path.name,
         "mppSha256": sha256_file(mpp_path),
+        "stockSplitSha256": {n: digest(ROOT / 'apks' / slug / n) for n in prep['splitFiles']},
         "stockBaseSha256": prep["baseSha256"],
         "isSplitBundle": prep["isSplitBundle"],
         "splitCount": len(prep["splitFiles"]),
@@ -436,6 +460,7 @@ def main() -> int:
     ap.add_argument("--enable", action="append", default=[], help="Extra patch name to enable")
     ap.add_argument("--disable", action="append", default=[], help="Patch name to disable")
     ap.add_argument("--timeout", type=int, default=420, help="Per-app timeout in seconds")
+    ap.add_argument('--coverage-profile', action='store_true', help='Enable the registered reference patch set')
     args = ap.parse_args()
 
     ssot = json.loads(SSOT_PATH.read_text(encoding="utf-8"))
@@ -457,13 +482,21 @@ def main() -> int:
             print(f"ERROR: Unknown app slugs: {unknown}", file=sys.stderr)
             return 1
 
+    if not selected or len(selected) != len(set(selected)):
+        ap.error('Empty or duplicate app selection')
     print(f"[OMEGA PIPELINE] MPP={mpp_path.name} | mode={'clone' if args.clone else 'standard'} | validate={not args.no_validate} | apps={len(selected)}")
     results = []
     failures = 0
     for idx, slug in enumerate(selected, 1):
         app_entry = apps_by_slug[slug]
         print(f"  [{idx:02d}/{len(selected):02d}] Patching {app_entry['appName']} ({app_entry['activeBaseline']['versionName']})...", flush=True)
+        (REPORTS_DIR / f"{slug}-{'clone' if args.clone else 'standard'}-summary.json").unlink(missing_ok=True)
         try:
+            enables = list(args.enable)
+            if args.coverage_profile:
+                profile = json.loads(CONTRACTS.read_bytes())[app_entry['packageName']]
+                profile = profile.get('versions', {}).get(app_entry['activeBaseline']['versionName'], profile)
+                enables = sorted(set(enables) | set(profile['requiredPatches']))
             res = patch_single_app(
                 app_entry=app_entry,
                 mpp_path=mpp_path,
@@ -471,7 +504,7 @@ def main() -> int:
                 build_tools=args.build_tools,
                 clone_mode=args.clone,
                 validate=not args.no_validate,
-                extra_enables=args.enable,
+                extra_enables=enables,
                 extra_disables=args.disable,
                 timeout_sec=args.timeout,
             )

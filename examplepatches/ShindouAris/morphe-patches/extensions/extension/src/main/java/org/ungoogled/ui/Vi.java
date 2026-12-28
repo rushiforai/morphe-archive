@@ -52,6 +52,9 @@ public final class Vi {
         p("Light map", "Bản đồ sáng");
         p("Keeps the map light when menus are dark", "Giữ bản đồ sáng khi menu tối");
         p("120 refresh rate", "Tần số quét 120");
+        p("Clean navigation map", "Bản đồ dẫn đường tối giản");
+        p("Adds a button in navigation to hide place pins and surrounding street names while keeping the current and upcoming turn street names.",
+                "Thêm nút khi dẫn đường để ẩn địa điểm và tên đường phụ, vẫn giữ tên đường hiện tại và đoạn sắp rẽ.");
 
         // Hide telemetry.
         p("Sponsored content", "Nội dung được tài trợ");

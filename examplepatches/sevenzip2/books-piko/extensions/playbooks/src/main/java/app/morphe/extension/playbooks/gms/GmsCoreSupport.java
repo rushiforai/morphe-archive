@@ -48,13 +48,14 @@ public final class GmsCoreSupport {
 
     /** Package of the GmsCore the app was patched for. Replaced by the patch. */
     static String gmsCorePackage() {
-        return "app.revanced.android.gms";
+        return "app.morphe.android.gms";
     }
 
     /**
      * Injected where the account picker intent is built, for its CHOOSE_ACCOUNT actions.
-     * ReVanced GmsCore handles Google's action; MicroG RE handles it only under its own package
-     * ("app.revanced.android.gms.common.account.CHOOSE_ACCOUNT"). Use whichever GmsCore handles.
+     * ReVanced GmsCore handles Google's action; Morphe MicroG (formerly MicroG RE) handles it only
+     * under its own package ("app.morphe.android.gms.common.account.CHOOSE_ACCOUNT"). Use whichever
+     * GmsCore handles.
      */
     public static String accountPickerAction(String action) {
         try {

@@ -1,37 +1,61 @@
-# Experimental two-site routing patch
+# 修補內容 / The patches
 
-The Java core is compiled and tested locally against Android Studio's real dexlib2 3.0.9. The Kotlin Morphe adapter and `.mpp` build are **not yet verified**. No installable APK or `.mpp` is supplied.
+[English below](#english)
 
-The experiment adds a branch to `btxk.h()` and `qxa.b(...)`: when the vehicle provider is specifically `tql` (projected car information) and its vehicle enum is `CAR`, select the existing `TWO_WHEELER` mode. All other cases run the original code, including the original MOTORCYCLE feature-flag behavior. It does not change enum definitions, globally enable configuration flags, or alter the car-information getter.
+這個資料夾是 Google 地圖 `26.49.01.1032234246` 的修補內容。一般使用者不需要它：Pamogug 已經帶著建置好的成品，見[說明](../README.zh-TW.md)。舊版 1.0.3 的在 [`archive/v1.0.3/patch`](../archive/v1.0.3/patch)。
 
-The exact original method signatures, registers, instruction operands/references/branches, and exception regions are pinned with complete SHA-256 fingerprints. The adapter also restricts package, versionName and versionCode. Both methods are validated before mutation; repeated application is rejected.
+| 資料夾 | 內容 |
+|---|---|
+| `patches/src/main/kotlin/tw/maps` | 本專案的修補：Android Auto 的導航模式、大型重型機車、執法點的提示與顯示、短網址 |
+| `patches/src/main/kotlin/dutch` | 取自 Dutch App Patches 的修補，為 26.49 修改過 |
+| `patches/src/main/resources` | 執法點資料與資料來源 |
+| `extensions/maps`、`extensions/maps-gearslip` | 加進地圖裡的 Java 程式與它們的測試 |
+| `support` | 取自 Dutch App Patches，`extensions/maps` 用到的程式 |
+| `tools` | 整理執法點資料的程式，格式見 [`FORMAT.md`](tools/camera_points/FORMAT.md) |
+| `core` | 早期為 26.44 寫的實驗，建置時不會用到 |
 
-## Reproduce local tests
+## 建置與測試
 
-From the workspace root:
+需要 JDK 21、Android SDK（平台 37），以及一個有 `read:packages` 權限的 GitHub 權杖，設定方式見[從原始碼建置](../README.zh-TW.md#從原始碼建置)。
 
-```powershell
-.\scripts\test-core.ps1
+```sh
+./gradlew test
+./gradlew :patches:buildAndroid
 ```
 
-Outputs: `analysis/experiment/classes2.dex`, `classes4.dex`, `verification.txt`. These are analysis artifacts, **not installable packages**. The other original DEX files are untouched. Tests re-read both output DEX files and compare all method bodies against expected bodies, then interpret the modified selector/builder prefix for 64 mock-host cases. The interpreter is not ART or a routing engine.
+成品是 `patches/build/libs/patches-<版本>.mpp`，版本寫在 `gradle.properties`。建置 Pamogug 時會自動帶入。
 
-## Morphe build
+修補時會核對地圖裡的類別與方法。對不上就停止，所以別的地圖版本不能用。
 
-Versions follow the official template checked on 2026-11-07: Gradle 9.8.2, plugin 2.1.0, patcher 2.2.0, smali commit 4220ae75f7. This workspace only has Gradle 9.5.x cached. A compatible Gradle installation, Morphe dependencies, and any GitHub Packages credentials required by upstream must be available before:
+第三方程式與授權見 [NOTICE](../NOTICE)。
 
-```powershell
-gradle -p patch buildAndroid
+---
+
+## English
+
+This folder holds the patches for Google Maps `26.49.01.1032234246`. As a user you do not need it: Pamogug contains the finished patches, see the [guide](../README.md). Those of the old version 1.0.3 are in [`archive/v1.0.3/patch`](../archive/v1.0.3/patch).
+
+| Folder | Content |
+|---|---|
+| `patches/src/main/kotlin/tw/maps` | This project's patches: travel modes on Android Auto, large motorcycles, showing and announcing enforcement points, short links |
+| `patches/src/main/kotlin/dutch` | Patches taken from Dutch App Patches, changed for 26.49 |
+| `patches/src/main/resources` | The enforcement points and their sources |
+| `extensions/maps`, `extensions/maps-gearslip` | The Java code added to Maps, and its tests |
+| `support` | Code from Dutch App Patches that `extensions/maps` uses |
+| `tools` | The programs that compile the enforcement points; the format is in [`FORMAT.md`](tools/camera_points/FORMAT.md) |
+| `core` | An early experiment for 26.44, not used by the build |
+
+### Building and testing
+
+You need JDK 21, the Android SDK (platform 37), and a GitHub token with the `read:packages` permission. See [Building from source](../README.md#building-from-source) for how to set it up.
+
+```sh
+./gradlew test
+./gradlew :patches:buildAndroid
 ```
 
-No wrapper binary is fabricated or downloaded from an unverified source. Once dependencies are available, the Kotlin adapter must be compiled and tested using Morphe's actual patch application before treating any `.mpp` as usable. Source API references: [template example](https://github.com/MorpheApp/morphe-patches-template/blob/main/patches/src/main/kotlin/app/template/patches/example/ExamplePatch.kt), [context](https://github.com/MorpheApp/morphe-patcher/blob/main/src/main/kotlin/app/morphe/patcher/patch/BytecodePatchContext.kt), [MutableMethod](https://github.com/MorpheApp/morphe-patcher/blob/main/src/main/kotlin/app/morphe/patcher/util/proxy/mutableTypes/MutableMethod.kt).
+The result is `patches/build/libs/patches-<version>.mpp`. The version is in `gradle.properties`. The build of Pamogug takes it in by itself.
 
-## Limits requiring resolution
+Patching compares classes and methods of Maps with what it expects and stops if they do not match, so other versions of Maps cannot be used.
 
-- Actual MS700CL vehicle type has not been read. UNKNOWN, TRUCK and native MOTORCYCLE keep original behavior; this patch targets a head unit reporting CAR.
-- The selector now evaluates the vehicle provider earlier than the original feature-flag check. Provider initialization and connect/disconnect timing require a device test.
-- `tql` has a reset-to-UNKNOWN path; the lifecycle callback resets it before publishing false. This is static evidence, not a proof against stale state during every reconnect race.
-- When `qxa.b` reuses an existing `ybr`, it takes its existing request object. The experiment does not rewrite a pre-existing driving route. Cold starts and phone-to-AA handoff must be tested separately.
-- New request mode serialization is traced to `yff.p -> cjfo.c`. Java rerouting reuses route/request objects, but native/offline reroute and server results remain unverified.
-- The experiment does not provide rename/signing/AA-discovery support. Dutch's existing bridge targets a different Maps build; do not stack it without porting and verifying its source/license.
-- No on-device execution, ART verification, real road routing, or claim of 125cc route legality.
+Third-party software and licences are in [NOTICE](../NOTICE).

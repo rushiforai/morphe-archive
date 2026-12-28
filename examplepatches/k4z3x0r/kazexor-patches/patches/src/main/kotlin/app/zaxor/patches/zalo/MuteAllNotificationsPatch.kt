@@ -261,6 +261,7 @@ internal val muteAllNotificationsPatch = patch {
 
         registerTouched(PatchId.MUTE_ALL_NOTIFICATIONS, notification)
         registerChatInfoRowFeature(PatchId.MUTE_ALL_NOTIFICATIONS, MUTE_MENTION_ALL)
+        hookAutoMuteNewChats()
         attachZaxorSettings("attachMuteMentionAll")
     }
 }

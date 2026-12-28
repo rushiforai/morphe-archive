@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-10-25
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.videoplayer;
@@ -101,9 +102,40 @@ public final class PlayPauseIcons {
         return icon(original, null, baseName);
     }
 
+    // Delegate injection points. Return false to run YouTube's original animation or still icon.
+    public static boolean tryPlay(ImageView view) {
+        return trySet(view, null, PLAY);
+    }
+
+    public static boolean tryPause(ImageView view) {
+        return trySet(view, null, PAUSE);
+    }
+
+    public static boolean tryPauseToPlay(ImageView view) {
+        return trySet(view, PAUSE, PLAY);
+    }
+
+    public static boolean tryPlayToPause(ImageView view) {
+        return trySet(view, PLAY, PAUSE);
+    }
+
+    private static boolean trySet(ImageView view, @Nullable String fromName, String toName) {
+        Drawable styled = styledIcon(fromName, toName);
+        if (styled == null) return false;
+
+        view.setImageDrawable(styled);
+        return true;
+    }
+
     private static Drawable icon(Drawable original, @Nullable String fromName, String toName) {
+        Drawable styled = styledIcon(fromName, toName);
+        return styled == null ? original : styled;
+    }
+
+    @Nullable
+    private static Drawable styledIcon(@Nullable String fromName, String toName) {
         Drawable to = PlayerIcons.styledDrawable(toName);
-        if (to == null) return original;
+        if (to == null) return null;
 
         Drawable from = fromName == null ? null : PlayerIcons.styledDrawable(fromName);
         return from == null ? to : new Transition(from, to);

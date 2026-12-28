@@ -998,7 +998,7 @@ public final class Probe extends Instrumentation {
                         for (String name : new String[] {
                                 "com.bytedance.pitaya.api.mutilinstance.DelegateCoreProvider",
                                 "com.bytedance.pitaya.api.PitayaBootLoader"}) {
-                            // The APKMirror bundles (48.0.4, 48.3.3) leave Pitaya in df_pitaya, a
+                            // The APKMirror bundles (48.0.4, 48.3.4) leave Pitaya in df_pitaya, a
                             // module they don't carry, so an install from one has neither class.
                             Class<?> type;
                             try {
@@ -1198,7 +1198,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "layouts": {
                         // Every shown, on-screen view that draws a Layout of its own rather than
-                        // being a TextView (PineDrama's X.0OKh draws captions and descriptions this
+                        // being a TextView (PineDrama's X.0OK7 draws captions and descriptions this
                         // way), with its class, place, size, text size in px and the layout's
                         // lines and width. How the caption size was shown to stay off the other
                         // text; the text itself never leaves the phone.
@@ -1251,17 +1251,17 @@ public final class Probe extends Instrumentation {
                         break;
                     }
                     case "profileviewgates": {
-                        // What PineDrama 48.3.3 checks before it reports a profile view
+                        // What PineDrama 48.3.4 checks before it reports a profile view
                         // (ProfilePlatformViewModel.hR0 before ProfileViewerApiService.reportView),
-                        // read in this process: the feature gate X.0UEi.LIZ(), the under-16 flag
-                        // (X.0Xbb.LIZIZ() hands over the Under16Feature, LIZLLL() reads it),
+                        // read in this process: the feature gate X.0WXo.LIZ(), the under-16 flag
+                        // (X.0U7u.LIZIZ() hands over the Under16Feature, LIZLLL() reads it),
                         // the viewer's "profile_view_history" privacy value (1 reports), the
-                        // cooldown flag X.06eX and the follower cap X.0UMW it replaces, with the
-                        // signed-in user from X.0U7I.LIZ(). Names are this build's; each read says
+                        // cooldown flag X.06eV and the follower cap X.0WSf it replaces, with the
+                        // signed-in user from X.0Wa2.LIZ(). Names are this build's; each read says
                         // what it found or why it could not.
                         StringBuilder out = new StringBuilder();
                         String[][] reads = {
-                                {"featureGate", "X.0UEi", "LIZ"},
+                                {"featureGate", "X.0WXo", "LIZ"},
                         };
                         for (String[] read : reads) {
                             try {
@@ -1272,7 +1272,7 @@ public final class Probe extends Instrumentation {
                             }
                         }
                         try {
-                            Object feature = loader.loadClass("X.0Xbb").getMethod("LIZIZ").invoke(null);
+                            Object feature = loader.loadClass("X.0U7u").getMethod("LIZIZ").invoke(null);
                             out.append(" under16=").append(feature.getClass().getMethod("LIZLLL").invoke(feature));
                         } catch (Throwable failure) {
                             out.append(" under16=?(").append(failure.getClass().getSimpleName()).append(')');
@@ -1294,16 +1294,16 @@ public final class Probe extends Instrumentation {
                             out.append(" privacy=?(").append(failure.getClass().getSimpleName()).append(": ").append(failure.getMessage()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.06eX").getField("LIZ").get(null);
+                            Object lazy = loader.loadClass("X.06eV").getField("LIZ").get(null);
                             out.append(" cooldownFlag=").append(lazy.getClass().getMethod("getValue").invoke(lazy));
                         } catch (Throwable failure) {
                             out.append(" cooldownFlag=?(").append(failure.getClass().getSimpleName()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.0UMW").getField("LIZIZ").get(null);
+                            Object lazy = loader.loadClass("X.0WSf").getField("LIZIZ").get(null);
                             Object config = lazy.getClass().getMethod("getValue").invoke(lazy);
                             Object cap = config == null ? null : config.getClass().getField("enabledMaxFollowers").get(config);
-                            Object me = loader.loadClass("X.0U7I").getMethod("LIZ").invoke(null);
+                            Object me = loader.loadClass("X.0Wa2").getMethod("LIZ").invoke(null);
                             Object followers = me == null ? null : me.getClass().getField("historyMaxFollowerCount").get(me);
                             out.append(" followerCap=").append(cap == null ? "5000 (default)" : cap).append(" myHistoryMaxFollowers=").append(followers);
                         } catch (Throwable failure) {
@@ -2028,7 +2028,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "captionstate": {
                         // The caption strip and its text in one read, and a drama's own caption view
-                        // (lj4 on 48.3.3), which is a text view of its own. A caption line is
+                        // (lj4 on 48.3.4), which is a text view of its own. A caption line is
                         // on screen only while it is spoken, and separate reads kept landing after
                         // it had gone. For each shown view with either id: place, size and
                         // background, and for the text its size in pixels and its line count.
@@ -2588,7 +2588,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "countformat": {
                         // One of PineDrama's static count formatters run with a count the check
-                        // picks, and the text it wrote: -e class X.0CZB -e method LIZIZ -e count
+                        // picks, and the text it wrote: -e class X.0CZ8 -e method LIZIZ -e count
                         // 123456. One that takes (long) gets just the count, one that takes
                         // (Aweme, long) the video on screen as well. A check can read what Show
                         // exact counts makes of a big count whatever the feed serves. The class
@@ -2636,12 +2636,12 @@ public final class Probe extends Instrumentation {
                         // Without it set to dark, PineDrama stays light whatever the phone's night
                         // mode is (seen on the S22, 2026-10-16). Read through PineDrama's own store
                         // factory, the static (int, Context, String) -> SharedPreferences method
-                        // PineDrama reads it with (-e store X.08e6 -e method LIZJ on 48.3.3), since
+                        // PineDrama reads it with (-e store X.08e3 -e method LIZJ on 48.3.4), since
                         // that one may route the store to Keva rather than a plain file; its
                         // sibling LIZIZ skips that. -e set N writes N, which the next start applies;
                         // -e set unset removes it.
                         String storeClass = intent.getStringExtra("store");
-                        if (storeClass == null) storeClass = "X.08e6";
+                        if (storeClass == null) storeClass = "X.08e3";
                         String storeMethod = intent.getStringExtra("method");
                         if (storeMethod == null) storeMethod = "LIZJ";
                         Method factory = loader.loadClass(storeClass)
@@ -4600,7 +4600,7 @@ public final class Probe extends Instrumentation {
                 if (readOnly) return;
                 // The reset callback is the second parameter of AppLog.resetAndReInstall(long, X):
                 // LIZ() when the timeout runs out, LIZIZ(installInfo) when new install info
-                // arrives (47.5.3). 48.3.3's AppLog has no resetAndReInstall at all, so the
+                // arrives (47.5.3). 48.3.4's AppLog has no resetAndReInstall at all, so the
                 // type is read off the method instead of named, and a build without it says so.
                 Method reset = null;
                 for (Method candidate : appLog.getMethods()) {

@@ -37,7 +37,6 @@ EXTENSIONS_DIR = ROOT / "extensions"
 PKG_TO_SLUG = {
     "com.cloudflare.onedotonedotonedotone": "warp1111",
     "com.booking": "booking",
-    "com.lemon.lvoverseas": "capcut",
     "com.duolingo": "duolingo",
     "com.facebook.katana": "facebook",
     "com.facebook.lite": "fblite",
@@ -59,7 +58,6 @@ PKG_TO_SLUG = {
 APP_NAMES = {
     "warp1111": "1.1.1.1 WARP",
     "booking": "Booking",
-    "capcut": "CapCut",
     "duolingo": "Duolingo",
     "facebook": "Facebook",
     "fblite": "Facebook Lite",
@@ -81,7 +79,6 @@ APP_NAMES = {
 APP_INSPIRATION = {
     "warp1111": "Cloudflare public `/cdn-cgi/trace` diagnostic spec & Morphe Admins/Maintainers (clean-room, `modified_by=0`)",
     "booking": "ClearURLs Rules (`LGPL-3.0`), browser price-transparency extensions & Morphe Admins/Maintainers (`modified_by=0`)",
-    "capcut": "kveld-extra-morphe-patches, chiggi_morphe_patches (high-level UX concepts only) & Morphe Admins/Maintainers (`modified_by=0`)",
     "duolingo": "hyzor-morphe-patches, hxreborn/morphe-patches, DuoStrength accessibility concepts & Morphe Admins/Maintainers (`modified_by=0`)",
     "facebook": "HushFacebook, De-Vanced, facebook-morphe-patches, morphe-meta-patches (behavioral study only) & Morphe Admins/Maintainers (`modified_by=0`)",
     "fblite": "HushFacebook, De-Vanced, andrewliang25/morphe-patches & Morphe Admins/Maintainers (`modified_by=0`)",
@@ -661,7 +658,7 @@ def main() -> int:
         f"| 7 | **Nhóm bản vá trùng lặp / chồng chéo `FeatureId` (`Duplicate/Redundant`)** | **`{len(duplicate_groups)}`** | Phát hiện qua so khớp tập `FeatureId` giống hệt nhau trong cùng một ứng dụng. |",
         f"| 8 | **Tính năng cài đặt chưa hoàn chỉnh (`Incomplete`)** | **`{kind_cnt['SETTINGS_ONLY_CONTROL']}`** | Toàn bộ `154` bản vá `SETTINGS_ONLY_CONTROL` nói trên chưa đủ điều kiện gọi là tính năng hoàn chỉnh; không tính vào danh mục hoàn thiện. |",
         f"| 9 | **Tính năng chưa được kiểm thử chức năng riêng lẻ trên máy thật** | **`{len(enriched)} / {len(enriched)}`** | Đã kiểm chứng ở mức ứng dụng (`19/19` cài đặt, ART `dex2oat`, khởi chạy, mở Hub, phục hồi `force-stop`, 0 Crash/0 ANR) + Unit Test cho `{verif_cnt['UNIT_TESTED_AND_ART_LAUNCH_VERIFIED_NOT_INDIVIDUALLY_DEVICE_EXERCISED']}` bản vá, nhưng chưa bấm thử từng nút riêng lẻ trong phiên đăng nhập. |",
-        f"| 10 | **Tính năng bị loại trừ vì Bảo mật / Bản quyền / Quyền truy cập (`EXCLUDED`)** | **`{fgm.get('global_status_counts', {}).get('EXCLUDED', 55)}`** | Gồm `2` bản vá WARP đã xóa (`UNLIMITED_UI_PREVIEW`, `SSL_PINNING_BYPASS`), `2` hook CapCut Pro đã xóa (`GeneratorRemoveWatermarkConfig`, `PainterLayerImpl`), và `55` hạng mục ngoại vi (DRM/Widevine, thuê bao trả phí, root/Xposed). |",
+        f"| 10 | **Tính năng bị loại trừ vì Bảo mật / Bản quyền / Quyền truy cập (`EXCLUDED`)** | **`{fgm.get('global_status_counts', {}).get('EXCLUDED', 55)}`** | Gồm `2` bản vá WARP đã xóa (`UNLIMITED_UI_PREVIEW`, `SSL_PINNING_BYPASS`), và `55` hạng mục ngoại vi (DRM/Widevine, thuê bao trả phí, root/Xposed). |",
         "",
         "## 2. Kiểm Toán Trọng Điểm: Instagram (250), Messenger (200) & Locket (100)",
         "",

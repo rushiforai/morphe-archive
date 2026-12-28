@@ -23,6 +23,7 @@ public final class SettingsProfiles {
     static void defaultValue(String key,Object value){DECLARED_DEFAULTS.put(key,value);DEFAULTS.put(key,value);}
     static void observedValue(String key,Object value){if(!DECLARED_DEFAULTS.containsKey(key))DEFAULTS.put(key,value);}
     static void booleanKey(String key){RULES.put(key,v->v instanceof Boolean);}
+    static void stringKey(String key){RULES.putIfAbsent(key,v->v instanceof String&&((String)v).length()<=MAX_BYTES);}
     static void numberKey(String key,int min,int max){RULES.put(key,v->v instanceof Integer&&(Integer)v>=min&&(Integer)v<=max);}
     static void choiceKey(String key,Set<Integer> choices){RULES.put(key,v->v instanceof Integer&&choices.contains(v));}
     static void catalog(Activity activity){
@@ -71,6 +72,20 @@ public final class SettingsProfiles {
         booleanKey(NativeImageNgList.ENABLE);defaultValue(NativeImageNgList.ENABLE,false);
         numberKey(ThreadListThumbnail.REGISTERED_ACTION,0,3);defaultValue(ThreadListThumbnail.REGISTERED_ACTION,0);
         booleanKey(PostingSettingLinks.KEY);defaultValue(PostingSettingLinks.KEY,false);
+        numberKey(PostingIpWarning.KEY,0,3);defaultValue(PostingIpWarning.KEY,0);
+        numberKey("browsingHistoryDays",0,36500);defaultValue("browsingHistoryDays",0);
+        numberKey("searchHistoryCount",0,10000);defaultValue("searchHistoryCount",50);
+        numberKey("recentThreadDisplayCount",0,10000);
+        defaultValue("recentThreadDisplayCount",RuntimeVersion.get(activity).contains("242")?50:0);
+        booleanKey("unlimitedThreadHistory");defaultValue("unlimitedThreadHistory",false);
+        booleanKey("groupBrowsingHistoryByBoard");defaultValue("groupBrowsingHistoryByBoard",true);
+        booleanKey("adClassExplicit");defaultValue("adClassExplicit",false);
+        for(String key:new String[]{"threadCommandsEnabled","refreshCellularNetwork","bypassPostPreflight","showExternalBoardAuthMenu"}){
+            booleanKey(key);defaultValue(key,true);
+        }
+        for(String key:new String[]{"showClipboardHistoryMenu","showUploadHostMenu"}){
+            booleanKey(key);defaultValue(key,false);
+        }
         booleanKey(StockChmatePosting.ALWAYS);defaultValue(StockChmatePosting.ALWAYS,false);
         booleanKey(FutabaPostingPopup.DIRECT);defaultValue(FutabaPostingPopup.DIRECT,true);
         booleanKey(FutabaPostingPopup.OFFICIAL);defaultValue(FutabaPostingPopup.OFFICIAL,true);
@@ -230,6 +245,7 @@ public final class SettingsProfiles {
         numberKey("hissiViewerTextZoom",100,130);defaultValue("hissiViewerTextZoom",100);
         booleanKey(PopularReplies.CUSTOM_THRESHOLD);defaultValue(PopularReplies.CUSTOM_THRESHOLD,false);
         booleanKey(PostEditorLimits.KEY);defaultValue(PostEditorLimits.KEY,true);
+        booleanKey(PostEditorLimits.HIGHLIGHT);defaultValue(PostEditorLimits.HIGHLIGHT,true);
         booleanKey(LegacyAutoReload.KEY);defaultValue(LegacyAutoReload.KEY,true);
         booleanKey(LegacyAutoReload.SOUND);
         RULES.put(LegacyAutoReload.SOUND_URI,v->v instanceof String&&((String)v).length()<=1024
@@ -291,9 +307,52 @@ public final class SettingsProfiles {
 
     static String changedSettingKey(android.view.View view) {
         Object external = view == null ? null : view.getTag(CHANGE_MARKER_TAG);
+        if (Boolean.FALSE.equals(external)) return null;
         if (external instanceof String) return (String) external;
         Object linked = view == null ? null : view.getTag(SettingLinkEntry.KEY_TAG);
         return linked instanceof String ? (String) linked : null;
+    }
+
+    // Only these feature stores contain preset-managed controls. ChMate preferences,
+    // external board registrations and backup configuration remain user data.
+    static String toggleMarker(android.view.View view, SharedPreferences store, String key, boolean value) {
+        Context context = view.getContext();
+        if (store == prefs(context)) return key;
+        String scoped = null;
+        boolean initial = false;
+        if (store == StringReplacement.prefs(context) && "enabled".equals(key)) scoped = "row.replacement.enabled";
+        else if (store == RegisteredImageNg.prefs(context) && RegisteredImageNg.ENABLE.equals(key)) scoped = "row.registeredImageNg.enabled";
+        else if (store == ImgurWebUpload.prefs(context) && ImgurWebUpload.SHOW_UPLOADS_MENU.equals(key)) {
+            scoped = "row.imgur.uploadsMenu"; initial = true;
+        }
+        else if (store == context.getSharedPreferences(SiteBoardGateway.PREFS,0)
+                && bakusaiDefaults().get(key) instanceof Boolean) {
+            initial = (Boolean) bakusaiDefaults().get(key);
+            scoped = "row.bakusai."+key;
+            markExternalSetting(view, scoped, value, initial, initial, false);
+            return scoped;
+        }
+        if (scoped != null) {
+            markExternalSetting(view, scoped, value, initial, false, false);
+            return scoped;
+        }
+        view.setTag(CHANGE_MARKER_TAG, Boolean.FALSE);
+        return null;
+    }
+
+    static Map<String,Object> bakusaiDefaults() {
+        Map<String,Object> values=new LinkedHashMap<>();
+        values.put(SiteBoardGateway.BLOCK_BAKUSAI_COOKIES,false);
+        values.put(SiteBoardGateway.EXTEND_BAKUSAI_LIST_TIMEOUT,false);
+        values.put(SiteBoardGateway.EXTEND_BAKUSAI_THREAD_TIMEOUT,true);
+        values.put(SiteBoardGateway.BAKUSAI_PARTIAL_PREVIEW,false);
+        values.put(SiteBoardGateway.CACHE_BAKUSAI_THREAD_PAGES,true);
+        values.put(SiteBoardGateway.NOTIFY_BAKUSAI_THREAD_FETCH,true);
+        values.put(SiteBoardGateway.BACKGROUND_BAKUSAI_THREAD_FETCH,false);
+        values.put(SiteBoardGateway.PACE_BAKUSAI_LIST,SiteBoardGateway.BAKUSAI_LIST_PACING_DEFAULT);
+        values.put(SiteBoardGateway.BAKUSAI_THREAD_TIMEOUT_SECONDS,SiteBoardGateway.BAKUSAI_READ_TIMEOUT_MS/1000);
+        values.put(SiteBoardGateway.BAKUSAI_LIST_INTERVAL,SiteBoardGateway.BAKUSAI_READ_INTERVAL_MS);
+        return values;
     }
 
     static boolean rowValue(SharedPreferences preferences, String key, boolean initial) {
@@ -321,6 +380,18 @@ public final class SettingsProfiles {
         ensureBaselineSnapshots(activity);
         String profile = activeBaselineProfile(activity);
         Map<String,Object> baseline = presetBaseline(profile);
+        String saved = baselinePrefs(activity).getString(BASELINE_VALUES, null);
+        if (saved != null) try {
+            JSONObject values = new JSONObject(saved);
+            Map<String,Object> explicit = minimalValuesForProfile(profile);
+            for (Iterator<String> keys = values.keys(); keys.hasNext();) {
+                String key = keys.next();
+                Object expected = values.get(key);
+                // Explicit current-version policy wins over a historic inferred default.
+                if (!DECLARED_DEFAULTS.containsKey(key) && !explicit.containsKey(key)
+                        && !RECOMMENDED_ROW_VALUES.containsKey(key)) baseline.put(key, expected);
+            }
+        } catch (JSONException ignored) { }
         Set<String> result = new HashSet<>();
         Map<String,Object> currentValues = new HashMap<>(ROW_VALUES);
         currentValues.putAll(prefs(activity).getAll());
@@ -329,7 +400,8 @@ public final class SettingsProfiles {
             Object value = entry.getValue();
             Object expected = baseline.get(key);
             Rule rule = RULES.get(key);
-            if (expected == null || value == null || !expected.getClass().isInstance(value)
+            if (expected == null || value == null || (!expected.getClass().isInstance(value)
+                    && !(value instanceof Number && expected instanceof Number))
                     || (rule != null && !rule.accepts(value))) continue;
             if (!sameSettingValue(value, expected))
                 result.add(key);
@@ -339,6 +411,7 @@ public final class SettingsProfiles {
 
     private static final String BASELINE_PREFS = "haiagaru_setting_baselines";
     private static final String BASELINE_ACTIVE = "activeProfile";
+    private static final String BASELINE_VALUES = "resolvedDefaults";
     private static final String BASELINE_FACTORY = "factory";
     private static final String BASELINE_RECOMMENDED = "recommended";
     private static final String BASELINE_ADS_ONLY = "adsOnly";
@@ -372,6 +445,12 @@ public final class SettingsProfiles {
         return values;
     }
 
+    private static Map<String,Object> minimalValuesForProfile(String profile) {
+        if (BASELINE_RECOMMENDED.equals(profile)) return minimalValues(false);
+        if (BASELINE_ADS_ONLY.equals(profile)) return adsOnlyValues();
+        return Collections.emptyMap();
+    }
+
     private static boolean isBaselineValue(Object value) {
         return value instanceof Boolean || value instanceof Integer || value instanceof Long
                 || value instanceof Float || value instanceof String;
@@ -389,12 +468,39 @@ public final class SettingsProfiles {
                 ? profile : BASELINE_FACTORY;
         ensureBaselineSnapshots(context);
         ROW_VALUES.clear();
-        baselinePrefs(context).edit().putString(BASELINE_ACTIVE, selected).apply();
+        baselinePrefs(context).edit().putString(BASELINE_ACTIVE, selected).remove(BASELINE_VALUES).apply();
+    }
+
+    static void finishPreset(Activity activity, String profile) {
+        // Re-read the controls after removing overrides so inferred initial values
+        // are taken from their actual factory/preset state, not the previous UI.
+        ROW_DEFAULTS.clear();
+        setBaselineProfile(activity, profile);
+        DEFAULTS.clear();
+        catalog(activity);
+        Map<String,Object> baseline = presetBaseline(profile);
+        baselinePrefs(activity).edit().putString(BASELINE_VALUES, new JSONObject(baseline).toString()).apply();
+    }
+
+    public static String currentPresetLabel(Context context) {
+        String current = currentBaselineProfile(context);
+        if (BASELINE_RECOMMENDED.equals(current)) return "おすすめ";
+        if (BASELINE_ADS_ONLY.equals(current)) return "広告削除のみ";
+        return "初期設定";
     }
 
     static String currentBaselineProfile(Context context) {
         ensureBaselineSnapshots(context);
         return activeBaselineProfile(context);
+    }
+
+    static String currentResolvedDefaults(Context context) {
+        return baselinePrefs(context).getString(BASELINE_VALUES, null);
+    }
+
+    static void restoreBaseline(Context context,String profile,String values) {
+        setBaselineProfile(context,profile);
+        if(values!=null)baselinePrefs(context).edit().putString(BASELINE_VALUES,values).apply();
     }
 
     private static boolean sameSettingValue(Object current, Object baseline) {
@@ -414,30 +520,50 @@ public final class SettingsProfiles {
         ThreadRefreshOptions.KEY
     };
     static SharedPreferences prefs(Context c){return c.getSharedPreferences(WacchoiSearchOptions.PREFS,0);}
-    static boolean resetDefaults(Activity activity){
+    static Map<String,Map<String,Object>> factoryChanges(Activity activity) {
         catalog(activity);
-        SharedPreferences.Editor edit=prefs(activity).edit();
-        for(String key:RULES.keySet())if(!NativeTabGroups.DATA.equals(key))edit.remove(key);
-        edit.remove(MinimalSetup.ACTIVE);
-        if(!edit.commit())return false;
-        ROW_VALUES.clear();
-        setBaselineProfile(activity, BASELINE_FACTORY);
-        SharedPreferences.Editor archive=activity.getSharedPreferences("haiagaru_eddi_search",0).edit();
-        for(String key:new String[]{"controlTextScale","resultTextScale","resultVerticalPadding","controlLayoutScale","hideSearchForm",ArchiveSearchLayout.HEIGHT,ArchiveSearchLayout.LOCKED})archive.remove(key);
-        if(!archive.commit())return false;
-        for(String name:new String[]{PosterHighlight.PREFS,ProgrammableNgController.PREFS,"haiagaru.hidden-id-ng",StringReplacement.PREFS})
-            if(!activity.getSharedPreferences(name,0).edit().remove("enabled").commit())return false;
-        SharedPreferences.Editor actions=activity.getSharedPreferences("haiagaru_response_actions",0).edit();
-        for(String key:new String[]{"wacchoiLongPressSearch","wacchoiLongPressSuffixSearch","wacchoiLongPressPrefixSearch","wacchoiLongPressSuffixNg","wacchoiLongPressPrefixNg",
-                "wacchoiLongPressCopyPrefix","wacchoiLongPressCopySuffix",WacchoiClipboard.STRIP_PARENTHESES})actions.remove(key);
-        for(int id:ResponseMenuSettings.IDS){actions.remove("visibility."+id);actions.remove("responseVisibility."+id);}
-        if(!actions.commit())return false;
-        SharedPreferences uiConfig=activity.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config",0);
-        if(!uiConfig.edit().remove(AppTrafficUsage.ENABLED).remove(RelatedThreads.KEY).commit())return false;
-        SharedPreferences thumbnails=activity.getSharedPreferences(ThreadListThumbnailSettings.PREFS,0);
-        if(!thumbnails.edit().remove(ThreadListThumbnailSettings.ENABLE).remove(ThreadListThumbnailSettings.FAST_DISPLAY)
-                .remove(ThreadListThumbnailSettings.SIZE).remove(ThreadListThumbnailSettings.COUNT).commit())return false;
-        DEFAULTS.clear();catalog(activity);
+        Map<String,Map<String,Object>> groups = new LinkedHashMap<>();
+        Map<String,Object> main = new LinkedHashMap<>();
+        for(String key:RULES.keySet())if(!NativeTabGroups.DATA.equals(key))main.put(key,JSONObject.NULL);
+        main.put(MinimalSetup.ACTIVE,JSONObject.NULL);
+        groups.put(WacchoiSearchOptions.PREFS,main);
+        resetKeys(groups,"haiagaru_eddi_search","controlTextScale","resultTextScale","resultVerticalPadding","controlLayoutScale","hideSearchForm",ArchiveSearchLayout.HEIGHT,ArchiveSearchLayout.LOCKED);
+        for(String store:new String[]{PosterHighlight.PREFS,ProgrammableNgController.PREFS,"haiagaru.hidden-id-ng",StringReplacement.PREFS,RegisteredImageNg.PREFS})
+            resetKeys(groups,store,"enabled");
+        resetKeys(groups,PosterHighlight.PREFS,"color","autoExpireId","autoExpireSlip");
+        resetKeys(groups,ProgrammableNgController.PREFS,NgPlainTextCacheSettings.COUNT,NgPlainTextCacheSettings.CAPACITY);
+        resetKeys(groups,RegisteredImageNg.PREFS,RegisteredImageNg.COUNT,RegisteredImageNg.LEVEL);
+        resetKeys(groups,StringReplacement.PREFS,"removeEmojiSelectors","hideReplacementCharacter");
+        resetKeys(groups,"haiagaru-clipboard","enabled");
+        resetKeys(groups,"haiagaru_imgur_web","enabled",ImgurWebUpload.SHOW_UPLOADS_MENU);
+        resetKeys(groups,"haiagaru.mega-sync.options","automatic");
+        resetKeys(groups,"haiagaru_upload_hosts","imageHost","videoHost");
+        resetKeys(groups,"haiagaru_response_actions","wacchoiLongPressSearch","wacchoiLongPressSuffixSearch","wacchoiLongPressPrefixSearch","wacchoiLongPressSuffixNg","wacchoiLongPressPrefixNg",
+                "wacchoiLongPressCopyPrefix","wacchoiLongPressCopySuffix",WacchoiClipboard.STRIP_PARENTHESES);
+        for(int id:ResponseMenuSettings.IDS)resetKeys(groups,"haiagaru_response_actions","visibility."+id,"responseVisibility."+id);
+        resetKeys(groups,"io.github.areteruhiro.chmate.haiagaru.ui-config",AppTrafficUsage.ENABLED,RelatedThreads.KEY);
+        resetKeys(groups,SiteBoardGateway.PREFS,bakusaiDefaults().keySet().toArray(new String[0]));
+        resetKeys(groups,WacchoiSearchOptions.PREFS,"watchAfterPosting","watchAutoRepliesOnly","watchAutoStopAfterReply");
+        resetKeys(groups,ThreadWatch.PREFS+"_options","minutes","durationMinutes");
+        resetKeys(groups,ThreadListThumbnailSettings.PREFS,ThreadListThumbnailSettings.ENABLE,ThreadListThumbnailSettings.FAST_DISPLAY,
+                ThreadListThumbnailSettings.SIZE,ThreadListThumbnailSettings.COUNT);
+        return groups;
+    }
+    private static void resetKeys(Map<String,Map<String,Object>> groups,String store,String... keys) {
+        Map<String,Object> values=groups.computeIfAbsent(store,k->new LinkedHashMap<>());
+        for(String key:keys) values.put(key,JSONObject.NULL);
+    }
+    static boolean applyGroups(Activity activity,Map<String,Map<String,Object>> groups) {
+        for(Map.Entry<String,Map<String,Object>> group:groups.entrySet()) {
+            SharedPreferences.Editor edit=activity.getSharedPreferences(group.getKey(),0).edit();
+            for(Map.Entry<String,Object> entry:group.getValue().entrySet()) LightweightSetup.write(edit,entry.getKey(),entry.getValue());
+            if(!edit.commit())return false;
+        }
+        return true;
+    }
+    static boolean resetDefaults(Activity activity){
+        if(!applyGroups(activity,factoryChanges(activity)))return false;
+        finishPreset(activity, BASELINE_FACTORY);
         SiteCards.changed();XPostPreviewPosition.settingsChanged();FoldLayout.settingsChanged();
         return true;
     }
@@ -627,7 +753,7 @@ public final class SettingsProfiles {
         if(adsOnly)return adsOnlyValues();
         Map<String,Object> out=new LinkedHashMap<>();
         for (String key : new String[]{"popularReplyPopup","popularReplyDirect","siteCardsEnabled",
-                "xPostPreviewEnabled"}) out.put(key,false);
+                "xPostPreviewEnabled",ThreadScopedNg.ENABLED}) out.put(key,false);
         for(String key:new String[]{"edgeReporterId","edgeReporterBoardList","dedicatedViewerEnabled","kyodemoEnhancedViewer","automaticDat",
                 "hideAd","chtoio","videoViewerEnabled","videoYoutubeEnabled","urlImageFetchEnabled","videoFrameThumbnailsEnabled","wacchoiSearchEnabled","showEdgeSearch",
                 UpdateConnectionHeaders.KEY,"fast191UpdateConnect","optimize191UpdateProgress",

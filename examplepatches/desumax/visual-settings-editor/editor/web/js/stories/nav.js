@@ -3,11 +3,11 @@
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { $ } from "../dom.js";
 import { ART, def, C } from "../core.js";
-import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape,
-  glassButton } from "../scenes/nav.js";
+import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape, glassButton,
+  spacingNote } from "../scenes/nav.js";
 import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
-import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
+import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ navigation: glass bar
 // Drawn from YouTubeGlassNavigationBar, GlassNavigationBarLayout and GlassCapsuleDrawable (dark style):
@@ -47,8 +47,9 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
     const W = ($("stage") && $("stage").clientWidth) || 360;
     if (!bar.classList.contains("glassnav")) { const cell = contentW(labels) + 6; setFit(bar, { "--nw": Math.max(52, cell) + "px", "--nfit": Math.min(1, (W - 8) / n / cell).toFixed(3) }); return; }
     const orb = bar.nextElementSibling, out = orb && (!orb.classList.contains("off") || orb.classList.contains("ghost") && !orb.classList.contains("leaving")) && !folding(orb);
-    const { bw, min } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
+    const { bw, min, ...ends } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
     setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: n * bw + "px" });
+    const note = spacingNote(ends), old = bar.querySelector(".spnote, .edgenote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
   };
   setNavBar(function (plain) {
     const html = base(plain);
@@ -82,12 +83,13 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
   const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.className === "lgrow" && !b) bars.add(m.target.previousElementSibling); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchNav); else watchNav();
 }
-def("nav", "style", "hide_account_picture hide_account_picture_as_library navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin move_you_button_to_toolbar liquid_glass liquid_glass_navigation_bar liquid_glass_tint_opacity");
+def("nav", "style", "you_tab_icon hide_account_picture hide_account_picture_as_library navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_edge_match_player navigation_bar_glass_bottom_margin move_you_button_to_toolbar liquid_glass liquid_glass_navigation_bar liquid_glass_tint_opacity");
 def("nav", "vis", "liquid_glass_detached_search");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
-  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7().replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons
-  at(300, () => { box.querySelector(".feedscroll").style.transform = "translateY(-90px)"; if (!on) box.querySelector(".nb").style.transform = "translateY(100%)"; });
+  // (the bar in its own size, height, bottom margin and with its search button: what slides away is the bar as it is set up)
+  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7(undefined, true).replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons
+  at(300, () => { box.querySelector(".feedscroll").style.transform = "translateY(-90px)"; if (!on) box.querySelector(".nb").style.transform = "translateY(300%)"; });
   return on ? "The navigation bar stays while scrolling" : "The navigation bar slides away while scrolling";
 });
 // NavigationBarPatch.useAnimatedNavigationButtons turns on YouTube's own flag 45680008 ("animated navigation
@@ -103,16 +105,19 @@ scen("nav", "navigation_bar_animations", (box, on) => {
   // show the transition improvement. how about in the bottom you include 1 single info pill saying animation was slowed
   // 0.5x and then run it correctly"); the hand taps each icon where it is on the screen (it was placed from the bar's own
   // offsets) and stays on it through the tap, then lifts off before the pop.
+  // (the three tabs it taps are the story's own, found by their class: counted along the bar, the 1st, 2nd and 4th
+  // buttons were other buttons once the bar's settings had hidden, added or reordered some)
+  const tab = n => `<span class="nt7" style="display:grid">${ico7(n, 8)}</span>`;
   const SLOW = 2, feed = n => [0, 1, 2].map(i => `<div style="height:38px;margin:5px;background:${ART[(i + n) % ART.length]};border-radius:4px"></div>`).join("");
   box.innerHTML = device("port", `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden">${feed(0)}</div>`
     + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:${ART[5]};opacity:0"></div>`
-    + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden;opacity:0">${feed(3)}</div>` + nav7());
+    + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden;opacity:0">${feed(3)}</div>` + nav7([tab("home"), tab("shorts"), "plus", tab("subs"), "you"]));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pages = [...box.querySelectorAll(".pg")];
-  const bar = [...dev.querySelectorAll("div")].find(d => d.style.height === "16px" && d.style.bottom === "0px"), icons = bar ? [...bar.children] : [];
-  icons.forEach((e, i) => { e.style.opacity = i ? .55 : 1; });
+  const bar = dev.querySelector('[data-part~="morphe_hide_navigation_bar"]'), icons = bar ? [...bar.querySelectorAll(".nt7")] : [];
+  if (bar) [...bar.children].forEach(e => { e.style.opacity = e === icons[0] ? 1 : .55; });
   const centre = el => { const k = devScale(dev), d = dev.getBoundingClientRect(), r = el.getBoundingClientRect(); return [(r.left + r.width / 2 - d.left) / k, (r.top + r.height / 2 - d.top) / k]; };
-  // tab -> its page: Home, Shorts, Subscriptions (the bar's 1st, 2nd and 4th buttons)
-  const TABS = [[0, 0], [1, 1], [3, 2]];
+  // tab -> its page: Home, Shorts, Subscriptions
+  const TABS = [[0, 0], [1, 1], [2, 2]];
   let at0 = 0;
   const go = ([tab, page], t) => {
     const ic = icons[tab]; if (!ic) return;
@@ -142,11 +147,17 @@ SCN_HOLD.morphe_navigation_bar_animations = 5800;
   // Morphe's page is drawn as this editor's redesign (kit-more.js morpheMenu7) and YouTube's as its plain list
   // (ytSettings7): which page each press opens can be told at a glance (Max, Dec 9)
   const page7 = id => (id === "morphe" ? morpheMenu7("sp7") : ytSettings7("sp7")).replace('z-index:4"', 'z-index:4;transform:translateX(102%);transition:transform .38s var(--ease)"');
-  const story = toolbar => (box, on) => {
-    const top = toolbar ? top7("YouTube", ["bell", "search", "gear"]) : top7();
-    box.innerHTML = device("port", pageRows(top + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")) + nav7(toolbar ? undefined : ["home", "shorts", "plus", "subs", "gear", "you"]));
+  // (the lists Morphe 2.9 made of the switches, settings_button and toolbar_settings_button: Off has no button to press)
+  const story = toolbar => (box, v) => {
+    const off = v === "OFF", on = v === true || v === "MORPHE_SETTINGS";
+    // (the story's own button, found by its class: the first gear on the phone was the other bar's, once another
+    // setting had added one there)
+    const own = ["gear", `<span class="sgb7" style="display:contents">${ico7("gear", 8)}</span>`];
+    const top = toolbar ? top7("YouTube", off ? ["bell", "search"] : ["bell", "search", own]) : top7();
+    box.innerHTML = device("port", pageRows(top + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")) + nav7(toolbar || off ? undefined : ["home", "shorts", "plus", "subs", own, "you"]));
+    if (off) return "";
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
-    const gear = [...dev.querySelectorAll("svg")].find(s => s.innerHTML.includes('M19.14')) || dev;
+    const gear = dev.querySelector(".sgb7 svg") || dev;
     const r = gear.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = devScale(dev);
     const gx = (r.left + r.width / 2 - d.left) / k, gy = (r.top + r.height / 2 - d.top) / k;
     const tapPage = on ? "morphe" : "youtube", holdPage = on ? "youtube" : "morphe";
@@ -161,5 +172,7 @@ SCN_HOLD.morphe_navigation_bar_animations = 5800;
   };
   scen("nav", "show_settings_button_type", story(false));
   scen("nav", "show_toolbar_settings_button_type", story(true));
-  SCN_HOLD.morphe_show_settings_button_type = SCN_HOLD.morphe_show_toolbar_settings_button_type = 3100;
+  scen("nav", "settings_button", story(false));
+  scen("nav", "toolbar_settings_button", story(true));
+  SCN_HOLD.morphe_show_settings_button_type = SCN_HOLD.morphe_show_toolbar_settings_button_type = SCN_HOLD.morphe_settings_button = SCN_HOLD.morphe_toolbar_settings_button = 3100;
 }

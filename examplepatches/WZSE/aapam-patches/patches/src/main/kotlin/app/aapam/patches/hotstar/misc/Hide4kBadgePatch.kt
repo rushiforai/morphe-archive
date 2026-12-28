@@ -21,7 +21,7 @@ private const val PLAYER_FRAGMENT_TYPE = "Lcom/hotstar/page/watch/player/PlayerF
 val hide4kBadgePatch = patch(
     name = "Hide 4K badge",
     description = "Hides the permanent ASLI 4K logo during playback to reduce OLED burn-in risk.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_HOTSTAR_TV)
     extendWith("extensions/extension.mpe")

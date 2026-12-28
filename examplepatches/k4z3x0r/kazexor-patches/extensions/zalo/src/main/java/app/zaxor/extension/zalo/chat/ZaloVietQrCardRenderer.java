@@ -7,6 +7,7 @@
 
 package app.zaxor.extension.zalo.chat;
 
+import app.zaxor.aurora.AuroraI18n;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
@@ -57,7 +58,7 @@ import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
  * Renders 100% offline, pixel-sharp scannable EMVCo VietQR payment cards (single invoice or
- * group bill split) using {@link ZaloQrMatrixEncoder}, displays them live inside an Aurora v5.1
+ * group bill split) using {@link ZaloQrMatrixEncoder}, displays them live inside an Aurora
  * Spatial Glass bottom sheet so peers can scan straight off the screen, saves crisp PNGs to
  * {@code Pictures/ZaloX0R} via {@code MediaStore} (zero storage permissions on API 29+), and
  * launches 1-tap {@code ACTION_SEND} image sharing directly into Zalo chats.
@@ -330,7 +331,7 @@ public final class ZaloVietQrCardRenderer {
         }
     }
 
-    /** Opens an Aurora v5.1 live scannable VietQR Card sheet with Save, 1-Tap Share to Zalo, and Default STK controls. */
+    /** Opens an Aurora live scannable VietQR Card sheet with Save, 1-Tap Share to Zalo, and Default STK controls. */
     public static void showLiveQrCardSheet(Activity activity, CardSpec spec, boolean vi) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed() || spec == null) return;
         if (spec.payload.isEmpty()) return;
@@ -342,8 +343,7 @@ public final class ZaloVietQrCardRenderer {
         } catch (Throwable t) {
             ZaxorLog.swallowedOnce(Patch.CHAT_ENTITY_EXTRACTOR, TAG, "QR matrix encode failed", t);
             Toast.makeText(activity,
-                vi ? "Kh\u00f4ng t\u1ea1o \u0111\u01b0\u1ee3c m\u00e3 QR cho d\u1eef li\u1ec7u n\u00e0y"
-                   : "Could not encode QR matrix", Toast.LENGTH_SHORT).show();
+                AuroraI18n.localize("Could not encode QR matrix", "Kh\u00f4ng t\u1ea1o \u0111\u01b0\u1ee3c m\u00e3 QR cho d\u1eef li\u1ec7u n\u00e0y"), Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -394,7 +394,7 @@ public final class ZaloVietQrCardRenderer {
 
         if (!spec.memo.isEmpty()) {
             TextView memoTv = new TextView(activity);
-            memoTv.setText((vi ? "N\u1ed9i dung: " : "Memo: ") + spec.memo);
+            memoTv.setText((AuroraI18n.localize("Memo: ", "N\u1ed9i dung: ")) + spec.memo);
             memoTv.setTextColor(0xFF475569);
             memoTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
             memoTv.setGravity(Gravity.CENTER);
@@ -437,12 +437,12 @@ public final class ZaloVietQrCardRenderer {
 
         LinearLayout row1 = new LinearLayout(activity);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        TextView btnShare = makePillButton(activity,
-            vi ? "\uD83D\uDCE4 G\u1eedi \u1ea3nh QR v\u00e0o Zalo" : "\uD83D\uDCE4 Share QR Image",
-            0xFF0EA5E9, Color.WHITE, 0);
-        TextView btnSave = makePillButton(activity,
-            vi ? "\uD83D\uDCBE L\u01b0u \u1ea3nh QR" : "\uD83D\uDCBE Save PNG",
-            0xFF10B981, Color.WHITE, 0);
+        TextView btnShare = AuroraComponents.makeButton(activity, palette,
+            AuroraI18n.localize("\uD83D\uDCE4 Share QR Image", "\uD83D\uDCE4 G\u1eedi \u1ea3nh QR v\u00e0o Zalo"),
+            0, null);
+        TextView btnSave = AuroraComponents.makeButton(activity, palette,
+            AuroraI18n.localize("\uD83D\uDCBE Save PNG", "\uD83D\uDCBE L\u01b0u \u1ea3nh QR"),
+            1, null);
 
         LinearLayout.LayoutParams b1Lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f);
         b1Lp.setMarginEnd(dp(activity, 8));
@@ -457,14 +457,14 @@ public final class ZaloVietQrCardRenderer {
         LinearLayout row2 = new LinearLayout(activity);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         boolean isDefault = isSavedDefaultAccount(activity, spec.bankName, spec.accountNumber);
-        TextView btnDefault = makePillButton(activity,
+        TextView btnDefault = AuroraComponents.makeButton(activity, palette,
             isDefault
-                ? (vi ? "\u2713 STK m\u1eb7c \u0111\u1ecbnh" : "\u2713 Saved Default")
-                : (vi ? "\u2B50 L\u01b0u STK m\u1eb7c \u0111\u1ecbnh" : "\u2B50 Save Default"),
-            palette.cardElevated, palette.textPrimary, palette.cardBorder);
-        TextView btnCopyAcct = makePillButton(activity,
-            vi ? "Ch\u00e9p STK" : "Copy Account",
-            palette.cardElevated, palette.textPrimary, palette.cardBorder);
+                ? (AuroraI18n.localize("\u2713 Saved Default", "\u2713 STK m\u1eb7c \u0111\u1ecbnh"))
+                : (AuroraI18n.localize("\u2B50 Save Default", "\u2B50 L\u01b0u STK m\u1eb7c \u0111\u1ecbnh")),
+            1, null);
+        TextView btnCopyAcct = AuroraComponents.makeButton(activity, palette,
+            AuroraI18n.localize("Copy Account", "Ch\u00e9p STK"),
+            1, null);
 
         LinearLayout.LayoutParams b2Lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f);
         b2Lp.setMarginEnd(dp(activity, 8));
@@ -476,12 +476,10 @@ public final class ZaloVietQrCardRenderer {
         String sheetTitle = !spec.heading.isEmpty()
             ? spec.heading
             : (vi ? ("Th\u1ebb VietQR \u2022 " + spec.bankName) : ("VietQR Card \u2022 " + spec.bankName));
-        String sheetSub = vi
-            ? "Qu\u00e9t tr\u1ef1c ti\u1ebfp b\u1eb1ng app ng\u00e2n h\u00e0ng ho\u1eb7c g\u1eedi \u1ea3nh v\u00e0o chat"
-            : "Scan live with any VN banking app or share as PNG";
+        String sheetSub = AuroraI18n.localize("Scan live with any VN banking app or share as PNG", "Qu\u00e9t tr\u1ef1c ti\u1ebfp b\u1eb1ng app ng\u00e2n h\u00e0ng ho\u1eb7c g\u1eedi \u1ea3nh v\u00e0o chat");
 
         Dialog dialog = AuroraComponents.createGlassBottomSheet(
-            activity, palette, null, AuroraGraphics.Icon.SPARKLE, 0xFF0EA5E9,
+            activity, palette, null, AuroraGraphics.Icon.SPARKLE, palette.accent,
             sheetTitle, sheetSub, body, footer);
 
         final Uri[] savedUri = { null };
@@ -493,8 +491,8 @@ public final class ZaloVietQrCardRenderer {
                 savedUri[0] = u;
                 Toast.makeText(activity,
                     u != null
-                        ? (vi ? "\u0110\u00e3 l\u01b0u \u1ea3nh th\u1ebb VietQR v\u00e0o Pictures/ZaloX0R!" : "Saved VietQR card to Pictures/ZaloX0R!")
-                        : (vi ? "Kh\u00f4ng l\u01b0u \u0111\u01b0\u1ee3c \u1ea3nh QR" : "Failed to save QR image"),
+                        ? (AuroraI18n.localize("Saved VietQR card to Pictures/ZaloX0R!", "\u0110\u00e3 l\u01b0u \u1ea3nh th\u1ebb VietQR v\u00e0o Pictures/ZaloX0R!"))
+                        : (AuroraI18n.localize("Failed to save QR image", "Kh\u00f4ng l\u01b0u \u0111\u01b0\u1ee3c \u1ea3nh QR")),
                     Toast.LENGTH_SHORT).show();
             } finally {
                 card.recycle();
@@ -515,7 +513,7 @@ public final class ZaloVietQrCardRenderer {
             }
             if (u == null) {
                 Toast.makeText(activity,
-                    vi ? "Kh\u00f4ng t\u1ea1o \u0111\u01b0\u1ee3c \u1ea3nh \u0111\u1ec3 chia s\u1ebb" : "Could not export PNG to share",
+                    AuroraI18n.localize("Could not export PNG to share", "Kh\u00f4ng t\u1ea1o \u0111\u01b0\u1ee3c \u1ea3nh \u0111\u1ec3 chia s\u1ebb"),
                     Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -532,13 +530,12 @@ public final class ZaloVietQrCardRenderer {
                     share.setPackage(null);
                     dialog.dismiss();
                     activity.startActivity(Intent.createChooser(share,
-                        vi ? "G\u1eedi th\u1ebb VietQR qua\u2026" : "Share VietQR card via\u2026"));
+                        AuroraI18n.localize("Share VietQR card via\u2026", "G\u1eedi th\u1ebb VietQR qua\u2026")));
                 }
             } catch (Throwable t) {
                 ZaxorLog.swallowedOnce(Patch.CHAT_ENTITY_EXTRACTOR, TAG, "share VietQR image failed", t);
                 Toast.makeText(activity,
-                    vi ? "\u0110\u00e3 l\u01b0u \u1ea3nh trong Pictures/ZaloX0R \u2014 ch\u1ecdn \u1ea3nh \u0111\u1ec3 g\u1eedi!"
-                       : "Saved in Pictures/ZaloX0R \u2014 pick from gallery to send!", Toast.LENGTH_LONG).show();
+                    AuroraI18n.localize("Saved in Pictures/ZaloX0R \u2014 pick from gallery to send!", "\u0110\u00e3 l\u01b0u \u1ea3nh trong Pictures/ZaloX0R \u2014 ch\u1ecdn \u1ea3nh \u0111\u1ec3 g\u1eedi!"), Toast.LENGTH_LONG).show();
             }
         });
 
@@ -550,10 +547,10 @@ public final class ZaloVietQrCardRenderer {
                 activity.runOnUiThread(() -> {
                     if (activity.isDestroyed() || activity.isFinishing() || !dialog.isShowing()) return;
                     btnDefault.setEnabled(true);
-                    if (saved) btnDefault.setText(vi ? "✓ Đã lưu STK mặc định" : "✓ Saved as Default");
+                    if (saved) btnDefault.setText(AuroraI18n.localize("✓ Saved as Default", "✓ Đã lưu STK mặc định"));
                     Toast.makeText(activity, saved
-                        ? (vi ? "Đã lưu tài khoản mặc định." : "Default account saved.")
-                        : (vi ? "Không thể lưu tài khoản an toàn." : "Could not save account securely."),
+                        ? (AuroraI18n.localize("Default account saved.", "Đã lưu tài khoản mặc định."))
+                        : (AuroraI18n.localize("Could not save account securely.", "Không thể lưu tài khoản an toàn.")),
                         Toast.LENGTH_SHORT).show();
                 });
             }, "VietQR-save").start();
@@ -562,7 +559,7 @@ public final class ZaloVietQrCardRenderer {
         btnCopyAcct.setOnClickListener(v -> {
             AuroraMotion.hapticTick(v, palette);
             copySensitive(activity, "STK", spec.accountNumber);
-            Toast.makeText(activity, vi ? "Đã chép số tài khoản." : "Account number copied.",
+            Toast.makeText(activity, AuroraI18n.localize("Account number copied.", "Đã chép số tài khoản."),
                 Toast.LENGTH_SHORT).show();
         });
 
@@ -614,28 +611,6 @@ public final class ZaloVietQrCardRenderer {
         return !sb.isEmpty() && !sa.isEmpty()
             && sb.equalsIgnoreCase(bankName != null ? bankName.trim() : "")
             && sa.equals(acct != null ? acct.replaceAll("[^0-9A-Za-z]", "") : "");
-    }
-
-    private static TextView makePillButton(Activity activity, String label, int bgColor, int textColor, int strokeColor) {
-        TextView tv = new TextView(activity);
-        tv.setText(label);
-        tv.setTextColor(textColor);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
-        tv.setGravity(Gravity.CENTER);
-        tv.setSingleLine(true);
-        tv.setEllipsize(TextUtils.TruncateAt.END);
-        tv.setPadding(dp(activity, 12), dp(activity, 11), dp(activity, 12), dp(activity, 11));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(bgColor);
-        bg.setCornerRadius(dp(activity, 14));
-        if (strokeColor != 0) {
-            bg.setStroke(Math.max(1, dp(activity, 1)), strokeColor);
-        }
-        tv.setBackground(bg);
-        tv.setClickable(true);
-        tv.setFocusable(true);
-        return tv;
     }
 
     private static void copySensitive(Context ctx, String label, String text) {

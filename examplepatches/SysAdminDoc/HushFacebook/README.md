@@ -204,7 +204,7 @@ A few rows hand a link to another app instead of going online themselves. **Send
 | Minimum Android version | Android 11 |
 | Download | [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/) |
 
-There are 139 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to each of those builds. Older Facebook versions like 588 and 587 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and keeps the one before for a while, the way 589 stays beside 591 now. On a 64-bit phone with Android 9 or 10, take build `708120118` of 591 instead, the (arm64-v8a) (640dpi) (Android 9.0+) bundle, or `707827135` of 589. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 138 patches apply to what it makes from either one. Users on Android 10 have patched 589's this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all.
+There are 139 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to each of those builds. Older Facebook versions like 588 and 587 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and keeps the one before for a while, the way 589 stays beside 591 now. On a 64-bit phone with Android 9 or 10, take build `708120118` of 591 instead, the (arm64-v8a) (640dpi) (Android 9.0+) bundle, or `707827135` of 589. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 138 patches apply to what it makes from either one. Users on Android 10 have patched 589's this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all. Both refuse a file Meta didn't sign before running anything inside it, so take Facebook from a site that keeps Meta's signature.
 
 SHA-256 of the .apkm files the patches are checked against:
 
@@ -225,6 +225,7 @@ Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you ca
 * **Open links in external browser in Lite** opens links to other websites in your own browser. Facebook's own pages stay in Lite.
 * **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
 * **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
+* **Clone install in Lite** installs a second Lite beside the first, as `com.facebook.lite.hush` called Lite Clone unless you pick another name in Manager. It's left out of Manager's default selection, since push notifications may not reach the copy.
 
 Lite has its own small Hushfacebook settings page. Hold Lite's icon on the home screen and tap **Hushfacebook** to turn `Hide sponsored posts in Lite`, `Open links in external browser in Lite` and `Video controls in Lite` off and on again without patching again. Android 6.0 and 7.0 have no icon shortcuts, so there the first start puts a **Hushfacebook** icon on the home screen instead, which opens the same page.
 
@@ -237,7 +238,7 @@ Facebook 591 needs Android 11. On a 64-bit phone with Android 9 or 10, Facebook 
 | 64-bit, Android 8.0 or newer | `518002410` (`518002418` and `518002427` work too) |
 | 32-bit, or Android 6.0 and 7 | `518002426` |
 
-Lite 544 doesn't run on Android 5 or older. Lite gets the four Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
+Lite 544 doesn't run on Android 5 or older. Lite gets the five Lite patches above and its own small settings page. The rest of Hushfacebook is for Facebook itself.
 
 ## Verify a download
 

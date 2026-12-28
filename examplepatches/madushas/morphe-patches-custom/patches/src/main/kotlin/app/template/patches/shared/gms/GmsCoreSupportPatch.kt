@@ -27,9 +27,9 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.net.URI
 
-// Default vendor — MicroG RE / standard GmsCore. Pass a different value for other forks
-// (e.g. "app.morphe" for Morphe GmsCore).
-const val DEFAULT_GMS_CORE_VENDOR = "app.revanced.android.gms"
+// Default vendor — Morphe MicroG 8.0+. Pass a different value for other forks
+// (e.g. "app.revanced.android.gms" for MicroG 7.x).
+const val DEFAULT_GMS_CORE_VENDOR = "app.morphe.android.gms"
 
 /**
  * MicroG RE's GServicesProvider checks the caller's MANIFEST for this literal
@@ -40,7 +40,7 @@ const val DEFAULT_GMS_CORE_VENDOR = "app.revanced.android.gms"
 private const val GSF_READ_PERMISSION_LITERAL = "com.google.android.providers.gsf.permission.READ_GSERVICES"
 
 // Derive the vendor group prefix for com.google.* rewrites
-// e.g. "app.revanced.android.gms" → "app.revanced"
+// e.g. "app.morphe.android.gms" → "app.morphe"
 internal fun gmsVendorGroup(vendor: String): String = when {
     vendor.endsWith(".android.gms") -> vendor.removeSuffix(".android.gms")
     vendor.endsWith(".manager") -> vendor.removeSuffix(".manager")
@@ -357,8 +357,8 @@ internal fun applyGmsCoreIdentityMetadata(
     spoofedPackageSignature: String?,
     gmsCoreVendor: String,
 ) {
-    // Callers pass either a vendor group ("app.revanced") or a full package
-    // ("app.revanced.android.gms"); normalise to the full package for metadata.
+    // Callers pass either a vendor group ("app.morphe") or a full package
+    // ("app.morphe.android.gms"); normalise to the full package for metadata.
     val fullVendor = if (gmsCoreVendor.endsWith(".android.gms") ||
         gmsCoreVendor.endsWith(".manager") || gmsCoreVendor.endsWith(".gms")
     ) gmsCoreVendor else "$gmsCoreVendor.android.gms"
@@ -522,10 +522,10 @@ private fun ResourcePatchContext.applyGmsCoreManifest(
  * @param originalPackageName Original (Google) package name this app should impersonate.
  * @param spoofedPackageSignature SHA-256 of Google's release signing cert for [originalPackageName].
  * @param patchedPackageName New package name in the patched build (defaults to [originalPackageName]).
- * @param gmsCoreVendor Vendor group ID of the GmsCore build installed on the device.
- *   - `"app.revanced"` (default) — MicroG RE / standard GmsCore
- *   - `"app.morphe"` — Morphe GmsCore fork
- *   - Any other fork's group ID
+ * @param gmsCoreVendor Vendor group ID or package name of the GmsCore build installed on the device.
+ *   - `"app.morphe.android.gms"` (default) — Morphe MicroG 8.0+
+ *   - `"app.revanced.android.gms"` — MicroG RE 7.x / legacy GmsCore
+ *   - Any other fork's package name or group ID
  */
 fun gmsCoreSupportResourcePatch(
     originalPackageName: String,
@@ -576,10 +576,10 @@ val gmsCorePatch = bytecodePatch(
     // Optional — if left blank, SPOOFED_PACKAGE_SIGNATURE meta-data is not injected.
 val gmsCoreVendorOption by stringOption(
         key = "gmsCoreVendor",
-        default = "app.revanced.android.gms",
+        default = DEFAULT_GMS_CORE_VENDOR,
         values = mapOf(
-            "app.revanced.android.gms (default)" to "app.revanced.android.gms",
-            "app.morphe.android.gms" to "app.morphe.android.gms",
+            "app.morphe.android.gms (default)" to "app.morphe.android.gms",
+            "app.revanced.android.gms" to "app.revanced.android.gms",
             "app.morphe.manager" to "app.morphe.manager",
             "app.revanced.manager" to "app.revanced.manager",
             "app.rvx.manager" to "app.rvx.manager",

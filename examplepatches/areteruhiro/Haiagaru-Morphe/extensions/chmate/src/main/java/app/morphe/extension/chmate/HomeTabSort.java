@@ -11,7 +11,7 @@ public final class HomeTabSort {
     static final String SETTING="HOMEの各タブで並び順を記憶する";
     static boolean enabled(){return FeatureSwitches.enabled(ENABLED,true);}
     private static final class Selection {
-        int mode, input, effective;
+        int mode, input, effective, clickedMode;
     }
     private static final WeakHashMap<Object, Selection> LEGACY=new WeakHashMap<>();
     private static final WeakHashMap<Object, Selection> MODERN=new WeakHashMap<>();
@@ -54,11 +54,21 @@ public final class HomeTabSort {
             return false;
         }catch(Exception e){Log.w("Haiagaru","Unable to restore HOME sort",e);return toggle;}
     }
-    public static int legacyTabIncrement(int current,int step){
-        return enabled()?current:current+step;
+    /** Capture the requested tab before its native click handler reuses p1. */
+    public static synchronized void legacyTabClick(Object fragment, int rawMode) {
+        if (!enabled() || fragment == null) return;
+        Selection state = LEGACY.get(fragment);
+        if (state == null) { state = new Selection(); LEGACY.put(fragment, state); }
+        state.clickedMode = Math.abs(rawMode);
     }
-    public static boolean legacyTabToggle(boolean nativeToggle){
-        return enabled()?false:nativeToggle;
+
+    public static synchronized int legacyTabIncrement(Object fragment, int current, int step) {
+        Selection state = LEGACY.get(fragment);
+        return enabled() && state != null && state.clickedMode == 101 ? current : current + step;
+    }
+
+    public static boolean legacyTabToggle(int rawMode, boolean nativeToggle) {
+        return enabled() && Math.abs(rawMode) == 101 ? false : nativeToggle;
     }
     public static synchronized void legacyExit(Object fragment,int rawMode){
         if(!enabled())return;

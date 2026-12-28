@@ -434,6 +434,7 @@ function markFixed(st) {
   const cs = [...st.querySelectorAll(".c[data-k]")];
   cs.forEach(c => { if (!ours(c) && !c.classList.contains("ghost") && !c.querySelector("[data-k], [data-also]") && !c.closest(".finger")) c.classList.add("fixed7"); });
   st.querySelectorAll(FIXED_SEL).forEach(e => {
+    const live = e.closest("[data-live]"); if (live && mine.has(live.dataset.live)) return; // (no setting of its own, changed by one of this tab: the player's pause button)
     const host = e.closest(".c[data-k]");
     if (host) return; // inside a component: it follows that component (greyed above if it isn't ours)
     if ([...e.querySelectorAll("[data-k], [data-also]")].some(ours)) return;

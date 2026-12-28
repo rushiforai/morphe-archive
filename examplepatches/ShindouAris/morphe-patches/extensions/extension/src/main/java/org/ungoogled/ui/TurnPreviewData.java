@@ -5,6 +5,7 @@ import android.util.Log;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -35,6 +36,7 @@ final class TurnPreviewData {
     static final int M_OFF_RAMP_RIGHT = 17;
     static final int M_DESTINATION_LEFT = 18;
     static final int M_DESTINATION_RIGHT = 19;
+    static final int M_MERGE = 20;
     static final int M_UNSUPPORTED = -1;
 
     static final int ROUNDABOUT_UTURN_MIN_DEG = 350;
@@ -60,6 +62,12 @@ final class TurnPreviewData {
     private static final double RB_ARM_SPARSE_MAX_SEG_M = 32.0;
     private static final double RB_ARM_MAX_BEND_DEG = 75.0;
 
+    private static final int MAX_MAP_APPROACH_VERTS = 128;
+    private static final double MAP_APPROACH_CONE_DEG = 18.0;
+    private static final double MAP_APPROACH_MIN_CUT_M = 22.0;
+    private static final double MAP_APPROACH_CUT_BEND_DEG = 45.0;
+    private static final double MAP_APPROACH_CUT_ALIGNED_M = 18.0;
+
     static final int UNIT_METRIC = 0;
     static final int UNIT_IMPERIAL_FEET = 1;
     static final int UNIT_IMPERIAL_YARDS = 2;
@@ -71,12 +79,56 @@ final class TurnPreviewData {
     static boolean isBranchManeuver(int m) {
         return m == M_FORK_LEFT || m == M_FORK_RIGHT
                 || m == M_OFF_RAMP_LEFT || m == M_OFF_RAMP_RIGHT
-                || m == M_MERGE_LEFT || m == M_MERGE_RIGHT;
+                || m == M_MERGE_LEFT || m == M_MERGE_RIGHT
+                || m == M_MERGE;
     }
 
-    private static boolean isChainableNext(int m) {
-        return m != M_ROUNDABOUT && m != M_DEPART && !isDestination(m)
-                && m != M_UNSUPPORTED && m != M_UTURN_LEFT && m != M_UTURN_RIGHT;
+    static boolean isChainableNext(int m) {
+        return m != M_STRAIGHT && m != M_ROUNDABOUT && m != M_DEPART && !isDestination(m)
+                && m != M_UNSUPPORTED && m != M_UTURN_LEFT && m != M_UTURN_RIGHT
+                && m != M_MERGE;
+    }
+
+    static final int PREFETCH_STEP_COUNT = 3;
+    static final MapPreview[] EMPTY_MAP_PREVIEWS = new MapPreview[0];
+
+    static boolean isChainedTurn(int m, boolean allowDimBranch, boolean hasNext,
+            int nextManeuver, int nextDistM, float turnDeg, float nextTurnDeg) {
+        if (m == M_STRAIGHT || m == M_MERGE || m == M_ROUNDABOUT || isDestination(m)) return false;
+        if (allowDimBranch && isBranchManeuver(m)) return false;
+        if (m == M_DEPART || m == M_UTURN_LEFT || m == M_UTURN_RIGHT) return false;
+        if (!hasNext || nextManeuver == M_UNSUPPORTED) return false;
+        if (nextDistM > 120) return false;
+        if (!isChainableNext(nextManeuver)) return false;
+        return Math.abs(turnDeg) <= 150f && Math.abs(nextTurnDeg) <= 150f;
+    }
+
+    static float computeTurnSpanMeters(boolean hasChainStep, int chainDistM) {
+        return hasChainStep ? clampFloat(110f + chainDistM * 0.9f, 125f, 210f) : 120f;
+    }
+
+    static int[] selectPrefetchStepIndices(int[] maneuvers, String[] rawTypes,
+            int startIdx, int maxCount) {
+        if (maneuvers == null || rawTypes == null || startIdx < 0 || maxCount <= 0) {
+            return new int[0];
+        }
+        int limit = Math.min(maneuvers.length, rawTypes.length);
+        int[] picked = new int[maxCount];
+        int count = 0;
+        for (int i = startIdx + 1; i < limit && count < maxCount; i++) {
+            String type = rawTypes[i];
+            if ("NAME_CHANGE".equals(type)) continue;
+            if ("ROUNDABOUT_EXIT".equals(type) && i > 0 && isRoundaboutEntry(rawTypes[i - 1])) {
+                continue;
+            }
+            int m = maneuvers[i];
+            if (m == M_DEPART || m == M_UNSUPPORTED) continue;
+            picked[count++] = i;
+            if (isDestination(m)) break;
+        }
+        int[] out = new int[count];
+        System.arraycopy(picked, 0, out, 0, count);
+        return out;
     }
 
     static final double WORLD_SIZE = 1073741824.0;
@@ -147,6 +199,35 @@ final class TurnPreviewData {
         outCenterDiam[1] = uy;
         outCenterDiam[2] = r * 2.0;
         return true;
+    }
+
+    static void estimateRoundaboutCenterFallback(double[] xs, double[] ys, int count,
+            boolean leftHand, double[] outCenterDiam) {
+        double minX = xs[0], maxX = xs[0], minY = ys[0], maxY = ys[0];
+        for (int i = 1; i < count; i++) {
+            if (xs[i] < minX) minX = xs[i];
+            if (xs[i] > maxX) maxX = xs[i];
+            if (ys[i] < minY) minY = ys[i];
+            if (ys[i] > maxY) maxY = ys[i];
+        }
+        double dx = xs[count - 1] - xs[0];
+        double dy = ys[count - 1] - ys[0];
+        double chord = Math.hypot(dx, dy);
+        if (chord >= 2.0) {
+            // RHT circles CCW -> interior is to the left (-dy, dx); LHT circles CW -> right (dy, -dx).
+            double nx = leftHand ? (dy / chord) : (-dy / chord);
+            double ny = leftHand ? (-dx / chord) : (dx / chord);
+            double mx = (xs[0] + xs[count - 1]) * 0.5;
+            double my = (ys[0] + ys[count - 1]) * 0.5;
+            double offset = Math.max(10.0, Math.min(28.0, chord * 0.42));
+            outCenterDiam[0] = mx + nx * offset;
+            outCenterDiam[1] = my + ny * offset;
+            outCenterDiam[2] = Math.max(chord, offset * 2.0);
+        } else {
+            outCenterDiam[0] = (minX + maxX) * 0.5;
+            outCenterDiam[1] = (minY + maxY) * 0.5;
+            outCenterDiam[2] = Math.hypot(maxX - minX, maxY - minY);
+        }
     }
 
     private static final double MAP_WINDOW_HALF_M = 240.0;
@@ -323,6 +404,7 @@ final class TurnPreviewData {
     final float vehicleDistM;
     final MapPreview mapPreview;
     final MapPreview nextMapPreview;
+    final MapPreview[] upcomingMapPreviews;
 
     private static volatile Fields cachedFields;
     private static volatile boolean fieldsFailed;
@@ -335,6 +417,7 @@ final class TurnPreviewData {
     private static int cachedS0Vertex = -1;
     private static MapPreview cachedCurMap;
     private static MapPreview cachedNextMap;
+    private static MapPreview[] cachedUpcomingMaps = EMPTY_MAP_PREVIEWS;
     private static boolean cachedMapValid;
 
     private TurnPreviewData(
@@ -368,6 +451,44 @@ final class TurnPreviewData {
         this.vehicleDistM = vehicleDistM;
         this.mapPreview = mapPreview;
         this.nextMapPreview = nextMapPreview;
+        this.upcomingMapPreviews = nextMapPreview != null
+                ? new MapPreview[] {nextMapPreview} : EMPTY_MAP_PREVIEWS;
+    }
+
+    TurnPreviewData(
+            int rawStepNumber,
+            int displayStepNumber,
+            StepInfo[] steps,
+            int stepCount,
+            boolean isRoundabout,
+            String roundaboutExit,
+            int roundaboutSweepDeg,
+            boolean isRoundaboutUturn,
+            boolean leftHandTraffic,
+            boolean allowDimBranch,
+            boolean hasChainStep,
+            int unitMode,
+            float vehicleDistM,
+            MapPreview mapPreview,
+            MapPreview[] upcomingMapPreviews) {
+        this.rawStepNumber = rawStepNumber;
+        this.displayStepNumber = displayStepNumber;
+        this.steps = steps;
+        this.stepCount = stepCount;
+        this.isRoundabout = isRoundabout;
+        this.roundaboutExit = roundaboutExit;
+        this.roundaboutSweepDeg = roundaboutSweepDeg;
+        this.isRoundaboutUturn = isRoundaboutUturn;
+        this.leftHandTraffic = leftHandTraffic;
+        this.allowDimBranch = allowDimBranch;
+        this.hasChainStep = hasChainStep;
+        this.unitMode = unitMode;
+        this.vehicleDistM = vehicleDistM;
+        this.mapPreview = mapPreview;
+        this.upcomingMapPreviews = upcomingMapPreviews != null
+                ? upcomingMapPreviews : EMPTY_MAP_PREVIEWS;
+        this.nextMapPreview = this.upcomingMapPreviews.length > 0
+                ? this.upcomingMapPreviews[0] : null;
     }
 
     boolean sameDisplay(TurnPreviewData other) {
@@ -413,6 +534,7 @@ final class TurnPreviewData {
             cachedRouteRef = null;
             cachedCurMap = null;
             cachedNextMap = null;
+            cachedUpcomingMaps = EMPTY_MAP_PREVIEWS;
             cachedS0Idx = -1;
             cachedS1Idx = -1;
             cachedS0Vertex = -1;
@@ -544,9 +666,9 @@ final class TurnPreviewData {
         String side0 = enumName(f.turnSide.get(s0Obj));
         String shape0 = enumName(f.turnShape.get(s0Obj));
         boolean lht0 = "LEFT".equals(enumName(f.drivingSide.get(s0Obj)));
-        int m0 = maneuver(mType0, side0, shape0, lht0);
-        if (m0 == M_UNSUPPORTED) return Snapshot.HIDDEN;
         int s0Vertex = f.polylineVertexOffset.getInt(s0Obj);
+        int m0 = resolveStepManeuver(mType0, side0, shape0, lht0, polyView, s0Vertex, s0Obj, f);
+        if (m0 == M_UNSUPPORTED) return Snapshot.HIDDEN;
 
         int dist0;
         if (startIdx == curIdx && metersToNext >= 0) {
@@ -605,7 +727,7 @@ final class TurnPreviewData {
                 String candSide = enumName(f.turnSide.get(cand));
                 String candShape = enumName(f.turnShape.get(cand));
                 boolean candLht = "LEFT".equals(enumName(f.drivingSide.get(cand)));
-                int candM = maneuver(candType, candSide, candShape, candLht);
+                int candM = resolveStepManeuver(candType, candSide, candShape, candLht, polyView, v, cand, f);
                 if (candM != M_UNSUPPORTED) {
                     nextStepIdx = k;
                     int rbSweep1 = 0;
@@ -640,18 +762,10 @@ final class TurnPreviewData {
         boolean allowDimBranch = "FORK".equals(mType0)
                 || "OFF_RAMP".equals(mType0)
                 || "MERGE".equals(mType0);
-        boolean hasChainStep = !isRoundabout
-                && !isDestination(m0)
-                && !(allowDimBranch && isBranchManeuver(m0))
-                && m0 != M_DEPART
-                && m0 != M_UTURN_LEFT
-                && m0 != M_UTURN_RIGHT
-                && countSteps >= 2
-                && outSteps[1] != null
-                && outSteps[1].distMeters <= 120
-                && isChainableNext(outSteps[1].maneuver)
-                && Math.abs(turn0Deg) <= 150f
-                && Math.abs(outSteps[1].turnDeg) <= 150f;
+        boolean hasChainStep = isChainedTurn(m0, allowDimBranch, countSteps >= 2 && outSteps[1] != null,
+                outSteps[1] != null ? outSteps[1].maneuver : M_UNSUPPORTED,
+                outSteps[1] != null ? outSteps[1].distMeters : 0,
+                turn0Deg, outSteps[1] != null ? outSteps[1].turnDeg : 0f);
 
         float vehicleDistM = (float) dist0;
         if (cumMeters != null && s0Vertex >= 0 && s0Vertex < cumMeters.length
@@ -663,6 +777,7 @@ final class TurnPreviewData {
 
         MapPreview curMap = null;
         MapPreview nextMap = null;
+        MapPreview[] upcomingMaps = EMPTY_MAP_PREVIEWS;
         if (includeMapPreview) {
             boolean cacheHit;
             synchronized (MAP_CACHE_LOCK) {
@@ -672,6 +787,7 @@ final class TurnPreviewData {
                 if (cacheHit) {
                     curMap = cachedCurMap;
                     nextMap = cachedNextMap;
+                    upcomingMaps = cachedUpcomingMaps;
                 }
             }
             if (!cacheHit) {
@@ -679,19 +795,100 @@ final class TurnPreviewData {
                         polyView, cumMeters, f, hasChainStep,
                         countSteps >= 2 && outSteps[1] != null ? outSteps[1].distMeters : 0,
                         roundaboutExit);
-                if (nextStepIdx >= 0 && nextStepIdx < steps.length && outSteps[1] != null) {
-                    Object nObj = steps[nextStepIdx];
-                    String nType = enumName(f.maneuverType.get(nObj));
-                    String nSide = enumName(f.turnSide.get(nObj));
-                    String nShape = enumName(f.turnShape.get(nObj));
-                    boolean nLht = "LEFT".equals(enumName(f.drivingSide.get(nObj)));
-                    int nm = maneuver(nType, nSide, nShape, nLht);
-                    String nExit = nm == M_ROUNDABOUT
-                            ? resolveRoundaboutExit(nObj, nextStepIdx + 1 < steps.length ? steps[nextStepIdx + 1] : null, nType, f)
-                            : "";
-                    nextMap = buildMapPreview(steps, nextStepIdx, nm, nType, false,
-                            polyView, cumMeters, f, false, 0, nExit);
+                int[] maneuvers = new int[steps.length];
+                Arrays.fill(maneuvers, M_UNSUPPORTED);
+                String[] rawTypes = new String[steps.length];
+                rawTypes[startIdx] = mType0;
+                maneuvers[startIdx] = m0;
+                for (int i = startIdx + 1, found = 0; i < steps.length && found < PREFETCH_STEP_COUNT; i++) {
+                    String rt = enumName(f.maneuverType.get(steps[i]));
+                    rawTypes[i] = rt;
+                    if ("NAME_CHANGE".equals(rt)) {
+                        maneuvers[i] = M_STRAIGHT;
+                        continue;
+                    }
+                    if ("ROUNDABOUT_EXIT".equals(rt) && isRoundaboutEntry(rawTypes[i - 1])) {
+                        maneuvers[i] = M_ROUNDABOUT;
+                        continue;
+                    }
+                    int rm = resolveStepManeuver(rt, enumName(f.turnSide.get(steps[i])),
+                            enumName(f.turnShape.get(steps[i])),
+                            "LEFT".equals(enumName(f.drivingSide.get(steps[i]))),
+                            polyView, f.polylineVertexOffset.getInt(steps[i]), steps[i], f);
+                    maneuvers[i] = rm;
+                    if (rm != M_DEPART && rm != M_UNSUPPORTED) {
+                        found++;
+                        if (isDestination(rm)) break;
+                    }
                 }
+                int[] upcomingIdx = selectPrefetchStepIndices(maneuvers, rawTypes,
+                        startIdx, PREFETCH_STEP_COUNT);
+                MapPreview[] built = new MapPreview[upcomingIdx.length];
+                int builtCount = 0;
+                for (int u = 0; u < upcomingIdx.length; u++) {
+                    int idx = upcomingIdx[u];
+                    Object nObj = steps[idx];
+                    int nm = maneuvers[idx];
+                    String nType = rawTypes[idx];
+                    String nExit = nm == M_ROUNDABOUT
+                            ? resolveRoundaboutExit(nObj, idx + 1 < steps.length ? steps[idx + 1] : null, nType, f)
+                            : "";
+                    float nTurnDeg = resolveSanitizedTurnDeg(polyView,
+                            f.polylineVertexOffset.getInt(nObj), nObj, nm, f);
+                    boolean nAllowDim = "FORK".equals(nType)
+                            || "OFF_RAMP".equals(nType) || "MERGE".equals(nType);
+                    int nNextIdx = -1;
+                    int nNextM = M_UNSUPPORTED;
+                    int nNextDist = 0;
+                    float nNextTurnDeg = 0f;
+                    if (!isDestination(nm)) {
+                        int legDist = 0;
+                        int prevV = f.polylineVertexOffset.getInt(nObj);
+                        for (int k = idx + 1; k < steps.length; k++) {
+                            Object cand = steps[k];
+                            int leg = f.distanceFromPrevStepMeters.getInt(cand);
+                            int v = f.polylineVertexOffset.getInt(cand);
+                            if (leg <= 0 && cumMeters != null && prevV >= 0 && v > prevV
+                                    && v < cumMeters.length) {
+                                leg = Math.max(0, (int) Math.round(cumMeters[v] - cumMeters[prevV]));
+                            }
+                            legDist += Math.max(0, leg);
+                            if (v >= 0) prevV = v;
+                            String candType = enumName(f.maneuverType.get(cand));
+                            if (k == idx + 1 && isRoundaboutEntry(nType)
+                                    && "ROUNDABOUT_EXIT".equals(candType)) {
+                                continue;
+                            }
+                            if ("NAME_CHANGE".equals(candType)) continue;
+                            int candM = resolveStepManeuver(candType, enumName(f.turnSide.get(cand)),
+                                    enumName(f.turnShape.get(cand)),
+                                    "LEFT".equals(enumName(f.drivingSide.get(cand))),
+                                    polyView, v, cand, f);
+                            if (candM != M_UNSUPPORTED) {
+                                nNextIdx = k;
+                                nNextM = candM;
+                                nNextDist = legDist;
+                                nNextTurnDeg = resolveSanitizedTurnDeg(polyView, v, cand, candM, f);
+                            }
+                            break;
+                        }
+                    }
+                    boolean nChained = isChainedTurn(nm, nAllowDim, nNextIdx >= 0,
+                            nNextM, nNextDist, nTurnDeg, nNextTurnDeg);
+                    MapPreview builtMap = buildMapPreview(steps, idx, nm, nType, false,
+                            polyView, cumMeters, f, nChained, nNextDist, nExit);
+                    if (builtMap != null) built[builtCount++] = builtMap;
+                }
+                if (builtCount == 0) {
+                    upcomingMaps = EMPTY_MAP_PREVIEWS;
+                } else if (builtCount == built.length) {
+                    upcomingMaps = built;
+                } else {
+                    MapPreview[] trimmed = new MapPreview[builtCount];
+                    System.arraycopy(built, 0, trimmed, 0, builtCount);
+                    upcomingMaps = trimmed;
+                }
+                nextMap = upcomingMaps.length > 0 ? upcomingMaps[0] : null;
                 synchronized (MAP_CACHE_LOCK) {
                     cachedRouteRef = new WeakReference<>(route);
                     cachedS0Idx = startIdx;
@@ -699,6 +896,7 @@ final class TurnPreviewData {
                     cachedS0Vertex = s0Vertex;
                     cachedCurMap = curMap;
                     cachedNextMap = nextMap;
+                    cachedUpcomingMaps = upcomingMaps;
                     cachedMapValid = true;
                 }
             }
@@ -719,7 +917,7 @@ final class TurnPreviewData {
                 unitMode,
                 vehicleDistM,
                 curMap,
-                nextMap));
+                upcomingMaps));
     }
 
     private static MapPreview buildMapPreview(
@@ -734,7 +932,7 @@ final class TurnPreviewData {
             boolean hasChainStep,
             int chainDistM,
             String roundaboutExitStr) throws ReflectiveOperationException {
-        if (m == M_STRAIGHT || m == M_DEPART || m == M_UNSUPPORTED) return null;
+        if (m == M_DEPART || m == M_UNSUPPORTED || "NAME_CHANGE".equals(mType)) return null;
         if (polyView == null || stepIdx < 0 || stepIdx >= steps.length) return null;
         int totalVerts = (Integer) f.polyCount.invoke(polyView);
         if (totalVerts < 2) return null;
@@ -750,6 +948,7 @@ final class TurnPreviewData {
 
         int entryV = sVertex;
         int exitV = sVertex;
+        int entryStepIdx = stepIdx;
         Object entryStep = steps[stepIdx];
         boolean leftHand = "LEFT".equals(enumName(f.drivingSide.get(steps[stepIdx])));
 
@@ -763,6 +962,7 @@ final class TurnPreviewData {
                 if (prevV >= 0 && prevV < sVertex) {
                     entryV = prevV;
                     exitV = sVertex;
+                    entryStepIdx = stepIdx - 1;
                     entryStep = prevSt;
                 }
             } else if (isRoundaboutEntry(mType) && nextSt != null && "ROUNDABOUT_EXIT".equals(nextType)) {
@@ -784,19 +984,6 @@ final class TurnPreviewData {
                 }
             }
         }
-
-        double bearingD = samplePolylineBearing(polyView, entryV, false, f);
-        if (!Double.isFinite(bearingD)) {
-            float ib = f.incomingBearing.getFloat(entryStep);
-            if (Float.isFinite(ib) && ib >= 0f) bearingD = ib;
-        }
-        if (!Double.isFinite(bearingD)) {
-            bearingD = samplePolylineBearing(polyView, entryV, true, f);
-        }
-        if (!Double.isFinite(bearingD)) bearingD = 0.0;
-        while (bearingD < 0.0) bearingD += 360.0;
-        while (bearingD >= 360.0) bearingD -= 360.0;
-        float bearingDeg = (float) bearingD;
 
         boolean useCum = cumMeters != null && cumMeters.length == totalVerts;
         int startV = entryV;
@@ -999,10 +1186,6 @@ final class TurnPreviewData {
         if (anchorIdx < 0 || entryIdx < 0) return null;
         if (exitIdx < 0) exitIdx = anchorIdx;
 
-        if (m == M_UTURN_LEFT || m == M_UTURN_RIGHT) {
-            exitIdx = resolveUturnExitIdx(tmpX, tmpY, tmpCum, count, anchorIdx, anchorUpm, bearingDeg);
-        }
-
         int[] polyX = new int[count];
         int[] polyY = new int[count];
         float[] polyCumM = new float[count];
@@ -1041,22 +1224,11 @@ final class TurnPreviewData {
                     focusY = entryY + (int) Math.round(center[1] * upm);
                     diam = center[2];
                 } else {
-                    double minX = xs[0];
-                    double maxX = xs[0];
-                    double minY = ys[0];
-                    double maxY = ys[0];
-                    for (int i = 1; i < ringCount; i++) {
-                        if (xs[i] < minX) minX = xs[i];
-                        if (xs[i] > maxX) maxX = xs[i];
-                        if (ys[i] < minY) minY = ys[i];
-                        if (ys[i] > maxY) maxY = ys[i];
-                    }
-                    double cxM = (minX + maxX) * 0.5;
-                    double cyM = (minY + maxY) * 0.5;
+                    estimateRoundaboutCenterFallback(xs, ys, ringCount, leftHand, center);
                     double upm = WORLD_SIZE / metersPerWorld(entryY);
-                    focusX = entryX + (int) Math.round(cxM * upm);
-                    focusY = entryY + (int) Math.round(cyM * upm);
-                    diam = Math.hypot(maxX - minX, maxY - minY);
+                    focusX = entryX + (int) Math.round(center[0] * upm);
+                    focusY = entryY + (int) Math.round(center[1] * upm);
+                    diam = center[2];
                 }
                 spanMeters = clampFloat((float) (diam * 3.2), 140f, 260f);
             } else {
@@ -1065,7 +1237,8 @@ final class TurnPreviewData {
             anchorYFrac = 0.50f;
         } else if (m == M_FORK_LEFT || m == M_FORK_RIGHT
                 || m == M_OFF_RAMP_LEFT || m == M_OFF_RAMP_RIGHT
-                || m == M_MERGE_LEFT || m == M_MERGE_RIGHT) {
+                || m == M_MERGE_LEFT || m == M_MERGE_RIGHT
+                || m == M_MERGE) {
             spanMeters = 165f;
             anchorYFrac = 0.56f;
         } else if (m == M_UTURN_LEFT || m == M_UTURN_RIGHT) {
@@ -1074,15 +1247,37 @@ final class TurnPreviewData {
         } else if (isDestination(m)) {
             spanMeters = 105f;
             anchorYFrac = 0.56f;
+        } else {
+            spanMeters = computeTurnSpanMeters(hasChainStep, chainDistM);
+            anchorYFrac = 0.56f;
+        }
+
+        double bearingD = resolveMapApproachBearing(
+                steps, entryStepIdx, entryV, m == M_ROUNDABOUT, leftHand,
+                spanMeters, anchorYFrac, polyView, f);
+        if (!Double.isFinite(bearingD)) {
+            bearingD = samplePolylineBearing(polyView, entryV, false, f);
+        }
+        if (!Double.isFinite(bearingD)) {
+            float ib = f.incomingBearing.getFloat(entryStep);
+            if (Float.isFinite(ib) && ib >= 0f) bearingD = ib;
+        }
+        if (!Double.isFinite(bearingD)) {
+            bearingD = samplePolylineBearing(polyView, entryV, true, f);
+        }
+        if (!Double.isFinite(bearingD)) bearingD = 0.0;
+        while (bearingD < 0.0) bearingD += 360.0;
+        while (bearingD >= 360.0) bearingD -= 360.0;
+        float bearingDeg = (float) bearingD;
+
+        if (m == M_UTURN_LEFT || m == M_UTURN_RIGHT) {
+            exitIdx = resolveUturnExitIdx(tmpX, tmpY, tmpCum, count, anchorIdx, anchorUpm, bearingDeg);
+        }
+        if (isDestination(m)) {
             hasPin = true;
             offsetDestinationPin(anchorX, anchorY, m, bearingDeg, pinBuf);
             pinX = pinBuf[0];
             pinY = pinBuf[1];
-        } else {
-            spanMeters = current && hasChainStep
-                    ? clampFloat(110f + chainDistM * 0.9f, 125f, 210f)
-                    : 120f;
-            anchorYFrac = 0.56f;
         }
 
         if (!hasPin && !clippedEnd && endV == totalVerts - 1) {
@@ -1131,6 +1326,18 @@ final class TurnPreviewData {
                     }
                 }
             }
+        }
+
+        if (hasPin) {
+            double pinUpm = WORLD_SIZE / metersPerWorld(focusY);
+            double pinEastM = deltaX(pinX, focusX, pinUpm);
+            double pinNorthM = ((long) pinY - (long) focusY) / pinUpm;
+            double bRad = Math.toRadians(bearingDeg);
+            double forwardM = pinEastM * Math.sin(bRad) + pinNorthM * Math.cos(bRad);
+            float[] vpAdjust = new float[] {spanMeters, anchorYFrac};
+            adjustViewportForPinHeadroom(forwardM, vpAdjust);
+            spanMeters = vpAdjust[0];
+            anchorYFrac = vpAdjust[1];
         }
 
         String rbExit = roundaboutExitStr != null ? roundaboutExitStr : "";
@@ -1189,6 +1396,26 @@ final class TurnPreviewData {
             }
         }
         return extractDigits(cueText(exitCue, f));
+    }
+
+    static void adjustViewportForPinHeadroom(double forwardM, float[] inOutSpanAndAnchorY) {
+        float baseSpan = inOutSpanAndAnchorY[0];
+        float anchorY = inOutSpanAndAnchorY[1];
+        if (!Double.isFinite(forwardM) || forwardM <= 0.0 || baseSpan <= 1f) return;
+        double mapH = 136.0; // round(156 * 0.87)
+        double pinSyDp = anchorY * mapH - forwardM * (156.0 / baseSpan);
+        // Only protect pins visible in / clipped at the top edge (-12dp matches hasPinOnScreen check).
+        if (pinSyDp < -12.0 || pinSyDp >= 30.0) return;
+        double availDp = anchorY * mapH - 30.0;
+        if (availDp <= 8.0) return;
+        float neededSpan = (float) (forwardM * 156.0 / availDp);
+        if (neededSpan <= 220f) {
+            inOutSpanAndAnchorY[0] = clampFloat(neededSpan, baseSpan, 220f);
+        } else {
+            inOutSpanAndAnchorY[0] = 220f;
+            double neededAnchorY = (30.0 + forwardM * (156.0 / 220.0)) / mapH;
+            inOutSpanAndAnchorY[1] = clampFloat((float) neededAnchorY, anchorY, 0.62f);
+        }
     }
 
     static int clampRoundaboutPolylineSweep(double sweep, int exitNum, boolean farSide) {
@@ -1689,7 +1916,14 @@ final class TurnPreviewData {
             if (firstSeg >= 22.0) {
                 double b0 = sampleBearing(xs, ys, k, k + 1);
                 int k2 = advanceArc(cum, count, k + 1, 15.0);
-                if (k2 < 0 || ringSign * wrap180(sampleBearing(xs, ys, k + 1, k2) - b0) < 18.0) {
+                if (k2 < 0) {
+                    return k;
+                }
+                double raw = wrap180(sampleBearing(xs, ys, k + 1, k2) - b0);
+                double dRing = ringSign * raw;
+                double span = (cum[k2] - cum[k]) * 0.5;
+                boolean continuesRing = dRing >= 18.0 || (dRing >= 0.48 * span && dRing >= 8.0);
+                if (!continuesRing) {
                     return k;
                 }
                 continue;
@@ -1762,10 +1996,213 @@ final class TurnPreviewData {
         return deg < 0.0 ? deg + 360.0 : deg;
     }
 
+    // Resolves a stable heading-up bearing for V2 from the dominant straight approach run before entryV.
+    private static double resolveMapApproachBearing(
+            Object[] steps,
+            int entryStepIdx,
+            int entryV,
+            boolean isRoundabout,
+            boolean leftHand,
+            float spanMeters,
+            float anchorYFrac,
+            Object polyView,
+            Fields f) throws ReflectiveOperationException {
+        if (polyView == null || entryV < 0) return Double.NaN;
+        int totalVerts = (Integer) f.polyCount.invoke(polyView);
+        if (entryV >= totalVerts) return Double.NaN;
+        Object anchor = f.polyGet.invoke(polyView, entryV);
+        if (anchor == null) return Double.NaN;
+
+        int ax = f.ptX.getInt(anchor);
+        int ay = f.ptY.getInt(anchor);
+        double upm = (Double) f.ptUnitsPerMeter.invoke(anchor);
+        if (!Double.isFinite(upm) || upm <= 0.1) upm = 26.8;
+
+        double windowM = isRoundabout
+                ? Math.max(75.0, Math.min(100.0, spanMeters * 0.50))
+                : Math.max(50.0, Math.min(80.0, (1.0 - anchorYFrac) * 0.87 * spanMeters * 1.25));
+        int stopV = findArmStopVertex(steps, entryStepIdx, -1, entryV, f);
+        int limitIdx = (stopV >= 0 && stopV < entryV) ? stopV : 0;
+        double collectLimit = windowM + 10.0;
+
+        double[] xs = new double[MAX_MAP_APPROACH_VERTS];
+        double[] ys = new double[MAX_MAP_APPROACH_VERTS];
+        xs[0] = 0.0;
+        ys[0] = 0.0;
+        int count = 1;
+        double totalDist = 0.0;
+        for (int v = entryV - 1; v >= limitIdx && count < MAX_MAP_APPROACH_VERTS; v--) {
+            Object pt = f.polyGet.invoke(polyView, v);
+            if (pt == null) continue;
+            double x = deltaX(f.ptX.getInt(pt), ax, upm);
+            double y = ((long) f.ptY.getInt(pt) - ay) / upm;
+            double seg = Math.hypot(x - xs[count - 1], y - ys[count - 1]);
+            if (seg >= 0.5) {
+                xs[count] = x;
+                ys[count] = y;
+                totalDist += seg;
+                count++;
+                // Append the crossing vertex before breaking so a single long segment is never dropped.
+                if (totalDist >= collectLimit) break;
+            }
+        }
+        return computeMapApproachBearing(xs, ys, count, windowM, isRoundabout, leftHand);
+    }
+
+    // Points xs/ys start at entryV (index 0) and walk backwards along the approach in meters (E, N).
+    static double computeMapApproachBearing(
+            double[] xs,
+            double[] ys,
+            int count,
+            double windowM,
+            boolean isRoundabout,
+            boolean leftHand) {
+        if (xs == null || ys == null || count < 2) return Double.NaN;
+        double[] cxs = new double[count];
+        double[] cys = new double[count];
+        double[] cum = new double[count];
+        cxs[0] = xs[0];
+        cys[0] = ys[0];
+        cum[0] = 0.0;
+        int cn = 1;
+        for (int i = 1; i < count; i++) {
+            double seg = Math.hypot(xs[i] - cxs[cn - 1], ys[i] - cys[cn - 1]);
+            if (seg >= 0.5) {
+                cxs[cn] = xs[i];
+                cys[cn] = ys[i];
+                cum[cn] = cum[cn - 1] + seg;
+                cn++;
+            }
+        }
+        double total = cum[cn - 1];
+        if (cn < 2 || total < 1.0) return Double.NaN;
+
+        double effLimit = Math.min(total, windowM);
+        double startS = 0.0;
+        if (isRoundabout) {
+            double[] rbMeta = new double[2];
+            computeRoundaboutArmBearing(cxs, cys, cn, false, leftHand, RB_ARM_ENTRY_MAX_SKIP_M, rbMeta);
+            if (Double.isFinite(rbMeta[1]) && rbMeta[1] > 0.0 && effLimit - rbMeta[1] >= 12.0) {
+                startS = rbMeta[1];
+            }
+        }
+
+        double[] segS0 = new double[cn - 1];
+        double[] segS1 = new double[cn - 1];
+        double[] segLen = new double[cn - 1];
+        double[] segB = new double[cn - 1];
+        int segCount = 0;
+        for (int i = 0; i < cn - 1; i++) {
+            if (cum[i] >= effLimit) break;
+            if (cum[i + 1] <= startS) continue;
+            double s0 = Math.max(cum[i], startS);
+            double s1 = Math.min(cum[i + 1], effLimit);
+            double len = s1 - s0;
+            if (len < 0.25) continue;
+            double b = Math.toDegrees(Math.atan2(cxs[i] - cxs[i + 1], cys[i] - cys[i + 1]));
+            if (b < 0.0) b += 360.0;
+            segS0[segCount] = s0;
+            segS1[segCount] = s1;
+            segLen[segCount] = len;
+            segB[segCount] = b;
+            segCount++;
+        }
+
+        double[] p1 = new double[2];
+        double[] p2 = new double[2];
+        if (segCount == 0) {
+            return travelArmBearing(cxs, cys, cum, cn, startS, effLimit, false, p1, p2);
+        }
+
+        // Stop before an unannounced sharp corner once a coherent straight run precedes it.
+        double truncS = effLimit;
+        double minCutS = startS + MAP_APPROACH_MIN_CUT_M;
+        if (effLimit > minCutS + 6.0) {
+            for (double s = minCutS; s < effLimit - 4.0; s += 3.0) {
+                double bNear = travelArmBearing(cxs, cys, cum, cn, Math.max(startS, s - 12.0), s, false, p1, p2);
+                double bFar = travelArmBearing(cxs, cys, cum, cn, s, Math.min(effLimit, s + 12.0), false, p1, p2);
+                if (!Double.isFinite(bNear) || !Double.isFinite(bFar)) continue;
+                double diff = wrap180(bNear - bFar);
+                boolean isFlareDir = leftHand ? diff < 0.0 : diff > 0.0;
+                if (isRoundabout && startS == 0.0 && s <= RB_ARM_ENTRY_MAX_SKIP_M
+                        && isFlareDir && Math.abs(diff) <= RB_ARM_MAX_BEND_DEG) {
+                    continue;
+                }
+                if (Math.abs(diff) > MAP_APPROACH_CUT_BEND_DEG) {
+                    double aligned = 0.0;
+                    for (int i = 0; i < segCount; i++) {
+                        double overlap = Math.min(segS1[i], s + 1.0) - segS0[i];
+                        if (overlap > 0.0 && Math.abs(wrap180(segB[i] - bNear)) <= 20.0) {
+                            aligned += overlap;
+                        }
+                    }
+                    if (aligned >= MAP_APPROACH_CUT_ALIGNED_M) {
+                        truncS = s;
+                        break;
+                    }
+                }
+            }
+        }
+
+        int usedCount = 0;
+        for (int i = 0; i < segCount; i++) {
+            if (segS0[i] >= truncS) break;
+            double ns1 = Math.min(segS1[i], truncS);
+            double nlen = ns1 - segS0[i];
+            if (nlen < 0.25) continue;
+            segS1[usedCount] = ns1;
+            segS0[usedCount] = segS0[i];
+            segLen[usedCount] = nlen;
+            segB[usedCount] = segB[i];
+            usedCount++;
+        }
+        if (usedCount == 0) {
+            return travelArmBearing(cxs, cys, cum, cn, startS, truncS, false, p1, p2);
+        }
+
+        double bestW = -1.0;
+        double bestA = segB[0];
+        for (int j = 0; j < usedCount; j++) {
+            double cand = segB[j];
+            double w = 0.0;
+            for (int i = 0; i < usedCount; i++) {
+                double d = Math.abs(wrap180(segB[i] - cand));
+                if (d < MAP_APPROACH_CONE_DEG) {
+                    double mid = 0.5 * (segS0[i] + segS1[i]);
+                    double posW = (isRoundabout && startS == 0.0 && mid > 18.0) ? 1.08
+                            : (mid > startS + 15.0 ? 1.03 : 1.0);
+                    w += segLen[i] * posW * (1.0 - d / MAP_APPROACH_CONE_DEG);
+                }
+            }
+            if (w > bestW) {
+                bestW = w;
+                bestA = cand;
+            }
+        }
+
+        double sx = 0.0;
+        double sy = 0.0;
+        for (int i = 0; i < usedCount; i++) {
+            double d = Math.abs(wrap180(segB[i] - bestA));
+            if (d < MAP_APPROACH_CONE_DEG) {
+                double mid = 0.5 * (segS0[i] + segS1[i]);
+                double posW = (isRoundabout && startS == 0.0 && mid > 18.0) ? 1.08
+                        : (mid > startS + 15.0 ? 1.03 : 1.0);
+                double wt = segLen[i] * posW * (1.0 - d / MAP_APPROACH_CONE_DEG);
+                double rad = Math.toRadians(segB[i]);
+                sx += wt * Math.sin(rad);
+                sy += wt * Math.cos(rad);
+            }
+        }
+        if (Math.hypot(sx, sy) < 1e-6) return bestA;
+        double deg = Math.toDegrees(Math.atan2(sx, sy));
+        return deg < 0.0 ? deg + 360.0 : deg;
+    }
+
     static float sanitizeTurnAngleDeg(int maneuver, double rawSignedDeg) {
         float fallback = (float) Math.toDegrees(turnDeltaRad(maneuver));
         if (maneuver == M_STRAIGHT || maneuver == M_DEPART
-                || maneuver == M_ROUNDABOUT || isDestination(maneuver)) {
+                || maneuver == M_ROUNDABOUT || maneuver == M_MERGE || isDestination(maneuver)) {
             return 0f;
         }
         if (maneuver == M_UTURN_LEFT || maneuver == M_UTURN_RIGHT) {
@@ -1811,7 +2248,7 @@ final class TurnPreviewData {
             int maneuver,
             Fields f) throws ReflectiveOperationException {
         if (maneuver == M_ROUNDABOUT || maneuver == M_STRAIGHT || maneuver == M_DEPART
-                || maneuver == M_UTURN_LEFT || maneuver == M_UTURN_RIGHT
+                || maneuver == M_MERGE || maneuver == M_UTURN_LEFT || maneuver == M_UTURN_RIGHT
                 || isDestination(maneuver)) {
             return sanitizeTurnAngleDeg(maneuver, 0.0);
         }
@@ -2038,9 +2475,42 @@ final class TurnPreviewData {
         return sb.toString();
     }
 
-    private static int maneuver(String type, String side, String shape, boolean leftHand) {
+    private static int resolveStepManeuver(
+            String type,
+            String side,
+            String shape,
+            boolean leftHand,
+            Object polyView,
+            int vertex,
+            Object stepObj,
+            Fields f) throws ReflectiveOperationException {
         boolean left = "SIDE_LEFT".equals(side);
         boolean right = "SIDE_RIGHT".equals(side);
+        double rawSignedTurnDeg = Double.NaN;
+        if (!left && !right
+                && ("FORK".equals(type) || "OFF_RAMP".equals(type) || "ON_RAMP".equals(type)
+                        || "TURN".equals(type) || "COUNTED_TURN".equals(type))
+                && !"TURN_STRAIGHT".equals(shape)
+                && !"TURN_MERGE".equals(shape)
+                && !"TURN_UTURN".equals(shape)) {
+            double inDeg = resolveStepIncomingBearing(polyView, vertex, stepObj, f);
+            double outDeg = resolveStepOutgoingBearing(polyView, vertex, stepObj, f);
+            if (Double.isFinite(inDeg) && Double.isFinite(outDeg)) {
+                rawSignedTurnDeg = wrap180(outDeg - inDeg);
+            }
+        }
+        return maneuver(type, side, shape, leftHand, rawSignedTurnDeg);
+    }
+
+    static int maneuver(String type, String side, String shape, boolean leftHand) {
+        return maneuver(type, side, shape, leftHand, Double.NaN);
+    }
+
+    static int maneuver(String type, String side, String shape, boolean leftHand, double rawSignedTurnDeg) {
+        boolean left = "SIDE_LEFT".equals(side);
+        boolean right = "SIDE_RIGHT".equals(side);
+        boolean inferredLeft = !left && !right && Double.isFinite(rawSignedTurnDeg) && rawSignedTurnDeg <= -4.0;
+        boolean inferredRight = !left && !right && Double.isFinite(rawSignedTurnDeg) && rawSignedTurnDeg >= 4.0;
         switch (type) {
             case "DEPART":
                 return M_DEPART;
@@ -2059,9 +2529,10 @@ final class TurnPreviewData {
                 return left ? M_UTURN_LEFT : right ? M_UTURN_RIGHT
                         : (leftHand ? M_UTURN_RIGHT : M_UTURN_LEFT);
             case "FORK":
-                return left ? M_FORK_LEFT : right ? M_FORK_RIGHT : M_UNSUPPORTED;
+                return (left || inferredLeft) ? M_FORK_LEFT
+                        : (right || inferredRight) ? M_FORK_RIGHT : M_STRAIGHT;
             case "MERGE":
-                return left ? M_MERGE_LEFT : right ? M_MERGE_RIGHT : M_UNSUPPORTED;
+                return left ? M_MERGE_LEFT : right ? M_MERGE_RIGHT : M_MERGE;
             case "OFF_RAMP":
                 if ("TURN_STRAIGHT".equals(shape)) return M_STRAIGHT;
                 if ("TURN_UTURN".equals(shape)) {
@@ -2069,31 +2540,42 @@ final class TurnPreviewData {
                             : (leftHand ? M_UTURN_RIGHT : M_UTURN_LEFT);
                 }
                 if ("TURN_SHARP".equals(shape)) {
-                    return left ? M_SHARP_LEFT : right ? M_SHARP_RIGHT : M_UNSUPPORTED;
+                    // Traffic handedness cannot tell us which side the exit is on.
+                    return (left || inferredLeft) ? M_SHARP_LEFT
+                            : (right || inferredRight) ? M_SHARP_RIGHT : M_UNSUPPORTED;
                 }
-                if (left) return M_OFF_RAMP_LEFT;
-                if (right) return M_OFF_RAMP_RIGHT;
-                return M_UNSUPPORTED;
+                if (left || inferredLeft) return M_OFF_RAMP_LEFT;
+                if (right || inferredRight) return M_OFF_RAMP_RIGHT;
+                return M_STRAIGHT;
             case "ON_RAMP":
             case "TURN":
-            case "COUNTED_TURN":
+            case "COUNTED_TURN": {
                 if ("TURN_STRAIGHT".equals(shape)) return M_STRAIGHT;
-                if (!left && !right) return M_UNSUPPORTED;
+                if ("TURN_MERGE".equals(shape)) {
+                    return left ? M_MERGE_LEFT : right ? M_MERGE_RIGHT : M_MERGE;
+                }
+                if ("TURN_UTURN".equals(shape)) {
+                    return left ? M_UTURN_LEFT : right ? M_UTURN_RIGHT
+                            : (leftHand ? M_UTURN_RIGHT : M_UTURN_LEFT);
+                }
+                boolean useLeft = left || (!right && inferredLeft);
+                boolean useRight = right || (!left && inferredRight);
+                if (!useLeft && !useRight) {
+                    return ("ON_RAMP".equals(type) || Double.isFinite(rawSignedTurnDeg))
+                            ? M_STRAIGHT : M_UNSUPPORTED;
+                }
                 switch (shape) {
                     case "TURN_SLIGHT":
                     case "TURN_KEEP":
-                        return left ? M_SLIGHT_LEFT : M_SLIGHT_RIGHT;
+                        return useLeft ? M_SLIGHT_LEFT : M_SLIGHT_RIGHT;
                     case "TURN_SHARP":
-                        return left ? M_SHARP_LEFT : M_SHARP_RIGHT;
-                    case "TURN_UTURN":
-                        return left ? M_UTURN_LEFT : M_UTURN_RIGHT;
+                        return useLeft ? M_SHARP_LEFT : M_SHARP_RIGHT;
                     case "TURN_FORK":
-                        return left ? M_FORK_LEFT : M_FORK_RIGHT;
-                    case "TURN_MERGE":
-                        return left ? M_MERGE_LEFT : M_MERGE_RIGHT;
+                        return useLeft ? M_FORK_LEFT : M_FORK_RIGHT;
                     default:
-                        return left ? M_LEFT : M_RIGHT;
+                        return useLeft ? M_LEFT : M_RIGHT;
                 }
+            }
             default:
                 return M_UNSUPPORTED;
         }

@@ -33,11 +33,12 @@ import org.w3c.dom.NodeList
  * Based on sabopura/sabopura-morphe-patches v1.20.0, a rewrite of "GmsCore support" from
  * docbt/patched-up 1.10.0 (both GPLv3), aligned with Morphe's shared GmsCore support.
  *
- * The app gets its own package name, so it installs next to the stock app, and talks to MicroG
- * (app.revanced.android.gms) instead of Google Play services.
+ * The app gets its own package name, so it installs next to the stock app, and talks to Morphe
+ * MicroG 8.0 or newer (app.morphe.android.gms) instead of Google Play services. MicroG 7 and older
+ * (app.revanced.android.gms) is a separate app that the patched app does not use.
  */
 
-private const val MICROG_VENDOR = "app.revanced"
+private const val MICROG_VENDOR = "app.morphe"
 private const val MICROG_PACKAGE = "$MICROG_VENDOR.android.gms"
 
 // Fixed instead of a "packageName" option: Morphe Manager marks an app as a clone when the user
@@ -69,8 +70,8 @@ private object ServiceCheckFingerprint : Fingerprint(
 @Suppress("unused")
 val googleNewsGmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Renames the app and routes Google sign-in through MicroG (GmsCore) instead of " +
-        "Google Play Services, so the patched app installs next to the stock app.",
+    description = "Renames the app and routes Google sign-in through Morphe MicroG 8.0 or newer " +
+        "instead of Google Play Services, so the patched app installs next to the stock app.",
 ) {
     compatibleWith(GOOGLE_NEWS)
 
@@ -121,7 +122,6 @@ private fun renameManifest(spoofedSignature: String) = document("AndroidManifest
     mapOf(
         "$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME" to GOOGLE_NEWS_PACKAGE,
         "$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE" to spoofedSignature,
-        "$MICROG_VENDOR.MICROG_PACKAGE_NAME" to MICROG_PACKAGE,
     ).forEach { (name, value) ->
         application.appendChild(
             manifest.createElement("meta-data").apply {

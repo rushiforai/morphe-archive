@@ -1,0 +1,37 @@
+# dev.14 WebView application-policy audit
+
+## Scope and cause
+
+Baseline dev.13 MPP: c65b5054ed5d707bfe55f2e8c7adbe3b6d17fbce672249a29a4ac04eb279a85d. Reviewed actual material-slider.mpe owners, not just donor source. The old policy already allowed ordinary public HTTPS GET/HEAD resources on external CDN origins; it was not a blanket external-resource block. Its duplicated policy nevertheless allowed only a narrow set of methods and path-specific recaptcha/free-campaign POST/OPTIONS, applied bespoke Origin/preflight restrictions, and excluded the official blog host from JavaScript/DOM storage. This explains particular app-level failures without establishing the origin certificate failure.
+
+The Android 10 SSL_UNTRUSTED report remains unresolved. Same WebView 159.0.8154.107 is reported successful on Android 17 and unsuccessful on Android 10 even without AdGuard. The dev.13 W01/W02 investigation could not obtain an authentic origin chain: direct HTTPS was unreachable and proxy HTTPS exposed the proxy certificate, not the origin chain. The official Android 10 CA inventory can therefore not yet be compared to a verified actual chain. No new CA or certificate exception is included. See the existing R12-audit.md; an identical error code does not prove an expired/missing/intermediate or Android-root cause.
+
+## Implemented policy
+
+- One package-local WebResourcePolicy265 for normal HTTPS methods/resource decisions; old MyPageBrowse266/MyPageWebPolicy299 entry points delegate to it. The existing valid official service/profile navigation boundary remains. Initial explicitly authorized account profile is permitted; arbitrary account login remains disallowed. Methods follow HTTP token syntax and exclude CONNECT/TRACE/TRACK; no per-path POST/OPTIONS exception list. Valid official forms, APIs, ordinary external HTTPS CDN/API requests, scripts, and preflight use native WebView. No proxy, separate client, custom fetcher or header/cookie copying.
+- Native Chromium Fetch/CORS/CSP, redirects, transport and cookie scoping remain active. External ordinary cookies, third-party X-API-Key/X-Auth-Token/X-Session-Token/X-Access-Token, signed CDN queries and ordinary preflight are not treated as Niconico credentials. APP authentication cookie names user_session and user_session_secure and explicit Niconico session headers are refused on foreign origins; explicit Authorization and Proxy-Authorization on foreign resources remain a cautious secret-bearing-header boundary. Raw query parameter names are decoded separately from values, preventing accidental blocking of encoded separators inside signed data. Native application-injected cookies remain host-only Secure/HttpOnly; no new injection to blog or arbitrary origins.
+- Official service blog now receives normal script/DOM configuration only through existing service authorization. Other origins do not gain arbitrary top-level navigation. Existing HTTPS, authority, private/literal/local host, scheme, file/content, mixed-content and authentication restrictions remain. URI-level public host checking is not a DNS-resolution guarantee; do not represent this as independent network-address sandboxing.
+- Existing TLS cancel-first callback, generation and owner state, diagnostics, M3/Glass controls preserved. No proceed(), trust-all, hostname bypass, alternate client, HTTP downgrade or unconditional allow. Diagnostic refusals classify actual URL/host/method/credential scope, with no raw query, header, cookie, token, body or account identity.
+- Retired only unused private widget()/officialFreeCampaign() helpers and PATTERN1, after actual call-site/reference check. Production sources are web_change.py plus java/e/e/a/WebResourcePolicy265.java; exact five old owners are preimage checked. No global theme, dependency or CA changes.
+
+## Standards consulted (primary references)
+
+- [Android WebViewClient](https://developer.android.com/reference/android/webkit/WebViewClient): return null for normal native loading; interception sees initial redirect URL, not guaranteed subsequent URLs.
+- [Android WebResourceRequest](https://developer.android.com/reference/android/webkit/WebResourceRequest): URL/method/header/frame metadata, not arbitrary request bodies.
+- [Android CookieManager](https://developer.android.com/reference/android/webkit/CookieManager) and [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html): cookie scoping and Set-Cookie rules.
+- [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/): CORS, unsafe/forbidden methods, origin/redirect credential behavior.
+
+The callback does not guarantee visibility of every redirected request, every native header or application-authored body. This is not a generic browser exfiltration/DLP implementation. Explicit protected credential refusals complement host-only app credential handling; ordinary native website behavior remains browser-managed.
+
+## Lane verification / metrics
+
+- Exact source SHA-256 WebResourcePolicy265.java: dec0c9024d483130ea8becd87420af2db1c56e75dc19211926807c6ba8568830. web_change.py: 1ae1ee915ded18f81e35f9fd6e11f0e34b078cf9dcbd2ca7b85e8a9769e378ca.
+- Pinned Smali API28 assembly and ECJ compile against actual merged post-hook signature ABI passed.
+- Independent QA: 118/118 assertions PASS on exact Java source using dev.13 effective route primitives translated for host fixture, including initial profile, legitimate POST/PATCH/DELETE, external preflight/CDN, ordinary third-party cookies and headers, signed query separators, foreign credential refusals, unsafe URL/methods, account login boundary, diagnostic codes and actual WebResourceRequest proxy. These are host contract tests, not live Android/Chromium/network/TLS tests.
+- Five same old owner donor DEX files assembled together: 28,292 -> 24,120 bytes (-4,172, -14.75%); methods 67 -> 65. This excludes the new Java policy and is not an overall MPP/APK reduction. Final integrated artifact measurements belong to final packaging.
+- Local JVM microbenchmark, 100,000 calls x five recorded iterations after two warmups, exact production Java plus host route fixtures: median official POST 1.351 us (1.157-2.226), external signed CDN GET 1.499 us (1.457-1.976), external API PATCH 2.132 us (1.851-3.386). All 700,000 calls per case accepted including warmups. Host-only absolute timings, no genuine Android A/B evidence or frame/CPU-network improvement claim.
+- Prior dev.13 loopback TLS negative and generation fixtures remain relevant; this change does not touch the TLS engine. Integrated final stock application, strict pin verification and CI are separate lead-owned gates.
+
+## Device acceptance
+
+With the exact private candidate apply on normal Android 17 and affected Android 10 if available: navigate Info/blog and campaign from My Page, open ordinary official links, validate normal resources/JS, CAPTCHA render and entry, observe regular official forms and network completion; do not execute a paid draw just for verification. Confirm reload/back/owner close, dark/light, no unexpected external account navigation, no untrusted certificate accepted. If authentication or SSL error persists, collect only existing sanitized diagnostic (host, error category, platform/WebView version, main/resource classification/owner state), avoiding cookies, full URLs, query or account info. Android 10 authentic origin-chain/root compatibility and live WebView behavior are not verified in this environment. No formal publication authorization.

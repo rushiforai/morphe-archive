@@ -26,6 +26,7 @@ import android.media.audiofx.AudioEffect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
@@ -42,6 +43,7 @@ import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.patches.casting.CastingPatch;
 import app.morphe.extension.music.patches.crossfade.PcmFadeBridge;
 import app.morphe.extension.music.patches.crossfade.PlaybackFades;
+import app.morphe.extension.music.patches.crossfade.PlaybackStreams;
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine;
 import app.morphe.extension.music.patches.crossfade.ModeSwitchRequest;
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine.NextAvailability;
@@ -212,13 +214,17 @@ public class CrossfadeManager {
     private static boolean activityRunning;
     private static boolean sleepTimerEndOfTrack;
     private static boolean internalPlayNext;
-    private static boolean monitorRequested;
+    private static long automaticCommandUntil;
+    private static boolean navigationRequested;
+    private static final PlaybackStreams streams = new PlaybackStreams();
     private static NextAvailability monitorAvailability = NextAvailability.UNKNOWN;
     private static boolean loadIssued;
+    private static boolean replacingPendingLoad;
     private static boolean pumping;
     private static long nativeLoadGeneration;
     private static long nativeQueueGeneration;
     private static final long MODE_SWITCH_LOAD_TIMEOUT_MS = 3_000;
+    private static final long AUTOMATIC_COMMAND_TIMEOUT_MS = 3_000;
     private static long automaticTrackGeneration = -1;
     private static long emptyQueueTrackGeneration = -1;
     private static Object lastLoadDescriptor;
@@ -317,6 +323,17 @@ public class CrossfadeManager {
         return true;
     }
 
+    /** Direct gapless callbacks also call playNextInQueue, but only navigation carries a queue command. */
+    public static void onNavigationCommand() {
+        if (!CROSSFADE_ENABLED) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post(CrossfadeManager::onNavigationCommand);
+            return;
+        }
+        navigationRequested = true;
+        onQueueCommand();
+    }
+
     /** Native navigation and direct-next entries, before their asynchronous stop/load work is submitted. */
     public static void onQueueCommand() {
         if (!CROSSFADE_ENABLED) return;
@@ -395,11 +412,29 @@ public class CrossfadeManager {
         }
     }
 
+    /** The native sample reader and PCM processor run on the same Exo playback thread. */
+    public static void readSample(Object holder) {
+        if (CROSSFADE_ENABLED) PlaybackStreams.read(holder);
+    }
+
+    public static void closeStream(PlaybackStreams.Source source, Object first, Object second) {
+        if (!CROSSFADE_ENABLED) {
+            source.patch_closeStream();
+            return;
+        }
+        var result = streams.close(source, first, second);
+        if (CrossfadeTrace.isTransitionObserved()) {
+            CrossfadeTrace.event("STREAM_CLOSE", null, () -> "result=" + result
+                    + " holders=" + CrossfadeTrace.id(first) + "," + CrossfadeTrace.id(second));
+        }
+    }
+
     private static boolean startTransition(PlayerCoordinatorAccess coordinator, CrossfadeEngine.Kind kind,
                                            NextAvailability availability) {
         if (getCrossfadeDurationMs() <= 0) return false;
         ExoPlayerAccess outgoing = (ExoPlayerAccess) coordinator.patch_getExoPlayer();
-        if (outgoing == null || !PlaybackState.hasOutgoingTrack(outgoing.patch_getPlaybackState())) return false;
+        if (outgoing == null || !outgoing.patch_getPlayWhenReady()
+                || !PlaybackState.hasOutgoingTrack(outgoing.patch_getPlaybackState())) return false;
         observe(coordinator);
         engine.nextAvailability(availability);
         if (kind == CrossfadeEngine.Kind.AUTO_ADVANCE && !engine.canAutoAdvance()) return false;
@@ -411,8 +446,14 @@ public class CrossfadeManager {
         long transition = engine.reserve(kind, getCrossfadeDurationMs(), Settings.CROSSFADE_CURVE.get().ordinal());
         if (transition < 0) return false;
         activeCoordinator = coordinator;
+        // The factory can replace the source before the coordinator swap, so claim it first.
+        streams.hold(outgoing, output.sampleHolder);
+        if (CrossfadeTrace.isEnabled()) {
+            CrossfadeTrace.event("STREAM_HOLD", outgoing, () -> "holder=" + CrossfadeTrace.id(output.sampleHolder));
+        }
         ExoPlayerAccess incoming = createNewPlayer(coordinator);
         if (incoming == null) {
+            streams.release(outgoing);
             engine.allocationFailed(transition);
             return false;
         }
@@ -421,11 +462,13 @@ public class CrossfadeManager {
         PcmFadeBridge.setGain(incoming, 0, 0);
         incoming.patch_setVolume(PcmFadeBridge.normalization(incoming, normalization));
         if (!engine.prepared(transition, incoming, normalization)) {
+            streams.release(outgoing);
             releasePlayer(incoming);
             return false;
         }
         detachCwh(outgoing);
         loadIssued = false;
+        replacingPendingLoad = false;
         ensurePump();
         return true;
     }
@@ -456,16 +499,24 @@ public class CrossfadeManager {
             return false;
         }
         if (engine.transitioning() && !loadIssued) return false;
-        ExoPlayerAccess player = (ExoPlayerAccess) coordinator.patch_getExoPlayer();
-        boolean automatic = monitorRequested;
-        NextAvailability availability = automatic ? monitorAvailability : QueueAdvanceBridge.availability();
-        monitorRequested = false;
-        if (player != null && player.patch_getDuration() > 0) {
-            long remaining = player.patch_getDuration() - player.patch_getCurrentPosition();
-            automatic |= remaining >= 0 && remaining < 5000;
-        }
+        // A manual skip after seeking near the end is still manual. Only our scoped Next owns auto admission.
+        CrossfadeEngine.Player current = engine.current();
+        boolean automatic = current != null && current.trackGeneration == automaticTrackGeneration
+                && SystemClock.elapsedRealtime() < automaticCommandUntil;
+        automaticCommandUntil = 0;
         if (automatic && (!Settings.CROSSFADE_ON_AUTO_ADVANCE.get() || sleepTimerEndOfTrack)
-                || !automatic && !Settings.CROSSFADE_ON_SKIP.get()) return false;
+                || !automatic && !Settings.CROSSFADE_ON_SKIP.get()
+                || engine.state() == CrossfadeEngine.State.PAUSED) {
+            engine.finishOverlap();
+            return false;
+        }
+        if (current != null && current.role == CrossfadeEngine.Role.PENDING) {
+            // The selected player is still silent. Let stock replace its load; keep the audible predecessor.
+            loadIssued = false;
+            replacingPendingLoad = true;
+            return false;
+        }
+        NextAvailability availability = automatic ? monitorAvailability : QueueAdvanceBridge.availability();
         startTransition(coordinator, automatic ? CrossfadeEngine.Kind.AUTO_ADVANCE : CrossfadeEngine.Kind.MANUAL_SKIP,
                 availability);
         return false;
@@ -475,14 +526,17 @@ public class CrossfadeManager {
         if (!CROSSFADE_ENABLED || internalPlayNext) return false;
         PlayerCoordinatorAccess coordinator = (PlayerCoordinatorAccess) instance;
         if (consumesModeSwitch(coordinator, "playNext")) return false;
-        if (engine.transitioning()) {
+        if (engine.transitioning() && !navigationRequested) {
             return loadIssued && engine.kind() != CrossfadeEngine.Kind.MANUAL_SKIP;
         }
-        if (!Settings.CROSSFADE_ON_AUTO_ADVANCE.get() || sleepTimerEndOfTrack) return false;
-        NextAvailability availability = QueueAdvanceBridge.automaticAvailability();
-        engine.nextAvailability(availability);
-        if (!engine.canAutoAdvance()) return false;
-        if (!startTransition(coordinator, CrossfadeEngine.Kind.AUTO_ADVANCE, availability)) return false;
+        if (engine.current() != null && engine.current().role == CrossfadeEngine.Role.PENDING) return false;
+        boolean automatic = !navigationRequested || SystemClock.elapsedRealtime() < automaticCommandUntil;
+        if (automatic && (!Settings.CROSSFADE_ON_AUTO_ADVANCE.get() || sleepTimerEndOfTrack)
+                || !automatic && !Settings.CROSSFADE_ON_SKIP.get()) return false;
+        NextAvailability availability = automatic ? QueueAdvanceBridge.automaticAvailability()
+                : QueueAdvanceBridge.availability();
+        CrossfadeEngine.Kind kind = automatic ? CrossfadeEngine.Kind.AUTO_ADVANCE : CrossfadeEngine.Kind.MANUAL_SKIP;
+        if (!startTransition(coordinator, kind, availability)) return false;
         Object medialib = lastAtadRef.get();
         if (!(medialib instanceof MedialibPlayerAccess access)) {
             engine.failed(engine.current(), engine.current().transitionGeneration);
@@ -514,11 +568,18 @@ public class CrossfadeManager {
             finishModeSwitch(intent, loaded ? "native-load" : "different-load-request");
         }
         nativeLoadGeneration++;
+        navigationRequested = false;
+        automaticCommandUntil = 0;
         QueueAdvanceBridge.invalidate();
+        // A failed replacement can leave the original selected and its deferred close still held.
+        if (engine.current() != null && engine.current().role != CrossfadeEngine.Role.PENDING) {
+            streams.release(currentIdentity());
+        }
         engine.nativeLoad();
         if (descriptor != null) lastLoadDescriptor = descriptor;
         if (medialib instanceof MedialibPlayerAccess) lastAtadRef = new WeakReference<>(medialib);
         loadIssued = true;
+        replacingPendingLoad = false;
         if (CrossfadeTrace.isEnabled()) {
             CrossfadeTrace.event("LOAD_BEGIN", currentIdentity(), () -> "descriptor=" + CrossfadeTrace.id(descriptor)
                     + " medialib=" + CrossfadeTrace.id(medialib));
@@ -575,6 +636,12 @@ public class CrossfadeManager {
             if (player.released) return;
         }
         PcmFadeBridge.Snapshot facts = PcmFadeBridge.snapshot(player.identity);
+        if (player.role == CrossfadeEngine.Role.PENDING && facts.supported) {
+            if (replacingPendingLoad || nativePlayer.patch_getPlaybackState() != 3
+                    || !nativePlayer.patch_getPlayWhenReady()) return;
+            // A linked gapless source can start producing PCM without a second MedialibPlayer.loadVideo.
+            if (facts.submittedFrames > 0) loadIssued = true;
+        }
         if (facts.ended && !player.ended && CrossfadeTrace.isEnabled()) {
             CrossfadeTrace.event("OUTPUT_END", player.identity, () -> "nativeState="
                     + nativePlayer.patch_getPlaybackState() + " sinkGeneration=" + facts.sinkGeneration
@@ -607,6 +674,19 @@ public class CrossfadeManager {
             if (engine.transitioning() && isAudioRoutedToCast()) {
                 engine.finishOverlap();
             }
+            // A session or audio-focus pause can reach Exo directly, without a MedialibPlayer pause call.
+            // During initial preparation a false intent is normal, so mirror only an established overlap.
+            if (engine.state() == CrossfadeEngine.State.OVERLAPPING
+                    && !((ExoPlayerAccess) currentIdentity()).patch_getPlayWhenReady()) {
+                engine.pause(true);
+            }
+            if (!loadIssued && !replacingPendingLoad && engine.state() == CrossfadeEngine.State.PREPARING) {
+                int state = ((ExoPlayerAccess) currentIdentity()).patch_getPlaybackState();
+                loadIssued = state == 2 || state == 3;
+            }
+            if (engine.expirePreparation(loadIssued)) {
+                logInfo(() -> "Crossfade: next track not ready after 10 seconds, ending overlap");
+            }
             for (CrossfadeEngine.Player player : engine.players()) publishFrames(player);
             CrossfadeEngine.Player current = engine.current();
             if (current != null) {
@@ -636,7 +716,8 @@ public class CrossfadeManager {
 
     private static void automaticDeadline(PlayerCoordinatorAccess coordinator, ExoPlayerAccess player,
                                           CrossfadeEngine.Player record) {
-        if (engine.transitioning() || isCrossfadePaused || sleepTimerEndOfTrack || modeSwitch != null
+        if (engine.transitioning() || engine.hasRetiredPlayers() || !record.supported || !record.negotiated
+                || isCrossfadePaused || sleepTimerEndOfTrack || modeSwitch != null
                 || CastingPatch.isStreamingToSpeaker()
                 || !Settings.CROSSFADE_ON_AUTO_ADVANCE.get() || !player.patch_getPlayWhenReady()
                 || player.patch_getPlaybackState() != 3 || automaticTrackGeneration == record.trackGeneration) return;
@@ -668,14 +749,14 @@ public class CrossfadeManager {
             return;
         }
         if (isAudioRoutedToCast()) return;
-        monitorRequested = true;
+        automaticCommandUntil = SystemClock.elapsedRealtime() + AUTOMATIC_COMMAND_TIMEOUT_MS;
         monitorAvailability = availability;
         if (CrossfadeTrace.isEnabled()) {
             CrossfadeTrace.event("QUEUE_NEXT", player, () -> "source=MEDIA_NEXT next=" + availability
                     + " track=" + record.trackGeneration);
         }
         // The media session of YouTube Music, as a media key would go to another app that played audio last.
-        if (!MusicMediaSession.skipToNext()) monitorRequested = false;
+        if (!MusicMediaSession.skipToNext()) automaticCommandUntil = 0;
     }
 
     public static float filterVolume(Object player, float volume) {
@@ -732,6 +813,9 @@ public class CrossfadeManager {
     private static void dispose(boolean stop) {
         Object nativeOwned = activeCoordinator == null ? currentIdentity() : activeCoordinator.patch_getExoPlayer();
         engine.dispose(nativeOwned);
+        automaticCommandUntil = 0;
+        navigationRequested = false;
+        streams.release(nativeOwned);
         QueueAdvanceBridge.invalidate();
         if (nativeOwned != null) {
             if (PcmFadeBridge.hasProcessor(nativeOwned)) PcmFadeBridge.setGain(nativeOwned, 1, 0);
@@ -939,8 +1023,8 @@ public class CrossfadeManager {
                 logWarn(()-> "Factory did not re-set timeline (expected on 9.x, field is final, restoring)");
                 sharedState.patch_setTimeline(oldTimeline);
             }
-            if (postCqb == null) {
-                logError(() -> "Factory failed to set cqb, aborting");
+            if (postCqb == null || !PcmFadeBridge.hasProcessor(newExo)) {
+                logWarn(() -> "Crossfade factory missing callback or PCM output, retaining native playback");
                 sharedState.patch_setTimeline(oldTimeline);
                 sharedCallback.patch_setCqb(oldCqb);
                 releasePlayer(newExo);
@@ -1060,6 +1144,7 @@ public class CrossfadeManager {
             logDebug(() -> "releasePlayer: release() threw: " + e.getMessage());
         } finally {
             suppressCwhU = false;
+            streams.release(p);
         }
 
         if (callback != null) {

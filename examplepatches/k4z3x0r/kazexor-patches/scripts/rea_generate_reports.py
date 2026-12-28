@@ -22,7 +22,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from repo_paths import ROOT, inventory_path
 REA_DIR = ROOT / "rea"
 RESEARCH_REPORTS = ROOT / "research" / "reports"
 
@@ -32,13 +32,14 @@ def load_json(path: pathlib.Path, default: Any = None) -> Any:
 
 
 def write_dual(filename: str, content: str) -> None:
+    REA_DIR.mkdir(parents=True, exist_ok=True)
     (REA_DIR / filename).write_text(content, encoding="utf-8", newline="\n")
     RESEARCH_REPORTS.mkdir(parents=True, exist_ok=True)
     (RESEARCH_REPORTS / filename).write_text(content, encoding="utf-8", newline="\n")
 
 
 def main() -> int:
-    inv = load_json(REA_DIR / "APK_INVENTORY.json")
+    inv = load_json(inventory_path())
     if not inv:
         print("ERROR: Missing rea/APK_INVENTORY.json", file=sys.stderr)
         return 2
@@ -228,7 +229,7 @@ python scripts/rea_query.py --app zalo --strings "settings"
 python scripts/rea_query.py --app reddit --resources "sponsored"
 
 # Search class cross-references (caller counts & sample callers)
-python scripts/rea_query.py --app capcut --xrefs "Splash"
+python scripts/rea_query.py --app netflix --xrefs "Splash"
 
 # Inspect native .so libraries & JNI exports
 python scripts/rea_query.py --app netflix --native
@@ -324,12 +325,12 @@ python scripts/sync_ssot.py
         "",
         "## 1. Selective Full-Source Decompilation vs Complete Bytecode Indexing",
         "- All 19 apps have **100% complete DEX class, method, field, package dependency, and string pool indexing** stored in `rea/apps/<slug>/indexes/rea_index.sqlite`.",
-        "- Full Java `.java` decompilation and `.smali` disassembly are prioritized for **Application/Entry-Point classes, core app-package classes, and KazeXor patch-referenced classes** (up to 120 Java + 60 Smali per app) so 35-DEX applications (Facebook, CapCut, Instagram) complete reliably within 16 GB RAM without OOM.",
+        "- Full Java `.java` decompilation and `.smali` disassembly are prioritized for **Application/Entry-Point classes, core app-package classes, and KazeXor patch-referenced classes** (up to 120 Java + 60 Smali per app) so 35-DEX applications (Facebook, Instagram) complete reliably within 16 GB RAM without OOM.",
         "- Any additional class can be decompiled on demand using `tools/rea-engine/ReaExtractor.java --targets <fqcn>`.",
         "",
         "## 2. Obfuscation & Dynamic Dispatch",
         "- Heavily obfuscated Meta/Google/ByteDance apps (`X.*`, `p.*`, `o.*`, R8/ProGuard minified names) require structural/behavioral fingerprint matching rather than class-name assumptions.",
-        "- Dynamic frameworks (React Native / Hermes bytecode in Locket Widget, Flutter/AOT or C++ JNI engines in CapCut/Waze/Netflix/Spotify) carry logic inside native `.so` or JS/Hermes bundles beyond DEX bytecode.",
+        "- Dynamic frameworks (React Native / Hermes bytecode in Locket Widget, Flutter/AOT or C++ JNI engines in Waze/Netflix/Spotify) carry logic inside native `.so` or JS/Hermes bundles beyond DEX bytecode.",
         "",
         "## 3. Decompilation Error Counts Recorded Per App",
         "",

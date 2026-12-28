@@ -6,6 +6,7 @@ import { $ } from "../dom.js";
 import { motion } from "../motion.js";
 import { I, esc, A, hintOk, hintFailed, selected, state, slid, ghosts, isHideKey, V, entryLabel,
   clock } from "../core.js";
+import { playerGlass, glassCss } from "../scenes/nav.js";
 import { fading } from "../scenes/sections.js";
 import { VE, DEVICE_VOLUME_LEVELS } from "../stories/version.js";
 import { LOOP_MS, demoStep, setDemoStep, DEMO_TYPE, demoOnGhost, setDemoOnGhost, dT, dEvery, onDemoStop, stopDemo,
@@ -195,16 +196,17 @@ function swipeDemo(side, action, prefix = "", still = false, hold = 100, real = 
     // SwipeControlsOverlayLayout: speed always shows on the horizontal bar (or the ring), never a vertical one
     const circ = style.startsWith("CIRCULAR"), vert = style.startsWith("VERTICAL") && action !== "SPEED", min = style.includes("MINIMAL");
     const bgA = slid("morphe_swipe_overlay_background_opacity") / 100;
+    const gl = playerGlass(`rgba(0,0,0,${bgA})`), back = gl ? glassCss(gl) : `background:rgba(0,0,0,${bgA});`; // (Glass player controls draws this overlay too)
     const col = argb(V(action === "VOLUME" ? "morphe_swipe_overlay_progress_volume_color" : action === "BRIGHTNESS" ? "morphe_swipe_overlay_progress_brightness_color" : "morphe_swipe_overlay_progress_speed_color"), "#fff");
     const ts = slid("morphe_swipe_text_overlay_size") * .8;
     const txt = `<span class="hv" style="font-size:${ts}px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap">${action === "SPEED" ? "1.00" : "20"}</span>`;
     let inner;
     // The minimal styles are Morphe's own reductions: the ring keeps a larger icon and loses its number,
     // the horizontal and vertical ones keep icon and number and lose the bar.
-    if (circ) inner = `<div style="width:64px;height:64px;border-radius:50%;background:conic-gradient(${col} var(--p,0%),rgba(255,255,255,.25) 0);display:grid;place-items:center"><div style="width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,${bgA});display:grid;place-items:center">${min ? `<span style="display:grid;transform:scale(1.5)">${I(ic)}</span>` : I(ic) + txt}</div></div>`;
-    else if (min) inner = `<div style="display:${vert ? "grid" : "flex"};justify-items:center;align-items:center;gap:${vert ? 6 : 8}px;background:rgba(0,0,0,${bgA});padding:8px ${vert ? 8 : 12}px;border-radius:${vert ? 14 : 18}px">${I(ic)}${txt}</div>`;
-    else if (vert) inner = `<div style="display:grid;justify-items:center;gap:6px;background:rgba(0,0,0,${bgA});padding:8px;border-radius:14px">${I(ic)}<div style="width:6px;height:80px;background:rgba(255,255,255,.25);border-radius:3px;position:relative"><div style="position:absolute;bottom:0;left:0;right:0;height:var(--p,0%);background:${col};border-radius:3px"></div></div>${txt}</div>`;
-    else inner = `<div style="display:flex;align-items:center;gap:8px;background:rgba(0,0,0,${bgA});padding:8px 12px;border-radius:18px">${I(ic)}<div style="width:110px;height:5px;background:rgba(255,255,255,.25);border-radius:3px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:${col};border-radius:3px"></div></div>${txt}</div>`;
+    if (circ) inner = `<div style="width:64px;height:64px;border-radius:50%;background:conic-gradient(${col} var(--p,0%),rgba(255,255,255,.25) 0);display:grid;place-items:center"><div style="width:52px;height:52px;border-radius:50%;${back}display:grid;place-items:center">${min ? `<span style="display:grid;transform:scale(1.5)">${I(ic)}</span>` : I(ic) + txt}</div></div>`;
+    else if (min) inner = `<div style="display:${vert ? "grid" : "flex"};justify-items:center;align-items:center;gap:${vert ? 6 : 8}px;${back}padding:8px ${vert ? 8 : 12}px;border-radius:${vert ? 14 : 18}px">${I(ic)}${txt}</div>`;
+    else if (vert) inner = `<div style="display:grid;justify-items:center;gap:6px;${back}padding:8px;border-radius:14px">${I(ic)}<div style="width:6px;height:80px;background:rgba(255,255,255,.25);border-radius:3px;position:relative"><div style="position:absolute;bottom:0;left:0;right:0;height:var(--p,0%);background:${col};border-radius:3px"></div></div>${txt}</div>`;
+    else inner = `<div style="display:flex;align-items:center;gap:8px;${back}padding:8px 12px;border-radius:18px">${I(ic)}<div style="width:110px;height:5px;background:rgba(255,255,255,.25);border-radius:3px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:${col};border-radius:3px"></div></div>${txt}</div>`;
     hud.innerHTML = inner; hud.style.display = "block";
     // where Morphe lays each bar out: the vertical one by what it shows (brightness at the right edge, volume at the
     // left), the horizontal one 20 dp from the top unless the style is "minimal - center", the ring in the middle

@@ -35,7 +35,7 @@ class AccentColorPaletteTest {
                 val attr = table.attrNames[named[token] ?: error("$version: the token table has no $token")]
                     ?: error("$version: $token's attr isn't in the resource table")
                 accentAttrs += attr
-                // On 48.3.3 one theme (style afs) sends UIShapePrimary and UITextPrimaryDisplay to its own green, d2.
+                // On 48.3.4 one theme (style afs) sends UIShapePrimary and UITextPrimaryDisplay to its own green, d2.
                 assertEquals(
                     "$version: what the themes point $token ($attr) at",
                     setOf("?attr/${palette.first}", "?attr/${palette.second}"),

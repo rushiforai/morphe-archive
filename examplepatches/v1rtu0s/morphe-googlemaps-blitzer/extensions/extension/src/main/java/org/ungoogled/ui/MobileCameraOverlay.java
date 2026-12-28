@@ -120,6 +120,8 @@ final class MobileCameraOverlay {
     private static boolean activeAlertPassed;
     private static boolean watcherAlertMode;
     private static long activeAlertShownElapsed;
+    private static double activeAlertInitialDistM = Double.NaN;
+    private static String imminentFlashCamId = "";
     private static String dismissedAlertId;
 
     // Hysteresis-stabilized layout state so nav banners/rails never bounce on transient Maps UI chips
@@ -375,6 +377,7 @@ final class MobileCameraOverlay {
         }
         if (cam.id.equals(dismissedAlertId)) return;
         boolean isNew = activeAlertCam == null || !activeAlertCam.id.equals(cam.id);
+        long now = SystemClock.elapsedRealtime();
 
         activeAlertCam = cam;
         activeAlertDistM = distM;
@@ -383,8 +386,20 @@ final class MobileCameraOverlay {
         watcherAlertMode = false;
         MobileSpeedCameras.setActiveNavAlertCamId(passed ? "" : cam.id);
         if (isNew) {
-            activeAlertShownElapsed = SystemClock.elapsedRealtime();
+            activeAlertShownElapsed = now;
+            activeAlertInitialDistM = distM;
+            imminentFlashCamId = passed ? cam.id : "";
             if (!passed && !PowerSaving.isMinModeActive()) {
+                triggerRedFlash();
+            }
+        } else if (!passed && !PowerSaving.isMinModeActive() && !cam.id.equals(imminentFlashCamId)) {
+            double imminentM = MobileSpeedCameras.navImminentDistanceMeters(
+                    cam, MobileSpeedCameras.getCurrentNavSpeedMs());
+            if (!Double.isNaN(activeAlertInitialDistM)
+                    && activeAlertInitialDistM >= imminentM + 160.0
+                    && distM <= imminentM
+                    && (now - activeAlertShownElapsed) >= 3_000L) {
+                imminentFlashCamId = cam.id;
                 triggerRedFlash();
             }
         }
@@ -418,6 +433,8 @@ final class MobileCameraOverlay {
         activeAlertCam = null;
         activeAlertPassed = false;
         watcherAlertMode = false;
+        activeAlertInitialDistM = Double.NaN;
+        imminentFlashCamId = "";
         MobileSpeedCameras.setActiveNavAlertCamId("");
         if (navAlertView != null) navAlertView.stopFrames();
         detachView(navAlertView);
@@ -3691,7 +3708,9 @@ final class MobileCameraOverlay {
             if (liveD <= 0.0) liveD = mkr.distM;
             String dLabel = formatAlertDistance(liveD);
             float pillY = (ey > safeBot - 24f * d) ? (ey - r - 12f * d) : (ey + r + 12f * d);
-            drawDistancePill(canvas, ex, pillY, dLabel, liveD <= 220.0, dark, mono, mapRect.left + 8f * d, mapRect.right - 8f * d);
+            double edgeImminentM = MobileSpeedCameras.navImminentDistanceMeters(
+                    cam, MobileSpeedCameras.getCurrentNavSpeedMs());
+            drawDistancePill(canvas, ex, pillY, dLabel, liveD <= edgeImminentM, dark, mono, mapRect.left + 8f * d, mapRect.right - 8f * d);
         }
 
         @Override
@@ -3972,7 +3991,9 @@ final class MobileCameraOverlay {
                     if (liveD <= 0.0) liveD = mkr.distM;
                     String dLabel = formatAlertDistance(liveD);
                     float pillY = (sy + 15f * d < visibleBot - 12f * d) ? (sy + 15f * d) : (by - r - 12f * d);
-                    drawDistancePill(canvas, sx, pillY, dLabel, liveD <= 220.0, dark, mono, mapRect.left + 8f * d, mapRect.right - 8f * d);
+                    double pinImminentM = MobileSpeedCameras.navImminentDistanceMeters(
+                            cam, MobileSpeedCameras.getCurrentNavSpeedMs());
+                    drawDistancePill(canvas, sx, pillY, dLabel, liveD <= pinImminentM, dark, mono, mapRect.left + 8f * d, mapRect.right - 8f * d);
                 }
             }
 
@@ -4283,9 +4304,11 @@ final class MobileCameraOverlay {
                 return;
             }
             long now = SystemClock.elapsedRealtime();
+            double railThrottleThresholdM = Math.max(250.0, MobileSpeedCameras.navImminentDistanceMeters(
+                    activeAlertCam, MobileSpeedCameras.getCurrentNavSpeedMs()));
             long minStep = MobileSpeedCameras.BATTERY_SAVER
-                    ? (activeAlertDistM > 300.0 ? 56L : 32L)
-                    : (activeAlertDistM > 300.0 ? 32L : 0L);
+                    ? (activeAlertDistM > railThrottleThresholdM ? 56L : 32L)
+                    : (activeAlertDistM > railThrottleThresholdM ? 32L : 0L);
             if (minStep == 0L || (now - lastRailDrawMs) >= minStep) {
                 lastRailDrawMs = now;
                 invalidate();
@@ -4363,7 +4386,9 @@ final class MobileCameraOverlay {
                 float ty = baseY - tf * spanY;
                 canvas.drawLine(spineX + 3.0f * d, ty, spineX + 10.5f * d, ty, tickPaint);
                 if (Math.abs(ty - camY) >= 21f * d && Math.abs(ty - baseY) >= 20f * d) {
-                    String lbl = m >= 1000 ? (m == 1500 ? "1.5k" : "1km") : (m + "m");
+                    String lbl = m >= 1000
+                            ? ((m % 1000 == 0) ? ((m / 1000) + "km") : ((m / 1000) + "." + ((m % 1000) / 100) + "k"))
+                            : (m + "m");
                     canvas.drawText(lbl, spineX + 13.5f * d, ty - tickLabelOffset, tickText);
                 }
             }
@@ -4382,19 +4407,22 @@ final class MobileCameraOverlay {
                 canvas.drawRoundRect(boxRect, 5.8f * d, 5.8f * d, zoneBand);
             }
 
-            // 5. Refined Google Maps colored approach line from driver up to camera
+            // 5. Refined Google Maps colored approach line from driver up to camera (scaled to speed limit)
+            float navSpeedMs = MobileSpeedCameras.getCurrentNavSpeedMs();
+            double imminentM = MobileSpeedCameras.navImminentDistanceMeters(cam, navSpeedMs);
+            double elevatedM = MobileSpeedCameras.navElevatedDistanceMeters(cam, navSpeedMs);
             int activeColor;
             if (showPassed) {
                 activeColor = 0xFF1E8E3E;
-            } else if (visualDistM <= 200.0) {
+            } else if (visualDistM <= imminentM) {
                 activeColor = 0xFFD93025;
-            } else if (visualDistM <= 500.0) {
+            } else if (visualDistM <= elevatedM) {
                 activeColor = 0xFFEA4335;
             } else {
                 activeColor = 0xFFF9AB00;
             }
             if (!showPassed && camY < baseY - 2f * d) {
-                int glowAlpha = visualDistM <= 200.0 ? 0x38 : 0x24;
+                int glowAlpha = visualDistM <= imminentM ? 0x38 : 0x24;
                 lineGlow.setColor((glowAlpha << 24) | (activeColor & 0x00FFFFFF));
                 canvas.drawLine(spineX, baseY, spineX, camY, lineGlow);
                 lineCore.setColor(activeColor);
@@ -4427,7 +4455,7 @@ final class MobileCameraOverlay {
             float breath = 0.5f + 0.5f * (float) Math.sin((now % 920L) / 920.0 * Math.PI * 2.0);
             float nodeR = 12.2f * d;
             if (!showPassed) {
-                int auraA = Math.round((visualDistM <= 200.0 ? 64f : 38f) + 46f * breath);
+                int auraA = Math.round((visualDistM <= imminentM ? 64f : 38f) + 46f * breath);
                 auraPaint.setColor((auraA << 24) | (activeColor & 0x00FFFFFF));
                 canvas.drawCircle(spineX, camY, nodeR + (3.6f + 2.0f * breath) * d, auraPaint);
                 if (!exactFixed) {
@@ -4466,7 +4494,7 @@ final class MobileCameraOverlay {
             float tcr = Shapes.RECT ? Math.min(Shapes.r(), tagH * 0.4f) : tagH * 0.5f;
             canvas.drawRoundRect(boxRect.left, boxRect.top + 1.4f * d, boxRect.right, boxRect.bottom + 1.4f * d, tcr, tcr, shadowPaint);
 
-            boolean imminent = !showPassed && visualDistM <= 200.0;
+            boolean imminent = !showPassed && visualDistM <= imminentM;
             if (showPassed) {
                 calloutFill.setColor(0xFF1E8E3E);
                 calloutBorder.setColor(0x33FFFFFF);
@@ -4699,7 +4727,9 @@ final class MobileCameraOverlay {
                 return;
             }
             long now = SystemClock.elapsedRealtime();
-            boolean imminent = activeAlertDistM <= 220.0;
+            double imminentM = MobileSpeedCameras.navImminentDistanceMeters(
+                    activeAlertCam, MobileSpeedCameras.getCurrentNavSpeedMs());
+            boolean imminent = activeAlertDistM <= imminentM;
             long minStep = MobileSpeedCameras.BATTERY_SAVER
                     ? (imminent ? 32L : 140L)
                     : (imminent ? 0L : 80L);
@@ -4751,7 +4781,8 @@ final class MobileCameraOverlay {
                     ? Math.max(500.0, MobileSpeedCameras.activeWatcherLookaheadM())
                     : Math.max(500.0, MobileSpeedCameras.getActiveWarnRailScaleM());
             float speedMs = MobileSpeedCameras.getCurrentNavSpeedMs();
-            boolean imminent = !showPassed && liveDistM <= 220.0;
+            double imminentM = MobileSpeedCameras.navImminentDistanceMeters(cam, speedMs);
+            boolean imminent = !showPassed && liveDistM <= imminentM;
 
             float inset = 4.0f * d;
             cardRect.set(inset, inset * 0.5f, w - inset, h - inset * 1.25f);
@@ -5001,7 +5032,8 @@ final class MobileCameraOverlay {
             double liveDistM = showPassed ? 0.0 : MobileSpeedCameras.getSmoothedNavAlertDistM();
             double railScaleM = Math.max(500.0, MobileSpeedCameras.getActiveWarnRailScaleM());
             float speedMs = MobileSpeedCameras.getCurrentNavSpeedMs();
-            boolean imminent = !showPassed && liveDistM <= 220.0;
+            double imminentM = MobileSpeedCameras.navImminentDistanceMeters(cam, speedMs);
+            boolean imminent = !showPassed && liveDistM <= imminentM;
 
             float pad = 2.0f * d;
             cardRect.set(pad, pad, w - pad, h - pad);

@@ -35,7 +35,7 @@ MORPHE_CLI=/path/to/morphe-cli \
 
 * every required patch-time binding resolved (`Bound …` lines present, no `null`),
 * `PhotosBackupHelper` fields bound on 8.1+ targets,
-* `Applied: GmsCore support`,
+* `Applied: MicroG support`,
 * **zero** `WARNING:` / `ERROR:` / `Exception` lines in the patcher log.
 
 Verified matrix at release time: `8.0.0.1011730683` (stable anchor) and `8.3.0.1032258758`

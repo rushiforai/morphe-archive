@@ -572,4 +572,47 @@ public class CallVideoTest {
         assertArrayEquals("A small screen stays its size, in whole blocks", new int[] {96, 48}, CallVideo.size(100, 50));
         assertArrayEquals(new int[] {16, 16}, CallVideo.size(3, 3));
     }
+
+    /**
+     * A picked quality (#432) is the screen's short side, never bigger than the screen, at its own frames a second, and
+     * H.265 only on a phone with an encoder for it. Automatic is the picture and the bits it always had.
+     */
+    @Test public void aPickedQualityTakesTheShortSideAndFramesAndH265OnlyWhereThePhoneCan() {
+        assertEquals(0, CallRecordings.videoShortSide());
+        assertEquals(30, CallRecordings.videoFramesPerSecond());
+        assertArrayEquals(CallVideo.size(1080, 2340), CallVideo.size(1080, 2340, CallRecordings.videoShortSide()));
+        assertEquals(CallVideo.bitRate(576, 1280), CallVideo.bitRate(576, 1280, 30, false));
+        assertEquals(android.media.MediaFormat.MIMETYPE_VIDEO_AVC, CallVideo.codec());
+
+        Settings.preferences.edit().putString(CallRecordings.VIDEO_QUALITY, "1080_60").putBoolean(CallRecordings.HEVC, true).commit();
+        assertEquals(1080, CallRecordings.videoShortSide());
+        assertEquals(60, CallRecordings.videoFramesPerSecond());
+        assertArrayEquals(new int[] {720, 1552}, CallVideo.size(1080, 2340, 720));
+        assertArrayEquals("Never bigger than the screen", new int[] {720, 1552}, CallVideo.size(720, 1560, 1080));
+        assertEquals(2 * CallVideo.bitRate(576, 1280), CallVideo.bitRate(576, 1280, 60, false));
+        assertEquals(CallVideo.bitRate(576, 1280) * 3 / 5, CallVideo.bitRate(576, 1280, 30, true));
+        assertEquals("No H.265 encoder, so H.264", android.media.MediaFormat.MIMETYPE_VIDEO_AVC, CallVideo.codec());
+
+        Settings.preferences.edit().putString(CallRecordings.VIDEO_QUALITY, "4320_120").commit();
+        assertEquals("A quality nobody could have picked reads as Automatic", 0, CallRecordings.videoShortSide());
+    }
+
+    /** With an H.265 encoder on the phone, the switch picks it, and with the switch off the video stays H.264 (#432). */
+    @Test public void withAnH265EncoderTheSwitchRecordsTheScreenAsH265() {
+        // Android reads its list of encoders once, so the encoder goes in before anything asks for it.
+        // Android works out the sizes an encoder takes from its levels, so it needs one: Main at 4.1 takes 1080p.
+        android.media.MediaCodecInfo.CodecProfileLevel main = new android.media.MediaCodecInfo.CodecProfileLevel();
+        main.profile = android.media.MediaCodecInfo.CodecProfileLevel.HEVCProfileMain;
+        main.level = android.media.MediaCodecInfo.CodecProfileLevel.HEVCMainTierLevel41;
+        org.robolectric.shadows.ShadowMediaCodecList.addCodec(org.robolectric.shadows.MediaCodecInfoBuilder.newBuilder()
+            .setName("test.hevc.encoder").setIsEncoder(true)
+            .setCapabilities(org.robolectric.shadows.MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder()
+                .setMediaFormat(android.media.MediaFormat.createVideoFormat(android.media.MediaFormat.MIMETYPE_VIDEO_HEVC, 1920, 1080))
+                .setIsEncoder(true).setProfileLevels(new android.media.MediaCodecInfo.CodecProfileLevel[] {main})
+                .setColorFormats(new int[] {android.media.MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface}).build())
+            .build());
+        assertEquals(android.media.MediaFormat.MIMETYPE_VIDEO_AVC, CallVideo.codec());
+        Settings.preferences.edit().putBoolean(CallRecordings.HEVC, true).commit();
+        assertEquals(android.media.MediaFormat.MIMETYPE_VIDEO_HEVC, CallVideo.codec());
+    }
 }

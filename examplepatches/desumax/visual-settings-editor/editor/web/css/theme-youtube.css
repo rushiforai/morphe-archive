@@ -95,6 +95,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .theme-yt .dlglist { background: transparent; margin: 4px -22px 0; border-top: 1px solid rgba(255,255,255,.1); border-bottom: 1px solid rgba(255,255,255,.1); border-radius: 0; }
 .goto.more { opacity: .9; }
 .dlglist .kidbtn { display: none; }
+.dlglist .ctl.onelt .lt7 { display: grid; margin-top: 8px; }
 .stage.measure .c.off, .stage.measure .c.off:not(.ghost):not(.charging):not(.intray):not(.leaving) { display: revert !important; }
 .subhead { padding: 14px 16px 2px; font-size: calc(12px * var(--tx, 1)); font-weight: 500; color: #aaa; letter-spacing: .02em; }
 .sechead .nolive { font-weight: 400; color: var(--m-on-var); opacity: .75; font-size: calc(12px * var(--tx, 1)); }

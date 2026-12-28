@@ -19,6 +19,7 @@ private const val GMS_MEASUREMENT_PREFIX = "Lcom/google/android/gms/internal/mea
 val disableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     description = "Disables Cloudflare analytics and Firebase event logging.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         document("AndroidManifest.xml").use { manifest ->

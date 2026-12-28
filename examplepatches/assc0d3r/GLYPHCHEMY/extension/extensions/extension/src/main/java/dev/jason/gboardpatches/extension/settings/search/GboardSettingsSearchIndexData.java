@@ -402,6 +402,7 @@ final class GboardSettingsSearchIndexData {
             {64, R.string.gboard_patches_custom_swipe_selection_title, R.string.gboard_patches_custom_swipe_selection_summary, 0},
             {64, R.string.gboard_patches_custom_favemoji_title, R.string.gboard_patches_custom_favemoji_summary, 0},
             {64, R.string.gboard_patches_custom_snippets_title, R.string.gboard_patches_custom_snippets_summary, 0},
+            {64, R.string.gboard_patches_custom_gemini_title, R.string.gboard_patches_custom_gemini_summary, 0},
             {64, R.string.gboard_patches_custom_flag_overrides_title, R.string.gboard_patches_custom_flag_overrides_summary, 0},
             {65, R.string.gboard_patches_lan_ftp_title, R.string.gboard_patches_lan_ftp_summary, 1},
             {65, R.string.gboard_patches_lan_ftp_copy_connection_title, 0, 0},

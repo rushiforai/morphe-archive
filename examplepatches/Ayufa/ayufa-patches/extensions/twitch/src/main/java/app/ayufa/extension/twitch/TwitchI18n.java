@@ -46,6 +46,9 @@ public final class TwitchI18n {
     public static final String ROUTE_PRIMARY = "route_primary";
     public static final String ROUTE_TTV = "route_ttv";
     public static final String ROUTE_DIRECT = "route_direct";
+    public static final String ROUTE_LOCAL = "route_local";
+    public static final String STATUS_LOCAL = "status_local";
+    public static final String SHORT_LOCAL = "short_local";
     public static final String LBL_PRIMARY = "lbl_primary";
     public static final String LBL_TTV = "lbl_ttv";
     public static final String SHORT_OK = "short_ok";
@@ -238,6 +241,20 @@ public final class TwitchI18n {
 
     private static void initEn() {
         Map<String, String> m = putLang("en");
+        m.put(ROUTE_LOCAL, "On-device ad swap");
+        m.put(STATUS_LOCAL, "ACTIVE ・ ON-DEVICE AD SWAP");
+        m.put(SHORT_LOCAL, "On-device");
+        m.put(OPT_PROXY_ENABLED_DESC, "Blocks Twitch live ads on-device by default (same direction as VideoAdBlockForTwitch v6.1+). Optionally set your own Turbo proxy server URL below; video still comes straight from Twitch CDN.");
+        m.put(OPT_AUTO_FALLBACK, "On-device relay / automatic fallback");
+        m.put(OPT_AUTO_FALLBACK_DESC, "Keeps the on-device relay available for ad-free playback. When an external proxy server is set and becomes unreachable or loses Turbo, playback switches to the on-device ad swap and returns to the server once it recovers.");
+        m.put(OPT_AD_SWITCH, "Swap Ads On-Device");
+        m.put(OPT_AD_SWITCH_DESC, "Keeps playback on the on-device relay and inspects every playlist. If an ad or ad marker is about to be served (or an external proxy fails), it switches to the on-device ad swap so the ad is never shown.");
+        m.put(OPT_SERVER_URL, "Turbo Proxy Server URL (optional)");
+        m.put(OPT_SERVER_URL_DESC, "Empty by default = on-device ad swap, no external server. Tap to set your own VideoAdBlockForTwitch v6.1+ / Turbo sharing server.");
+        m.put(DIALOG_SERVER_TITLE, "Turbo Proxy Server URL (optional)");
+        m.put(DIALOG_SERVER_HINT, "Leave empty for on-device ad swap, or enter https://your-server.example");
+        m.put(DIALOG_SERVER_INVALID, "Enter a valid https:// server address (without path), or leave empty for on-device ad swap.");
+        m.put(FOOTER_NOTE, "By default no server is used; ads are swapped on-device. If you set your own server, only the channel name is sent to it ・ your login token and cookies are never forwarded.");
         m.put(MENU_TITLE, "Ayufa Settings");
         m.put(HEADER_TITLE, "AYUFA TWITCH");
         m.put(HEADER_SUBTITLE, "Turbo Playlist Proxy & Stream Enhancement Suite");
@@ -348,6 +365,20 @@ public final class TwitchI18n {
 
     private static void initJa() {
         Map<String, String> m = putLang("ja");
+        m.put(ROUTE_LOCAL, "オンデバイス広告スワップ");
+        m.put(STATUS_LOCAL, "有効 ・ オンデバイスで広告スワップ中");
+        m.put(SHORT_LOCAL, "オンデバイス");
+        m.put(OPT_PROXY_ENABLED_DESC, "既定では外部プロキシを使わず、端末内で広告をスワップしてライブ広告を回避します（VideoAdBlockForTwitch v6.1 以降と同じ方向性）。任意で自前の Turbo 共有サーバー URL を下で設定できます。映像本体は Twitch CDN から直接配信されます。");
+        m.put(OPT_AUTO_FALLBACK, "オンデバイスリレー / 自動フォールバック");
+        m.put(OPT_AUTO_FALLBACK_DESC, "オンデバイスリレーを常時利用可能にします。外部プロキシサーバーを設定していて接続不能または Turbo 切れになった場合は端末内の広告スワップへ切り替え、サーバー復旧後に戻します。");
+        m.put(OPT_AD_SWITCH, "広告検知でオンデバイススワップ");
+        m.put(OPT_AD_SWITCH_DESC, "再生をオンデバイスリレーに通し、各プレイリストを検査します。広告または広告マーカーが配信されそうなとき（または外部プロキシ障害時）は即座に端末内広告スワップへ切り替え、広告を表示しません。");
+        m.put(OPT_SERVER_URL, "Turbo プロキシサーバー URL（任意）");
+        m.put(OPT_SERVER_URL_DESC, "既定は空 = オンデバイス広告スワップ（外部サーバーなし）。自前の VideoAdBlockForTwitch v6.1 以降 / Turbo 共有サーバーを使う場合のみ設定します。");
+        m.put(DIALOG_SERVER_TITLE, "Turbo プロキシサーバー URL（任意）");
+        m.put(DIALOG_SERVER_HINT, "空欄でオンデバイス広告スワップ / 自前サーバーは https://example.com の形式");
+        m.put(DIALOG_SERVER_INVALID, "有効な https:// サーバー URL（パスなし）を入力するか、オンデバイス広告スワップを使う場合は空欄にしてください。");
+        m.put(FOOTER_NOTE, "既定ではサーバーを使わず端末内で広告をスワップします。自前サーバーを設定した場合も送信するのはチャンネル名のみで、ログイントークンや Cookie は転送しません。");
         m.put(MENU_TITLE, "Ayufa設定");
         m.put(HEADER_TITLE, "AYUFA TWITCH");
         m.put(HEADER_SUBTITLE, "Turbo プレイリストプロキシ＆Twitch 拡張スイート");

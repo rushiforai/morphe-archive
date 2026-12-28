@@ -8,8 +8,8 @@ import { SCN_HOLD, SCN_KNOWS, scen, part7, device, devScale, scStretch, situatio
 import { ytVersion, entriesFor } from "./version.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { pageRows, bar7, toast7, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
-  player7 } from "./kit-more.js";
+import { ico7, topHalf7, top7, row7, big7, item7, chip7, tgt7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
+  player7, next7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
 import { sameVal } from "../list-controls.js";
@@ -18,7 +18,7 @@ import { sameVal } from "../list-controls.js";
 // Fullscreen ads: the ad that covers the whole screen as a video opens. Its red outline runs round the whole ad
 // (it went round the two lines of text in its middle, "improve the red outline"), and the ad fades away
 // over the page instead of folding up.
-hidePage("ads", "hide_fullscreen_ads", "", () => player7(3) + row7(2, "Up next") + row7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
+hidePage("ads", "hide_fullscreen_ads", "", () => player7(3) + next7(2, "Up next") + next7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
 hidePage("channel", "hide_channel_tab", "A channel page", () => top7("Fjord & Timber", ["search", "more"]) + `<div style="height:18px;border-radius:2px;background:${ART[3]}"></div><div style="display:flex;gap:5px;font-size:5.5px;white-space:nowrap;border-bottom:1px solid #333;padding-bottom:2px"><span style="flex:none">Home</span><span style="flex:none">Videos</span>${tgt7("<span>Shorts</span>", 1)}${tgt7("<span>Store</span>", 1)}</div>` + row7(2, "Building a tiny cabin"), { hidden: "Channel tabs you filtered are removed" });
 // Channel tab filter (LayoutComponentsFilter.hideChannelTab): a tab whose whole name is a line of the filter
 // (any case) is left out of the channel's tab row; the last tab left always stays. The row scrolls sideways
@@ -63,7 +63,7 @@ scen("look", "fix_status_bar_layout", (box, on) => {
   const gap = on ? 8 : 16; // where the player starts: right under the status bar, or under its inset given twice
   box.innerHTML = device("port", sbar7()
     + `<div class="pg7" style="position:absolute;left:0;right:0;top:8px;bottom:0;background:#0f0f0f;padding:3px 6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:7px;color:#ddd">${feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))}</div>`
-    + `<div class="wp7" style="position:absolute;inset:0;background:#000;z-index:2;opacity:0;font-size:7px;color:#ddd"><div style="position:absolute;left:0;right:0;top:${gap}px;bottom:0;background:#0f0f0f"><div style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${row7(2, "Up next")}</div></div></div>`);
+    + `<div class="wp7" style="position:absolute;inset:0;background:#000;z-index:2;opacity:0;font-size:7px;color:#ddd"><div style="position:absolute;left:0;right:0;top:${gap}px;bottom:0;background:#0f0f0f"><div style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${next7(2, "Up next")}</div></div></div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), pg = dev.querySelector(".pg7"), wp = dev.querySelector(".wp7");
   // the window is laid out: Off, it is drawn behind the status bar and the top bar slides up under it
   at(250, () => { if (!on) pg.animate([{ top: "8px" }, { top: "0px" }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
@@ -83,32 +83,33 @@ scen("look", "hide_status_bar", (box, on) => {
   const info = [...sb.children], o = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
   if (!on) return "";
   // the clock and icons go; the black band and the page stay
-  at(400, () => info.forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], o(260))));
+  at(850, () => info.forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], o(260))));
   // a swipe down from the top edge shows the status bar for a moment (a transient bar, over the app)
-  at(1100, () => fingerTo(f, W * .5, 3));
-  at(1350, () => fingerTo(f, W * .5, H * .3, 190 * scStretch));
-  at(1380, () => info.forEach(e => e.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], o(220))));
-  at(1700, () => f.classList.remove("show"));
-  at(2700, () => info.forEach(e => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], o(260))));
+  at(1550, () => fingerTo(f, W * .5, 3));
+  at(1800, () => fingerTo(f, W * .5, H * .3, 190 * scStretch));
+  at(1830, () => info.forEach(e => e.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], o(220))));
+  at(2150, () => f.classList.remove("show"));
+  at(3150, () => info.forEach(e => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], o(260))));
   return "";
 });
-SCN_HOLD.morphe_hide_status_bar = 3100;
+SCN_HOLD.morphe_hide_status_bar = 3550;
 // Keep player below display cutout (HideStatusBarPatch, morphe_hide_status_bar_avoid_cutout; round 16:
 // "make animation"): a video plays in portrait on a phone with a camera punch hole, and the status bar is hidden
 // (Hide status bar, which this one needs). The status bar slides away; Off, the video moves up into its room and the
 // camera hole sits over the picture; On, the video stays below the cutout and an empty black bar is left at the top.
 scen("look", "hide_status_bar_avoid_cutout", (box, on) => {
   const cut = 8; // the cutout's band: the status bar's height
-  box.innerHTML = device("port", sbar7()
-    + `<div class="wv7" style="position:absolute;left:0;right:0;top:${cut}px;bottom:0;background:#0f0f0f;font-size:7px;color:#ddd"><div class="vd7" style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${row7(2, "Up next")}${row7(4, "Night train to Bodø")}</div></div>`
+  box.innerHTML = topHalf7(sbar7()
+    + `<div class="wv7" style="position:absolute;left:0;right:0;top:${cut}px;bottom:0;background:#0f0f0f;font-size:7px;color:#ddd"><div class="vd7" style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${next7(2, "Up next")}${next7(4, "Night train to Bodø")}</div></div>`
     + `<i class="cam7" style="position:absolute;left:50%;top:1.5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#000;box-shadow:0 0 0 .6px #2a2a2a;z-index:4"></i>`);
   const dev = box.querySelector(".dev"), q = s => dev.querySelector(s), o = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
   // the status bar goes away (Hide status bar)
-  at(450, () => q(".sb7").animate([{ opacity: 1 }, { opacity: 0 }], o(260)));
+  at(900, () => q(".sb7").animate([{ opacity: 1 }, { opacity: 0 }], o(260)));
   // Off: the video takes the room, under the camera hole; On: it stays where it was, below the cutout
-  at(800, () => { if (!on) { const v = q(".wv7"); v.style.transition = `top ${380 * scStretch}ms cubic-bezier(.2,.8,.2,1)`; v.style.top = "0px"; } });
+  at(1400, () => { if (!on) { const v = q(".wv7"); v.style.transition = `top ${380 * scStretch}ms cubic-bezier(.2,.8,.2,1)`; v.style.top = "0px"; } });
   return "";
 });
+SCN_HOLD.morphe_hide_status_bar_avoid_cutout = 3400;
 // Hide status bar in tabletop mode (HideStatusBarPatch.TabletopStatusBar; no animation): a foldable is
 // half folded while a video plays. YouTube's tabletop layout puts the video on the upper half and its controls on the
 // lower half; On, the status bar goes away while that layout shows and the video takes its room (Hide status bar,
@@ -123,7 +124,7 @@ scen("look", "hide_status_bar_tabletop", (box, on) => {
       + `<div class="vd7" style="position:absolute;left:0;right:0;top:8px;height:52px;background:${ART[3]}"></div>`
       + `<div class="up7" style="position:absolute;left:5px;right:5px;top:64px;display:grid;gap:4px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}</div>`)
     + half("lo7", `top:${hinge}px;bottom:-3px;border-top-width:1px;border-radius:2px 2px 14px 14px;transform-origin:50% 0`,
-      `<div class="rw7" style="position:absolute;inset:4px 5px;display:grid;gap:5px;align-content:start;font-size:7px;color:#ddd">${row7(2, "Up next")}${row7(4, "Night train to Bodø")}${row7(5, "Rain on a tin roof")}</div>
+      `<div class="rw7" style="position:absolute;inset:4px 5px;display:grid;gap:5px;align-content:start;font-size:7px;color:#ddd">${next7(2, "Up next")}${next7(4, "Night train to Bodø")}${next7(5, "Rain on a tin roof")}</div>
         <div class="ct7" style="position:absolute;inset:0;display:grid;align-content:start;gap:9px;padding:14px 9px 0;opacity:0">
           <div style="display:flex;justify-content:space-between;font-size:5px;color:#aaa"><span>3:12</span><span>12:48</span></div>
           <div style="height:2px;border-radius:1px;background:#444;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:26%;background:#f03"></i><i style="position:absolute;left:26%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#f03"></i></div>
@@ -144,6 +145,16 @@ scen("look", "hide_status_bar_tabletop", (box, on) => {
     q(".sb7").animate([{ transform: "none" }, { transform: "translateY(-100%)" }], o(320));
     q(".vd7").animate([{ top: "8px", height: hinge - 9 + "px" }, { top: "0px", height: hinge - 1 + "px" }], o(320));
   });
+  // a swipe down from the top edge shows it over the video for a moment, as everywhere (hideStatusBar is the same call:
+  // BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE)
+  if (on) {
+    const f = q(".finger"), W = dev.clientWidth, bar = (from, to, ms) => q(".sb7").animate([{ opacity: from, transform: `translateY(${from ? 0 : -6}px)` }, { opacity: to, transform: `translateY(${to ? 0 : -6}px)` }], o(ms));
+    at(2100, () => fingerTo(f, W * .5, 3));
+    at(2400, () => fingerTo(f, W * .5, hinge * .6, 190 * scStretch));
+    at(2430, () => { q(".sb7").style.background = "none"; bar(0, 1, 220); });
+    at(2800, () => f.classList.remove("show"));
+    at(3800, () => bar(1, 0, 260));
+  }
   return "";
 });
 // Enable gradient loading screen (ThemePatch.gradientLoadingScreenEnabled turns on YouTube's own flag; no
@@ -212,7 +223,7 @@ scen("look", "show_menu_icons", (box, on) => {
   const secs = [["dollar", "Ads"], ["home", "Feed"], ["layout", "General"], ["tv", "Player"], ["shorts", "Shorts"], ["timer", "SponsorBlock"], ["gesture", "Swipe controls"], ["speed", "Video"]];
   const row = ([i, t]) => `<div style="display:flex;gap:6px;align-items:center;height:11px;white-space:nowrap">${on ? ico7(i, 8) : ""}<span>${t}</span></div>`;
   box.innerHTML = device("port", pageRows(top7("Settings", ["search"]) + ["General", "Account", "Notifications", "Privacy"].map(t => `<div style="height:11px;display:flex;align-items:center">${t}</div>`).join("") + `<div class="mo7" style="height:11px;display:flex;align-items:center;gap:5px;font-weight:700">Morphe</div>`)
-    + `<div class="ms7" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-auto-rows:max-content;gap:5px;font-size:7px;color:#ddd;transform:translateX(100%);transition:transform .4s var(--ease)">${top7("Morphe", ["search"])}${secs.map(row).join("")}</div>`);
+    + `<div class="ms7" data-part="" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-auto-rows:max-content;gap:5px;font-size:7px;color:#ddd;transform:translateX(100%);transition:transform .4s var(--ease)">${top7("Morphe", ["search"])}${secs.map(row).join("")}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mo = dev.querySelector(".mo7");
   at(150, () => { const k = devScale(dev), d = dev.getBoundingClientRect(), r = mo.getBoundingClientRect(); fingerTo(f, (r.left - d.left) / k + 14, (r.top - d.top + r.height / 2) / k); });
   at(450, () => tapF(f));
@@ -267,7 +278,7 @@ function homeScreen7(o = {}) {
     + `<div style="position:absolute;left:6px;right:6px;top:3px;display:flex;justify-content:space-between;align-items:center;font-size:5px;color:#fff"><span>9:41</span><span style="display:flex;gap:2px;align-items:center">${ico7("wifi", 6)}<i style="width:8px;height:4px;border:1px solid #fff;border-radius:1px;box-sizing:border-box;background:linear-gradient(90deg,#fff 70%,transparent 70%)"></i></span></div>`
     + `<div style="position:absolute;left:8px;top:14px;color:#fff;line-height:1"><div style="font-size:19px;font-weight:300;letter-spacing:-.5px">9:41</div><div style="font-size:5.5px;opacity:.85;margin-top:2px">Mon, Nov 30 · 4°</div></div>`
     + (o.grid || `<div style="position:absolute;left:8px;right:8px;top:48px;display:grid;grid-template-columns:repeat(4,12px);justify-content:space-between;row-gap:8px">${grid}</div>`)
-    + `<div style="position:absolute;left:8px;right:8px;bottom:30px;height:11px;border-radius:6px;background:rgba(255,255,255,.88);display:flex;align-items:center;gap:3px;padding:0 4px;box-sizing:border-box">${ico7("search", 6, "#5f6368")}<i style="flex:1"></i>${ico7("mic", 6, "#5f6368")}</div>`
+    + `<div style="position:absolute;left:8px;right:8px;bottom:30px;height:11px;border-radius:6px;background:rgba(255,255,255,.88);display:flex;align-items:center;gap:3px;padding:0 4px;box-sizing:border-box">${part7("", ico7("search", 6, "#5f6368"))}<i style="flex:1"></i>${ico7("mic", 6, "#5f6368")}</div>`
     + `<div style="position:absolute;left:5px;right:5px;bottom:6px;height:18px;border-radius:7px;background:rgba(255,255,255,.14);display:flex;justify-content:space-around;align-items:center">${dock}</div>`;
 }
 // Startup animation (it did nothing): opening the app from the home screen, as Morphe plays it.
@@ -451,7 +462,7 @@ for (const k of Object.keys(PIP_SLOT)) scen("screens", k.replace("morphe_", ""),
 SCN_HOLD.morphe_pip_action_left = SCN_HOLD.morphe_pip_action_center = SCN_HOLD.morphe_pip_action_right = 3400;
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { hsTile, homeScreen7, MORPHE_MARK, nextMarkN };
+export { sbar7, hsTile, homeScreen7, MORPHE_MARK, nextMarkN };
 expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N,
   spoofStory: () => spoofStory, spoofLabel: () => spoofLabel, hsTile: () => hsTile, homeScreen7: () => homeScreen7,
   MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, nextMarkN: () => nextMarkN, morpheMark: () => morpheMark,

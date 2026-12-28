@@ -24,9 +24,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FilterOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LocketAudioRecorderTest {
+
+    @TempDir
+    File tempDir;
 
     @Test
     void captureRequiresEnabledToggleAndPermission() {
@@ -46,5 +58,73 @@ class LocketAudioRecorderTest {
                 LocketAudioRecorder.resolveAudioOffsetUs(1_000_000L, 9_000_000_000L));
         assertEquals(-2_000_000L,
                 LocketAudioRecorder.resolveAudioOffsetUs(9_000_000_000L, 1_000_000L));
+    }
+
+    @Test
+    void backupVerificationRejectsEmptyOrTruncatedCopies() throws Exception {
+        File backup = new File(tempDir, "orig.mp4");
+        Files.write(backup.toPath(), "original-video".getBytes(StandardCharsets.UTF_8));
+        long size = backup.length();
+
+        assertTrue(LocketAudioRecorder.isBackupVerified(backup, size, -1L));
+        assertTrue(LocketAudioRecorder.isBackupVerified(backup, size, size));
+        assertFalse(LocketAudioRecorder.isBackupVerified(backup, size, size + 1L));
+        assertFalse(LocketAudioRecorder.isBackupVerified(backup, size - 1L, -1L));
+        assertFalse(LocketAudioRecorder.isBackupVerified(backup, 0L, -1L));
+    }
+
+    @Test
+    void writeWithBackupRestoresOriginalOnWriteFailure() throws Exception {
+        File target = new File(tempDir, "target.mp4");
+        File backup = new File(tempDir, "backup.mp4");
+        File merged = new File(tempDir, "merged.mp4");
+        Files.write(target.toPath(), "original-video".getBytes(StandardCharsets.UTF_8));
+        Files.write(backup.toPath(), "original-video".getBytes(StandardCharsets.UTF_8));
+        Files.write(merged.toPath(), "merged-video-data".getBytes(StandardCharsets.UTF_8));
+
+        AtomicInteger opens = new AtomicInteger();
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        int result = LocketAudioRecorder.writeWithBackup(backup, merged, () -> {
+            // Simulate "wt" truncation on open, then I/O failure during the first write.
+            FileOutputStream fos = new FileOutputStream(target, false);
+            if (opens.getAndIncrement() == 0) {
+                return new FilterOutputStream(fos) {
+                    @Override
+                    public void write(byte[] b, int off, int len) throws IOException {
+                        throw new IOException("simulated write failure");
+                    }
+                };
+            }
+            return fos;
+        }, error);
+
+        assertEquals(LocketAudioRecorder.WRITE_FAILED_RESTORED, result);
+        assertEquals("original-video", new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
+        assertTrue(error.get() instanceof IOException);
+    }
+
+    @Test
+    void writeWithBackupReportsRestoreFailureSoBackupIsRetained() throws Exception {
+        File target = new File(tempDir, "target.mp4");
+        File backup = new File(tempDir, "backup.mp4");
+        File merged = new File(tempDir, "merged.mp4");
+        Files.write(target.toPath(), "original-video".getBytes(StandardCharsets.UTF_8));
+        Files.write(backup.toPath(), "original-video".getBytes(StandardCharsets.UTF_8));
+        Files.write(merged.toPath(), "merged-video-data".getBytes(StandardCharsets.UTF_8));
+
+        AtomicInteger opens = new AtomicInteger();
+        int result = LocketAudioRecorder.writeWithBackup(backup, merged, () -> {
+            if (opens.getAndIncrement() == 0) {
+                return new FilterOutputStream(new FileOutputStream(target, false)) {
+                    @Override
+                    public void write(byte[] b, int off, int len) throws IOException {
+                        throw new IOException("simulated write failure");
+                    }
+                };
+            }
+            throw new IOException("simulated restore failure");
+        }, null);
+
+        assertEquals(LocketAudioRecorder.WRITE_FAILED_RESTORE_FAILED, result);
     }
 }

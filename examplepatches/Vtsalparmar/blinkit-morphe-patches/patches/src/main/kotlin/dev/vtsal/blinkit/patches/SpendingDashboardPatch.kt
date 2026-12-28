@@ -23,7 +23,7 @@ private const val INSIGHTS_EXT = "Ldev/vtsal/blinkit/extension/InsightsNavigatio
 
 private object InsightsBind : Fingerprint(definingClass = INSIGHTS_BAR, name = "f", returnType = "V",
     parameters = listOf("Landroidx/fragment/app/FragmentActivity;", INSIGHTS_CONFIG,
-        "Lcom/blinkit/consumerapp/ui/bottomnavbar/k;"))
+        "Lcom/blinkit/consumerapp/ui/bottomnavbar/j;"))
 private object InsightsNativeClick : Fingerprint(definingClass = INSIGHTS_BAR, name = "e", returnType = "V",
     parameters = listOf(INSIGHTS_BAR,"Landroid/content/Context;",
         "Lcom/blinkit/quickdelivery/config/models/PrimaryConfigData\$BottomNavBarData\$TabData;","Z","I"))
@@ -42,10 +42,10 @@ private object InsightsIntercept : Fingerprint(definingClass = INSIGHTS_BAR, nam
 private const val REQUEST_TYPE = "Lcom/blinkit/commons/core/loadingoverlays/ApiRequestType;"
 private const val HISTORY_VM = "Lcom/blinkit/commonwidgetized/compose/screens/viewmodel/ComposeCwViewModel;"
 private const val LEGACY_VM = "Lcom/blinkit/commonwidgetized/ui/ui/viewmodel/CwViewModel;"
-private object ComposeHistoryResponse : Fingerprint(definingClass = HISTORY_VM, name = "Ez",
-    parameters = listOf("Ljava/lang/Object;", REQUEST_TYPE, "Lkotlin/coroutines/e;"), returnType = "Ljava/lang/Object;")
-private object LegacyHistoryResponse : Fingerprint(definingClass = LEGACY_VM, name = "Ez",
-    parameters = listOf("Ljava/lang/Object;", REQUEST_TYPE, "Lkotlin/coroutines/e;"), returnType = "Ljava/lang/Object;")
+private object ComposeHistoryResponse : Fingerprint(definingClass = HISTORY_VM, name = "Zz",
+    parameters = listOf("Ljava/lang/Object;", REQUEST_TYPE, "Lkotlin/coroutines/d;"), returnType = "Ljava/lang/Object;")
+private object LegacyHistoryResponse : Fingerprint(definingClass = LEGACY_VM, name = "Zz",
+    parameters = listOf("Ljava/lang/Object;", REQUEST_TYPE, "Lkotlin/coroutines/d;"), returnType = "Ljava/lang/Object;")
 
 @Suppress("unused")
 val spendingDashboard = patch(
@@ -55,8 +55,8 @@ val spendingDashboard = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.45.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.49.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))))
     dependsOn(hideDistrictShortcut)
     extendWith("extensions/extension.mpe")
     execute {
@@ -69,7 +69,7 @@ val spendingDashboard = patch(
         val code = checkNotNull(bind.implementation).instructions.toList()
         val end = code.indices.filter { code[it].opcode == Opcode.RETURN_VOID }.single()
         val prev = (code[end-1] as? ReferenceInstruction)?.reference as? MethodReference
-        check(prev?.definingClass == INSIGHTS_BAR && prev.name == "setStickerUI")
+        check(prev?.definingClass == INSIGHTS_BAR && prev.name == "g" && code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setStickerUI" })
         bind.addInstructions(end, "invoke-static {p0, p1}, $INSIGHTS_EXT->bind(Landroid/view/ViewGroup;Landroid/app/Activity;)V")
         bind.addInstructions(0, "invoke-static {p0}, $INSIGHTS_EXT->beforeBind(Landroid/view/ViewGroup;)V")
         // Verified native static click handler and AndroidX back dispatcher.
@@ -163,7 +163,7 @@ val spendingDashboard = patch(
         // Handle only the local child before the verified stock dispatch shape gate.
         // v0 is a local register, overwritten by the stock body.
         val touch = InsightsIntercept.method
-        check(touch.accessFlags == 17 && touch.implementation?.registerCount == 5)
+        check(touch.accessFlags == 17 && touch.implementation?.registerCount == 6)
         val touchCode = checkNotNull(touch.implementation).instructions.toList()
         check(touchCode.first().opcode == Opcode.INVOKE_VIRTUAL)
         touch.addInstructions(0, """

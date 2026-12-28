@@ -57,7 +57,7 @@ public final class GalleryPicker extends Fragment {
     static void open(Activity activity) {
         FragmentManager fragments = activity.getFragmentManager();
         if (fragments.findFragmentByTag(TAG) != null || fragments.isStateSaved()) return;
-        int token = CameraGallery.beginPick(activity);
+        int token = CameraGallery.beginPick();
         if (token == 0) return;
         GalleryPicker picker = new GalleryPicker();
         Bundle args = new Bundle();
@@ -122,11 +122,17 @@ public final class GalleryPicker extends Fragment {
                 }
             });
         } catch (VideoTooLong tooLong) {
-            Utils.showToastShort(L10n.t("Choose a video up to 6.5 seconds long"));
+            showError(token, "Choose a video up to 6.5 seconds long");
         } catch (IOException | RuntimeException failure) {
             Logger.printException(() -> "Save Instants: could not prepare selected camera media", failure);
-            Utils.showToastShort(L10n.t("Couldn't open the selected media"));
+            showError(token, "Couldn't open the selected media");
         }
+    }
+
+    private static void showError(int token, String message) {
+        Utils.runOnMainThread(() -> {
+            if (CameraGallery.isPickCurrent(token)) Utils.showToastShort(L10n.t(message));
+        });
     }
 
     private static Selection load(Context context, Uri uri) throws IOException {

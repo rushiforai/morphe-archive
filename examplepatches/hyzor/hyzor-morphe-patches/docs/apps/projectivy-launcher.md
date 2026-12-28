@@ -148,9 +148,10 @@ adb shell am start -a android.intent.action.VIEW \
   -d file:///sdcard/Download/ptest.pltheme -t application/octet-stream
 ```
 
-FILL: the onboarding pages themselves (and whether they need a launcher-default or usage-access
-grant) were not recorded on 4.74; the next clean install should note the pages and the buttons
-that leave the flow.
+The first page is **Welcome!**, with the focus on **Next**.
+
+FILL: the later pages (and whether they need a launcher-default or usage-access grant) were not recorded
+on 4.74.
 
 ## Verification
 
@@ -171,6 +172,11 @@ adb shell am start -a android.intent.action.VIEW \
 |---|---|
 | stock 4.74 APK | `PremiumActivity` becomes the top activity |
 | patched APK and patched APKM | `ImportThemeActivity` starts and finishes; `PremiumActivity` is never started |
+
+`tools/device_test.py` repeats that check on the TV emulator (Android 16, 2026-12-27, GitHub APK), each time from a
+clean install: the patched build passes, and the unpatched app fails because it opens **Premium only!**. The patched
+app shows no page of its own for the invalid file, so the flow also requires Android to report that
+`ImportThemeActivity` was started.
 
 On the reporter's Shield TV (Android 11, 2026-11-30), a both-patches 4.74 build runs with the premium gate
 open; see [Performance after patching](#performance-after-patching).

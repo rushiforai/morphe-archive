@@ -80,7 +80,7 @@ public final class MessageMenuRegistry {
 
     /** Baked by {@code MessageMenuHook}: menu item class name (e.g. "hb6"). */
     public static String bakedItemClass() {
-        return "hb6";
+        return "";
     }
 
     /** Baked by {@code MessageMenuHook}: message text String field name on Lh04. */

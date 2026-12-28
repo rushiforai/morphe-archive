@@ -66,12 +66,12 @@ class FeedMuteAnchorsTest {
 
             if (version == "48.2.3") {
                 // Read off 48.2.3 with a dex dump: TTVideoEngine.LJII(Z)V calls LX/0WDR.LJII(Z)V,
-                // the session LX/0Ulr asks in LIZ() and gives up in LIZJ(), and the page helper
+                // the session LX/0Wa0 asks in LIZ() and gives up in LIZJ(), and the page helper
                 // LX/0eR1 asks in LIZIZ(Context) and gives up in LIZ(Context).
                 assertEquals("$TT_VIDEO_ENGINE->LJII(Z)V",
                     "${members.setMute.definingClass}->${members.setMute.name}(${members.setMute.parameterTypes.joinToString("")})${members.setMute.returnType}")
-                assertEquals("LX/0UYs;", members.engine)
-                assertEquals("LX/0Ulr;", members.session)
+                assertEquals("LX/0WRP;", members.engine)
+                assertEquals("LX/0Wa0;", members.session)
                 assertEquals("LIZ", sessionRequest.name)
                 assertEquals("LIZJ", members.sessionAbandon)
                 assertEquals("LX/0eR1;", page.helper)

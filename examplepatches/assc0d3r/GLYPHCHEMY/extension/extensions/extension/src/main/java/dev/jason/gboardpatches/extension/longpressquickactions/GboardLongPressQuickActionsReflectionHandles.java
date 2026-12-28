@@ -255,15 +255,20 @@ public final class GboardLongPressQuickActionsReflectionHandles {
 
         Object shortcutEntry = entryConstructor.newInstance(
                 action.actionCode, null, null, Integer.MAX_VALUE);
+        int shortcutIcon = context == null ? 0
+                : GboardLongPressQuickActionsPolicy.resolveIconResId(
+                        context.getResources(), context.getPackageName(), action.iconResName);
+        String shortcutLabel = action.label;
+        if (shortcutIcon == 0 && shortcutLabel == null) {
+            // Label-only actions always need a visible popup label.
+            shortcutLabel = action.debugName;
+        }
         setActionEntriesMethod.invoke(actionBuilder, GboardLongPressShortcutPlacement.entries(
                 actionEntryClass, existingEntries, shortcutEntry, shortcutFirst));
         setPopupLabelsMethod.invoke(actionBuilder, (Object) GboardLongPressShortcutPlacement
-                .labels(existingLabels, existingEntries.length, shortcutFirst));
+                .labels(existingLabels, existingEntries.length, shortcutLabel, shortcutFirst));
         actionBuilderIconsField.set(actionBuilder, GboardLongPressShortcutPlacement.icons(
-                existingIcons, existingEntries.length,
-                GboardLongPressQuickActionsPolicy.resolveIconResId(
-                        context.getResources(), context.getPackageName(), action.iconResName),
-                shortcutFirst));
+                existingIcons, existingEntries.length, shortcutIcon, shortcutFirst));
 
         Object patchedAction = buildActionMethod.invoke(actionBuilder);
         if (patchedAction == null) {

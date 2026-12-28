@@ -503,6 +503,42 @@ public enum PhotosPatchFeature {
             Section.SYSTEM_COEXIST,
             true
     ),
+    FIX_SET_WALLPAPER_CRASH(
+            "fix_set_wallpaper_crash",
+            "Fix set wallpaper crash",
+            "Sửa lỗi văng khi đặt hình nền",
+            "Opens Photos' own cropper when the system wallpaper cropper rejects a picture.",
+            "Mở trình cắt ảnh của Photos khi trình đặt hình nền của máy không nhận ảnh.",
+            "Uses the stock wallpaper call, which closes Photos on phones without a matching system cropper.",
+            "Dùng lệnh đặt hình nền gốc, Photos sẽ tự đóng trên máy không có trình cắt ảnh phù hợp.",
+            true,
+            Section.SYSTEM_COEXIST,
+            true
+    ),
+    FIX_PERMISSION_OVERLAP_CRASH(
+            "fix_permission_overlap_crash",
+            "Fix overlapping permission crash",
+            "Sửa lỗi văng khi xin quyền chồng nhau",
+            "Ignores a second permission prompt while one is still open. Repeat the action to ask again.",
+            "Bỏ qua yêu cầu quyền thứ hai khi yêu cầu đầu còn mở. Thao tác lại để được hỏi lại.",
+            "Photos closes when two permission prompts overlap.",
+            "Photos tự đóng khi hai yêu cầu quyền chồng lên nhau.",
+            true,
+            Section.SYSTEM_COEXIST,
+            true
+    ),
+    FIX_BACKUP_NOTIFICATION_CRASH(
+            "fix_backup_notification_crash",
+            "Fix backup notification crash",
+            "Sửa lỗi văng do thông báo sao lưu",
+            "Creates the backup notification channel when it is missing, so the first backup can start on a new install.",
+            "Tạo kênh thông báo sao lưu khi còn thiếu, để lần sao lưu đầu trên bản mới cài chạy được.",
+            "On Android 14 and later, Photos can close if a backup starts before it has created its notification channels.",
+            "Từ Android 14, Photos có thể tự đóng nếu sao lưu chạy trước khi app tạo xong kênh thông báo.",
+            true,
+            Section.SYSTEM_COEXIST,
+            true
+    ),
     CHANGE_PACKAGE_NAME(
             "change_package_name",
             "Install beside stock Photos (Clone)",
@@ -591,7 +627,7 @@ public enum PhotosPatchFeature {
             "external_usb_otg_bridge",
             "External SD & USB OTG gallery bridge",
             "Cầu nối thẻ nhớ SD & USB OTG",
-            "Unlocks removable SD card and USB OTG storage volumes in Google Photos' local volume checks alongside the zero-root 2-phase SAF scanner.",
+            "Unlocks removable SD card and USB OTG storage volumes in Google Photos' local volume checks with a read-only MediaStore scan of removable drives.",
             "Mở khóa nhận diện thẻ nhớ SD & ổ USB OTG gắn ngoài trong bộ lọc ổ đĩa cục bộ của Photos, kết hợp máy quét SAF 2 pha không cần root.",
             "Uses stock Google Photos removable volume filtering (external USB OTG drives remain hidden).",
             "Dùng bộ lọc ổ đĩa mặc định của Google Photos (ổ USB OTG gắn ngoài sẽ không được lập chỉ mục tự động).",
@@ -647,6 +683,18 @@ public enum PhotosPatchFeature {
             Section.MEDIA_DCIM,
             true
     ),
+    PRIORITY_BACKUP_JOB(
+            "priority_backup_job",
+            "Priority background backup",
+            "Ưu tiên sao lưu chạy nền",
+            "Asks Android 13 or newer to run the backup job before other background work. Uses more battery.",
+            "Yêu cầu Android 13 trở lên chạy sao lưu trước các việc nền khác. Tốn pin hơn.",
+            "Backup runs with the priority Google Photos chooses.",
+            "Sao lưu chạy với mức ưu tiên do Google Photos chọn.",
+            false,
+            Section.MEDIA_DCIM,
+            true
+    ),
     QUICK_SHARE_PROFILES(
             "quick_share_profiles",
             "Quick share privacy & watermark profiles",
@@ -673,12 +721,12 @@ public enum PhotosPatchFeature {
     ),
     IMMICH_WEBDAV_NAS_BRIDGE(
             "immich_webdav_nas_bridge",
-            "Immich and WebDAV Configuration Preview",
-            "Xem trước cấu hình Immich và WebDAV",
-            "Preview local settings without connecting to a server or uploading media.",
-            "Xem trước cấu hình cục bộ, không kết nối máy chủ hay tải ảnh lên.",
-            "Hide the configuration preview.",
-            "Ẩn bản xem trước cấu hình.",
+            "Immich & WebDAV NAS Bridge",
+            "Cầu nối NAS Immich & WebDAV",
+            "Configure Immich or WebDAV endpoint (HTTPS/private LAN) and test server connectivity without automatic media upload.",
+            "Cấu hình máy chủ Immich hoặc WebDAV (HTTPS/LAN nội bộ) và kiểm tra kết nối trực tiếp, không tự động tải ảnh lên.",
+            "Hide Immich and WebDAV NAS configuration and connection test tools.",
+            "Ẩn công cụ cấu hình và kiểm tra kết nối máy chủ NAS Immich / WebDAV.",
             false,
             Section.SYSTEM_COEXIST,
             true

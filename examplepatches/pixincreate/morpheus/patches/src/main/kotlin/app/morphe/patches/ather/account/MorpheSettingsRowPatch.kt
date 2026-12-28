@@ -9,6 +9,7 @@ package app.morphe.patches.ather.account
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -20,6 +21,8 @@ private const val ACCOUNT_SCREEN = "Lcom/ather/account/ui/account/k1;"
 
 // Ather 13.6.0 moved the row click handler to the i0 screen model.
 private const val ACCOUNT_SCREEN_1360 = "Lcom/ather/account/ui/account/i0;"
+// Ather 14.0.0 moved it to the q0 screen model.
+private const val ACCOUNT_SCREEN_1400 = "Lcom/ather/account/ui/account/q0;"
 private const val FEATURE_ACCESS = "Lcom/ather/domain/featureAccess/a;"
 
 /**
@@ -83,6 +86,15 @@ internal object AccountRowClick1360Fingerprint : Fingerprint( // keywatch:ignore
     parameters = listOf(ACCOUNT_SCREEN_1360, "Ljava/lang/String;"),
 )
 
+/** Matches the 14.0.0 row click handler (`q0` screen model). */
+internal object AccountRowClick1400Fingerprint : Fingerprint(
+    definingClass = ACCOUNT_SCREEN_1400,
+    name = "o",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf(ACCOUNT_SCREEN_1400, "Ljava/lang/String;"),
+)
+
 /**
  * Adds a "Morphe settings" row to the account screen.
  *
@@ -109,14 +121,15 @@ val morpheSettingsRowPatch = bytecodePatch(
     description = "Adds a \"Morphe settings\" row to the account screen, which opens the map " +
         "provider, analytics and ride log settings.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     extendWith("extensions/ather.mpe")
 
     execute {
         AccountSectionListFingerprint.method.addSectionInjection()
 
-        val rowClick = AccountRowClick1360Fingerprint.matchOrNull() // keywatch:ignore
+        val rowClick = AccountRowClick1400Fingerprint.matchOrNull()
+            ?: AccountRowClick1360Fingerprint.matchOrNull() // keywatch:ignore
             ?: AccountRowClickFingerprint.matchOrNull()
             ?: throw IllegalStateException("Account row click handler was not found.")
         rowClick.method.addRowRouting()

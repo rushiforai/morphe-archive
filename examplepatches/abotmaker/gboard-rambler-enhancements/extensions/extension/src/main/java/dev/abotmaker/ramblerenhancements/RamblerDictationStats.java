@@ -224,6 +224,7 @@ public final class RamblerDictationStats {
     private static boolean sessionOutcomeSignaled = false;
     private static boolean pendingAutoRetry = false;
     private static boolean voiceErrorInactive = false;
+    private static String voiceErrorReason = "unknown";
     private static long sessionGeneration = 0L;
     private static long lastCommitWallMs = 0L;
     private static String lastCommittedText = null;
@@ -364,9 +365,16 @@ public final class RamblerDictationStats {
 
     /** Hook called at entry of {@code AgenticDictationExtension.onVoiceError}. */
     public static void onVoiceErrorBegin() {
+        onVoiceErrorBegin(null);
+    }
+
+    /** Same, with Gboard's own reason for the error, so a problem report can say what went wrong. */
+    public static void onVoiceErrorBegin(Object reason) {
         synchronized (STATS_LOCK) {
             pendingAutoRetry = false;
             voiceErrorInactive = false;
+            // Only a fixed constant name goes in the log, never free text from Gboard.
+            voiceErrorReason = reason instanceof Enum ? ((Enum<?>) reason).name() : "unknown";
         }
     }
 
@@ -382,10 +390,12 @@ public final class RamblerDictationStats {
      * {@code onVoiceError} and {@code onVoiceStop}).
      */
     public static void onVoiceErrorPendingRetry() {
+        String reason;
         synchronized (STATS_LOCK) {
             pendingAutoRetry = true;
+            reason = voiceErrorReason;
         }
-        RamblerLog.w("Dictation", "error: waiting for auto retry");
+        RamblerLog.w("Dictation", "error: waiting for auto retry, reason=" + reason);
         delayedScheduler.cancelAll();
     }
 
@@ -396,6 +406,14 @@ public final class RamblerDictationStats {
      */
     public static void onVoiceErrorFinished() {
         boolean shouldPlayErrorCue = false;
+        String reason;
+        boolean inactive;
+        boolean autoRetry;
+        synchronized (STATS_LOCK) {
+            reason = voiceErrorReason;
+            inactive = voiceErrorInactive;
+            autoRetry = pendingAutoRetry;
+        }
         try {
             synchronized (STATS_LOCK) {
                 if (!voiceErrorInactive
@@ -412,14 +430,14 @@ public final class RamblerDictationStats {
                 voiceErrorInactive = false;
             }
             if (shouldPlayErrorCue) {
-                RamblerLog.w("Dictation", "session ended with an error");
+                RamblerLog.w("Dictation", "session ended with an error, reason=" + reason);
                 delayedScheduler.cancelAll();
                 RamblerDictationSounds.cancelPendingDelayedCue();
             }
         } catch (Throwable throwable) {
             logWarningSafely("onVoiceErrorFinished hook failed", throwable);
         }
-        if (RamblerPauseResumeRuntime.onVoiceError()) {
+        if (!inactive && RamblerPauseResumeRuntime.onVoiceError(reason, autoRetry)) {
             shouldPlayErrorCue = false;
         }
         if (shouldPlayErrorCue) {

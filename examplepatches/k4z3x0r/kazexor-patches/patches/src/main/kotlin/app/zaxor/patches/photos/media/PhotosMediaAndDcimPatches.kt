@@ -12,6 +12,7 @@ package app.zaxor.patches.photos.media
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -38,6 +39,7 @@ import app.zaxor.patches.photos.shared.photosContainsMethodCall
 import app.zaxor.patches.photos.shared.photosContainsString
 import app.zaxor.patches.photos.shared.photosHasString
 import app.zaxor.patches.photos.shared.photosLocalRegisterCount
+import app.zaxor.patches.photos.shared.photosMethodRef
 import app.zaxor.patches.photos.shared.photosMethodsUsing
 import app.zaxor.patches.photos.shared.photosMutable
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -49,6 +51,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val LEGACY_200_MIB_BYTES = 200L * 1024L * 1024L
 private const val EXTENDED_10_GIB_BYTES = 10L * 1024L * 1024L * 1024L
@@ -87,35 +90,6 @@ val photosDcimBackupControlPatch = patch(
 
         ensurePhotosDcimHooked()
 
-        val candidates = mutableListOf<Pair<String, String>>()
-        classDefForEach { cls ->
-            if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            if (!cls.photosHasString("Missing required properties:") || !cls.photosHasString(" inCameraFolder")) {
-                return@classDefForEach
-            }
-            for (m in cls.methods) {
-                if (m.returnType == "V" &&
-                    m.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
-                    m.photosContainsIntLiteral(32)
-                ) {
-                    candidates += cls.type to m.name
-                }
-            }
-        }
-        val (ownerType, setterName) = candidates.firstOrNull()
-            ?: throw PatchException("Photos: LocalMedia inCameraFolder bitmask setter not found.")
-        val mutSetter = mutableClassDefBy(ownerType).methods.first {
-            it.name == setterName && it.returnType == "V" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf("Z")
-        }
-        val boolParamReg = if (AccessFlags.STATIC.isSet(mutSetter.accessFlags)) "p0" else "p1"
-        mutSetter.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static/range { $boolParamReg .. $boolParamReg }, $HOOKS_CLASS->filterInCameraFolderFlag(Z)Z
-                move-result $boolParamReg
-            """.trimIndent(),
-        )
     }
 }
 
@@ -125,7 +99,7 @@ val photosDcimBackupControlPatch = patch(
 @Suppress("unused")
 val photosIndependentMediaScannerPatch = patch(
     name = "Local, SD card & USB OTG media scanner",
-    description = "[2 Features] • Relaxes ContentResolverWrapper local read bottlenecks • Unlocks removable SD card & USB OTG StorageVolume checks + zero-root 2-phase SAF scanner",
+    description = "[2 Features] • Relaxes ContentResolverWrapper local read bottlenecks • Unlocks removable SD card & USB OTG StorageVolume checks + read-only MediaStore scan of removable drives",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -197,7 +171,7 @@ private val photosVideoBackupCapOption = stringOption(
 @Suppress("unused")
 val photosLift200MbCapPatch = patch(
     name = "Lift 200 MiB media cap to 10 GiB (4K)",
-    description = "Raises legacy 200 MiB client-side media size thresholds to 10 GiB so large 4K/60fps local videos back up smoothly.",
+    description = "Raises the 200 MiB client-side media size limit of older Photos versions to 10 GiB. Changes nothing in versions without that limit, such as 8.4.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -206,8 +180,7 @@ val photosLift200MbCapPatch = patch(
     extendWith(EXTENSION_FILE)
 
     execute {
-        markPhotosFeatureApplied(PhotosFeatureId.LIFT_200MB_MEDIA_CAP)
-
+        var lifted = false
         val ownerTypes = mutableListOf<String>()
         classDefForEach { cls ->
             if (SKIP_SIZE_CAP_PREFIXES.any { cls.type.startsWith(it) }) return@classDefForEach
@@ -236,10 +209,13 @@ val photosLift200MbCapPatch = patch(
                     }
                     if (feedsSizeCompare) {
                         m.replaceInstruction(i, BuilderInstruction51l(Opcode.CONST_WIDE, reg, EXTENDED_10_GIB_BYTES))
+                        lifted = true
                     }
                 }
             }
         }
+        // Photos 8.4 no longer has this limit. The switch is shown only where it changes something.
+        if (lifted) markPhotosFeatureApplied(PhotosFeatureId.LIFT_200MB_MEDIA_CAP)
     }
 }
 
@@ -249,7 +225,7 @@ val photosLift200MbCapPatch = patch(
 @Suppress("unused")
 val photosVideoUploadCapAndFilterPatch = patch(
     name = "Smart 4K upload cap, grace window & power guard",
-    description = "Live Smart Video Backup Cap (Unlimited, <50/200/500 MB, Photos-Only), Backup Grace Window (15m/1h/6h/24h hold for culling new shots), plus Charging-Only, Battery & Anti-Roaming backup guard.",
+    description = "Live Smart Video Backup Cap (Unlimited, <50/200/500 MB, Photos-Only), Backup Grace Window (15m/1h/6h/24h hold for culling new shots), plus Charging-Only, Battery & Anti-Roaming backup guard. Optional priority background backup on Android 13+.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -267,8 +243,36 @@ val photosVideoUploadCapAndFilterPatch = patch(
             applyPhotosDefault("photos_video_backup_cap_mb", chosenCap)
         }
         ensurePhotosBackupQueueHooked()
+        if (hookBackupJobPriority()) markPhotosFeatureApplied(PhotosFeatureId.PRIORITY_BACKUP_JOB)
     }
 }
+
+/**
+ * The backup job is the one built by a method that names AutobackupJobService and stores its creation time.
+ * The hook runs right before build(), after Photos has set its own network, charging and priority values.
+ */
+private fun hookBackupJobPriority(): Boolean {
+    val anchor = "job_creation_timestamp_millis"
+    val hit = photosMethodsUsing(setOf(anchor))[anchor].orEmpty().singleOrNull { candidate ->
+        candidate.method.returnType == JOB_INFO && candidate.method.implementation!!.instructions.any {
+            ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type?.endsWith("/AutobackupJobService;") == true
+        }
+    } ?: return false
+    val method = photosMutable(hit)
+    val code = method.implementation!!.instructions.toList()
+    val builds = code.indices.filter {
+        val ref = code[it].photosMethodRef()
+        ref?.definingClass == JOB_BUILDER && ref.name == "build"
+    }
+    for (index in builds.reversed()) {
+        val builder = (code[index] as? FiveRegisterInstruction)?.registerC ?: return false
+        method.addInstruction(index, "invoke-static { v$builder }, $HOOKS_CLASS->raiseBackupJobPriority($JOB_BUILDER)V")
+    }
+    return builds.isNotEmpty()
+}
+
+private const val JOB_INFO = "Landroid/app/job/JobInfo;"
+private const val JOB_BUILDER = "Landroid/app/job/JobInfo\$Builder;"
 
 // ---------------------------------------------------------------------------
 // 4. Timeline folder filter v2 & filename EXIF date restorer

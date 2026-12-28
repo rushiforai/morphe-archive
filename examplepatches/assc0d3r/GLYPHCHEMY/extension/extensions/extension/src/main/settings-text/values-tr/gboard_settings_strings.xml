@@ -9,8 +9,8 @@
     <string name="gboard_patches_frosted_glass_enabled_summary">Android 12 veya üzeri ve pencereler arası bulanıklığı destekleyen bir cihaz gerektirir.</string>
     <string name="gboard_patches_frosted_glass_transparency_help_title">Arka plan saydamlığı ve bulanıklık</string>
     <string name="gboard_patches_frosted_glass_transparency_help_summary">Tema arka planı opaksa, bulanıklık efektini görmek için aşağıdaki Arka plan saydamlığı altında Özel seçeneğini belirleyip değerini artırın. Resmi temalar varsayılan olarak opak arka plan kullandığından arka plan saydamlıklarının geçersiz kılınması gerekir. Yalnızca Tuş saydamlığını değiştirmek arka planı saydam yapmaz.</string>
-    <string name="gboard_patches_frosted_glass_radius_title">Bulanıklık şiddeti</string>
-    <string name="gboard_patches_frosted_glass_radius_summary">Canlı bulanıklık şiddetini 1 ile 100 arasında ayarlayın.</string>
+    <string name="gboard_patches_frosted_glass_radius_title">Bulanıklık yoğunluğu</string>
+    <string name="gboard_patches_frosted_glass_radius_summary">Canlı bulanıklık yoğunluğunu 1 ile 100 arasında ayarlayın.</string>
     <string name="gboard_patches_frosted_glass_radius_hint">Şiddet girin (1-100)</string>
     <string name="gboard_patches_frosted_glass_transparency_title">Arka plan saydamlığı</string>
     <string name="gboard_patches_frosted_glass_transparency_summary">Temayı izleyin veya özel klavye arka plan saydamlığı ayarlayın.</string>
@@ -1381,4 +1381,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">Titreşimi test et</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Yalnızca metin seçiliyken büyük/küçük harf değiştir; yazarken Shift normal çalışsın</string>
     <string name="gboard_patches_shift_case_selection_only_title">Yalnızca seçili metin için</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Gemini uzun basma kısayolları için API anahtarını ve istemleri ayarlayın</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Gemini API anahtarı</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Gemini API anahtarını ayarlamak veya değiştirmek için dokunun</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Kaydedildi · değiştirmek için dokunun</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Gemini API anahtarınızı yapıştırın</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Eylem 1 istemi (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Seçili veya düzenlenen metin için istem. Metni talimattan ayırmak için --- kullanın.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Eylem 2 istemi (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Panodan veya düzenlenen metinden yanıt için istem.</string>
 </resources>

@@ -59,7 +59,11 @@ val directItemEntity =
         dependsOn(decoderEntity)
         execute {
             val parserClass = DirectItemJsonParserFingerprint.originalClassDef.type
-            val baseParserClass = DirectItemJsonParserFingerprint.instructionMatches[3].methodReference.definingClass
+            // 458 delegated scalars to a base parser; 459 parses inline in the same method.
+            val baseParserClass = DirectItemJsonParserFingerprint.instructionMatches
+                .firstOrNull { runCatching { it.methodReference }.getOrNull()?.parameterTypes?.map(Any::toString) == listOf("L", "L", "Ljava/lang/String;") }
+                ?.methodReference?.definingClass
+                ?: parserClass
 
             val itemId = jsonKeyField("item_id", baseParserClass)
             GetItemIdExtension.changeFirstString(itemId.name)
@@ -86,9 +90,10 @@ val directItemEntity =
             IsHideInThreadExtension.changeFirstString(hideField)
             SetHideInThreadExtension.changeFirstString(hideField)
 
-            IsSentByViewerExtension.changeFirstString(
-                sentByViewerFieldFingerprint(baseParserClass, itemId.definingClass).instructionMatches[2].fieldReference.name,
-            )
+            // 459 inlines this key; 458 used a dedicated static parser.
+            val sentByViewer = runCatching { jsonKeyField("is_sent_by_viewer", baseParserClass) }
+                .getOrElse { jsonKeyField("is_sent_by_viewer", parserClass) }
+            IsSentByViewerExtension.changeFirstString(sentByViewer.name)
 
             GetThreadKeyExtension.changeFirstString(jsonKeyField("thread_key", baseParserClass).name)
 

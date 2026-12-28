@@ -67,7 +67,7 @@ val hideFeedSaveButtonPatch = bytecodePatch(
                     instruction.getReference<MethodReference>()?.isFavoriteRootVisibilityCall() == true
             }
             .map { it.index }
-        // 48.3.3 splits VideoFavoriteAssem's visibility write across cached-view and findViewById
+        // 48.3.4 splits VideoFavoriteAssem's visibility write across cached-view and findViewById
         // branches, so every root-visibility call in the method is intercepted in reverse order.
         visibilityCallIndices.asReversed().forEach { visibilityCallIndex ->
             val visibilityRegister = method

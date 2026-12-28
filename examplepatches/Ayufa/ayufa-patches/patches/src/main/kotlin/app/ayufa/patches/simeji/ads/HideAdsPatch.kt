@@ -41,9 +41,11 @@ val hideAdsPatch = bytecodePatch(
 
         // Rewarded ads: gated by their own toggle on top of the
         // master ads toggle (see SimejiSettings.rewardedAdsBlocked).
-        AdShowHelperPreloadRewardedFingerprint.method
-            .returnVoidIfEnabled("rewardedAdsBlocked", "ayufa_block_rewarded_preload")
-        AdShowHelperShowRewardedFingerprint.method
-            .returnVoidIfEnabled("rewardedAdsBlocked", "ayufa_block_rewarded_show")
+        // AdShowHelper was removed in Simeji 24.0.1, so hook it only
+        // when present.
+        AdShowHelperPreloadRewardedFingerprint.methodOrNull
+            ?.returnVoidIfEnabled("rewardedAdsBlocked", "ayufa_block_rewarded_preload")
+        AdShowHelperShowRewardedFingerprint.methodOrNull
+            ?.returnVoidIfEnabled("rewardedAdsBlocked", "ayufa_block_rewarded_show")
     }
 }

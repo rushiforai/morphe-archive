@@ -47,7 +47,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
  * captured flags on `gl2`) swaps the same three slots to
  * close / send / captions: close dispatches back, captions invokes
  * the stock captions callback, and send invokes the captured stock
- * send reactor (`jf` kind 3), which runs the full stock send
+ * send reactor (`ig` kind 4), which runs the full stock send
  * sequence and enqueues the upload. Shown only on short cover
  * viewports.
  *
@@ -168,7 +168,7 @@ public final class LocketCoverRail {
     }
 
     // Stock send callbacks captured for the cover rail Send button:
-    // the send reactor (`jf` kind 3) is the primary path; the send
+    // the send reactor (`ig` kind 4) is the primary path; the send
     // action (`sy6` kind 22) plus the prepared-media holder are the
     // fallback. `sendFunctionW` is a side-effect-free footer getter
     // passed as the send action's (null-checked) callback argument.
@@ -192,11 +192,11 @@ public final class LocketCoverRail {
     }
 
     /**
-     * Called from the send reactor lambda construction (`jf` kind 3).
+     * Called from the send reactor lambda construction (`ig` kind 4).
      */
     public static void captureSendReactor(Object thiz, Object arg1, Object arg2, Object arg3, Object arg4,
             Object arg5, byte kind) {
-        if (kind == 3 && thiz != null) {
+        if (kind == LocketQuickSnap.SEND_KIND && thiz != null) {
             sendReactor = thiz;
         }
     }
@@ -1052,7 +1052,7 @@ public final class LocketCoverRail {
     }
 
     private static void invokeSend() {
-        // Primary path: the stock send reactor (`jf` kind 3,
+        // Primary path: the stock send reactor (`ig` kind 4,
         // captured at construction in the camera root). Invoking it
         // performs the full stock send sequence: it marks the
         // pending media and invokes the send action (`sy6` kind 22)

@@ -24,6 +24,7 @@ Validates:
 from __future__ import annotations
 
 import argparse
+from repo_paths import ROOT, exclusions, filtered
 import json
 import re
 import sys
@@ -131,7 +132,7 @@ PINNED_SOURCE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/(?:blob/[a-f0-9
 def check_patch_records(root: Path, records: list, patches: list, errors: list[str]) -> int:
     """Check identity and source anchors even on shallow CI checkouts."""
     catalog = [(pkg.get("packageName"), p.get("name")) for p in patches
-               for pkg in p.get("compatiblePackages", [])]
+               for pkg in p.get("compatiblePackages") or []]
     expected = set(catalog)
     if not expected or len(expected) != len(catalog):
         errors.append("Empty or duplicate catalog identities")
@@ -193,7 +194,7 @@ def check_patch_records(root: Path, records: list, patches: list, errors: list[s
     return len(expected & seen)
 
 
-def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]:
+def audit_repository(root: Path, *, review_only: bool = False, excluded=frozenset()) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -221,6 +222,8 @@ def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]
             reg = {}
         for app_entry in reg.get("applications", []):
             pkg = app_entry.get("packageName")
+            if pkg in excluded:
+                continue
             cls = app_entry.get("classification")
             lic = app_entry.get("license")
             if pkg:
@@ -370,9 +373,12 @@ def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]
     live_patch_count = 0
     if plist_path.is_file():
         data = json.loads(plist_path.read_text(encoding="utf-8"))
-        patches = data.get("patches") or []
+        patches = filtered(data.get("patches") or [], excluded)
         live_patch_count = len(patches)
-        classified_count = check_patch_records(root, reg.get("patches"), patches, errors)
+        records = reg.get("patches")
+        if excluded and isinstance(records, list):
+            records = [r for r in records if not isinstance(r, dict) or r.get('packageName') not in excluded]
+        classified_count = check_patch_records(root, records, patches, errors)
         seen_pkgs: set[str] = set()
         noop_stubs: list[str] = []
         for patch in patches:
@@ -413,14 +419,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Validate KazeXor provenance registry, upstream attributions, and GPL-3.0 compliance."
     )
-    parser.add_argument("--root", type=Path, default=Path("."), help="Repository root directory")
+    parser.add_argument("--root", type=Path, default=ROOT, help="Repository root directory")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
     parser.add_argument("--review-only", action="store_true",
                         help="Check the working tree while reporting the documented Locket distribution hold")
+    parser.add_argument("--exclude-packages", type=exclusions, default=set())
     args = parser.parse_args(argv)
 
-    result = audit_repository(args.root.resolve(), review_only=args.review_only)
+    result = audit_repository(args.root.resolve(), review_only=args.review_only, excluded=args.exclude_packages)
+    result["excludedPackages"] = sorted(args.exclude_packages)
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:

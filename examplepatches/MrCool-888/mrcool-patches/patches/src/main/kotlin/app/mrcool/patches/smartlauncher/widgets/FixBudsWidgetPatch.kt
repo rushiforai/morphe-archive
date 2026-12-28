@@ -29,7 +29,7 @@ val fixBudsWidgetPatch = smartLauncherUiPatch(
                 if (patchedFingerprint.matchOrNull() != null) return@forEach
                 throw PatchException(
                     "Widget configuration call not found; patch the stock (unpatched) " +
-                        "Smart Launcher 6.6 build 033 APK, not an already-patched one"
+                        "Smart Launcher 6.6 build 034 APK, not an already-patched one"
                 )
             }
             val match = fingerprint.instructionMatches.single()
@@ -57,10 +57,10 @@ val fixBudsWidgetPatch = smartLauncherUiPatch(
             if (code.any { it.references(stackSize) }) return@apply
             val match = instructionMatches.single()
             val call = match.getInstruction<Instruction3rc>()
-            // Build 033 keeps the stack in v4 and the member id in v6. v3 holds the
+            // Build 034 keeps the stack in v4 and the member id in v6. v3 holds the
             // repository null check and is overwritten by hasNext on the next iteration.
             if (call.startRegister != 5 || call.registerCount != 6 ||
-                !code[match.index - 7].references("Lginlemon/flower/widgets/stack/StackWidget;->L:Ld3d;") ||
+                !code[match.index - 7].references("Lginlemon/flower/widgets/stack/StackWidget;->L:Lf9d;") ||
                 code[match.index + 1].opcode != Opcode.GOTO
             ) {
                 throw PatchException("Unexpected widget stack size dispatch")
@@ -144,7 +144,7 @@ val fixBudsWidgetPatch = smartLauncherUiPatch(
                 if (WidgetSizeInvalidationPatchedFingerprint.matchOrNull() != null) return@apply
                 throw PatchException(
                     "Widget size invalidation call not found; patch the stock (unpatched) " +
-                        "Smart Launcher 6.6 build 033 APK, not an already-patched one"
+                        "Smart Launcher 6.6 build 034 APK, not an already-patched one"
                 )
             }
             val match = instructionMatches.single()

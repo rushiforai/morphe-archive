@@ -362,7 +362,7 @@ private fun resolveProgressPutSite(
         )
     }
 
-    // 48.3.3 stops inlining the progress store writer into PlayerController->onPlayProgressChange
+    // 48.3.3 stopped inlining the progress store writer into PlayerController->onPlayProgressChange
     // and calls the static (J, String, Aweme)V helper on the store owner class instead.
     val helper = storeOwner.methods.singleOrNull {
         AccessFlags.STATIC.isSet(it.accessFlags) &&

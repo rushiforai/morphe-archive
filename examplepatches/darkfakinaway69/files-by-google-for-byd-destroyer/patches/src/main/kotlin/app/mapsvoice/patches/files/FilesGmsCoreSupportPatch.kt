@@ -15,12 +15,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import java.util.logging.Logger
 
 // Files by Google on a head unit without Google Play services: it stops at start-up because Play services are
-// missing. This patch makes it use MicroG-RE (app.revanced.android.gms) instead, like Morphe's "GmsCore support" for
+// missing. This patch makes it use Morphe MicroG 8.0 or newer (app.morphe.android.gms) instead, like Morphe's "MicroG support" for
 // YouTube, but keeps the app's own package name (no second copy; it replaces the installed Files app).
 //
 // - The "are Play services available?" check always answers "yes", and the "make sure they are" check passes.
 // - Every place that names Play services (its package, permissions, intent actions, content authorities) gets
-//   MicroG-RE's names ("app.revanced" in place of "com.google").
+//   Morphe MicroG's names ("app.morphe" in place of "com.google"; MicroG 7 and older had "app.revanced").
 // - The manifest tells MicroG-RE the app's original package and signature, so Google sign-in works with the
 //   re-signed app.
 
@@ -30,8 +30,11 @@ internal const val FILES_PACKAGE = "com.google.android.apps.nbu.files"
 private const val FILES_SIGNATURE_SHA1 = "9f591218c092ce2ae72aeb71c2ea00a7cbf20030"
 
 private const val GMS_PACKAGE = "com.google.android.gms"
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
-private const val MICROG_PREFIX = "app.revanced"
+private const val MICROG_PACKAGE = "app.morphe.android.gms"
+private const val MICROG_PREFIX = "app.morphe"
+
+/** Which MicroG a patched app uses. This name is the same for every MicroG: 8.0 looks here for apps that still need 7. */
+private const val MICROG_NAME_METADATA = "app.revanced.MICROG_PACKAGE_NAME"
 
 private val gmsLogger = Logger.getLogger("app.mapsvoice.patches.files.FilesGmsCoreSupportPatch")
 
@@ -88,9 +91,10 @@ private fun toMicroG(name: String) = MICROG_PREFIX + name.removePrefix("com.goog
 
 @Suppress("unused")
 val filesGmsCoreSupportPatch = patch(
+    // Kept: Morphe Manager remembers which patches were chosen by their name.
     name = "MicroG-RE support",
-    description = "Lets Files by Google run without Google Play services, using MicroG-RE " +
-        "(app.revanced.android.gms) instead. MicroG-RE must be installed.",
+    description = "Lets Files by Google run without Google Play services, using Morphe MicroG 8.0 or newer " +
+        "(app.morphe.android.gms) instead. It must be installed; MicroG 7 and older don't work with it.",
 ) {
     compatibleWith(COMPATIBILITY_FILES)
 
@@ -126,7 +130,7 @@ internal fun useMicroGRe(originalPackage: String, signatureSha1: String): Pair<I
             for (attribute in element.attributeNames.toList()) {
                 val value = element.attribute(attribute) ?: continue
                 if (value.contains("com.google.android.c2dm")) {
-                    element.setAttribute(attribute, value.replace("com.google.android.c2dm", "app.revanced.android.c2dm"))
+                    element.setAttribute(attribute, value.replace("com.google.android.c2dm", "$MICROG_PREFIX.android.c2dm"))
                 }
             }
         }
@@ -145,7 +149,7 @@ internal fun useMicroGRe(originalPackage: String, signatureSha1: String): Pair<I
         }
         metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME", originalPackage)
         metaData("$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", signatureSha1)
-        metaData("$MICROG_PREFIX.MICROG_PACKAGE_NAME", MICROG_PACKAGE)
+        metaData(MICROG_NAME_METADATA, MICROG_PACKAGE)
     }
 
     return names to links

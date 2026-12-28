@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Written by lavinhoque33, 2026-11-24.
  */
@@ -14,6 +15,11 @@ import java.util.Arrays;
 /** Preset parsing and the shared grid for manual speed adjustments. */
 public final class PlaybackSpeedValues {
     private PlaybackSpeedValues() {
+    }
+
+    /** Keep the fractional digit on whole speeds without rounding custom presets to the slider grid. */
+    public static String overlayLabel(float rate) {
+        return Float.toString(rate) + 'x';
     }
 
     public static boolean isPlayable(float rate) {

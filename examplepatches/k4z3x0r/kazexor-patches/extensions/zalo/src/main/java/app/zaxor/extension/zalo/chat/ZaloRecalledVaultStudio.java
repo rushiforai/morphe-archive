@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ZaloRecalledVaultStudio.java
-// Java / Android API 26+ / Aurora X0R v5.1 Spatial Glass viewer, search, copy & exporter for recalled Zalo messages
+// Java / Android API 26+ / Aurora viewer, search, copy & exporter for recalled Zalo messages
 
 package app.zaxor.extension.zalo.chat;
 
@@ -48,7 +48,7 @@ import app.zaxor.aurora.AuroraTokens;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Full-screen Aurora X0R v5.1 local viewer for incoming recalled messages saved in
+ * Full-screen Aurora local viewer for incoming recalled messages saved in
  * {@link ZaloRecalledVaultStore}, featuring diacritic-insensitive search, category chips,
  * privacy-tagged clipboard copy ({@code EXTRA_IS_SENSITIVE}), TXT/JSON export, and per-item deletion.
  */

@@ -1342,6 +1342,10 @@ public class ChoiceBackupTest {
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.SCOPE), "unknown"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.FORMAT), "mp3"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.TRACKS), "quad"));
+        assertEquals("48", ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.BITRATE), "48"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.BITRATE), "128"));
+        assertEquals("1080_60", ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.VIDEO_QUALITY), "1080_60"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.VIDEO_QUALITY), "2160_60"));
         assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.HEARD_LANGUAGE), "bad tag!"));
         assertEquals(CallCaptions.DETECT, ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.HEARD_LANGUAGE), CallCaptions.DETECT));
         assertEquals("en-US", ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.HEARD_LANGUAGE), "en-US"));

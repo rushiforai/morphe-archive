@@ -1,4 +1,4 @@
-group = "app.noam"
+group = "app.showshin"
 
 patches {
     about {

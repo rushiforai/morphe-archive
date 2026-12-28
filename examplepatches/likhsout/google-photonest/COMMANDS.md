@@ -44,7 +44,7 @@ MORPHE_CLI=/path/to/morphe-cli \
   bash scripts/verify-bindings.sh patches/build/libs/patches-*.mpp stock_apks/*.apk
 ```
 
-Asserts 100% required bindings resolved (`Bound ...`), zero `null` bindings, `Applied: GmsCore support`, and zero `WARNING:` / `ERROR:` / `Exception` lines.
+Asserts 100% required bindings resolved (`Bound ...`), zero `null` bindings, `Applied: MicroG support`, and zero `WARNING:` / `ERROR:` / `Exception` lines.
 
 ---
 

@@ -24,6 +24,15 @@ final class MiniDismiss {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static volatile WeakReference<MediaSession> current = new WeakReference<>(null);
     private static volatile boolean dismissed;
+    private static android.content.SharedPreferences storage;
+    static void initialize(android.content.Context context) {
+        if (storage!=null) return;
+        storage=context.getSharedPreferences("nql_soundcloud",0);
+        dismissed=storage.getBoolean("dismissMini",true) && storage.getBoolean("miniClosed",false);
+        acknowledged=dismissed;
+    }
+    static boolean closed(){return dismissed;}
+    static void clear(){if(dismissed) restoreAll();}
     private static volatile int generation;
     private static boolean acknowledged;
     private static long requestedAt;
@@ -55,7 +64,7 @@ final class MiniDismiss {
             }
         }
         public void onViewAttachedToWindow(View v) {}
-        public void onViewDetachedFromWindow(View v) { if (watch == this) restoreAll(); }
+        public void onViewDetachedFromWindow(View v) { if (watch == this) { close(); watch=null; } }
         void close() {
             if (tree.isAlive()) tree.removeOnGlobalLayoutListener(this);
             bar.removeOnAttachStateChangeListener(this);
@@ -85,6 +94,8 @@ final class MiniDismiss {
         if (watch != null) watch.close();
         watch = null;
         dismissed = false;
+        if(storage!=null) storage.edit().putBoolean("miniClosed",false).apply();
+        DynamicCoverThemeManager.resumeCover();
         for (View v : new java.util.ArrayList<>(hidden.keySet())) {
             if (v != null && v.getVisibility()==View.INVISIBLE) v.setVisibility(View.VISIBLE);
         }
@@ -106,6 +117,10 @@ final class MiniDismiss {
             restoreAll();
             return;
         }
+        initialize(bar.getContext());
+        dismissed=true;
+        storage.edit().putBoolean("miniClosed",true).apply();
+        DynamicCoverThemeManager.fadeToBase();
         conceal(bar,footer);
         watch = new Watch(bar);
         main.postDelayed(() -> {
@@ -174,6 +189,14 @@ final class MiniDismiss {
     }
 
     static void install(View bar) {
+        initialize(bar.getContext());
+        if (dismissed) {
+            if(watch!=null) watch.close();
+            watch=new Watch(bar);
+            watch.onGlobalLayout();
+            MediaSession session=current.get();
+            if(session!=null) observe(session);
+        }
         if (LiquidGlassTabBar.isActive()) return;
         Activity activity = MorpheSettingsMenu.findActivity(bar.getContext());
         if (activity == null) return;

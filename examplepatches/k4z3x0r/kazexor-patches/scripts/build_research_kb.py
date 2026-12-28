@@ -32,7 +32,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from repo_paths import ROOT, inventory_path
 RESEARCH_DIR = ROOT / "research"
 REA_DIR = ROOT / "rea"
 
@@ -115,7 +115,7 @@ def build_shared_knowledge() -> None:
 
 def main() -> int:
     ssot = load_json(ROOT / "docs" / "compatibility" / "app-baseline.json")
-    inv = load_json(REA_DIR / "APK_INVENTORY.json")
+    inv = load_json(inventory_path())
     if not ssot or not inv:
         print("ERROR: Missing SSOT or APK_INVENTORY.json. Run sync_ssot.py first.", file=sys.stderr)
         return 2

@@ -7,8 +7,10 @@
 
 **Unlock Rambler, Google's AI voice typing, on phones that don't have it. Then make it work your way, with extra features.**
 
+**[Get it](#get-it)** · **[What you get](#what-you-get)** · **[AI key](#do-i-need-an-ai-key)** · **[Settings](#where-are-the-settings)** · **[GboardWu](#use-it-with-gboardwu)** · **[Help](#help)** · **[Details](#details)**
+
 <p align="center">
-  <img src="assets/rambler-looks.webp" alt="Five waveform looks while you talk: Hex Pearl, Ocean Glow, Amber Warmth, Neon Matrix and Minimal" width="840" />
+  <img src="assets/rambler-hold-and-preview.webp" alt="Hold the space bar and talk, and clean text appears in the chat. Then the same with the live preview on: your words show above the keyboard while you talk" width="840" />
 </p>
 
 Hold the space bar, talk the way you normally do, and clean text appears: no "um", no typos.
@@ -19,13 +21,15 @@ Google [offers Rambler only on Pixel 10 and Pixel 11 phones](https://support.goo
 - **Give you control:** choose how you start, how your text is written in each app, and which names it knows.
 - **Add more:** Quick actions, translation, pause, send by voice, shortcuts, custom waveforms and stats.
 
-<p align="center">
-  <img src="assets/rambler-demo.webp" alt="Hold the space bar and talk: &quot;hey um I'm running ten minutes late uh can you grab us a table&quot; becomes clean text in the chat box" width="840" />
-</p>
-
 ## Get it
 
-**You need:** a phone with Android 12L or newer (Android 13 or newer for the custom waveforms) and an internet connection. **No AI key is needed** for voice typing or AI Rewrite.
+**You need**
+
+- Android 12L or newer (Android 13 or newer for the custom waveforms)
+- An internet connection
+- **No AI key** for voice typing or AI Rewrite
+
+**Steps**
 
 1. Install **[Morphe](https://morphe.software)**, the free app that adds patches to other apps.
 2. **[Add Gboard Rambler Enhancements to Morphe](https://morphe.software/add-source?github=abotmaker/gboard-rambler-enhancements&name=Gboard%20Rambler%20Enhancements&app=com.google.android.inputmethod.latin&appName=Gboard)**.
@@ -33,7 +37,7 @@ Google [offers Rambler only on Pixel 10 and Pixel 11 phones](https://support.goo
 4. Go back to Morphe, patch the file and install it. The default choices are fine.
 5. Open **Gboard Rambler** from your apps and turn it on. Then hold the space bar and talk.
 
-It installs next to Google's Gboard, which stays as it is. Already using GboardWu? See [Use it with GboardWu](#use-it-with-gboardwu).
+> It installs next to Google's Gboard, which stays as it is. Already using GboardWu? See [Use it with GboardWu](#use-it-with-gboardwu).
 
 ## What you get
 
@@ -47,41 +51,85 @@ It installs next to Google's Gboard, which stays as it is. Already using GboardW
   <img src="assets/rambler-card-ai-rewrite.webp" alt="AI Rewrite turning a rough message into a professional one" width="49%" />
 </p>
 
-### Unlocked: already in Gboard, but switched off by default
+🔓 = already in Gboard but switched off, now unlocked. Everything else is added by this project.
 
-- **Rambler voice typing** on phones Google left out.
-- **AI Rewrite:** fix mistakes, change the tone, or describe the edit you want.
-- **Your own writing style:** tell Rambler how to write, with different styles for each app or keyboard language. Casual in chats, polite in email.
-- **Names and words spelled right:** add them yourself, import a list, or use your contacts if you allow it.
-- **Edit by voice:** select some text and say what to change.
-- **Text that fits the app:** Rambler can see which app and kind of text box you're in.
+### 🎙️ Talk
 
-### Added by this project
+| Feature | What it does | Good to know |
+|---|---|---|
+| 🔓 **Rambler voice typing** | Turns natural speech into clean text, on phones Google left out | |
+| **Hold and slide** | Hold the space bar to talk. Slide up to go hands-free, or left to cancel | |
+| **Pause** | Stop for a moment and carry on without losing what you said | |
+| **Live preview** | Shows your words above the keyboard while you talk. [See it](#see-your-words-as-you-talk) | Experimental, off at first |
+| **Send by voice** | Say "send it" and your message is sent | Needs a Send key on the keyboard, off at first |
 
-- **Hold and slide:** hold the space bar to talk. Slide up to go hands-free, or left to cancel.
-- **Pause and carry on** without losing what you said.
-- **Speak one language, send another** *(needs an AI service)*.
-- **Quick actions:** polish, shorten or translate with one tap, or describe your own edit. Tap **Original** to go back *(needs an AI service)*.
-- **Saved prompts:** keep the edits you use most in AI Rewrite.
-- **Send by voice:** say "send it" and your message is sent.
-- **Shortcuts:** say "my address" and get the full text.
-- **Learns from your fixes:** correct the same word twice and Rambler remembers it *(Beta)*.
-- **Waveforms, sounds and vibration:** five ready-made looks, or pick your own colors.
-- **Stats and history:** see the time you saved and find past dictations. Both stay on your phone.
+### ✏️ Edit and translate
 
-Some extras are off until you turn them on, such as Quick actions, translation, Send by voice, learning from your fixes and sounds.
+| Feature | What it does | Good to know |
+|---|---|---|
+| 🔓 **AI Rewrite** | Fixes mistakes, changes the tone, or makes the edit you describe | |
+| 🔓 **Edit by voice** | Select some text and say what to change | |
+| **Saved prompts** | Keeps the edits you use most in AI Rewrite | |
+| **Quick actions** | Polish, shorten or translate with one tap, or describe your own edit. Tap **Original** to go back | Needs an AI service, off at first |
+| **Translation** | Speak one language, send another | Needs an AI service, off at first |
+
+### 📖 Make it sound like you
+
+| Feature | What it does | Good to know |
+|---|---|---|
+| 🔓 **Your own writing style** | A different style for each app or keyboard language. Casual in chats, polite in email | |
+| 🔓 **Names and words spelled right** | Add them yourself, import a list, or use your contacts | Contacts only if you allow it |
+| 🔓 **Text that fits the app** | Rambler can see which app and kind of text box you're in | |
+| **Shortcuts** | Say "my address" and get the full text | |
+| **Learns from your fixes** | Correct the same word twice and Rambler remembers it | Beta, off at first |
+
+### 🎨 Look, feel and history
+
+<p align="center">
+  <img src="assets/rambler-looks.webp" alt="Five waveform looks while you talk: Hex Pearl, Ocean Glow, Amber Warmth, Neon Matrix and Minimal" width="840" />
+</p>
+
+| Feature | What it does | Good to know |
+|---|---|---|
+| **Waveforms** | Five ready-made looks, or pick your own colors | Android 13 or newer |
+| **Sounds and vibration** | Hear or feel when Rambler starts and stops | Off at first |
+| **Stats and history** | See the time you saved and find past dictations | Both stay on your phone |
+
+### See your words as you talk
+
+<p align="center">
+  <img src="assets/rambler-live-preview.webp" alt="While you talk, a small preview above the keyboard shows &quot;the draft looks good to me can we move the call to Wednesday no wait Thursday at 3&quot;. After you let go, the email gets &quot;The draft looks good to me. Can we move the call to Thursday at 3?&quot;" width="840" />
+</p>
+
+Turn it on under **Rambler Enhancements → Dictating → Live transcription preview**. It's experimental and works best when your keyboard is set to the language you speak. The preview only shows your words. Rambler still writes the final text.
+
+<details>
+  <summary>More pictures: styles and settings of the live preview</summary>
+  <p align="center">
+    <img src="assets/rambler-live-preview-styles.webp" alt="The live preview as a floating pill and as a docked bar" width="840" />
+  </p>
+  <p align="center">
+    <img src="assets/rambler-settings-live-preview.webp" alt="Live transcription preview in the settings list, its own page with style, height and language, and the preview above the keyboard in an email" width="840" />
+  </p>
+</details>
 
 ## Do I need an AI key?
 
-**Not for voice typing or AI Rewrite.** They use Google's own AI.
+| What you use | AI key? | Who does the work |
+|---|---|---|
+| Voice typing, AI Rewrite | **No** | Google |
+| Translation, Quick actions, custom prompts | **Yes** | The AI service you pick |
 
-**Yes for translation, Quick actions and custom prompts.** Free keys from **Groq**, **Gemini** and **OpenRouter** work. So do **OpenAI** and your own server, such as Ollama. The app links you to the page where you get a key.
-
-**What goes where:** your voice goes to Google. If you add an AI service, the text you translate or edit with it goes to that service. Your key is stored encrypted on your phone and is never part of a backup.
+- **What goes where:** your voice always goes to Google. If you add an AI service, the text you translate or edit with it goes to that service.
+- **Free keys** from **Groq**, **Gemini** and **OpenRouter** work. So do **OpenAI** and your own server, such as Ollama. The app links you to the page where you get a key.
+- **Your key** is stored encrypted on your phone and is never part of a backup.
 
 ## Where are the settings?
 
-Open **Gboard Settings** and tap **Rambler Enhancements** at the top, or tap the **Rambler** icon on the keyboard's toolbar. Can't find something? Use the search bar. It finds every setting, plus your saved words, prompts and past dictations.
+- **From Gboard:** open **Gboard Settings** and tap **Rambler Enhancements** at the top.
+- **From the keyboard:** tap the **Rambler** icon on the toolbar.
+- **Can't find something?** Use the search bar. It finds every setting, plus your saved words, prompts and past dictations.
+- **Want to start over?** **Backup & restore → Restore default settings** resets the options and keeps your words, prompts and history.
 
 <p align="center">
   <img src="assets/rambler-settings-main.webp" alt="Rambler Enhancements main screen with dictation stats on top, the grouped settings list, and the Dictation page" width="840" />
@@ -105,7 +153,7 @@ Open **Gboard Settings** and tap **Rambler Enhancements** at the top, or tap the
 
 1. Add [GboardWu](https://morphe.software/add-source?github=jasonwu1994/Gboard-patches&name=GboardWu&app=com.google.android.inputmethod.latin&appName=Gboard) to Morphe as a second source.
 2. Turn on **Expert mode** in Morphe's settings. Without it, Morphe uses only one source at a time.
-3. Patch Gboard with both sources turned on. The keyboard keeps GboardWu's name and all your settings.
+3. Patch Gboard with both sources turned on. The keyboard keeps GboardWu's name and all your settings. Only want one or two GboardWu patches? Pick just those. This pack takes care of the rest.
 4. If you see **Rambler is off** at the top of the Rambler Enhancements settings, tap **Turn on**.
 
 The settings are then at the top of GboardWu's **Patches** page. Please don't also turn on Rambler patches from another pack.
@@ -114,11 +162,12 @@ The settings are then at the top of GboardWu's **Patches** page. Please don't al
 
 ## Help
 
-Something not working? The **[FAQ & Troubleshooting Guide](TROUBLESHOOTING.md)** covers AI Rewrite, AI keys, slow dictation, languages and work apps like Microsoft Teams.
-
-Still stuck? Open **Rambler Enhancements → Help → Something not working?** and attach the report to an [issue](https://github.com/abotmaker/gboard-rambler-enhancements/issues). It never includes your text. Ideas are welcome there too, and a ⭐ helps others find this.
+1. Read the **[FAQ & Troubleshooting Guide](TROUBLESHOOTING.md)**. It covers AI Rewrite, AI keys, slow dictation, languages and work apps like Microsoft Teams.
+2. Still stuck? Open **Rambler Enhancements → Help → Something not working?** and attach the report to an [issue](https://github.com/abotmaker/gboard-rambler-enhancements/issues). It never includes your text.
 
 **Can I get Rambler in any language or country?** The patches don't add languages. Google runs the voice typing, so [its languages](https://support.google.com/gboard/answer/17468539?hl=en) and usage limits apply, and Google can change them.
+
+Ideas are welcome in the issues too, and a ⭐ helps others find this.
 
 ## Details
 
@@ -127,14 +176,14 @@ Still stuck? Open **Rambler Enhancements → Help → Something not working?** a
 
 | Patch | What it does |
 |---|---|
-| **AI Write & Saved Prompts** | "Describe your edit", saved prompts, hiding built-in styles, your own AI service an optional backup AI service, and Gboard's own AI as the last resort |
+| **AI Write & Saved Prompts** | "Describe your edit", saved prompts, hiding built-in styles, your own AI service, more than one key, backup services in your order, and a different service for each prompt |
 | **Waveform Animation** | Hex Dot Scope or Android Wave while you talk; Flow, Pulse or Sweep while it works; colors, glow and a live preview |
 | **Productivity Tools** | Space bar and toolbar button, hands-free, pause, longer dictations, screen rotation, translation, custom prompts, Quick actions, send or search by voice, shortcuts, find & replace, smart search bars, learning from your fixes *(Beta)*, sounds, vibration, stats, history, backup and restore |
 | **Custom Instructions** | Writing style for all apps, one app or one keyboard language |
 | **Personal Dictionary** | Names and words Rambler should spell correctly, with `.txt` import and export |
 | **Contact Names** | Up to 1,000 contact names in the dictionary *(needs Personal Dictionary)* |
 | **Cursor-Aware Editing** | Edit selected text by voice, keep the cursor in the right place, keep the full transcript when you undo, or only ever add new words |
-| **App Name & ID** | Lets the pack work without GboardWu, and lets you choose the keyboard's name. Does nothing when GboardWu is there |
+| **App Name & ID** | Lets the pack work without GboardWu, and lets you choose the keyboard's name. Does nothing when GboardWu's **Package Rename** is on |
 | **App Context** | Tells Rambler which app and type of text box you're in |
 
 </details>

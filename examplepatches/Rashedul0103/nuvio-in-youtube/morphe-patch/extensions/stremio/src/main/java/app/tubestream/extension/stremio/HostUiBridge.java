@@ -287,26 +287,38 @@ public final class HostUiBridge {
         return Color.parseColor("#FF0033");
     }
 
-    /** Matches Android system status & navigation bar colors to the actual bgColor luminance. */
+    /** Matches Android system status & navigation bar appearance to the actual bgColor luminance. */
+    @SuppressWarnings("deprecation")
     public static void syncSystemBars(Activity activity, int bgColor, boolean darkMode) {
         if (activity == null) return;
         try {
             Window window = activity.getWindow();
             if (window == null) return;
             boolean actualDark = isColorDark(bgColor);
-            window.setStatusBarColor(bgColor);
-            window.setNavigationBarColor(bgColor);
-            View decor = window.getDecorView();
-            if (decor != null) {
-                int flags = decor.getSystemUiVisibility();
-                if (!actualDark) {
-                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                } else {
-                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    if (Build.VERSION.SDK_INT >= 26) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            if (Build.VERSION.SDK_INT < 35) {
+                window.setStatusBarColor(bgColor);
+                window.setNavigationBarColor(bgColor);
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController ctrl = window.getInsetsController();
+                if (ctrl != null) {
+                    int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(actualDark ? 0 : mask, mask);
                 }
-                decor.setSystemUiVisibility(flags);
+            } else {
+                View decor = window.getDecorView();
+                if (decor != null) {
+                    int flags = decor.getSystemUiVisibility();
+                    if (!actualDark) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    } else {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        if (Build.VERSION.SDK_INT >= 26) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                    decor.setSystemUiVisibility(flags);
+                }
             }
         } catch (Throwable ignored) {}
     }

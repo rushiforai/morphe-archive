@@ -55,6 +55,7 @@ jobs:
       # Actualiza patches-list.json con la versión, y mete la lista de patches en el
       # README (entre <!-- PATCHES_START --> y <!-- PATCHES_END -->). Así Morphe Manager
       # y GitHub siempre muestran la versión y la lista actuales.
+      # description del bundle: resumen legible por app (como hx), para el aviso del Manager.
       - name: Actualizar lista y paquete de patches
         env:
           VERSION: ${{ steps.ver.outputs.version }}
@@ -64,10 +65,13 @@ jobs:
 
           python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" "main" patches-list.json README.md
 
+          python3 .github/scripts/generate_bundle_description.py patches-list.json > /tmp/bundle-description.txt
+          DESC=$(cat /tmp/bundle-description.txt | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().rstrip("\n")))')
+
           cat > patches-bundle.json << JSON
           {
             "created_at": "$(date -u +%Y-%m-%dT%H:%M:%S)",
-            "description": "Patches for apps I like",
+            "description": $DESC,
             "download_url": "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/patches-$VERSION.mpp",
             "signature_download_url": "",
             "version": "$VERSION"

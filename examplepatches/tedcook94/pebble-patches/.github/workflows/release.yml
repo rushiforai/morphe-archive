@@ -61,10 +61,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
 
-  # Builds the Pebble watchapp for each release and attaches it. Releases from main also publish it
-  # to the Pebble app store when its version is new.
+  # Builds the Pebble watchapps for each release and attaches them. Releases from main also publish them
+  # to the Pebble app store when their version is new.
   watchapp:
-    name: Pebble watchapp
+    name: Pebble watchapps
     needs: release
     if: needs.release.outputs.published == 'true'
     permissions:

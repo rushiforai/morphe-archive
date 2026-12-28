@@ -114,7 +114,7 @@ async function tap(P, name) {
   await sleep(1100);
   const find = () => p.evaluate(sel => {
     const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, free = e => e.contains(document.elementFromPoint(...mid(e)));
-    const es = [...document.querySelectorAll(sel)].filter(e => e.getBoundingClientRect().width && !e.closest(".dis, .off, .trial7, .lenscopy")), e = es.find(free) || es[0]; if (!e) return null;
+    const es = [...document.querySelectorAll(sel)].filter(e => e.getBoundingClientRect().width && !e.closest(".dis, .off, .trial7")), e = es.find(free) || es[0]; if (!e) return null;
     if (free(e)) return mid(e); $("scroller").scrollTop += mid(e)[1] - innerHeight * .75; return null; // (below the preview, which stays at the top)
   }, sel);
   await find(); await sleep(500); const xy = await find(); if (!xy) return { failed: "nothing to tap" };

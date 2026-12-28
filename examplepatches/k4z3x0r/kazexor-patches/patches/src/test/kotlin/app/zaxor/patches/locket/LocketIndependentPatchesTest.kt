@@ -8,6 +8,8 @@
 package app.zaxor.patches.locket
 
 import app.zaxor.patches.locket.shared.LocketConstants
+import app.zaxor.patches.locket.shared.isCombinedClick
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,15 +19,28 @@ import kotlin.test.assertTrue
 class LocketIndependentPatchesTest {
 
     @Test
-    fun `Locket 2_6_0 matches the minimum SDK of stock build 684`() {
+    fun `Locket 2_6_0 matches the minimum SDK of stock build 734`() {
         val target = LocketConstants.COMPATIBILITY_LOCKET.targets.single { it.version == "2.6.0" }
         assertEquals(29, target.minSdk)
     }
 
     @Test
-    fun `Locket 2_6_2 matches the minimum SDK of stock build 688`() {
+    fun `Locket 2_6_2 matches the minimum SDK of stock build 738`() {
         val target = LocketConstants.COMPATIBILITY_LOCKET.targets.single { it.version == "2.6.2" }
         assertEquals(32, target.minSdk)
+    }
+
+    @Test
+    fun `gesture binding rejects other compose overloads and non foundation classes`() {
+        val fn = "Lkotlin/jvm/functions/Function0;"
+        val params = listOf("LModifier;", "LSource;", "Z", "Ljava/lang/String;", fn, fn, fn, "I")
+        fun matches(owner: String, args: List<String>) =
+            ImmutableMethodReference(owner, "click", args, "LModifier;").isCombinedClick()
+        val owner = "Landroidx/compose/foundation/Clickable;"
+        assertTrue(matches(owner, params))
+        assertFalse(matches(owner, params.dropLast(1)))
+        assertFalse(matches(owner, params.toMutableList().apply { set(5, "Ljava/lang/Object;") }))
+        assertFalse(matches("LOther;", params))
     }
 
     private fun locateRepoRoot(): File {
@@ -59,7 +74,7 @@ class LocketIndependentPatchesTest {
         val ktIds = Regex("""const val [A-Z0-9_]+ = "(lk_kx_[a-z0-9_]+)"""").findAll(ktSrc).map { it.groupValues[1] }.toSet()
         val javaIds = Regex(""""(lk_kx_[a-z0-9_]+)"""").findAll(javaSrc).map { it.groupValues[1] }.toSet()
 
-        assertEquals(62, ktIds.size, "Expected 62 Kotlin LocketFeatureId constants")
+        assertEquals(150, ktIds.size, "Expected 150 Kotlin LocketFeatureId constants")
         assertEquals(ktIds, javaIds, "Kotlin LocketFeatureId and Java LocketPatchFeature IDs must match 1:1")
     }
 
@@ -98,14 +113,14 @@ class LocketIndependentPatchesTest {
     }
 
     @Test
-    fun `Exactly 60 public Locket patches are declared`() {
+    fun `Exactly 150 public Locket patches are declared`() {
         val root = locateRepoRoot()
         val dir = File(root, "patches/src/main/kotlin/app/zaxor/patches/locket")
         val regex = Regex("""val\s+\w+\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"""")
         val names = dir.walkTopDown().filter { it.isFile && it.extension == "kt" }
             .flatMap { f -> regex.findAll(f.readText()).map { it.groupValues[1] } }
             .toList()
-        assertEquals(60, names.size, "Expected 60 public Locket patches, found ${names.size}")
-        assertTrue(names.toSet().size == 60, "All 60 Locket patch names must be unique")
+        assertEquals(150, names.size, "Expected 150 public Locket patches, found ${names.size}")
+        assertTrue(names.toSet().size == 150, "All 150 Locket patch names must be unique")
     }
 }

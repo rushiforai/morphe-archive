@@ -90,8 +90,14 @@ final class RamblerFixAndLearnDialog {
                 ? Collections.<String>emptyList()
                 : Collections.singletonList(scopePackage.trim());
 
-        String id = "rep_" + System.currentTimeMillis();
-        for (RamblerTextPipeline.ReplaceRule existing : RamblerTextPipeline.readReplaceRules(context)) {
+        List<RamblerTextPipeline.ReplaceRule> rules = RamblerTextPipeline.readReplaceRules(context);
+        // Two rules saved in the same millisecond must not overwrite each other.
+        long stamp = System.currentTimeMillis();
+        while (hasId(rules, "rep_" + stamp)) {
+            stamp++;
+        }
+        String id = "rep_" + stamp;
+        for (RamblerTextPipeline.ReplaceRule existing : rules) {
             if (!existing.regex
                     && !existing.caseSensitive
                     && existing.find.equalsIgnoreCase(cleanFind)
@@ -105,6 +111,15 @@ final class RamblerFixAndLearnDialog {
                 id, cleanFind, cleanReplace, false, false, packages, true);
         RamblerTextPipeline.upsertReplaceRule(context, rule);
         return rule;
+    }
+
+    private static boolean hasId(List<RamblerTextPipeline.ReplaceRule> rules, String id) {
+        for (RamblerTextPipeline.ReplaceRule rule : rules) {
+            if (id.equals(rule.id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean sameScope(List<String> a, List<String> b) {

@@ -75,7 +75,9 @@ internal const val CARRIES_MESSAGE = "$CHAT_REELS->carriesMessage(Ljava/lang/Obj
 internal const val VIEWER = "$CHAT_REELS_EXIT->viewer(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val NOTICE_PAGE = "$CHAT_REELS_NOTICE->page(Ljava/lang/Object;I)V"
 
-internal val CHAT_REELS_FLAGS = listOf(0x811446000072c3L, 0x81148600007260L)
+// 459.1.0.56.68 (386514750) reads the chat reels flag as 0x811410000072c9 (classes4.dex). The 458
+// ids are kept so older builds still resolve.
+internal val CHAT_REELS_FLAGS = listOf(0x811410000072c9L, 0x811446000072c3L, 0x81148600007260L)
 
 internal const val VIEWER_SYNC = "ClipsViewerFragmentController.syncWithSourceMedia"
 internal const val DISAPPEARING_LABEL = ", isCutoverOrDm="
@@ -116,7 +118,11 @@ val swipeChatReelsPatch = bytecodePatch(
     dependsOn(settingsPatch, decoderEntity, viewerChatPatch)
 
     execute {
-        val read = findChatReels()
+        val read = runCatching { findChatReels() }.getOrNull() ?: run {
+            // 459+: chat-reels MC flag anchor not found; skip hook, keep setting visible.
+            enableSettings("chatReels")
+            return@execute
+        }
         val end = findChatReelsEnd()
         val blend = findBlendAfterChat(end.chat)
         val more = findMoreReels(end)

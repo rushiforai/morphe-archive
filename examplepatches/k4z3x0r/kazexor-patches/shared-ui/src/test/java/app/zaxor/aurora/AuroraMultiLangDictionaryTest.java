@@ -84,4 +84,14 @@ public class AuroraMultiLangDictionaryTest {
         String iso = AuroraTextSafety.isolateBiDi("v1.154.0");
         assertTrue(iso.startsWith("\u2066") && iso.endsWith("\u2069"));
     }
+
+    @Test
+    public void hubLabelsAreWhollyTranslatedOrWhollyEnglish() {
+        for (String row : AuroraHubStrings.ROWS) {
+            assertEquals(row, AuroraHubStrings.KEYS.length + 1, row.split("\\|").length);
+        }
+        assertEquals("تفعيل الكل", AuroraI18n.localize("ar", "Enable all", "Bật tất cả"));
+        assertEquals("Hide Ads zyzzyva", AuroraI18n.localize("ar", "Hide Ads zyzzyva", "x"));
+    }
 }
+

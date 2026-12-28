@@ -36,6 +36,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
 
 COPY --from=deno /deno /usr/local/bin/deno
 COPY --from=pot-server /bgutil/server /opt/bgutil/server
+# The Doom engine, with the shareware episode built in (src/doom.ts). It is
+# GPL-2.0-or-later, from https://github.com/jacobenget/doom.wasm. Changing the
+# version needs the new checksums. ADD would make the folder with the files'
+# mode, which bun could not open.
+RUN mkdir /opt/doom
+ADD --chmod=644 --checksum=sha256:8edfe49a7583fd975199969302d8e9adcf8e714d0af72bf3e672f991fd810faa \
+  https://github.com/jacobenget/doom.wasm/releases/download/v0.1.0/doom-v0.1.0.wasm /opt/doom/doom.wasm
+ADD --chmod=644 --checksum=sha256:8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643 \
+  https://raw.githubusercontent.com/jacobenget/doom.wasm/v0.1.0/LICENSE /opt/doom/LICENSE
 ENV PATH="/opt/yt-dlp/bin:${PATH}" \
     BGUTIL_SERVER_HOME=/opt/bgutil/server \
     BIND_ADDRESS=127.0.0.1 \

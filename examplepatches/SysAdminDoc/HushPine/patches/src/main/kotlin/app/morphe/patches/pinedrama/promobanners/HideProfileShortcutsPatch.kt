@@ -83,8 +83,8 @@ val hideProfileShortcutsPatch = bytecodePatch(
             println("[$PATCH_NAME] Left out Hide thoughts on profiles on ${packageMetadata.buildName}: ${problem.message}")
             null
         }
-        // Turn on Thoughts (#186), the other way round from hiding them: PineDrama 48.3.3 stripped
-        // both story_note_enable_publish and story_note_enable_consumption from the base APK, so
+        // Turn on Thoughts (#186), the other way round from hiding them: PineDrama stripped
+        // both story_note_enable_publish and story_note_enable_consumption in 48.3.3, so
         // this sub-hook stays optional and logs when absent.
         val thoughtsGates = try {
             resolveThoughtsGates()

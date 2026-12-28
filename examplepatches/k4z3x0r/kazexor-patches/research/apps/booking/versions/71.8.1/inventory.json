@@ -1,0 +1,81 @@
+{
+  "classification": "Research snapshot only",
+  "packageName": "com.booking",
+  "versionName": "71.8.1",
+  "versionCode": 32257,
+  "minSdk": 32,
+  "targetSdk": 37,
+  "device": {
+    "model": "22081212G",
+    "sdk": 35,
+    "root": true
+  },
+  "signerSha256": "6ac8c8a9e6f36e14e52a0a0515a36b7066e720a1b0c8a1b059e0781750a87199",
+  "indexCounts": {
+    "classes": 177858,
+    "methods": 684921,
+    "strings": 932110,
+    "call_edges": 1953115,
+    "decode_errors": 0
+  },
+  "files": [
+    {
+      "file": "base.apk",
+      "sha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+      "bytes": 218901317,
+      "entries": 5677,
+      "dex": [
+        "classes.dex",
+        "classes10.dex",
+        "classes11.dex",
+        "classes12.dex",
+        "classes13.dex",
+        "classes14.dex",
+        "classes15.dex",
+        "classes16.dex",
+        "classes17.dex",
+        "classes2.dex",
+        "classes3.dex",
+        "classes4.dex",
+        "classes5.dex",
+        "classes6.dex",
+        "classes7.dex",
+        "classes8.dex",
+        "classes9.dex"
+      ],
+      "libraries": [],
+      "resources": 4267
+    },
+    {
+      "file": "split_config.arm64_v8a.apk",
+      "sha256": "6d267c454313cee7117048c79b85edea6a5a6bf0ef30900dcea95b1f21122ffc",
+      "bytes": 8488022,
+      "entries": 14,
+      "dex": [],
+      "libraries": [
+        "lib/arm64-v8a/libTMXProfiling-8.0-93-jni.so",
+        "lib/arm64-v8a/liba440.so",
+        "lib/arm64-v8a/libandroidx.graphics.path.so",
+        "lib/arm64-v8a/libbb7cbb.so",
+        "lib/arm64-v8a/libconscrypt_jni.so",
+        "lib/arm64-v8a/libd124.so",
+        "lib/arm64-v8a/libdatastore_shared_counter.so",
+        "lib/arm64-v8a/libembrace-native.so",
+        "lib/arm64-v8a/libfp.so",
+        "lib/arm64-v8a/libimage_processing_util_jni.so",
+        "lib/arm64-v8a/libleveldb_wrapper.so",
+        "lib/arm64-v8a/libsurface_util_jni.so"
+      ],
+      "resources": 0
+    },
+    {
+      "file": "split_config.xxhdpi.apk",
+      "sha256": "144ed6bf4ce3dbd0e98623ef37668fa9b9d238098061e4d936015609c6b215d6",
+      "bytes": 14767289,
+      "entries": 880,
+      "dex": [],
+      "libraries": [],
+      "resources": 877
+    }
+  ]
+}

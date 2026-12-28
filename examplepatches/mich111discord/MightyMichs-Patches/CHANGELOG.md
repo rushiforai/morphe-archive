@@ -1,3 +1,9 @@
+## [1.25.1](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.25.0...v1.25.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **knowunity:** Bypass Play installer / force-update gate ([#96](https://github.com/mich111discord/MightyMichs-Patches/issues/96)) ([ee4d887](https://github.com/mich111discord/MightyMichs-Patches/commit/ee4d8877f0125a7f285ed18a54bac18904940db1))
+
 ## [1.25.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.24.0...v1.25.0) (2026-12-24)
 
 ### 🐛 Bug Fixes

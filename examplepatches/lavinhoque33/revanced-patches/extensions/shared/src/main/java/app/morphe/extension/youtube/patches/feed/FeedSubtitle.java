@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Written by lavinhoque33, 2026-11-20
  */
@@ -47,6 +48,7 @@ final class FeedSubtitle {
     private static final Pattern BARE_COUNT = Pattern.compile(COUNT);
     private static final Pattern RELATIVE_DATE = Pattern.compile(
             "(?:\\p{Nd}+ (?:second|minute|hour|day|week|month|year)s? ago|yesterday|just now)"
+            + "|\\p{Nd}+(?:s|m|h|d|w|mo|y) ago"
             + "|(?:há \\p{Nd}+ (?:segundo|hora|minuto|dia|semana|mês|meses|ano)s?|ontem|agora mesmo)"
             + "|(?:قبل (?:\\p{Nd}+ )?(?:ثانية|ثوانٍ?|دقيقة|دقائق|ساعة|ساعات|يوم|أيام|أسبوع|أسابيع|شهر|أشهر|سنة|سنوات)"
             + "|قبل (?:يومين|أسبوعين|شهرين|ساعة واحدة|ساعتين|سنتين)|أمس|الآن)",
@@ -64,7 +66,7 @@ final class FeedSubtitle {
     private FeedSubtitle() {
     }
 
-    private record Part(int start, int end) {
+    record Part(int start, int end) {
         String label(CharSequence text) {
             String label = TextUtils.substring(text, start, end);
             Matcher marks = DIRECTION_MARK.matcher(label);
@@ -93,15 +95,15 @@ final class FeedSubtitle {
         int last = parts[2] != null ? 2 : parts[1] != null ? 1 : 0;
         Part tail = parts[last];
         String label = tail.label(text);
-        Part age = RELATIVE_DATE.matcher(label).matches() || ABSOLUTE_DATE.matcher(label).matches() ? tail : null;
+        Part age = isAge(label) ? tail : null;
         int viewIndex = age == null ? last : last - 1;
         Part views = viewIndex < 0 ? null : parts[viewIndex];
         String viewLabel = views == null ? null : age == null ? label : views.label(text);
         boolean hasPlayIcon = false;
-        if (views != null && !VIEW_LABEL.matcher(viewLabel).matches()) {
+        if (views != null && !isViewLabel(viewLabel)) {
             int previous = viewIndex > 0 ? parts[viewIndex - 1].end : 0;
             hasPlayIcon = (age != null || (!classic && last == 0)) && text instanceof Spanned spanned
-                    && BARE_COUNT.matcher(viewLabel).matches()
+                    && isBareCount(viewLabel)
                     && hasPlayAttachment(spanned, previous, views.start, viewIndex > 0);
             if (!hasPlayIcon) {
                 views = null;
@@ -143,8 +145,20 @@ final class FeedSubtitle {
         return new Edit(new SpannableString(result), viewLabel, removeViews);
     }
 
+    static boolean isViewLabel(String label) {
+        return VIEW_LABEL.matcher(label).matches();
+    }
+
+    static boolean isBareCount(String label) {
+        return BARE_COUNT.matcher(label).matches();
+    }
+
+    static boolean isAge(String label) {
+        return RELATIVE_DATE.matcher(label).matches() || ABSOLUTE_DATE.matcher(label).matches();
+    }
+
     @Nullable
-    private static Part[] split(CharSequence text) {
+    static Part[] split(CharSequence text) {
         Part[] parts = new Part[3];
         Matcher separators = SEPARATOR.matcher(text);
         int start = 0;
@@ -259,7 +273,7 @@ final class FeedSubtitle {
 
     /** Keep directional wrappers around retained text; only delete paired controls together. */
     @Nullable
-    private static Part preserveDirection(CharSequence text, int start, int end) {
+    static Part preserveDirection(CharSequence text, int start, int end) {
         int[] openings = null;
         int depth = 0;
         for (int index = 0; index < text.length(); index++) {

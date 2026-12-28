@@ -29,7 +29,7 @@ import org.w3c.dom.Element
 
 /**
  * PineDrama's own accent red, the UIShapePrimary of its standard palette. It's TikTok's red: on
- * 48.3.3 every palette sends UIShapePrimary to #FE2C55 or its darker #F1204A and #B50030, and only
+ * 48.3.4 every palette sends UIShapePrimary to #FE2C55 or its darker #F1204A and #B50030, and only
  * one theme (style afs) points it at a green of its own (#00AA5B), which stays.
  */
 internal const val PINEDRAMA_ACCENT = "#FE2C55"
@@ -194,15 +194,15 @@ val accentColorPatch = patch(
 
 /**
  * The accent tokens per build, by the name PineDrama's TUX token table gives each (the method that
- * returns an attr id per token name maps "UIShapePrimary" to attr zx on 48.3.3): its dark palette
+ * returns an attr id per token name maps "UIShapePrimary" to attr zx on 48.3.4): its dark palette
  * literal, then its light one. The semantic attrs point at `?attr/<dark>` in the dark themes and
- * `?attr/<light>` in the light ones. On 48.3.3 one theme sends UIShapePrimary and
+ * `?attr/<light>` in the light ones. On 48.3.4 one theme sends UIShapePrimary and
  * UITextPrimaryDisplay to `?attr/d2`, a green of its own that stays. UIShapeDanger is red too and
  * isn't listed: warnings keep it. Every name moves from one build to the next.
  * AccentColorPaletteTest holds each declared build's fixture to its entry here.
  */
 internal val ACCENT_TOKENS: Map<String, Map<String, Pair<String, String>>> = linkedMapOf(
-    "48.3.3" to linkedMapOf(
+    "48.3.4" to linkedMapOf(
         "UIShapePrimary" to ("ag9" to "avl"),
         "UIShapePrimary2" to ("ag_" to "avm"),
         "UIShapePrimary3" to ("aga" to "avn"),
@@ -231,13 +231,13 @@ internal fun unreadAccentRefusal(versionName: String?): String {
 /**
  * The unread badges per build: shape drawables filled with PineDrama's red through a color that many
  * other views use, warnings among them, so the palette rewrite can't reach them and the color itself
- * can't change. On 48.3.3 `b1i` is the count pill the bottom bar puts on the Inbox tab (the tab
+ * can't change. On 48.3.4 `b1i` is the count pill the bottom bar puts on the Inbox tab (the tab
  * logic builds it in code and loads it through PreDrawableInflate) and `b2o` is the plain dot on a
  * tab or beside a list row. AccentColorPaletteTest holds each declared build's fixture to its
  * entry here.
  */
 internal val ACCENT_BADGES: Map<String, List<String>> = linkedMapOf(
-    "48.3.3" to listOf("b1i", "b2o"),
+    "48.3.4" to listOf("b1i", "b2o"),
 )
 
 /** The badge drawables to recolor on this build, or a refusal. */

@@ -193,7 +193,15 @@ SHA-1 is in the patched DEX. Whether the API key is restricted, and push deliver
 
 ## Verification
 
-All on the `Pixel_9` emulator (Android 16, arm64 translation), Morphe Desktop 2.8.0, applied with
+`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, clean installs): the patched build passes. The stock
+build fails the check for the removed permissions. That is the only patch the flow proves:
+
+- The stock build showed no "Sponsored" banner on the part of Home that was checked, so a missing banner proves
+  nothing there.
+- The stock build showed "Like the IMDb app?" on one later start but not the next. The flow fails if the prompt
+  appears, and otherwise lists it as not tested.
+
+The rest is all on the `Pixel_9` emulator (Android 16, arm64 translation), Morphe Desktop 2.8.0, applied with
 `--validate`. Readback of the patched DEX confirmed all 18 hooked methods.
 
 - **Clean install, default set (2026-12-21):** no fatal exception. No "Sponsored" banner on Home,

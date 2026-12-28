@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Aapam Extended Settings",
@@ -329,6 +329,13 @@
           ],
           "targets": [
             {
+              "version": "6.2.4.228",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
               "version": "6.2.1.214",
               "versionCodes": null,
               "isExperimental": false,
@@ -438,6 +445,13 @@
             "6ed23b474eac65e9a24ee55340853d662e004312ff4fdafc483329a0c80bd9f2"
           ],
           "targets": [
+            {
+              "version": "6.2.4.228",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
             {
               "version": "6.2.1.214",
               "versionCodes": null,
@@ -885,7 +899,77 @@
     {
       "name": "Hide 4K badge",
       "description": "Hides the permanent ASLI 4K logo during playback to reduce OLED burn-in risk.",
-      "default": false,
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar Android TV",
+          "description": "JioHotstar (Android TV)",
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#09162B",
+          "signatures": [
+            "b2e6bc0c730b88aaffbd5bf522f792dda5c82f5fb814e5c3688c32670c28681e"
+          ],
+          "targets": [
+            {
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            },
+            {
+              "version": "26.12.07.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide live brand badge",
+      "description": "Hides the JioHotstar and LIVE logo overlay during live matches.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar Android TV",
+          "description": "JioHotstar (Android TV)",
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#09162B",
+          "signatures": [
+            "b2e6bc0c730b88aaffbd5bf522f792dda5c82f5fb814e5c3688c32670c28681e"
+          ],
+          "targets": [
+            {
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            },
+            {
+              "version": "26.12.07.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide live view counter",
+      "description": "Hides the live viewer count (e.g. Views) during live matches.",
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -1229,6 +1313,97 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Spoof Contacts",
+      "description": "Returns spoofed contacts to CRED even when Contacts permission is granted, so flows requiring contacts keep working without exposing your real address book.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.dreamplug.androidapp",
+          "name": "CRED",
+          "description": "CRED Payments & Rewards",
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#000000",
+          "signatures": [
+            "6ed23b474eac65e9a24ee55340853d662e004312ff4fdafc483329a0c80bd9f2"
+          ],
+          "targets": [
+            {
+              "version": "6.2.4.228",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "6.2.1.214",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "6.1.9.205",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "6.1.6.170",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "6.1.4.157",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "6.1.2.144",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fakeContacts",
+          "title": "Spoofed contacts",
+          "description": "Contacts returned to CRED in 'Name:Phone' format (one per entry). Leave empty to return 0 contacts.",
+          "required": false,
+          "type": "java.util.List<java.lang.String> (Kotlin reflection is not available)",
+          "default": [
+            "Alex:9000000001",
+            "Kanimozhi:9000000002",
+            "Sam:9000000003",
+            "Tharagai:9000000004",
+            "Thenmozhi:9000000005",
+            "Thendral:9000000006",
+            "Tamil:9000000007",
+            "Stalin:9000000008",
+            "Raja:9000000009",
+            "Arivu:9000000010"
+          ],
+          "values": null
+        }
+      ]
     },
     {
       "name": "Suppress App Blocked Screen",

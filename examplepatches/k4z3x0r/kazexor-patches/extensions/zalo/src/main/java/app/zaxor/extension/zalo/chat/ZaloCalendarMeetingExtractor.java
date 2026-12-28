@@ -4,6 +4,7 @@
  */
 package app.zaxor.extension.zalo.chat;
 
+import app.zaxor.aurora.AuroraI18n;
 import android.app.Activity;
 import android.content.Intent;
 import android.provider.CalendarContract;
@@ -19,7 +20,6 @@ import java.util.regex.Pattern;
 
 import app.zaxor.aurora.AuroraComponents;
 import app.zaxor.extension.zalo.buglog.Patch;
-import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
@@ -154,43 +154,39 @@ public final class ZaloCalendarMeetingExtractor {
         }
     }
 
-    /** Opens the Aurora v5.0 Smart Calendar Meeting Extractor Glass Sheet. */
+    /** Opens the Aurora Smart Calendar Meeting Extractor Glass Sheet. */
     public static void openStudio(Activity activity, boolean darkMode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_ENTITY_EXTRACTOR, activity);
         AuroraComponents.showGlassInputModal(activity, ZaloUi.brandSpec(activity),
-            vi ? "Bắt Lịch Họp 1 Chạm (Calendar)" : "1-Tap Calendar Meeting Extractor",
-            vi ? "Dán tin nhắn có giờ/ngày hoặc link Google Meet / Zoom để đẩy thẳng vào Lịch Android (0 cần quyền Lịch)"
-                : "Paste any message with date/time or Meet/Zoom link to launch Android Calendar (zero permissions)",
-            vi ? "Họp nhóm 14h30 ngày 15/12 https://meet.google.com/abc-defg-hij"
-                : "Project sync 14:30 15/12 https://meet.google.com/abc-defg-hij", "",
+            AuroraI18n.localize("1-Tap Calendar Meeting Extractor", "Bắt Lịch Họp 1 Chạm (Calendar)"),
+            AuroraI18n.localize("Paste any message with date/time or Meet/Zoom link to launch Android Calendar (zero permissions)", "Dán tin nhắn có giờ/ngày hoặc link Google Meet / Zoom để đẩy thẳng vào Lịch Android (0 cần quyền Lịch)"),
+            AuroraI18n.localize("Project sync 14:30 15/12 https://meet.google.com/abc-defg-hij", "Họp nhóm 14h30 ngày 15/12 https://meet.google.com/abc-defg-hij"), "",
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE, 400,
-            vi ? "Bóc Lịch" : "Extract Event",
+            AuroraI18n.localize("Extract Event", "Bóc Lịch"),
             raw -> {
                 ExtractedMeeting m = parseMeeting(raw, System.currentTimeMillis());
                 if (m == null) {
                     Toast.makeText(activity,
-                        vi ? "Chưa thấy giờ/ngày hoặc link họp (vd: 14h30 ngày 15/12)"
-                            : "No date/time or meeting link detected", Toast.LENGTH_LONG).show();
+                        AuroraI18n.localize("No date/time or meeting link detected", "Chưa thấy giờ/ngày hoặc link họp (vd: 14h30 ngày 15/12)"), Toast.LENGTH_LONG).show();
                     return;
                 }
                 SimpleDateFormat fmt = new SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.US);
                 String report = "100/100\n"
-                    + "\u2022 " + (vi ? "Tiêu đề: " : "Title: ") + m.title + "\n"
-                    + "\u2022 " + (vi ? "Bắt đầu: " : "Starts: ") + fmt.format(new Date(m.startMillis)) + "\n"
-                    + "\u2022 " + (vi ? "Kết thúc: " : "Ends: ") + fmt.format(new Date(m.endMillis))
+                    + "\u2022 " + (AuroraI18n.localize("Title: ", "Tiêu đề: ")) + m.title + "\n"
+                    + "\u2022 " + (AuroraI18n.localize("Starts: ", "Bắt đầu: ")) + fmt.format(new Date(m.startMillis)) + "\n"
+                    + "\u2022 " + (AuroraI18n.localize("Ends: ", "Kết thúc: ")) + fmt.format(new Date(m.endMillis))
                     + (!m.meetingUrl.isEmpty() ? ("\n\u2022 Link: " + m.meetingUrl) : "");
                 AuroraComponents.showGlassMessageModal(activity, ZaloUi.brandSpec(activity),
-                    vi ? "Đã nhận diện lịch hẹn!" : "Meeting Detected!",
-                    vi ? "Đẩy sang Lịch hệ thống không cần xin quyền truy cập" : "Zero-permission Calendar insert",
+                    AuroraI18n.localize("Meeting Detected!", "Đã nhận diện lịch hẹn!"),
+                    AuroraI18n.localize("Zero-permission Calendar insert", "Đẩy sang Lịch hệ thống không cần xin quyền truy cập"),
                     report, false,
-                    vi ? "Thêm vào Lịch ngay" : "Add to Calendar", () -> {
+                    AuroraI18n.localize("Add to Calendar", "Thêm vào Lịch ngay"), () -> {
                         if (!launchCalendarInsert(activity, m)) {
-                            Toast.makeText(activity, vi ? "Không tìm thấy ứng dụng Lịch" : "No calendar app found",
+                            Toast.makeText(activity, AuroraI18n.localize("No calendar app found", "Không tìm thấy ứng dụng Lịch"),
                                 Toast.LENGTH_SHORT).show();
                         }
                     },
-                    vi ? "Đóng" : "Close", null, null, null);
+                    AuroraI18n.localize("Close", "Đóng"), null, null, null);
             });
     }
 }

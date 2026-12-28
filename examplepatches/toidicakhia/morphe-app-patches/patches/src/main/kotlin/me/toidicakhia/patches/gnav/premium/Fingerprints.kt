@@ -162,7 +162,11 @@ internal object MainActivityOnCreateFingerprint : Fingerprint(definingClass = "L
 internal object SignOutHandlerFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = listOf("Lcom/gnavigation/mobile/MainActivity;"),
+    parameters = listOf("Lcom/gnavigation/mobile/MainActivity;", "Z"),
+    strings = listOf(
+        "access_token",
+        "https://api.gnavigation.men",
+    ),
     custom = { method, _ ->
         method.referencesDescriptorSubstring("Ljava/io/File;->delete()Z")
     },

@@ -10,6 +10,8 @@
   </a>
 </p>
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/haki27)
+
 **Vetra** is a custom Instagram patch bundle for [Morphe](https://morphe.software), built on top of the **[Melo](https://github.com/kuntal-devrat/Melo)** infrastructure (which itself builds on [Piko](https://github.com/crimera/piko), [HushGram](https://github.com/SysAdminDoc/HushGram), [southstar21](https://github.com/southstar21dev/southstar21-patches), and community pull requests).
 
 Vetra extends Melo with a refined iOS 26 Liquid Glass experience, real refracting glass & progressive blur on DM headers, Reels comfort gestures, embed viewer link presets with live clipboard rewriting, Instants vault fixes, and complete Turkish (`tr-TR`) localization.
@@ -46,7 +48,7 @@ Vetra extends Melo with a refined iOS 26 Liquid Glass experience, real refractin
 | Component | Target |
 | :--- | :--- |
 | **App** | Instagram (`com.instagram.android`) |
-| **Version** | `458.0.0.58.163` (`arm64-v8a`, versionCode `386421780`, `minSdk 28`, `.apkm`) |
+| **Version** | `459.1.0.56.68` (`arm64-v8a`, versionCode `386514750`, `minSdk 28`, `.apkm`) |
 | **Morphe Patcher** | `2.8.2` (Morphe Manager `2.10.2+`) |
 
 ## Using in Morphe Manager
@@ -59,7 +61,7 @@ Tap **Add to Morphe** above to add the repository in one tap, or add it manually
    https://github.com/K1at3s/vetra-instagram-patches
    ```
    *(Direct bundle JSON URL: `https://raw.githubusercontent.com/K1at3s/vetra-instagram-patches/main/patches-bundle.json`)*
-3. Select your Instagram `458.0.0.58.163` `.apkm` split bundle, choose your patches, and patch.
+3. Select your Instagram `459.1.0.56.68` `.apkm` split bundle, choose your patches, and patch.
 
 Prebuilt `.mpp` bundles are built automatically on every push via [GitHub Actions](https://github.com/K1at3s/vetra-instagram-patches/actions) (`vetra-patches-bundle`) and published on [GitHub Releases](https://github.com/K1at3s/vetra-instagram-patches/releases).
 

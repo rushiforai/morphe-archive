@@ -1,11 +1,11 @@
 {
   "packageName": "com.booking",
-  "baselineVersion": "71.8",
-  "versionCode": 32253,
-  "baseApkSha256": "a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b",
-  "staticReaStatus": "PASS",
-  "gradleUnitTests": "PASS",
+  "versionCode": 32257,
   "realDeviceVerified": false,
-  "realDeviceStatus": "REAL_DEVICE_TEST_REQUIRED",
-  "updatedUtc": "2026-12-15T18:28:23.232832+00:00"
+  "inventory": "versions/71.8.1/inventory.json",
+  "baselineVersion": "71.8.1",
+  "baseApkSha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+  "gradleUnitTests": "NOT_RUN",
+  "morpheValidation": "NOT_RUN",
+  "deviceStatus": "REAL_DEVICE_TEST_REQUIRED"
 }

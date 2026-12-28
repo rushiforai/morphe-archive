@@ -1,0 +1,13 @@
+build/
+.gradle/
+local.properties
+*.apk
+*.apkm
+*.xapk
+*.jks
+*.keystore
+*.key
+__pycache__/
+*.dex
+*.smali
+private-test-output/

@@ -15,7 +15,9 @@ public final class GboardRamblerKeyboardPrefs {
     public static final String PREF_KEY_AMOLED_DARK_KEYBOARD = "pref_rambler_amoled_dark_keyboard", PREF_KEY_CLIPBOARD_DRAG_REORDER = "pref_rambler_clipboard_drag_reorder";
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ENABLED = "pref_rambler_row_swipe_undo_enabled", PREF_KEY_ROW_SWIPE_UNDO_MODE = "pref_rambler_row_swipe_undo_mode";
     public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS = "pref_rambler_row_swipe_undo_rows", PREF_KEY_SPACEBAR_SWIPE_LANGUAGE = "pref_rambler_spacebar_swipe_language";
+    public static final String PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED = "pref_rambler_akkhor_zwnj_key_enabled";
     public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION = "pref_rambler_spacebar_swipe_language_direction";
+    public static final String PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_STYLE = "pref_rambler_spacebar_swipe_language_style";
     public static final String PREF_KEY_BLUETOOTH_AUDIO_MODE = "pref_rambler_bluetooth_audio_mode", PREF_KEY_BLUETOOTH_SCO_KEEP_WARM_SEC = "pref_rambler_bluetooth_sco_keep_warm_sec";
     public static final String PREF_KEY_CUSTOM_INSTRUCTION_FALLBACK = "pref_rambler_custom_instruction_fallback_ce";
     public static final String PREF_KEY_PER_APP_AUTOCORRECT_ENABLED = "pref_rambler_per_app_autocorrect_enabled", PREF_KEY_PER_APP_AUTOCORRECT_MODE = "pref_rambler_per_app_autocorrect_mode";
@@ -34,9 +36,11 @@ public final class GboardRamblerKeyboardPrefs {
     public static final String LAUNCHER_ACTIVITY_CLASS = "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
 
     public static final boolean DEFAULT_AMOLED_DARK_KEYBOARD = false, DEFAULT_CLIPBOARD_DRAG_REORDER = true, DEFAULT_ROW_SWIPE_UNDO_ENABLED = false, DEFAULT_SPACEBAR_SWIPE_LANGUAGE = false;
+    public static final boolean DEFAULT_AKKHOR_ZWNJ_KEY_ENABLED = false;
     public static final String ROW_SWIPE_MODE_UNDO_REDO = "undo_redo", ROW_SWIPE_MODE_DELETE_WORD = "delete_word", DEFAULT_ROW_SWIPE_UNDO_MODE = ROW_SWIPE_MODE_UNDO_REDO;
     public static final String ROW_SWIPE_ROWS_BOTH = "both", ROW_SWIPE_ROWS_SECOND_ONLY = "row2", ROW_SWIPE_ROWS_THIRD_ONLY = "row3", DEFAULT_ROW_SWIPE_UNDO_ROWS = ROW_SWIPE_ROWS_BOTH;
     public static final String SPACEBAR_SWIPE_DIR_RIGHT_NEXT = "right_next", SPACEBAR_SWIPE_DIR_LEFT_NEXT = "left_next", DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION = SPACEBAR_SWIPE_DIR_RIGHT_NEXT;
+    public static final String SPACEBAR_SWIPE_STYLE_QUICK = "quick", SPACEBAR_SWIPE_STYLE_RIDMIK = "ridmik", DEFAULT_SPACEBAR_SWIPE_LANGUAGE_STYLE = SPACEBAR_SWIPE_STYLE_QUICK;
     public static final String BLUETOOTH_AUDIO_MODE_PHONE_MIC = "phone_mic", BLUETOOTH_AUDIO_MODE_EARBUDS_FAST = "earbuds_fast", BLUETOOTH_AUDIO_MODE_STOCK = "stock", DEFAULT_BLUETOOTH_AUDIO_MODE = BLUETOOTH_AUDIO_MODE_PHONE_MIC;
     public static final int DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC = 30;
     public static final boolean DEFAULT_PER_APP_AUTOCORRECT_ENABLED = false, DEFAULT_PER_APP_AUTOCORRECT_INTENTS_ENABLED = false;
@@ -53,6 +57,7 @@ public final class GboardRamblerKeyboardPrefs {
     private static final String DYNAMIC_CONFIG_CLASS = "dev.abotmaker.ramblerenhancements.RamblerDynamicConfig", AT_MENTION_STORE_CLASS = "dev.abotmaker.ramblerenhancements.RamblerAtMentionStore";
     private static final String HIDDEN_FLAG_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerHiddenFlagOverrideRuntime", FLAG_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerFlagRuntime";
     private static final String ROW_SWIPE_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerRowSwipeRuntime", BLUETOOTH_AUDIO_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerBluetoothAudioRuntime";
+    private static final String AKKHOR_LAYOUT_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerAkkhorLayoutRuntime";
     private static final String MUSE_STATS_BRIDGE_CLASS = "dev.abotmaker.ramblerenhancements.RamblerMuseStatsBridge", PER_APP_AUTOCORRECT_RUNTIME_CLASS = "dev.abotmaker.ramblerenhancements.RamblerPerAppAutocorrectRuntime";
     private static final Pattern VALID_PACKAGE_NAME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$");
 
@@ -82,6 +87,7 @@ public final class GboardRamblerKeyboardPrefs {
     public static boolean isWaveformFeatureAvailable() { return readDynamicConfigFlag("FEATURE_WAVEFORM", true); }
     public static boolean isCustomInstructionsAvailable() { return readDynamicConfigFlag("FEATURE_CUSTOM_INSTRUCTIONS", true); }
     public static boolean isPerAppAutocorrectAvailable() { return readDynamicConfigFlag("FEATURE_PER_APP_AUTOCORRECT", true); }
+    public static boolean isAkkhorLayoutAvailable() { return readDynamicConfigFlag("FEATURE_BANGLA_AKKHOR_LAYOUT", true); }
     public static boolean isRamblerEnhancementsAvailable() {
         Class<?> cfg = GboardReflect.classOrNull(DYNAMIC_CONFIG_CLASS); if (cfg == null) return true;
         try { for (Field f : cfg.getFields()) if (Modifier.isStatic(f.getModifiers()) && f.getType() == boolean.class && f.getName().startsWith("FEATURE_") && f.getBoolean(null)) return true; return false; }
@@ -112,6 +118,12 @@ public final class GboardRamblerKeyboardPrefs {
     public static boolean readClipboardDragReorderEnabled(Context c) { return readBoolean(c, PREF_KEY_CLIPBOARD_DRAG_REORDER, DEFAULT_CLIPBOARD_DRAG_REORDER); }
     public static boolean writeClipboardDragReorderEnabled(Context c, boolean e) { return writeBoolean(c, PREF_KEY_CLIPBOARD_DRAG_REORDER, e); }
     public static boolean readRowSwipeUndoEnabled(Context c) { return readBoolean(c, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, DEFAULT_ROW_SWIPE_UNDO_ENABLED); }
+    public static boolean readAkkhorZwnjKeyEnabled(Context c) { return readBoolean(c, PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED, DEFAULT_AKKHOR_ZWNJ_KEY_ENABLED); }
+    public static boolean writeAkkhorZwnjKeyEnabled(Context c, boolean enabled) {
+        boolean saved = writeBoolean(c, PREF_KEY_AKKHOR_ZWNJ_KEY_ENABLED, enabled);
+        GboardReflect.invokeWith(GboardReflect.classOrNull(AKKHOR_LAYOUT_RUNTIME_CLASS), null, "onPreferenceChanged", new Class<?>[] {boolean.class}, enabled);
+        return saved;
+    }
     public static boolean writeRowSwipeUndoEnabled(Context c, boolean e) { return writeAndInvalidate(c, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, e, ROW_SWIPE_RUNTIME_CLASS, "invalidateSettingsCache"); }
     public static String readRowSwipeUndoMode(Context c) { return pickTwo(readString(c, PREF_KEY_ROW_SWIPE_UNDO_MODE, DEFAULT_ROW_SWIPE_UNDO_MODE), ROW_SWIPE_MODE_DELETE_WORD, ROW_SWIPE_MODE_UNDO_REDO); }
     public static boolean writeRowSwipeUndoMode(Context c, String m) { return writeAndInvalidate(c, PREF_KEY_ROW_SWIPE_UNDO_MODE, pickTwo(m, ROW_SWIPE_MODE_DELETE_WORD, ROW_SWIPE_MODE_UNDO_REDO), ROW_SWIPE_RUNTIME_CLASS, "invalidateSettingsCache"); }
@@ -121,6 +133,8 @@ public final class GboardRamblerKeyboardPrefs {
     public static boolean writeSpacebarSwipeLanguageEnabled(Context c, boolean e) { return writeAndInvalidate(c, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE, e, ROW_SWIPE_RUNTIME_CLASS, "invalidateSettingsCache"); }
     public static String readSpacebarSwipeLanguageDirection(Context c) { return pickTwo(readString(c, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION, DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION), SPACEBAR_SWIPE_DIR_LEFT_NEXT, SPACEBAR_SWIPE_DIR_RIGHT_NEXT); }
     public static boolean writeSpacebarSwipeLanguageDirection(Context c, String d) { return writeAndInvalidate(c, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_DIRECTION, pickTwo(d, SPACEBAR_SWIPE_DIR_LEFT_NEXT, SPACEBAR_SWIPE_DIR_RIGHT_NEXT), ROW_SWIPE_RUNTIME_CLASS, "invalidateSettingsCache"); }
+    public static String readSpacebarSwipeLanguageStyle(Context c) { return pickTwo(readString(c, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_STYLE, DEFAULT_SPACEBAR_SWIPE_LANGUAGE_STYLE), SPACEBAR_SWIPE_STYLE_RIDMIK, SPACEBAR_SWIPE_STYLE_QUICK); }
+    public static boolean writeSpacebarSwipeLanguageStyle(Context c, String s) { return writeAndInvalidate(c, PREF_KEY_SPACEBAR_SWIPE_LANGUAGE_STYLE, pickTwo(s, SPACEBAR_SWIPE_STYLE_RIDMIK, SPACEBAR_SWIPE_STYLE_QUICK), ROW_SWIPE_RUNTIME_CLASS, "invalidateSettingsCache"); }
 
     public static String readBluetoothAudioMode(Context c) { return pickThree(readString(c, PREF_KEY_BLUETOOTH_AUDIO_MODE, DEFAULT_BLUETOOTH_AUDIO_MODE), BLUETOOTH_AUDIO_MODE_EARBUDS_FAST, BLUETOOTH_AUDIO_MODE_STOCK, BLUETOOTH_AUDIO_MODE_PHONE_MIC); }
     public static boolean writeBluetoothAudioMode(Context c, String mode) {

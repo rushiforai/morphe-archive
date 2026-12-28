@@ -1,5 +1,64 @@
 # Changelog
 
+## 1.5.0
+
+**This is the first real stable version.** The versions before it were really beta versions, so please update to this one.
+
+It needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**.
+
+### Changed
+
+- **Live cards in portrait: two cards now use the whole width too.** Maps' zoom buttons and the Google logo move up above them, as they already did for one card, and go back when the cards close.
+- **Live card: Car info in portrait** now says "Fuel use" and "Tyres", the words of BYD Destroyer Services, instead of "Fuel economy" and "Tires".
+
+### Fixed
+
+- **Live card: Now playing, 2/3 in portrait.** The next line of the lyrics was cut in half and faded away. Both lines now show in full.
+
+## 1.4.8
+
+### Changed
+
+- **Live card: Car info, 1/3 in portrait.** Fuel economy (last 50 km and average) and the pressure of the four tires now have cards of their own beside the battery and the fuel, where the card is wide enough.
+- **Live card: Now playing, 1/3 in portrait.** The lyrics are beside the title, larger and with the next line, instead of squeezed in above the buttons.
+- **Live card: Now playing.** A song without lyrics now keeps the card at 1/3, as the larger sizes would be mostly empty. The card goes back to your size when a song has lyrics. With two cards in landscape, Car info gets the larger part meanwhile. If you turned lyrics off, nothing changes.
+
+### Fixed
+
+- **Live cards in portrait: one card alone really uses the whole width now.** In `1.4.7` Maps' search box kept the zoom buttons and the Google logo from moving up, so the card stayed narrow and the Fuel economy card didn't show.
+
+## 1.4.7
+
+### Changed
+
+- **Live card: Car info in portrait.** Fuel economy (last 50 km and average) now has a card of its own beside the car, and the car's panel is shorter. On a narrower screen or with large text it stays in the bottom row.
+
+### Fixed
+
+- **Live cards in portrait: one card alone now uses the whole width.** It was squeezed in between Maps' zoom buttons and the Google logo. They now move up above the card and go back when it closes. Two cards stay side by side as before.
+- **Live cards in portrait: the page dots no longer cover the card.** They showed for a moment on top of the tyre pressure or the song title. They are now smaller and sit in the empty strip along the card's top.
+
+## 1.4.6
+
+**Before you update:** this version needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**. Not everything in it was tried in a car yet.
+
+### Added
+
+- **Live cards: a layout of their own in portrait.** With the screen upright, the cards lie at the bottom of the map and are only as tall as what they show, instead of a narrow strip stretched over the whole height. The music card and Car info show **side by side**; one card alone uses the width of the screen: **Car info** with the car on its side, larger, and the fuel use in the row of the gears, and the music card with its lyrics beside the cover. The map moves up, so your position stays in view. While navigating, Maps' trip card (your arrival time) and its buttons move up, above the cards. The cards never lie on anything of Maps'; without enough room they turn small, or close to their tab until there is room again. Pull the bar above the cards **down** to close them. Portrait has the sizes `1/3` and `2/3` and remembers its own. Landscape is unchanged.
+- **BYD Settings → EV/Hybrid → "Return with" on a place:** choose Hide to have only "Arrive with" on a place's card.
+- **BYD Settings → Live cards → Cards at the bottom in portrait:** turn it off to have the cards at the side in portrait too, as before.
+
+### Changed
+
+- **MicroG-RE support: now for Morphe MicroG `8.0` or newer.** MicroG 8.0 has a new name (`app.morphe.android.gms`), so Maps has to be patched again for it. Install MicroG 8.0 next to the one you have and open it once; it copies your accounts and settings from MicroG 7. Then patch and install Maps. This Maps doesn't work with MicroG 7 or older, and says so when it opens. Keep MicroG 7 as long as other apps need it.
+- **BYD battery planner (Hybrid): the battery and fuel on arrival now come from BYD Destroyer Services**, with the same calculation as its Trip estimate, what it learned of your driving and the mode the car is in (Auto, or Save with its percentage). Maps only shows them. With an older Services, Maps shows no battery, and BYD Settings → EV/Hybrid asks for the update.
+- **BYD battery planner: closer to your real driving.** Stopping and speeding up again now counts by the speed of the road (much in town, little on a highway), and what braking gives back is what your car was learned to give back. BYD Destroyer Services also compares Google's estimate for a route with what your car then really uses, and corrects the battery and fuel on arrival.
+- **BYD battery planner (Hybrid): the battery always comes before the fuel**, each with its icon right before its number ("🔋 23% · ⛽ 46%"), in the trip card, the search list and the place card.
+
+### Fixed
+
+- **BYD battery planner (Hybrid): the place card's battery icon** stood at the start of the row, before the words. It is now beside the percentage: "Arrive with 🔋 20% · ⛽ 44%".
+
 ## 1.4.5
 
 ### Changed

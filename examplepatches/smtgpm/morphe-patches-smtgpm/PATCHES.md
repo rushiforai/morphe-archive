@@ -1,18 +1,19 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **29 patches** across **6 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.0** (`main`) · **32 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
-## Balatro (AN1 build) (com.playstack.balatro.android)
+## Balatro (AN1 or APKVision) (com.playstack.balatro.android)
 
 **Supported versions:** `1.9`
 
 | Patch | Details |
 |---|---|
-| **Clear all AN1 Repack additions** | Removes the AN1.com update check, toast and string encryption library. |
-| **In-game mods** | Adds a Mods tab to Settings with independent gameplay, touch and animation controls. |
+| **In-game mods** | Adds a Mods tab to Settings with gameplay controls and optional content packs. |
 | **Offline sandbox** | Disables Google sign-in, cloud saves, the offline warning, tracking and billing. Removes network access and keeps only vibration and the app’s private receiver permission. |
+| **Pokermon (experimental)** | Downloads and verifies Pokermon and Steamodded from GitHub (55 MB) for the in-game Mods catalog. |
+| **Remove potential malicious code (AN1 or APKVision)** | Removes the AN1 updater and toast or the APKVision startup loader, plus the shared string library. |
 | **Skip intro animation** | Opens the main menu directly at launch, without the animated logo and the menu's entrance animation. |
 
 ---
@@ -47,6 +48,17 @@
 | **Disable over-the-air updates** | Keeps the app's built-in interface code instead of downloading newer code from Doctolib, so the patched app does not change behind your back. |
 | **Log network requests** | For development: writes the app's requests and responses, which contain your personal and health data, to the system log (tag DoctolibNetwork). |
 | **Refuse cookies and consent** | Refuses all cookies and data sharing purposes automatically, without showing the consent notice. |
+
+---
+
+## French Coinche (com.eryodsoft.android.cards.coinche.lite)
+
+**Supported versions:** `3.3.3`
+
+| Patch | Details |
+|---|---|
+| **Disable analytics and crash reports** | Turns off Firebase Analytics, crash reports and the advertising ID, which the app collects without asking. |
+| **Remove ads** | Removes banners, full-screen ads and reward videos, like the paid version. |
 
 ---
 

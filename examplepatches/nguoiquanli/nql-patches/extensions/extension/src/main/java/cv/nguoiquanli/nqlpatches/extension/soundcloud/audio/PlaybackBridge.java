@@ -412,6 +412,18 @@ public final class PlaybackBridge {
         }
     }
 
+    static boolean queueMatches(Object item) {
+        Object qm = queueManagerRef.get();
+        if (qm==null || item==null) return false;
+        Object queue = getPlayQueue(qm);
+        if (queue==null) return false;
+        int index = getQueuePosition(queue);
+        if (index<0 || index>=getQueueSize(queue)) return false;
+        Object queued = getQueueTrackUrnAt(queue,index);
+        Object playing = extractItemTrackUrn(item);
+        return queued!=null && playing!=null && queued.toString().equals(playing.toString());
+    }
+
     public static boolean hasNextInQueue() {
         Object qm = queueManagerRef.get();
         if (qm == null) return true;

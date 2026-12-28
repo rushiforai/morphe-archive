@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.24.0** (`main`) · **316 patches** across **226 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.25.0** (`main`) · **316 patches** across **226 apps** · back to [README](README.md)
 
 ---
 
@@ -303,7 +303,7 @@
 
 ## Battery Guru (com.paget96.batteryguru)
 
-**Supported versions:** `2.5.0.9`
+**Supported versions:** `2.5.1.5`
 
 | Patch | Details |
 |---|---|
@@ -836,7 +836,7 @@
 | **Custom branding** | Adds an option to replace the Google Photos launcher icon.<br><sub>Options: Custom icon</sub> |
 | **Enable DCIM folders backup control** | Allows controlling Camera and other DCIM folder backup individually. |
 | **Fix DCIM folder classification** | Prevents non-Camera DCIM folders from being grouped as Camera. |
-| **GmsCore support** | Adds MicroG/GmsCore support metadata for Google Photos. |
+| **MicroG support** | Adds MicroG support metadata for Google Photos. Requires Morphe MicroG 8.0 or newer. |
 | **Spoof features** | Spoofs selectable Pixel Photos build and feature flags.<br><sub>Options: Pixel profile, Android version, Override ROM feature levels</sub> |
 
 ---
@@ -1053,7 +1053,7 @@
 
 ## Life360 (com.life360.android.safetymapd)
 
-**Supported versions:** `26.45.0`
+**Supported versions:** `26.48.0`
 
 | Patch | Details |
 |---|---|
@@ -2353,7 +2353,7 @@
 |---|---|
 | **Disable PairIP license check** | Disables PairIP license verification, VM checks, and repeated background checks. |
 | **Fix Firebase after re-signing** | Fixes Firebase services (push notifications, Remote Config, Firebase Auth) that break after Morphe re-signs the app with a different certificate. Apply with Original app certificate patch — no other config needed. |
-| **GmsCore support (MicroG)** | Routes Google Play Services calls through MicroG instead of real GPS. Works for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below). Does not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth. Requires MicroG RE installed. Apply with Original app certificate patch.<br><sub>Options: MicroG package name, Main activity class (optional), Custom package name (optional)</sub> |
+| **MicroG support (universal)** | Routes Google Play Services calls through MicroG instead of real GPS. Works for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below). Does not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth. Requires Morphe MicroG 8.0 or newer installed. Apply with Original app certificate patch.<br><sub>Options: MicroG package name, Main activity class (optional), Custom package name (optional)</sub> |
 | **Provide Original app certificate** | Automatically reads the signing certificate from the APK you are patching — no original app installed or file provided needed. Only fill the options below if you are patching an APK that was already re-signed (e.g. a previously patched build): in that case point to the original APK file, or enter the certificate manually.<br><sub>Options: Path to original APK (if uninstalled), Certificate SHA-1 (manual), Certificate SHA-256 (manual), +1 more</sub> |
 | **Spoof Widevine / DRM level** | Reports Widevine L1 (hardware DRM) to apps that check DRM level locally. Useful for apps that refuse to play HD/4K content on L3 devices or after re-signing. Does not bypass server-side DRM - Netflix, Disney+ and similar are not affected.<br><sub>Options: Widevine security level to report, HDCP level to report</sub> |
 | **Spoof app signature** | Makes the app think its signing certificate is unchanged after Morphe re-signs it. Useful when an app crashes or shows a tamper warning because it checks its own certificate. Does not bypass Play Integrity / SafetyNet hardware attestation. Apply with Original app certificate patch.<br><sub>Options: Package name override (optional)</sub> |

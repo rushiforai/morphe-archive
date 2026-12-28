@@ -12,7 +12,9 @@ The combined Morphe source for 15 Android packages. See the
 
 ## Install and update
 
-Use **mlkemac patches** for all six app updates. Keep your existing remote source and
+For PSP3 3.49.0, Niagara Launcher 1.16.43 automatic folders, and TAGTHAi 4.26.3 text selection, use [App Updates beta.3](beta/app-updates/README.md).
+
+Use **mlkemac patches** for the six updates listed below. Keep your existing remote source and
 tap **Update** on its card. Turn on **Pre-release patches** and **Experimental app
 versions**, then check **Apps** to include the apps you use. For a new setup, use
 the repository URL below.
@@ -22,9 +24,7 @@ PushPress Members 3.49.0 and Anker eufy 6.1.50_33652. GPS Emulator 3.44 and
 Open With 1.5 support only the optional Play Store update setting on those builds.
 Use the [patch list](https://github.com/Mlkem/Morphe/tree/dev#patch-catalog) to check which options apply to each version.
 
-The separate [App Updates beta](beta/app-updates/README.md) has its own version
-history. If you already used it, choose **mlkemac patches** when repatching
-with your original APK to receive future updates from the combined source.
+The [App Updates beta](beta/app-updates/README.md) has its own version history. When repatching an original APK, select the source that lists the patch for your app version.
 
 The combined collection is a **prerelease**. For a new installation, open
 **Sources → + → Remote** in Morphe and paste the following URL.

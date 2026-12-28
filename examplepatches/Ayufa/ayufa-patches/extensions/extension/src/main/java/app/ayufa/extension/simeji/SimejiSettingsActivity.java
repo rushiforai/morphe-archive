@@ -2,7 +2,6 @@ package app.ayufa.extension.simeji;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.widget.ScrollView;
 
 /**
  * Full-screen host for the Ayufa Simeji patch settings. Declared in
@@ -16,8 +15,11 @@ public final class SimejiSettingsActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setTitle("Ayufaパッチ設定");
-        ScrollView scroller = new ScrollView(this);
-        scroller.addView(SimejiSettingsUi.createContentView(this));
-        setContentView(scroller);
+        setContentView(SimejiSettingsUi.createPage(this, new Runnable() {
+            @Override
+            public void run() {
+                finish();
+            }
+        }));
     }
 }

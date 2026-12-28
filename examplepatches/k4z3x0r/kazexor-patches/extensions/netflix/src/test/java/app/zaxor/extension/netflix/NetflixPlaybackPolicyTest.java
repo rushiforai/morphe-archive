@@ -26,7 +26,12 @@ public final class NetflixPlaybackPolicyTest {
     static final class FakeRecapState {}
     static final class FakeOtherState {}
 
-    static final class FakeSkipLambda {
+    /** Netflix renames Function0.invoke; 74920 calls it {@code c}. */
+    interface RenamedFunction0 {
+        Object c();
+    }
+
+    static final class FakeSkipLambda implements RenamedFunction0 {
         @SuppressWarnings("unused")
         final Object state;
         final AtomicInteger invocations = new AtomicInteger(0);
@@ -35,8 +40,10 @@ public final class NetflixPlaybackPolicyTest {
             this.state = state;
         }
 
-        public void invoke() {
+        @Override
+        public Object c() {
             invocations.incrementAndGet();
+            return null;
         }
     }
 

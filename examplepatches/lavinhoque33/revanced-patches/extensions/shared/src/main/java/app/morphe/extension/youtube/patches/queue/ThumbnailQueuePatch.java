@@ -34,6 +34,7 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.Thumbnail
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoThumbnail;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWithContextData;
 import app.morphe.extension.youtube.patches.CommandRouterPatch;
+import app.morphe.extension.youtube.patches.feed.NativeFeedMetadata;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.LocalQueuePatch;
 import app.morphe.extension.youtube.patches.utils.NativeFeedCard;
@@ -144,32 +145,50 @@ public final class ThumbnailQueuePatch {
         }
     }
 
+    @Nullable
+    public static Element videoElement(@Nullable byte[] bytes) throws InvalidProtocolBufferException {
+        if (bytes == null || !VIDEO_ELEMENTS.matches(bytes)) return null;
+        Element element = Element.parseFrom(bytes);
+        var component = element.getType().getComponentType();
+        return isVideoTemplateUri(component.getTemplateConfig().getUriTemplateConfig().getUri()) ? element : null;
+    }
+
+    /** Both the native subtitle edit and the overlay must identify the same full-size video. */
+    @Nullable
+    public static String videoId(ComponentType component) throws InvalidProtocolBufferException {
+        var model = component.getModel();
+        String id;
+        if (model.hasVideoWithContextModel()) {
+            var data = model.getVideoWithContextModel().getData();
+            var thumb = data.getVideoData().getThumbnail();
+            if (data.getCompact() || data.getHorizontal() || thumb.getIsPlaylist() || thumb.getIsMix()) return null;
+            id = classicVideoId(data);
+            if (id.isEmpty()) id = boundVideoId(data.getAccessibilityText());
+        } else if (model.hasLockupModel()) {
+            var video = model.getLockupModel().getViewModel().getLockupViewModel();
+            if (video.getContentType() != VIDEO_CONTENT_TYPE) return null;
+            id = video.getContentId();
+        } else {
+            return null;
+        }
+        return id != null && VIDEO_ID.matcher(id).matches() ? id : null;
+    }
+
     /** Read the final model, not a title match. RenderNext has no View content description for this label. */
     @Nullable
     public static NativeFeedCard.Model nativeModel(@Nullable byte[] bytes) {
-        if (bytes == null || !VIDEO_ELEMENTS.matches(bytes)) return null;
         try {
-            var component = Element.parseFrom(bytes).getType().getComponentType();
-            if (!isVideoTemplateUri(component.getTemplateConfig().getUriTemplateConfig().getUri())) return null;
+            Element element = videoElement(bytes);
+            if (element == null) return null;
+            var component = element.getType().getComponentType();
+            String id = videoId(component);
+            if (id == null) return null;
             var model = component.getModel();
-            String id;
-            String label;
-            if (model.hasVideoWithContextModel()) {
-                var data = model.getVideoWithContextModel().getData();
-                var thumb = data.getVideoData().getThumbnail();
-                if (data.getCompact() || data.getHorizontal() || thumb.getIsPlaylist() || thumb.getIsMix()) return null;
-                label = data.getAccessibilityText();
-                String bound = boundVideoId(label);
-                id = bound == null ? classicVideoId(data) : bound;
-            } else if (model.hasLockupModel()) {
-                var video = model.getLockupModel().getViewModel().getLockupViewModel();
-                if (video.getContentType() != VIDEO_CONTENT_TYPE) return null;
-                id = video.getContentId();
-                label = video.getRendererContext().getAccessibilityContext().getLabel();
-            } else {
-                return null;
-            }
-            return VIDEO_ID.matcher(id).matches() ? new NativeFeedCard.Model(id, label) : null;
+            String label = model.hasVideoWithContextModel()
+                    ? model.getVideoWithContextModel().getData().getAccessibilityText()
+                    : model.getLockupModel().getViewModel().getLockupViewModel()
+                            .getRendererContext().getAccessibilityContext().getLabel();
+            return new NativeFeedCard.Model(id, label, NativeFeedMetadata.count(id));
         } catch (InvalidProtocolBufferException ex) {
             return null;
         }

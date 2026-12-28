@@ -7,10 +7,18 @@ package app.zaxor.extension.zalo.navigation;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.ImageView;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 
 import java.util.Collections;
 import java.util.Map;
@@ -22,12 +30,16 @@ import app.zaxor.extension.zalo.backup.OsmLocationPicker;
 import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
+import app.zaxor.extension.zalo.shared.ZaloReflectCache;
 
 /** Runtime view tweaks found by resource name, so they need no bytecode fingerprint. */
 public final class ScreenTweaks {
     private static final String TAG = "ScreenTweaks";
     private static final Set<View> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<View> COLLAPSED = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private static final Set<View> EXPANDED = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final String MORE_TAG = "zaxor_header_more";
 
     private static final Map<String, Integer> IDS = new ConcurrentHashMap<>();
 
@@ -77,7 +89,8 @@ public final class ScreenTweaks {
     private static void apply(Context context, View decor) {
         View header = find(find(decor, context, "main_chat_view"), context, "actionbar_trailing_container");
         if (header instanceof ViewGroup) {
-            collapse((ViewGroup) header, ZaxorPrefs.bool(context, ZaxorPrefs.COLLAPSE_CHAT_HEADER, false));
+            syncHeader((ViewGroup) header, ZaxorPrefs.bool(context, ZaxorPrefs.COLLAPSE_CHAT_HEADER, false),
+                ZaxorPrefs.integer(context, ZaxorPrefs.COLLAPSE_CHAT_HEADER_SECONDS, 5));
         }
         if (ZaxorPrefs.bool(context, ZaxorPrefs.OSM_LOCATION_PICKER, true)) {
             View map = find(decor, context, "fl_map_container");
@@ -86,16 +99,79 @@ public final class ScreenTweaks {
         }
     }
 
-    /** Keeps the last (overflow) button; restores only what this class hid. */
-    static void collapse(ViewGroup buttons, boolean enabled) {
-        for (int i = 0; i < buttons.getChildCount() - 1; i++) {
+    /**
+     * Folds every header button into one ⋮. Tapping it shows them again for {@code seconds}.
+     * Restores only what this class hid.
+     */
+    static void syncHeader(ViewGroup buttons, boolean enabled, int seconds) {
+        View more = null;
+        boolean folded = enabled && !EXPANDED.contains(buttons);
+        boolean hasHidden = false;
+        for (int i = 0; i < buttons.getChildCount(); i++) {
             View button = buttons.getChildAt(i);
-            if (enabled && button.getVisibility() == View.VISIBLE) {
+            if (MORE_TAG.equals(button.getTag())) {
+                more = button;
+                continue;
+            }
+            if (folded && button.getVisibility() == View.VISIBLE) {
                 COLLAPSED.add(button);
                 button.setVisibility(View.GONE);
-            } else if (!enabled && COLLAPSED.remove(button)) {
+            } else if (!folded && COLLAPSED.remove(button)) {
                 button.setVisibility(View.VISIBLE);
             }
+            hasHidden |= COLLAPSED.contains(button);
         }
+        if (!enabled) {
+            if (more != null) buttons.removeView(more);
+            return;
+        }
+        if (more == null) {
+            if (!hasHidden) return;
+            more = createMore(buttons.getContext());
+            View added = more;
+            added.setOnClickListener(view -> {
+                EXPANDED.add(buttons);
+                syncHeader(buttons, true, seconds);
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    EXPANDED.remove(buttons);
+                    // Turned off meanwhile: the ⋮ is gone and there is nothing to fold back.
+                    if (added.getParent() == buttons) syncHeader(buttons, true, seconds);
+                }, seconds * 1000L);
+            });
+            buttons.addView(added);
+        }
+        int wanted = folded && hasHidden ? View.VISIBLE : View.GONE;
+        if (more.getVisibility() != wanted) more.setVisibility(wanted);
+    }
+
+    /** Zalo's own header button, so size and tint match; a plain image view if it moved. */
+    private static View createMore(Context context) {
+        View more = null;
+        Drawable icon = null;
+        int id = context.getResources().getIdentifier("zds_ic_more_vertical_line_24", "drawable", "com.zing.zalo");
+        if (id != 0) icon = context.getDrawable(id);
+        try {
+            Class<?> type = ZaloReflectCache.findClass("com.zing.zalo.ui.chat.actionbar.ChatViewActionBarButton");
+            Constructor<?> constructor = ZaloReflectCache.findConstructor(type, Context.class, AttributeSet.class);
+            if (constructor != null && icon != null) {
+                Method setIcon = ZaloReflectCache.findPublicMethod(type, "setIconDrawable", Drawable.class);
+                if (setIcon != null) {
+                    more = (View) constructor.newInstance(context, null);
+                    setIcon.invoke(more, icon.mutate());
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            ZaxorLog.swallowedOnce(Patch.BUG_LOG, TAG, "header button unavailable", failure);
+        }
+        if (more == null) {
+            ImageView image = new ImageView(context);
+            image.setImageDrawable(icon != null ? icon : context.getDrawable(android.R.drawable.ic_menu_more));
+            int pad = Math.round(8 * context.getResources().getDisplayMetrics().density);
+            image.setPadding(pad, pad, pad, pad);
+            more = image;
+        }
+        more.setTag(MORE_TAG);
+        more.setContentDescription("⋮");
+        return more;
     }
 }

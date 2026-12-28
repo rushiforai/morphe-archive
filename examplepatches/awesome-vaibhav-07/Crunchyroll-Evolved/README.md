@@ -179,10 +179,22 @@ Full per-patch documentation is available in [PATCHES.md](PATCHES.md).
 
 ---
 
-## Recent Fixes & Improvements (v1.4.4)
+## Recent Fixes & Improvements (v1.6.2)
 
-- **3-Button Navigation Bar Fix (Compose `MobileMainActivity` + View)**: `LiquidGlassNavBarHelper` now applies bottom padding directly to `android.R.id.content` (with a pure black navigation bar background) when 3-button/2-button navigation is active in Jetpack Compose `MobileMainActivity`, lifting both the floating Liquid Glass nav bar (`MobileBottomNavigation`) and page content cleanly above the 3-button bar. Gesture navigation remains edge-to-edge.
-- **Balanced Video Player Bottom Icons**: Adjusted bottom toolbar buttons from `44dp`/`48dp` (`5dp` padding) down slightly to `42dp`/`46dp` (`7dp` padding, matching `46dp` play/pause icon) — medium size without being oversized.
+- **Fix Next Episode Dub/Sub Label Visibility**: Relaxed the overly strict thumbnail-to-title clearance check (`10dp` gap hid the label on standard `8dp`-spaced layouts) and right-boundary icon scan (`64dp` minimum offset) in `LiquidGlassWatchScreenHelper` so `◆ Dub | Sub` / `◆ Dub` / `◆ Sub` reliably renders directly beneath the upcoming episode title.
+
+### Previous (v1.6.1)
+- **Relocated Next Episode Dub/Sub Label**: Switched to `NextEpLangDrawable` rendered directly onto the Next Episode card's `ViewOverlay` at exact measured coordinates right beneath the episode title.
+
+### Previous (v1.6.0)
+- **Next Episode Card Dub/Sub Availability Label**: Added a dynamic availability label (`◆ Dub | Sub`, `◆ Dub`, `◆ Sub`, or hidden) reusing the per-episode metadata resolver from `LiquidGlassShowPageHelper`.
+
+### Previous (v1.5.0)
+- **Episode Dub/Sub Availability Indicators**: Added compact dark translucent liquid-glass badges (`~80–82%` opacity, subtle white rim, crisp white vector icons) overlaid via `ViewOverlay` at the bottom-left corner of each episode thumbnail (`6dp` left/bottom margin) inside the Show Page Episodes list.
+
+### Previous (v1.4.4)
+- **3-Button Navigation Bar Fix (Compose `MobileMainActivity` + View)**: `LiquidGlassNavBarHelper` applies bottom padding directly to `android.R.id.content` when 3-button/2-button navigation is active.
+- **Balanced Video Player Bottom Icons**: Adjusted bottom toolbar buttons to `42dp`/`46dp` (`7dp` padding).
 - **Reverted Gesture Sensitivity**: Restored `ov_speed_gestures.mpe` to its original volume/brightness swipe sensitivity.
 
 ---

@@ -3608,3 +3608,13 @@ Hide Instants when there are none	Скрывать Instants, когда их н�
 Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	Убирает из сообщений карточку добавления Instants, пока ни у одного друга нет Instant для вас. Стопка вернётся, когда он появится. Перезапустите Instagram для применения.
 Close Instants after the last one	Закрывать Instants после последнего
 When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	Когда вы посмотрите Instant каждого друга, Instants закроется вместо того, чтобы открыть камеру, и не попросит доступ к камере.
+# context: Tab bar settings, under Hide the Messages badge; the switches that hide tabs can leave one tab, and then the whole tab bar is taken away
+Hide the tab bar with one tab left	Скрывать панель вкладок, если осталась одна вкладка
+# context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
+When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Когда переключатели выше оставляют одну вкладку, панель вкладок исчезает, а экраны занимают её место. Кнопка «Назад» работает как прежде. Перезапустите Instagram, чтобы изменения вступили в силу.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Расшифровка в меню Reels
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Добавляет «Показать расшифровку» в меню трёх точек, когда у ролика есть субтитры. Показывает текст субтитров, каждую строку с её временем, а «Копировать всё» копирует его. Сначала включите субтитры в Instagram.
+View transcript	Показать расшифровку
+Transcript	Расшифровка
+Turn on captions first.	Сначала включите субтитры.

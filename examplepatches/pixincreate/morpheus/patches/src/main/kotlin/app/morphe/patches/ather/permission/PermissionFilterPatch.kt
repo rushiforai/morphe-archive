@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -85,6 +86,32 @@ internal object PermissionDialog1360Fingerprint : Fingerprint(
 )
 
 /**
+ * Matches the permission composable in Ather 14.0.0, where it moved to `utils.j1` and
+ * gained two more callback parameters.
+ *
+ * ```
+ * public static final c(List, a, l, l, q, int, int): void
+ * ```
+ */
+internal object PermissionDialog1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/ather/designsystem/components/utils/j1;",
+    name = "c",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    custom = { method, _ ->
+        val parameters = method.parameterTypes.map { it.toString() }
+        parameters.size == 7 &&
+            parameters[0] == "Ljava/util/List;" &&
+            parameters[1].startsWith("Lkotlin/jvm/functions/") &&
+            parameters[2].startsWith("Lkotlin/jvm/functions/") &&
+            parameters[3].startsWith("Lkotlin/jvm/functions/") &&
+            parameters[4].startsWith(COMPOSE_RUNTIME) &&
+            parameters[5] == "I" &&
+            parameters[6] == "I"
+    },
+)
+
+/**
  * Matches the probe that decides whether the scooter capabilities are usable.
  *
  * ```
@@ -139,12 +166,13 @@ val permissionFilterPatch = bytecodePatch(
     description = "Drops phone location, call log, contact and SMS permissions from the " +
         "request list, so the app asks only for the permissions its features use.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     extendWith("extensions/ather.mpe")
 
     execute {
-        val dialog = PermissionDialog1360Fingerprint.matchOrNull()
+        val dialog = PermissionDialog1400Fingerprint.matchOrNull()
+            ?: PermissionDialog1360Fingerprint.matchOrNull()
             ?: PermissionDialogFingerprint.matchOrNull()
             ?: throw IllegalStateException("Permission dialog was not found.")
         dialog.method.applyPermissionFilter()

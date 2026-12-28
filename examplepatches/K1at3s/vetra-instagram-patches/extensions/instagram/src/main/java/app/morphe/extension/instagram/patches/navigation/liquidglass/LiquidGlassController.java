@@ -29,6 +29,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
     /** On tablets and landscape the pill stops growing at this width. */
     private static final int MAX_PILL_WIDTH_DP = 520;
+    /** The pill's distance from the screen bottom with gesture navigation. */
+    private static final int GESTURE_CLEARANCE_DP = 20;
 
     private final ViewGroup bar;
     private final NavbarStyle.Source styleSource;
@@ -37,6 +39,34 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private final LiquidGlassDrawable glass;
     private final LiquidGlassLens lens;
     private final int reelsTabId;
+    /** The ViewPager2 holding the tabs (Reels included); 459 gives it its own bottom margin. */
+    private final int tabPagerId;
+    private final int tabIconId;
+    private final int tabAvatarId;
+    private final int tabDotId;
+    private final int reelMediaId, reelPagerId;
+    private final int reelVideoLayoutId, reelVideoId, reelFooterId;
+    /** Reel videos enlarged to fill the page, and Instagram's footer spacers we collapsed. */
+    private final java.util.Set<View> filledVideos =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>());
+    private final java.util.Set<View> hiddenSpacers =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>());
+    /** Parents of the reel video we stopped clipping so it shows behind the status bar. */
+    private final java.util.Set<ViewGroup> unclippedChildren =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<ViewGroup, Boolean>());
+    private final java.util.Set<ViewGroup> unclippedPadding =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<ViewGroup, Boolean>());
+    private final java.util.Set<View> hiddenPages =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>());
+    private View reelPager;
+    private final int reelHeaderId;
+    /** The Reels header whose shade we stretched over the status bar. */
+    private View raisedHeader;
+    /** Reel overlays (caption, buttons, seek bar) moved up to stay above the bar. */
+    private final java.util.Set<View> liftedOverlays =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** Instagram's own badge backgrounds, to put back when a badge grows to show a count. */
+    private final java.util.WeakHashMap<View, Drawable> dotBackgrounds = new java.util.WeakHashMap<>();
     /** Siblings whose bottom margin reserves room for the tab bar, and which we now manage. */
     private final java.util.WeakHashMap<View, Boolean> managedContent = new java.util.WeakHashMap<>();
     private final BackdropSampler sampler;
@@ -102,6 +132,16 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         this.glass = new LiquidGlassDrawable(bar, density, styleSource);
         this.lens = new LiquidGlassLens(bar.getContext(), bar, glass, density, styleSource);
         this.reelsTabId = LiquidGlassNavBar.findId(bar.getContext(), "clips_tab");
+        this.tabPagerId = LiquidGlassNavBar.findId(bar.getContext(), "swipeable_tab_view_pager");
+        this.tabIconId = LiquidGlassNavBar.findId(bar.getContext(), "tab_icon");
+        this.tabAvatarId = LiquidGlassNavBar.findId(bar.getContext(), "tab_avatar");
+        this.reelMediaId = LiquidGlassNavBar.findId(bar.getContext(), "clips_media_component");
+        this.reelPagerId = LiquidGlassNavBar.findId(bar.getContext(), "clips_viewer_view_pager");
+        this.reelVideoLayoutId = LiquidGlassNavBar.findId(bar.getContext(), "clips_viewer_video_layout");
+        this.reelVideoId = LiquidGlassNavBar.findId(bar.getContext(), "clips_video_container");
+        this.reelFooterId = LiquidGlassNavBar.findId(bar.getContext(), "clips_footer_mask_container");
+        this.reelHeaderId = LiquidGlassNavBar.findId(bar.getContext(), "clips_viewer_action_bar");
+        this.tabDotId = LiquidGlassNavBar.findId(bar.getContext(), "notification");
         this.sampler = new BackdropSampler(bar, glass::setBackdropLuminance);
         this.snapshots = new SurfaceSnapshots(bar);
         glass.setSnapshots(snapshots);
@@ -543,6 +583,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         updateSystemBarInsets();
         enforceGeometry();
         enforceContentMargins();
+        liftReelOverlays();
+        fillReelVideos();
+        collapseReelFooter();
+        sizeIcons();
+        flattenDots();
         enforceEdgeBlurs(live);
         enforceFloating();
     }
@@ -770,6 +815,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         int navClearance = navBarClearance();
         int navExtra = Math.max(0, navClearance - basePadBottom);
         int effectivePadBottom = basePadBottom + navExtra;
+        // Gesture navigation: like iPhone over its home indicator, the pill sits low in the
+        // inset instead of a full gap above it. Three-button navigation keeps the whole gap.
+        if (effectivePadBottom > 0 && effectivePadBottom <= dp(32)) gap = dp(GESTURE_CLEARANCE_DP) - effectivePadBottom;
 
         int tallest = tallestTabHeight();
         int contentBase = tallest > 0 ? tallest + basePadTop
@@ -892,7 +940,285 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      * rail, and photo/carousel Reels) stays 100% intact without clipping or overlapping the pill.
      */
     private boolean contentBehindBar() {
-        return extendContent && !isReelsSelected();
+        return extendContent && (!isReelsSelected() || reelRunsUnderBar());
+    }
+
+    /** As on iPhone the reel plays on behind the glass, its overlay staying above the bar. */
+    private boolean reelRunsUnderBar() {
+        return extendContent && reelMediaId != 0 && LiquidGlassNavBar.effectsActive()
+                && LiquidGlassNavBar.reelsClearGlass();
+    }
+
+    /**
+     * Each reel is one Litho view holding the video and, beside it, what's drawn over it. With
+     * the reel taller, move everything after the video up by what was added, to where it was
+     * before. Litho reuses these views, so whatever is no longer a reel overlay is put back.
+     */
+    private void liftReelOverlays() {
+        java.util.List<View> current = new java.util.ArrayList<>();
+        if (!preview && isReelsSelected() && isBarShown() && reelRunsUnderBar() && appliedHeight > 0) {
+            if (reelPager == null || !reelPager.isAttachedToWindow()) {
+                reelPager = bar.getRootView().findViewById(reelPagerId);
+            }
+            if (reelPager instanceof ViewGroup) collectOverlays((ViewGroup) reelPager, reelMediaId, current, 0);
+        }
+        float lift = -(appliedHeight + bottomInset);
+        for (View overlay : current) {
+            if (overlay.getTranslationY() != lift) overlay.setTranslationY(lift);
+            cancelCounterShift(overlay, lift);
+        }
+        for (java.util.Iterator<View> it = liftedOverlays.iterator(); it.hasNext(); ) {
+            View view = it.next();
+            if (view == null || current.contains(view)) continue;
+            view.setTranslationY(0f);
+            it.remove();
+        }
+        liftedOverlays.addAll(current);
+    }
+
+    /**
+     * Back on the tab, Instagram pushes what's inside a lifted overlay down by exactly the lift,
+     * which hides the caption behind the bar again. Takes that push off.
+     */
+    static void cancelCounterShift(View view, float lift) {
+        if (lift == 0f || !(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getTranslationY() == -lift) child.setTranslationY(0f);
+            cancelCounterShift(child, lift);
+        }
+    }
+
+    /**
+     * In the taller page Instagram shrinks a tall video to 9:16 and leaves it black above and
+     * below. As on iPhone, enlarge it until it fills the page and the status bar above it, losing
+     * a little at the sides.
+     */
+    private void fillReelVideos() {
+        java.util.List<View> current = new java.util.ArrayList<>();
+        int inset = 0;
+        if (reelsFillBehindBar() && reelPager instanceof ViewGroup && reelVideoLayoutId != 0) {
+            collectById((ViewGroup) reelPager, reelVideoLayoutId, current, 0);
+            reelPager.getLocationInWindow(location);
+            // Only the status bar: a pager further down is in a sheet or mid transition.
+            if (location[1] > 0 && location[1] <= dp(64)) inset = location[1];
+        }
+        boolean extended = false;
+        for (View layout : current) {
+            View video = layout.findViewById(reelVideoId);
+            float scale = video == null || video.getParent() != layout ? 1f
+                    : fillScale(layout.getWidth(), layout.getHeight() + inset, video.getWidth(), video.getHeight());
+            if (scale == 1f) {
+                unfill(layout);
+                filledVideos.remove(layout);
+                continue;
+            }
+            float pivotX = layout.getWidth() / 2f;
+            float pivotY = (scale * video.getTop() + inset) / (scale - 1f);
+            if (layout.getPivotX() != pivotX) layout.setPivotX(pivotX);
+            if (layout.getPivotY() != pivotY) layout.setPivotY(pivotY);
+            if (layout.getScaleX() != scale) layout.setScaleX(scale);
+            if (layout.getScaleY() != scale) layout.setScaleY(scale);
+            // Nothing of this page may spill onto the one beside or above it.
+            int side = Math.round((layout.getWidth() - layout.getWidth() / scale) / 2f);
+            android.graphics.Rect clip = new android.graphics.Rect(side,
+                    fillClipTop(video.getTop(), scale, inset, pageTop(layout)),
+                    layout.getWidth() - side, video.getBottom());
+            if (!clip.equals(layout.getClipBounds())) layout.setClipBounds(clip);
+            filledVideos.add(layout);
+            if (inset > 0) {
+                unclipToWindowTop(layout);
+                extended = true;
+            }
+        }
+        for (java.util.Iterator<View> it = filledVideos.iterator(); it.hasNext(); ) {
+            View view = it.next();
+            if (view == null || current.contains(view)) continue;
+            unfill(view);
+            it.remove();
+        }
+        hidePagesAbove(extended);
+        raiseHeaderShade(extended ? inset : 0);
+        if (!extended) restoreClipping();
+    }
+
+    /** Where the reel's page starts below the top of the pager; negative once scrolled past. */
+    private int pageTop(View layout) {
+        ((View) layout.getParent()).getLocationInWindow(location);
+        int top = location[1];
+        reelPager.getLocationInWindow(location);
+        return top - location[1];
+    }
+
+    /**
+     * The top of an enlarged video's clip. It reaches into the status bar only once its page is
+     * at the top: a page coming up from below would otherwise draw over the one above it.
+     */
+    static int fillClipTop(int videoTop, float scale, int inset, int pageTop) {
+        return videoTop + Math.round(Math.max(0, Math.min(inset, pageTop)) / scale);
+    }
+
+    /** Instagram starts the whole page under the status bar; let the video draw above that. */
+    private void unclipToWindowTop(View view) {
+        for (android.view.ViewParent p = view.getParent(); p instanceof ViewGroup; p = p.getParent()) {
+            ViewGroup g = (ViewGroup) p;
+            if (g.getClipChildren()) {
+                g.setClipChildren(false);
+                unclippedChildren.add(g);
+            }
+            if (g.getClipToPadding()) {
+                g.setClipToPadding(false);
+                unclippedPadding.add(g);
+            }
+            g.getLocationInWindow(location);
+            if (location[1] <= 0) break;
+        }
+    }
+
+    private void restoreClipping() {
+        for (ViewGroup g : unclippedChildren) if (g != null) g.setClipChildren(true);
+        for (ViewGroup g : unclippedPadding) if (g != null) g.setClipToPadding(true);
+        unclippedChildren.clear();
+        unclippedPadding.clear();
+    }
+
+    /** With nothing clipping them, a reel already scrolled past would show in the status bar. */
+    private void hidePagesAbove(boolean extended) {
+        if (!(reelPager instanceof ViewGroup) || ((ViewGroup) reelPager).getChildCount() == 0) return;
+        View list = ((ViewGroup) reelPager).getChildAt(0);
+        if (!(list instanceof ViewGroup)) return;
+        for (int i = 0; i < ((ViewGroup) list).getChildCount(); i++) {
+            View page = ((ViewGroup) list).getChildAt(i);
+            if (extended && page.getBottom() <= 0) {
+                if (hiddenPages.add(page)) page.setVisibility(View.INVISIBLE);
+            } else if (hiddenPages.remove(page)) {
+                page.setVisibility(View.VISIBLE);
+            }
+        }
+    }
+
+    /**
+     * The shade behind the Reels header starts where the page does, which now shows as a hard
+     * line under the status bar. Stretches it to the top of the window, as on iPhone.
+     */
+    private void raiseHeaderShade(int inset) {
+        if (inset <= 0) {
+            if (raisedHeader != null && raisedHeader.getBackground() instanceof RaisedShade) {
+                setBackgroundKeepingPadding(raisedHeader,
+                        ((RaisedShade) raisedHeader.getBackground()).getDrawable());
+            }
+            raisedHeader = null;
+            return;
+        }
+        if (raisedHeader == null || !raisedHeader.isAttachedToWindow()) {
+            raisedHeader = reelHeaderId == 0 ? null : bar.getRootView().findViewById(reelHeaderId);
+        }
+        if (raisedHeader == null) return;
+        Drawable shade = raisedHeader.getBackground();
+        if (shade == null) return;
+        if (!(shade instanceof RaisedShade)) {
+            setBackgroundKeepingPadding(raisedHeader, new RaisedShade(shade, inset));
+        }
+        unclipToWindowTop(raisedHeader);
+    }
+
+    private static void setBackgroundKeepingPadding(View view, Drawable background) {
+        int left = view.getPaddingLeft(), top = view.getPaddingTop();
+        int right = view.getPaddingRight(), bottom = view.getPaddingBottom();
+        view.setBackground(background);
+        view.setPadding(left, top, right, bottom);
+    }
+
+    private static final class RaisedShade extends android.graphics.drawable.InsetDrawable {
+        RaisedShade(Drawable shade, int raise) {
+            super(shade, 0, -raise, 0, 0);
+        }
+
+        @Override
+        public boolean getPadding(android.graphics.Rect padding) {
+            padding.setEmpty();
+            return false;
+        }
+    }
+
+    private void unfill(View layout) {
+        if (!filledVideos.contains(layout)) return;
+        layout.setScaleX(1f);
+        layout.setScaleY(1f);
+        layout.setClipBounds(null);
+    }
+
+    /**
+     * How much a video {@code width} x {@code height} must grow to fill its page's height. 1 leaves
+     * it alone: it already does, or it isn't a full width portrait video (square and landscape
+     * ones would lose most of the picture).
+     */
+    static float fillScale(int pageWidth, int pageHeight, int width, int height) {
+        if (width <= 0 || width < pageWidth || height >= pageHeight || height < width * 1.6f) return 1f;
+        float scale = pageHeight / (float) height;
+        return scale > 1.3f ? 1f : scale;
+    }
+
+    /** Some reels get an empty strip under them for the tab bar; the video belongs there. */
+    private void collapseReelFooter() {
+        if (reelFooterId == 0) return;
+        if (!reelsFillBehindBar()) {
+            for (View spacer : hiddenSpacers) if (spacer != null) spacer.setVisibility(View.VISIBLE);
+            hiddenSpacers.clear();
+            return;
+        }
+        if (!(reelPager instanceof ViewGroup)) return;
+        for (android.view.ViewParent p = reelPager.getParent(); p instanceof ViewGroup; p = p.getParent()) {
+            View footer = ((ViewGroup) p).findViewById(reelFooterId);
+            if (!(footer instanceof ViewGroup)) continue;
+            ViewGroup group = (ViewGroup) footer;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                // The spacer is the one empty, unnamed view; reply bars and the like have ids.
+                if (child.getId() == View.NO_ID && child.getVisibility() == View.VISIBLE
+                        && child instanceof ViewGroup && ((ViewGroup) child).getChildCount() == 0) {
+                    child.setVisibility(View.GONE);
+                    hiddenSpacers.add(child);
+                    relaidOut = true;
+                }
+            }
+            return;
+        }
+    }
+
+    private boolean reelsFillBehindBar() {
+        return !preview && isReelsSelected() && isBarShown() && reelRunsUnderBar();
+    }
+
+    static void collectById(ViewGroup group, int id, java.util.List<View> out, int depth) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getId() == id) out.add(child);
+            else if (child instanceof ViewGroup && depth < 8) collectById((ViewGroup) child, id, out, depth + 1);
+        }
+    }
+
+    /**
+     * Adds to {@code out} the siblings of the view with {@code mediaId}, under {@code group}. All of
+     * them: coming back to the tab, Litho may re-attach the video after what is drawn over it.
+     */
+    static void collectOverlays(ViewGroup group, int mediaId, java.util.List<View> out, int depth) {
+        boolean media = false;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            media |= group.getChildAt(i).getId() == mediaId;
+        }
+        if (media) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getId() != mediaId) out.add(child);
+            }
+        }
+        if (media || depth >= 6) return;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ViewGroup) collectOverlays((ViewGroup) child, mediaId, out, depth + 1);
+        }
     }
 
     /** False while Instagram hides the bar (gone, collapsed or slid off screen). */
@@ -918,6 +1244,61 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      * some in code. Drop those margins so content scrolls underneath the glass, or grow them
      * to the taller floating bar where content must stay clear of it.
      */
+    /** iPhone's tab icons are a little smaller than Android's, the profile photo more so. */
+    private void sizeIcons() {
+        if (!(bar instanceof ViewGroup)) return;
+        ViewGroup tabs = (ViewGroup) bar;
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            View tab = tabs.getChildAt(i);
+            if (tabIconId != 0) scale(tab.findViewById(tabIconId), 0.92f);
+            if (tabAvatarId != 0) scale(tab.findViewById(tabAvatarId), 0.86f);
+        }
+    }
+
+    /** iPhone's unread dot is flat red; Android's has a dark ring round it. Counts are left alone. */
+    private void flattenDots() {
+        if (tabDotId == 0) return;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View view = bar.getChildAt(i).findViewById(tabDotId);
+            if (!(view instanceof android.widget.TextView)) continue;
+            // Instagram draws the dot as its unread count shrunk to a few dp with the text hidden.
+            boolean dot = view.getWidth() > 0 && view.getWidth() <= dp(14);
+            boolean flat = view.getBackground() instanceof FlatDot;
+            if (dot && !flat) {
+                dotBackgrounds.put(view, view.getBackground());
+                view.setBackground(new FlatDot(Math.round(2f * density)));
+            } else if (!dot && flat) {
+                view.setBackground(dotBackgrounds.get(view));
+            }
+        }
+    }
+
+    private static final class FlatDot extends android.graphics.drawable.InsetDrawable {
+        FlatDot(int inset) {
+            super(red(), inset);
+        }
+
+        private static Drawable red() {
+            android.graphics.drawable.GradientDrawable oval = new android.graphics.drawable.GradientDrawable();
+            oval.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            oval.setColor(0xFFFF3040);
+            return oval;
+        }
+
+        // InsetDrawable would add its insets as padding, moving what's in the view.
+        @Override
+        public boolean getPadding(android.graphics.Rect padding) {
+            padding.setEmpty();
+            return false;
+        }
+    }
+
+    private static void scale(View view, float s) {
+        if (view == null || view.getScaleX() == s) return;
+        view.setScaleX(s);
+        view.setScaleY(s);
+    }
+
     private void enforceContentMargins() {
         if (baseHeight <= 0) return;
         int target = contentMarginTarget();
@@ -929,7 +1310,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             if (!(child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) child.getLayoutParams();
             // Only take over the tab bar margin, leave other margins Instagram may set alone.
-            if (lp.bottomMargin == baseHeight && managedContent.put(child, Boolean.TRUE) == null) {
+            // 459 sets the tab pager's margin to its own value (not the tab bar height), so the
+            // pager is taken over by id; otherwise Reels runs on under the pill.
+            boolean adopt = lp.bottomMargin == baseHeight
+                    || (tabPagerId != 0 && child.getId() == tabPagerId);
+            if (adopt && managedContent.put(child, Boolean.TRUE) == null) {
                 child.addOnLayoutChangeListener(marginKeeper);
             }
             if (!managedContent.containsKey(child)) continue;

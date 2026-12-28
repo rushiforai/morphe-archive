@@ -43,11 +43,11 @@ private val SPEECH_LIBRARY_ENTRIES = setOf("load", "createBridge")
 private val MOVE_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
 
 /**
- * `SpeechEngineGenerator.getInstance()` builds the engine (obfuscated, `LX/0V9T;` on 48.3.3)
+ * `SpeechEngineGenerator.getInstance()` builds the engine (obfuscated, `LX/0drx;` on 48.3.4)
  * under the generator's lock. The engine's class initializer loads the speech libraries and its
  * constructor makes the native bridge, so the engine type is read from this method's
  * new-instance. Pinned to the class, since the name is the SDK's own and not obfuscated. On
- * 48.3.3 its only caller is the `studio.initASR` web bridge (`LX/0PF3;->handle`), which asks
+ * 48.3.4 its only caller is the `studio.initASR` web bridge (`LX/0PEO;->handle`), which asks
  * isEngineSupported("asr") first and reports "not support ASR" to the page on a no.
  */
 internal object SpeechEngineGetInstanceFingerprint : Fingerprint(

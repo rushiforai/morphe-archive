@@ -5,6 +5,7 @@
  * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-12-03.
  * Written by lavinhoque33, 2026-11-12.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.music.patches.crossfade;
 
@@ -45,6 +46,7 @@ public final class PcmFadeBridge {
         public final boolean ended;
         public final boolean stopped;
         public final float gain;
+        public final Object sampleHolder;
 
         private Snapshot(State state) {
             sinkGeneration = state == null ? 0 : state.generation;
@@ -57,6 +59,7 @@ public final class PcmFadeBridge {
             ended = state != null && state.processor.isEnded() && !state.output.hasRemaining();
             stopped = state != null && state.stopped;
             gain = state == null ? 1 : state.processor.gain();
+            sampleHolder = state == null || state.sampleHolder == null ? null : state.sampleHolder.get();
         }
     }
 
@@ -111,6 +114,7 @@ public final class PcmFadeBridge {
         volatile Binding owner;
         Object sink;
         Object track;
+        WeakReference<Object> sampleHolder;
         long generation = GENERATIONS.incrementAndGet();
         long submitted;
         long played;
@@ -304,6 +308,7 @@ public final class PcmFadeBridge {
         state.generation = GENERATIONS.incrementAndGet();
         state.frameOrigin = resetTrack ? 0 : state.frameOrigin + state.submitted;
         state.submitted = 0;
+        state.sampleHolder = null;
         state.played = 0;
         state.audible = 0;
         state.stopped = false;
@@ -322,6 +327,7 @@ public final class PcmFadeBridge {
     public static void queueInput(Object token, ByteBuffer input) {
         State state = (State) token;
         synchronized (state) {
+            state.sampleHolder = PlaybackStreams.rendering();
             state.processor.queueInput(input);
             ByteBuffer output = state.processor.getOutput();
             // The native adapter obtains this same buffer through getOutput; keep the handoff in state.

@@ -2,6 +2,49 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Morphe's liquid glass in the Glass design (Dec 27)
+- **Goal:** the Glass design's own glass code replaced by Morphe's, same look, same Full / Light / Flat.
+- **Progress:** built on `claude/morphe-glass`; see STATUS.md. No pull request asked for.
+- **Files:** `editor/web/js/morpheglass.js` (shader, canvas pool), `liquid.js` (`lqWords`, `lqPaint`, `lqDraw`, the `LENS_*` numbers of the look), `layout.js`
+  (`lensFilter`, `lensMap`), `web/css/glass.css` (`.lqgl`), `docs/GLASS.md`.
+- **Next action:** Max's verdict on the pictures, then frame times in the phone's WebView before a release.
+
+## Previews of the new Morphe settings: Max's review (Dec 27)
+- **Goal:** Max approves or sends back each of the 87 new previews; the ones he sends back are corrected, the approved ones marked done.
+- **Progress:** all drawn, on `claude/new-setting-previews` in both repos (it contains `claude/parts-table`); his first six corrections are in preview v286 (STATUS.md); he has not looked at the rest yet; review page https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq. See STATUS.md.
+- **Files:** `editor/web/js/stories/new-feed.js`, `new-glass.js`, `new-keys.js`, `new-lists.js`, `new-player.js`, `new-shorts.js`; `MERGED` in `core.js`; `parts.js`; the live
+  ones in `scenes/`. Engine: `engine/records/review/new29.json` (the words of the page), `engine/review.js`, `engine/livefilm.js`.
+- **Read his answers:** collection `verdicts` of the review page (one entry per setting, `new29__<setting>`).
+- **After a correction:** `node tools/esm/convert.js` (from `editor/`), the animation check (`tools/animcheck`, `--keys <setting>`), then in the engine `storyplan.js` (all stories when `kit*.js`,
+  `section-order.js` or `motion.js` changed, else `--keys <setting>`), `follow.js` and
+  `review.js --batch records/review/new29.json --out <folder>` (it films only what changed), with `VSE_EDITOR` and `NODE_PATH` set; update the same page.
+- **Next action:** read the answers, correct what he sent back, one new preview, then the regression suite if he asks for a release.
+
+## One shared parts table, then coverage in batches (Dec 27)
+- **Goal:** every preview draws YouTube's screen parts from one table, so a setting changed anywhere shows everywhere; the engine check flags what does not.
+- **Progress:** table, tagging, check rules and fixes are on `claude/parts-table` in both repos (editor from 0.1.50; engine from
+  `claude/foreground-color-records`). Not merged, no pull request asked for. See STATUS.md.
+- **Files:** `editor/web/js/parts.js` (`PARTS`), `btnorder.js` (`BTNS`, `FIXED`), `stories/kit.js` (`part7`), `stories/kit-more.js` (`barNow`, `pb7`, `sb7`,
+  `item7`), `core.js` (`SEEKBAR_USERS`, `NEEDS`), `tools/regress/checks/35.js` and `15.js`; engine `engine/follow.js`, `engine/records/follow.json`,
+  `engine/records/follow-known.json`.
+- **Done, batch 1 (measurement):** `follow.js --measure`, `engine/records/follow-places.json`, `follow-measure.json`. Result in STATUS.md and in the plan's section
+  "What the measurement found"; the ranked list again without a browser: `node engine/follow.js --measure --check`.
+- **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js` (2 minutes, 0 open findings expected);
+  `--keys a,b` for some stories, `--check` judges the record without a browser.
+- **Done, batch 2 (under a video):** the zones `watch` and `description` in `PARTS`, the builders `next7` and `acts7`, 51 stories, `checks/36.js`. See STATUS.md.
+- **Batch 3 (parents) needs no work of its own:** a tag inside a tag does it (batch 2).
+- **Done, batches 4 and 5:** `--measure` finds no setting's part drawn by hand any more; `checks/37.js`. See STATUS.md.
+- **Done, batch 6 (look settings), the last of the plan** (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey): `headerLogo` (`scenes/nav.js`), `feedCards` / `cardPaint` (`scenes/feed.js`), and in
+  `kit-more.js` `val7`, `tab7`, `tabName7`, `navBox7`, `big7`'s `end`, `shortUI7`, `chan7`, `acts7`; `checks/38.js`. See STATUS.md and ARCHITECTURE.md.
+- **Next action:** Max tries preview v285 (each setting on, then another setting's preview). No merge to `main` or release until Max says so.
+- **Merging with `claude/new-setting-previews`:** three conflicts. `scenes/feed.js`: keep both imports (`AV` and `PREF`). `scenes/nav.js`: the export lists; take one side, add `headerLogo`, run
+  `convert.js`. `kit-more.js` `shortUI7`: its header line and this branch's `gap:${noWords ? 2 : 3.5}px`. Then `checks/35.js` still names parts that branch added to the table
+  or `BTNS` without drawing them there (Shorts chat and Gemini buttons, the You tab's gear and others): its thread has to draw or list them.
+- **Always set `VSE_EDITOR`** for the engine: without it `follow.js` measures another copy of the editor (353 stories instead of 354, hundreds "not placed").
+- **Watch out for:** a new or renamed box in a story makes `--measure` stop with "not placed": add the box to `follow-places.json`. The ten Morphe 2.9 lists are wired on
+  `claude/new-setting-previews`, which contains this branch: work on from there.
+- **Left for Max:** `vse-out\v272` (7 MB, an old preview build) could not be deleted by the thread.
+
 ## Four speed fixes (Dec 26)
 - **State and files:** STATUS.md, first section; L-33, L-34, L-35, L-38, L-40. Branch `claude/speed-fixes-dec26`, pushed, no pull request, no release asked. Contains the analysis branch.
 - **Checks:** `node tools/regress/regress.js --only dec26-` (`checks/31.js` to `34.js`).
@@ -18,7 +61,9 @@ One section per thread. Update it before a thread ends or nears its context limi
 ## Emulator test: a change made in the editor is saved (Dec 26)
 - **State and files:** STATUS.md, first section. Branch `claude/emulator-save-test`, `editor/tools/device/saved.js`.
 - **Trap:** the page is drawn before it grows in, small and unseen, and stands still like that: a tap then misses its button or lands on Morphe's list underneath. `editor()` waits for the growth to end.
-- **Next action:** a YouTube version that Morphe 2.8 supports, then a run on it.
+- **A YouTube file:** the desktop jar of Morphe Helper (github.com/rushiranpise/helper-for-morphe) with `--morphe-request <request.json>` (`packageName`, `versionName`,
+  `compatibleVersionNames`, `fileType` "apk", `outputDir`) downloads it without a window. Check the signature with `apksigner` against `Constants.kt`. 21.50.524 was not to be had that way (captcha).
+- **Next action:** merge `claude/youtube-versions-2.8`; run `scripts/sync_compatibility.py` after each Morphe Patches release, nothing does it by itself.
 
 ## Tabs with one main switch (Dec 26)
 - **State and files:** STATUS.md, first section. Branch `claude/main-switch-designs`, pushed, no pull request, no release asked.
@@ -111,8 +156,7 @@ One section per thread. Update it before a thread ends or nears its context limi
   `python tools/catalogue_losses.py <old catalogue> web/catalogue.json`; `node tools/run-parallel.js --only regress`.
 - **Context:** this thread compacted three times on Dec 19. Continue in a fresh thread.
 - **Next action:** the release thread merges the branch into the next test release (it replaces PR #36; PRs #34 and #35
-  are older catalogues and can be closed). Open work for a new thread: the in-app editor on Morphe 2.7 hides the two
-  custom theme colours, because they have no row there (`LiveSettings.meta`).
+  are older catalogues and can be closed).
 
 ## "Fix locked new player setting and toast" (Dec 19)
 - **Goal:** a setting newer than the catalogue that Morphe locks says which setting it needs and leads there; the
@@ -138,23 +182,6 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Next action:** release 0.1.39 from the release thread once the branch is merged.
 
 ## "Hunt and fix bugs (Dec 14)" (current)
-
-## "Previews follow your other settings" (current, Dec 15)
-- **Goal:** stories and live previews follow the settings already changed, through shared code, with an engine check
-  that flags what does not; then a refactor proposal (no refactor without the maintainer's OK).
-- **Progress:** mechanism, engine check, fixes and 6 regression checks are done and committed on
-  `claude/previews-follow-settings` in both repos (editor on `main` 184f943). See STATUS.md.
-- **Files:** `editor/web/js/stories/kit.js` (`part7`, `partNow`, `storyKey`), `kit-more.js` (`barNow`, `pb7`, `sb7`,
-  `nav7`, `top7`, `shortUI7`), `scenes/miniplayer.js` (`navNow`), `css/motion.css` (`data-part-now`),
-  `tools/regress/checks/15.js`; engine `engine/follow.js`, `engine/records/follow.json`.
-- **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js`
-  (2 minutes); `--keys a,b` for some stories, `--check` judges the record without a browser.
-- **Next action:** review the 68 single look-alikes in `records/follow.json` "maybe" (a watch page's action bar, the
-  Shorts search icon and gear icons in menus are among them), tag the real ones with `part7`; then act on the
-  maintainer's answer to the refactor proposal (https://claude.ai/artifact/NqDHV8tGqXF4DDKCWCf98z: option B, one
-  parts table, is recommended; nothing of it is started). No pull request has been asked for yet.
-- **Open question to the maintainer:** stories now show the Morphe defaults (no Subscribe button on Shorts); keep,
-  or show stock buttons unless a setting was changed by hand?
 
 ## "Hunt and fix bugs (Dec 14)"
 - **Goal:** find bugs without waiting for reports (workers read code and run previews headless), fix each with a

@@ -33,6 +33,45 @@ public final class VrCore {
         return params != null;
     }
 
+    // ── Who may use vrcore's settings ───────────────────────────────────────
+
+    /** SHA-256 of the certificates Google signed its VR apps with. */
+    private static final Set<String> GOOGLE_CERTIFICATES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "a5806ccac0280e904c7a43e94302db8aa477dfeec2ae9bca8ceeb4db366827b3", // Cardboard
+            "32da82cb7ee291e9ffcc8b042177883f9c76cfe280c22b389e02a2dc50335eb9", // Expeditions
+            "e6e79816dd5d56889fe747805e70d1bc41ed072226cfb71a2b0571deb44b0e36", // Daydream
+            "f1dbdb7d4ff1737b2266c81b7c56ee300ce783d8ab598be2369d859b9adff62e", // Daydream Keyboard
+            "e45eda531e4221ead8975c6748434d7bf73b3d36e3ab62c12af2deaf831fc54a", // YouTube VR
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83", // Street View and others
+            "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053")); // Newer Google apps
+
+    /**
+     * amr.a(package): "is this app signed by Google?". It asks a Play services module that MicroG
+     * doesn't have, so every app was refused and Cardboard couldn't save a headset. Checks the
+     * certificate here instead, and also accepts apps re-signed with the same key as vrcore.
+     */
+    @SuppressWarnings("deprecation")
+    public static boolean googleSigned(Object verifier, String packageName) {
+        if (packageName == null) return false;
+        try {
+            android.content.Context context = (android.content.Context) Reflect.get(verifier, "a");
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            if (pm.checkSignatures(context.getPackageName(), packageName)
+                    == android.content.pm.PackageManager.SIGNATURE_MATCH) return true;
+            android.content.pm.Signature[] signatures = pm.getPackageInfo(packageName,
+                    android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+            if (signatures == null || signatures.length != 1) return false;
+            StringBuilder hex = new StringBuilder();
+            for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray())) {
+                hex.append(Character.forDigit((b >> 4) & 0xf, 16)).append(Character.forDigit(b & 0xf, 16));
+            }
+            return GOOGLE_CERTIFICATES.contains(hex.toString());
+        } catch (Exception e) {
+            Log.w(Daydream.TAG, "signature check failed for " + packageName, e);
+            return false;
+        }
+    }
+
     // ── Recenter: the phone has no controller orientation to wait for ───────
 
     public static void driRun(Object dri) {

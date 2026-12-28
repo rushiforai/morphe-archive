@@ -927,7 +927,7 @@ public final class GestureActions {
     }
 
     /*
-     * Swipe left. PineDrama's feed-to-profile pager (on 48.3.3 the base class LX/0GEI: the home
+     * Swipe left. PineDrama's feed-to-profile pager (on 48.3.4 the base class LX/0GEF: the home
      * pager HomepageViewPagerAssem holds is a subclass of it, and a video opened on its own
      * page sits in the DetailFragment's pager, typed as the base) asks one private check whether
      * it may page, from its dispatch, its intercept and its own touch handling, each only while

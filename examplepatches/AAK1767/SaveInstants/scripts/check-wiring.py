@@ -53,7 +53,7 @@ def java_methods(path):
     """name -> list of (returnType, [paramTypes]) for static and instance methods."""
     text = path.read_text(encoding="utf-8")
     found = {}
-    for m in re.finditer(r"^\s*(?:public |private |protected )?(static )?(?:final )?([\w<>?\[\], .]+?)\s+(\w+)\(([^)]*)\)\s*\{", text, re.M):
+    for m in re.finditer(r"^\s*(?:public |private |protected )?(static )?(?:final |synchronized )?([\w<>?\[\], .]+?)\s+(\w+)\(([^)]*)\)\s*\{", text, re.M):
         static, ret, name, params = m.group(1), m.group(2).strip(), m.group(3), m.group(4).strip()
         types = [p.strip().rsplit(" ", 1)[0].strip() for p in params.split(",")] if params else []
         found.setdefault(name, []).append((ret, types, bool(static)))
@@ -84,6 +84,7 @@ for name in viewer_stubs:
         fail("ViewerButton.kt rewrites Viewer.%s but Viewer.java has no `static ... %s(%s)`" % (name, name, ", ".join(want)))
 # 2. descriptors the patch calls
 text = "\n".join(p.read_text(encoding="utf-8") for p in KT.rglob("saveinstants/*.kt"))
+text = text.replace("$CONTROLS->", "Lapp/saveinstants/extension/InstantsControls;->")
 text = text.replace("$GALLERY->", "Lapp/saveinstants/extension/CameraGallery;->")
 text = text.replace("$REPLACEMENT", "Lapp/saveinstants/extension/CameraGallery$VideoReplacement;")
 for m in re.finditer(r'(?:\$EXTENSION_PACKAGE|Lapp/saveinstants/extension)/([\w$]+);->(\w+)\(([^)]*)\)(\S+)', text):
@@ -97,6 +98,12 @@ for m in re.finditer(r'(?:\$EXTENSION_PACKAGE|Lapp/saveinstants/extension)/([\w$
     if not any(r == want_ret and t == want_params for r, t, _ in sigs):
         fail("the patch calls %s.%s(%s)%s; %s has %s" % (cls, method, ",".join(want_params), want_ret, java.name,
              sigs or "no such method"))
+
+# Instants' fragment and toolbar call these entry points from a different package.
+control_java = (EXT / "InstantsControls.java").read_text(encoding="utf-8")
+for name in ("bind", "compose"):
+    if not re.search(r"^\s*public static void " + name + r"\(", control_java, re.M):
+        fail("InstantsControls.%s must be public for calls from Instagram" % name)
 
 # 3. stubs the extension uses -> bridges
 used = set()

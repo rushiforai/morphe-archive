@@ -264,6 +264,11 @@ final class LongPress {
         main.postDelayed(FIRE, delay(ctx));
     }
 
+    /** Cancels an armed (not yet opened) long-press, e.g. when another key gesture takes over. */
+    static void cancel() {
+        disarm();
+    }
+
     private static void disarm() {
         if (!armed) return;
         armed = false;

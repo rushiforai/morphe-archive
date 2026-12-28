@@ -26,7 +26,7 @@ assert 'field(binding,"b")' in nav and 'field(binding,"d")' in nav
 assert 'createElement("activity")' not in patch
 print("Insights Activity migration and native navigation source guards passed")
 
-assert 'getMethod("y2").invoke(model)' in nav
+assert 'getMethod("E2").invoke(model)' in nav
 assert 'indicators/BottomNavBarIndicator;' in patch
 assert 'definingClass = INSIGHTS_INDICATOR, name = "onDraw"' in patch
 assert 'ref.name == "drawPath"' in patch

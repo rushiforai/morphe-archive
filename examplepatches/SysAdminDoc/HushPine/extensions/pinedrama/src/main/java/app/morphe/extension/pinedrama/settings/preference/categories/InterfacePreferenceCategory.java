@@ -322,7 +322,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     Settings.KEEP_SEARCH_BUTTON
             ));
         }
-        // Hide video overlays brings the controls PineDrama 48.3.3 has a native hook for.
+        // Hide video overlays brings the controls PineDrama 48.3.4 has a native hook for.
         if (SettingsStatus.videoOverlaysEnabled) {
             addPreference(new TogglePreference(
                     context,

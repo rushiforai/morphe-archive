@@ -398,7 +398,8 @@ final class UpdateHistory {
             case EXTERNAL_VIDEO_CACHE:
                 toggle(content,activity,VideoViewerSettings.prefs(activity),"外部プレイヤー用にimgpile動画を一時取得",ExternalVideoCache.KEY,true,null); break;
             case POST_LIMIT_DISPLAY:
-                toggle(content,activity,FeatureSwitches.prefs(activity),"投稿欄に板ごとの上限・残量・超過位置を表示", "postEditorLimitDisplay",true,null); break;
+                toggle(content,activity,FeatureSwitches.prefs(activity),"投稿欄に板ごとの上限・残量を表示", PostEditorLimits.KEY,true,null);
+                toggle(content,activity,FeatureSwitches.prefs(activity),"投稿上限を超えた入力を赤色で表示",PostEditorLimits.HIGHLIGHT,true,null); break;
             case FILTER_OPTIMIZATION:
                 toggle(content,activity,FeatureSwitches.prefs(activity),"フィルターの抽出・位置保持・件数集計を最適化",ExtraQuickFilters.OPTIMIZATION,false,null); break;
             case POSTER_ID_CHAIN_OPTIMIZATION:

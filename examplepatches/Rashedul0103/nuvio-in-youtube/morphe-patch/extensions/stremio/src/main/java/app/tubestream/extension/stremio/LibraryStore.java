@@ -103,7 +103,15 @@ public final class LibraryStore {
     private Set<String> cachedHiddenCatalogs;
     private List<DownloadRecord> cachedDownloads;
 
-    public LibraryStore(Context context) {
+    private static LibraryStore instance;
+
+    /** One shared copy, so the player and the main screen never hold different cached data. */
+    public static synchronized LibraryStore getInstance(Context context) {
+        if (instance == null) instance = new LibraryStore(context.getApplicationContext());
+        return instance;
+    }
+
+    private LibraryStore(Context context) {
         this.prefs = context.getApplicationContext()
             .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         prefs.edit().remove("collections_json").apply(); // dropped "My Collections" feature
@@ -442,8 +450,8 @@ public final class LibraryStore {
     // ---- Layout & playback preferences (synced with web preview Settings) ----
     public synchronized int getShelfRows() { return Math.max(1, Math.min(4, prefs.getInt("pref_shelf_rows", 1))); }
     public synchronized void setShelfRows(int n) { prefs.edit().putInt("pref_shelf_rows", Math.max(1, Math.min(4, n))).apply(); }
-    public synchronized boolean getAutoRotateHero() { return prefs.getBoolean("pref_auto_rotate_hero", true); }
-    public synchronized void setAutoRotateHero(boolean v) { prefs.edit().putBoolean("pref_auto_rotate_hero", v).apply(); }
+    public synchronized boolean getAutoRotateHero() { return prefs.getBoolean("pref_hero_rotate", true); }
+    public synchronized void setAutoRotateHero(boolean v) { prefs.edit().putBoolean("pref_hero_rotate", v).apply(); }
     public synchronized boolean getHideWatched() { return prefs.getBoolean("pref_hide_watched", false); }
     public synchronized void setHideWatched(boolean v) { prefs.edit().putBoolean("pref_hide_watched", v).apply(); }
     /** How collection folders open: "auto" (follow the collection), "tabs" or "rows". */
@@ -511,7 +519,7 @@ public final class LibraryStore {
         prefs.edit().putString("pref_instant_play_scope", safe).apply();
     }
     /** Canonical quality keys for Applicable qualities multi-select. */
-    private static final String[] VALID_QUALITY_KEYS = {"4k", "1080p", "720p", "480p", "unknown"};
+    private static final String[] VALID_QUALITY_KEYS = {"4k", "1080p", "720p", "480p", "auto", "unknown"};
 
     private static String normalizeQualityKey(String raw) {
         if (raw == null) return "";
@@ -520,6 +528,7 @@ public final class LibraryStore {
         if ("1080p".equals(q) || "fhd".equals(q)) return "1080p";
         if ("720p".equals(q) || "hd".equals(q)) return "720p";
         if ("480p".equals(q) || "sd".equals(q)) return "480p";
+        if ("auto".equals(q) || "adaptive".equals(q)) return "auto";
         if ("unknown".equals(q)) return "unknown";
         return "";
     }
@@ -565,12 +574,10 @@ public final class LibraryStore {
     public synchronized void setInstantPlayQualities(List<String> qualities) {
         List<String> cleaned = new ArrayList<>();
         if (qualities != null) {
-            for (String key : VALID_QUALITY_KEYS) {
-                for (String raw : qualities) {
-                    if (key.equals(normalizeQualityKey(raw)) && !cleaned.contains(key)) {
-                        cleaned.add(key);
-                        break;
-                    }
+            for (String raw : qualities) {
+                String norm = normalizeQualityKey(raw);
+                if (!norm.isEmpty() && !cleaned.contains(norm)) {
+                    cleaned.add(norm);
                 }
             }
         }
@@ -662,6 +669,53 @@ public final class LibraryStore {
     }
     public synchronized boolean getInstantPlayWifiOnly() { return prefs.getBoolean("pref_instant_play_wifi_only", false); }
     public synchronized void setInstantPlayWifiOnly(boolean v) { prefs.edit().putBoolean("pref_instant_play_wifi_only", v).apply(); }
+
+    /** Ordered list of preferred stream language codes (e.g. "en", "hi", "bn", "multi"). Empty = any language. */
+    public synchronized List<String> getInstantPlayLanguages() {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(prefs.getString("pref_instant_play_languages", "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                String code = arr.optString(i, "").trim().toLowerCase(java.util.Locale.US);
+                if (!code.isEmpty() && !out.contains(code)) out.add(code);
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    public synchronized void setInstantPlayLanguages(List<String> languages) {
+        List<String> cleaned = new ArrayList<>();
+        if (languages != null) {
+            for (String raw : languages) {
+                if (raw == null) continue;
+                String code = raw.trim().toLowerCase(java.util.Locale.US);
+                if (!code.isEmpty() && !cleaned.contains(code)) cleaned.add(code);
+            }
+        }
+        prefs.edit().putString("pref_instant_play_languages", new JSONArray(cleaned).toString()).apply();
+    }
+
+    /** When true and preferred languages are set, skip streams that don't match any preferred language. */
+    // Seconds Instant Play searches before giving up, and waits for the preferred addon
+    public synchronized int getInstantPlayTimeoutSec() {
+        return Math.max(10, Math.min(90, prefs.getInt("pref_instant_play_timeout_s", 50)));
+    }
+    public synchronized void setInstantPlayTimeoutSec(int seconds) {
+        prefs.edit().putInt("pref_instant_play_timeout_s", seconds).apply();
+    }
+    public synchronized int getInstantPlayPreferredWaitSec() {
+        return Math.max(2, Math.min(30, prefs.getInt("pref_instant_play_preferred_wait_s", 12)));
+    }
+    public synchronized void setInstantPlayPreferredWaitSec(int seconds) {
+        prefs.edit().putInt("pref_instant_play_preferred_wait_s", seconds).apply();
+    }
+
+    public synchronized boolean getInstantPlayRequireLang() {
+        return prefs.getBoolean("pref_instant_play_require_lang", false);
+    }
+    public synchronized void setInstantPlayRequireLang(boolean v) {
+        prefs.edit().putBoolean("pref_instant_play_require_lang", v).apply();
+    }
     private Set<String> getHiddenCatalogsInternal() {
         if (cachedHiddenCatalogs == null) {
             cachedHiddenCatalogs = new HashSet<>(prefs.getStringSet("pref_hidden_catalogs", new HashSet<>()));
@@ -725,6 +779,14 @@ public final class LibraryStore {
         }
     }
 
+    public synchronized int getRemovedRowsCount() {
+        return prefs.getStringSet("pref_removed_rows", new HashSet<>()).size();
+    }
+
+    public synchronized void restoreAllRemovedRows() {
+        prefs.edit().remove("pref_removed_rows").apply();
+    }
+
     public synchronized boolean getSkipIntro() { return prefs.getBoolean("pref_skip_intro", true); }
     public synchronized void setSkipIntro(boolean v) { prefs.edit().putBoolean("pref_skip_intro", v).apply(); }
 
@@ -735,7 +797,7 @@ public final class LibraryStore {
         cachedHiddenCatalogs = new HashSet<>();
         prefs.edit()
             .remove("pref_theme_mode").remove("pref_folder_view")
-            .remove("pref_shelf_rows").remove("pref_auto_rotate_hero")
+            .remove("pref_shelf_rows").remove("pref_auto_rotate_hero").remove("pref_hero_rotate")
             .remove("pref_hide_watched").remove("pref_compact_posters")
             .remove("pref_show_poster_titles").remove("pref_show_poster_year")
             .remove("pref_stream_sort").remove("pref_library_sort")
@@ -750,11 +812,17 @@ public final class LibraryStore {
             .remove("pref_instant_play_max_size_gb").remove("pref_instant_play_max_size_gb_d")
             .remove("pref_instant_play_addon").remove("pref_instant_play_addons")
             .remove("pref_instant_play_wifi_only")
-            .remove("pref_hidden_catalogs").remove("pref_home_order").remove("pref_skip_intro")
+            .remove("pref_instant_play_languages").remove("pref_instant_play_require_lang")
+            .remove("pref_hidden_catalogs").remove("pref_home_order")
+            .remove("pref_removed_rows").remove("pref_skip_intro")
             .apply();
     }
 
     public synchronized String exportBackupJson(List<String> addonManifestUrls) {
+        return exportBackupJson(addonManifestUrls, null);
+    }
+
+    public synchronized String exportBackupJson(List<String> addonManifestUrls, Set<String> disabledAddonUrls) {
         try {
             JSONObject root = new JSONObject();
             root.put("version", 3);
@@ -766,8 +834,16 @@ public final class LibraryStore {
                 }
             }
             root.put("addons", addonsArr);
+            JSONArray disabledArr = new JSONArray();
+            if (disabledAddonUrls != null) {
+                for (String u : disabledAddonUrls) {
+                    if (u != null && (u.startsWith("https://") || u.startsWith("http://"))) disabledArr.put(u);
+                }
+            }
+            root.put("disabledAddons", disabledArr);
             root.put("saved", new JSONObject(prefs.getString(KEY_SAVED, "{}")));
             root.put("progress", new JSONObject(prefs.getString(KEY_PROGRESS, "{}")));
+            root.put("importedCollections", new JSONArray(prefs.getString(KEY_IMPORTED_COLLECTIONS, "[]")));
             JSONArray watchedArr = new JSONArray();
             for (String w : prefs.getStringSet(KEY_WATCHED, new HashSet<>())) watchedArr.put(w);
             root.put("watched", watchedArr);
@@ -804,6 +880,10 @@ public final class LibraryStore {
             settings.put("instantPlayAddon", getInstantPlayAddon());
             settings.put("instantPlayAddons", new JSONArray(getInstantPlayAddons()));
             settings.put("instantPlayWifiOnly", getInstantPlayWifiOnly());
+            settings.put("instantPlayLanguages", new JSONArray(getInstantPlayLanguages()));
+            settings.put("instantPlayRequireLang", getInstantPlayRequireLang());
+            settings.put("instantPlayTimeoutSec", getInstantPlayTimeoutSec());
+            settings.put("instantPlayPreferredWaitSec", getInstantPlayPreferredWaitSec());
             settings.put("hiddenCatalogs",
                 new JSONArray(getHiddenCatalogsInternal()));
             settings.put("skipIntro", getSkipIntro());
@@ -822,8 +902,56 @@ public final class LibraryStore {
         try {
             JSONObject root = new JSONObject(rawJson);
             SharedPreferences.Editor ed = prefs.edit();
-            if (root.has("saved")) ed.putString(KEY_SAVED, root.getJSONObject("saved").toString());
-            if (root.has("progress")) ed.putString(KEY_PROGRESS, root.getJSONObject("progress").toString());
+            if (root.has("saved")) {
+                ed.putString(KEY_SAVED, root.getJSONObject("saved").toString());
+            } else if (root.has("library")) {
+                // Web preview backup format: library is an array of LibraryEntry
+                JSONArray libArr = root.getJSONArray("library");
+                JSONObject savedObj = new JSONObject();
+                for (int i = 0; i < libArr.length(); i++) {
+                    JSONObject item = libArr.optJSONObject(i);
+                    if (item == null) continue;
+                    String id = item.optString("id", "").trim();
+                    if (id.isEmpty()) continue;
+                    String type = item.optString("type", "movie").trim();
+                    if (type.isEmpty()) type = "movie";
+                    JSONObject s = new JSONObject();
+                    s.put("id", id);
+                    s.put("type", type);
+                    s.put("name", item.optString("name", ""));
+                    s.put("poster", item.optString("poster", ""));
+                    s.put("year", item.optString("year", ""));
+                    s.put("rating", item.optString("imdbRating", item.optString("rating", "")));
+                    s.put("savedAt", item.optLong("savedAt", System.currentTimeMillis()));
+                    savedObj.put(savedKey(id, type), s);
+                }
+                ed.putString(KEY_SAVED, savedObj.toString());
+            }
+            if (root.has("progress")) {
+                ed.putString(KEY_PROGRESS, root.getJSONObject("progress").toString());
+            } else if (root.has("progressList")) {
+                // Web preview backup format: progressList stores seconds
+                JSONArray pArr = root.getJSONArray("progressList");
+                JSONObject pObj = new JSONObject();
+                for (int i = 0; i < pArr.length(); i++) {
+                    JSONObject item = pArr.optJSONObject(i);
+                    if (item == null) continue;
+                    String vId = item.optString("videoId", item.optString("metaId", "")).trim();
+                    if (vId.isEmpty()) continue;
+                    JSONObject p = new JSONObject();
+                    p.put("metaId", item.optString("metaId", vId));
+                    p.put("videoId", vId);
+                    p.put("type", item.optString("type", "movie"));
+                    p.put("name", item.optString("name", ""));
+                    p.put("poster", item.optString("poster", ""));
+                    p.put("episodeLabel", item.optString("episodeLabel", ""));
+                    p.put("positionMs", Math.round(item.optDouble("positionSec", 0.0) * 1000.0));
+                    p.put("durationMs", Math.round(item.optDouble("durationSec", 0.0) * 1000.0));
+                    p.put("updatedAt", item.optLong("updatedAt", System.currentTimeMillis()));
+                    pObj.put(vId, p);
+                }
+                ed.putString(KEY_PROGRESS, pObj.toString());
+            }
             if (root.has("watched")) {
                 JSONArray wArr = root.getJSONArray("watched");
                 Set<String> wSet = new HashSet<>();
@@ -832,6 +960,21 @@ public final class LibraryStore {
                     if (!id.isEmpty()) wSet.add(id);
                 }
                 ed.putStringSet(KEY_WATCHED, wSet);
+            } else if (root.has("watchedIds")) {
+                // Web preview backup format: watchedIds is a map of videoId -> boolean
+                JSONObject wMap = root.getJSONObject("watchedIds");
+                Set<String> wSet = new HashSet<>();
+                Iterator<String> keys = wMap.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    if (k != null && !k.isEmpty() && wMap.optBoolean(k, false)) wSet.add(k);
+                }
+                ed.putStringSet(KEY_WATCHED, wSet);
+            }
+            if (root.has("importedCollections")) {
+                JSONArray icArr = root.getJSONArray("importedCollections");
+                ed.putString(KEY_IMPORTED_COLLECTIONS, icArr.toString());
+                cachedImportedCollections = null;
             }
             ed.apply();
             cachedSaved = null;
@@ -839,13 +982,20 @@ public final class LibraryStore {
             cachedWatched = null;
 
             JSONObject settings = root.optJSONObject("settings");
+            if (settings == null) settings = root.optJSONObject("layoutPrefs");
             if (settings != null) {
                 setThemeMode(settings.optString("themeMode", "auto"));
                 setFolderView(settings.optString("folderView", "auto"));
                 setShelfRows(settings.optInt("shelfRows", 1));
                 setAutoRotateHero(settings.optBoolean("autoRotateHero", true));
                 setHideWatched(settings.optBoolean("hideWatched", false));
-                setCompactPosters(settings.optBoolean("compactPosters", false));
+                if (settings.has("compactPosters")) {
+                    setCompactPosters(settings.optBoolean("compactPosters", false));
+                } else if (settings.has("posterSize")) {
+                    setCompactPosters("compact".equalsIgnoreCase(settings.optString("posterSize", "normal")));
+                } else {
+                    setCompactPosters(false);
+                }
                 setShowPosterTitles(settings.optBoolean("showPosterTitles", true));
                 setShowPosterYear(settings.optBoolean("showPosterYear", true));
                 setStreamSort(settings.optString("streamSort", "quality"));
@@ -855,14 +1005,14 @@ public final class LibraryStore {
                 setRememberProgress(settings.optBoolean("rememberProgress", true));
                 setAutoExternalOnError(settings.optBoolean("autoExternalOnError", false));
                 setWifiOnlyDownloads(settings.optBoolean("wifiOnlyDownloads", true));
-                setSubSizeIdx(settings.optInt("subSize", 1));
-                setSubColorIdx(settings.optInt("subColor", 0));
+                setSubSizeIdx(settings.has("subSize") ? settings.optInt("subSize", 1) : settings.optInt("subSizeIdx", 1));
+                setSubColorIdx(settings.has("subColor") ? settings.optInt("subColor", 0) : settings.optInt("subColorIdx", 0));
                 setSubBold(settings.optBoolean("subBold", false));
                 setSubBackground(settings.optBoolean("subBackground", true));
                 setSubLang(settings.optString("subLang", ""));
                 setAudioLang(settings.optString("audioLang", ""));
-                setAspectMode(settings.optInt("aspect", 0));
-                setBufferMode(settings.optInt("buffer", 1));
+                setAspectMode(settings.has("aspect") ? settings.optInt("aspect", 0) : settings.optInt("aspectMode", 0));
+                setBufferMode(settings.has("buffer") ? settings.optInt("buffer", 1) : settings.optInt("bufferMode", 1));
                 setInstantPlayEnabled(settings.optBoolean("instantPlayEnabled", false));
                 setInstantPlayScope(settings.optString("instantPlayScope", "continue"));
                 setInstantPlayMinQuality(settings.optString("instantPlayMinQuality", "any"));
@@ -890,6 +1040,20 @@ public final class LibraryStore {
                     setInstantPlayAddon(settings.optString("instantPlayAddon", ""));
                 }
                 setInstantPlayWifiOnly(settings.optBoolean("instantPlayWifiOnly", false));
+                JSONArray ipLangs = settings.optJSONArray("instantPlayLanguages");
+                if (ipLangs != null) {
+                    List<String> lList = new ArrayList<>();
+                    for (int i = 0; i < ipLangs.length(); i++) {
+                        String lItem = ipLangs.optString(i, "");
+                        if (!lItem.isEmpty()) lList.add(lItem);
+                    }
+                    setInstantPlayLanguages(lList);
+                } else {
+                    prefs.edit().remove("pref_instant_play_languages").apply();
+                }
+                setInstantPlayRequireLang(settings.optBoolean("instantPlayRequireLang", false));
+                setInstantPlayTimeoutSec(settings.optInt("instantPlayTimeoutSec", 50));
+                setInstantPlayPreferredWaitSec(settings.optInt("instantPlayPreferredWaitSec", 12));
                 setSkipIntro(settings.optBoolean("skipIntro", true));
                 JSONArray order = settings.optJSONArray("homeOrder");
                 if (order != null) prefs.edit().putString("pref_home_order", order.toString()).apply();
@@ -910,11 +1074,32 @@ public final class LibraryStore {
 
             if (addonStore != null && root.has("addons")) {
                 JSONArray arr = root.getJSONArray("addons");
+                Set<String> webDisabled = new HashSet<>();
                 for (int i = 0; i < arr.length(); i++) {
-                    String url = arr.optString(i, "").trim();
+                    Object entry = arr.opt(i);
+                    String url = "";
+                    boolean enabled = true;
+                    if (entry instanceof String) {
+                        url = ((String) entry).trim();
+                    } else if (entry instanceof JSONObject) {
+                        JSONObject ao = (JSONObject) entry;
+                        url = ao.optString("manifestUrl", "").trim();
+                        enabled = ao.optBoolean("enabled", true);
+                    }
                     if (url.startsWith("https://") || url.startsWith("http://") || url.startsWith("stremio://")) {
                         addonStore.addManifestUrl(url);
+                        if (!enabled) webDisabled.add(url);
                     }
+                }
+                JSONArray disabledArr = root.optJSONArray("disabledAddons");
+                if (disabledArr != null) {
+                    for (int i = 0; i < disabledArr.length(); i++) {
+                        String u = disabledArr.optString(i, "").trim();
+                        if (!u.isEmpty()) addonStore.setEnabled(u, false);
+                    }
+                }
+                for (String u : webDisabled) {
+                    addonStore.setEnabled(u, false);
                 }
             }
             return true;
@@ -1126,10 +1311,11 @@ public final class LibraryStore {
             String gTitle = go.optString("title", go.optString("name", fallbackTitle));
             AddonCollectionGroup g = new AddonCollectionGroup();
             String gId = go.optString("id", "").trim();
-            g.id = !gId.isEmpty() ? gId : "col_" + Math.abs((gTitle + "|" + i).hashCode());
+            String safeAddon = fallbackAddonUrl != null ? fallbackAddonUrl : "";
+            g.id = !gId.isEmpty() ? gId : "col_" + safeIdHash(gTitle + "|" + safeAddon + "|" + i);
             g.title = gTitle;
             g.source = sourceTag;
-            g.addonManifestUrl = fallbackAddonUrl != null ? fallbackAddonUrl : "";
+            g.addonManifestUrl = safeAddon;
             g.pinToTop = go.optBoolean("pinToTop", go.optBoolean("pin_to_top", false));
             g.viewMode = firstNonEmpty(go, "viewMode", "view_mode");
             g.showAllTab = go.optBoolean("showAllTab", true);
@@ -1141,13 +1327,29 @@ public final class LibraryStore {
         }
     }
 
+    private static int safeIdHash(String value) {
+        return (value != null ? value.hashCode() : 0) & 0x7fffffff;
+    }
+
+    private static String resolveRelativeUrl(String baseManifestUrl, String rawUrl) {
+        if (rawUrl == null || rawUrl.isEmpty() || !rawUrl.startsWith("/") || baseManifestUrl == null || baseManifestUrl.isEmpty()) {
+            return rawUrl != null ? rawUrl : "";
+        }
+        try {
+            java.net.URL base = new java.net.URL(baseManifestUrl);
+            return new java.net.URL(base, rawUrl).toString();
+        } catch (Throwable ignored) {
+            return rawUrl;
+        }
+    }
+
     private static AddonCollectionGroup parseGroupOrFoldersArray(
         JSONArray arr, String title, String fallbackAddonUrl, String sourceTag
     ) {
         AddonCollectionGroup g = new AddonCollectionGroup();
         String safeTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "Collections";
         g.title = safeTitle;
-        g.id = sourceTag + "_" + Math.abs((safeTitle + "|" + (fallbackAddonUrl != null ? fallbackAddonUrl : "")).hashCode());
+        g.id = sourceTag + "_" + safeIdHash(safeTitle + "|" + (fallbackAddonUrl != null ? fallbackAddonUrl : ""));
         g.source = sourceTag;
         g.addonManifestUrl = fallbackAddonUrl != null ? fallbackAddonUrl : "";
         for (int i = 0; i < arr.length(); i++) {
@@ -1165,7 +1367,7 @@ public final class LibraryStore {
         if (title.isEmpty() && id.isEmpty()) return null;
 
         AddonCollectionFolder f = new AddonCollectionFolder();
-        f.id = !id.isEmpty() ? id : "fld_" + Math.abs(title.hashCode());
+        f.id = !id.isEmpty() ? id : "fld_" + safeIdHash(title);
         f.title = !title.isEmpty() ? title : id;
         f.hideTitle = fo.optBoolean("hideTitle",
             fo.optBoolean("hide_title", bh != null && bh.optBoolean("hideTitle", false)));
@@ -1196,13 +1398,10 @@ public final class LibraryStore {
             f.addonManifestUrl = fallbackAddonUrl != null ? fallbackAddonUrl : "";
         }
 
-        // Resolve relative cover URLs against addon origin when possible
-        if (!f.coverImageUrl.isEmpty() && f.coverImageUrl.startsWith("/") && !f.addonManifestUrl.isEmpty()) {
-            try {
-                java.net.URL base = new java.net.URL(f.addonManifestUrl);
-                f.coverImageUrl = new java.net.URL(base, f.coverImageUrl).toString();
-            } catch (Throwable ignored) {}
-        }
+        // Resolve relative cover/gif/backdrop URLs against addon origin when possible
+        f.coverImageUrl = resolveRelativeUrl(f.addonManifestUrl, f.coverImageUrl);
+        f.focusGifUrl = resolveRelativeUrl(f.addonManifestUrl, f.focusGifUrl);
+        f.heroBackdropUrl = resolveRelativeUrl(f.addonManifestUrl, f.heroBackdropUrl);
 
         JSONArray srcArr = firstArray(fo,
             "catalogSources", "catalog_sources", "sources", "catalogs", "lists", "items", "refs"

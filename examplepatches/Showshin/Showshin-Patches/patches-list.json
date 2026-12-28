@@ -1,10 +1,39 @@
 {
   "NOTE": "Do NOT manually edit this file. It is generated with ./gradlew generatePatchesList for every release. Manually editing this file can break third party tools that use this file.",
-  "version": "1.21.1",
+  "version": "1.23.1",
   "patches": [
     {
       "name": "Accent color",
       "description": "Your own colour in place of chess.com's green, chosen in Showshin's Patches → Accent color: buttons, highlights, icons and text of the app.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#69923E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.10.40-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Account switcher",
+      "description": "Switch between locally saved Chess.com accounts by holding your profile picture on the Home screen (or from Showshin's Patches). Sessions are encrypted locally in Android Keystore without storing passwords, with automatic 24-hour expiry checks. Note: Chess.com's Terms of Service only allow one account per person unless approved — using many accounts is discouraged.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -484,6 +513,36 @@
       "options": []
     },
     {
+      "name": "Google sign-in",
+      "description": "Makes signing in with Google work in the patched app, through MicroG-RE (a free app that holds your Google account): Google itself refuses apps that were changed. Without MicroG-RE the Google button says what is missing.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#69923E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.10.40-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Great and Brilliant moves analysis",
       "description": "Marks chess.com's Great (!), Brilliant (!!) and Tricky (!? Beta) moves in a review by Local Stockfish or by Stockfish on your computer: the engine's own best move when it was the only one that kept the position good, a best or nearly best move that offers material for good, and a Good or Inaccuracy move creating a concrete tactical trap or bait. It needs the engine's second-best line (MultiPV 2) - no extra time at the same node budget, though the best line ends a ply or two shallower. Selected by default. Needs Unlimited Game Review from this bundle: select both patches, and do not also select Unlimited Game Review from another source - two of them cannot be applied to one app, the second one fails.",
       "default": true,
@@ -798,7 +857,7 @@
     },
     {
       "name": "Unlimited Game Review",
-      "description": "Game Review lets you pick a reviewer: Chess.com, Stockfish 19 on your phone (offline, no daily limit, with the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), Lichess (online with your Lichess account), or Chessigma (in-app WebView via Chessigma's public API, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, ? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the phone marks the remaining moves Best, Excellent or Good. Finished games only; a live game on screen is never analysed. Two companion patches in this bundle add Stockfish on your computer and Great (!) / Brilliant (!!) marks. Select Unlimited Game Review from this bundle only. In-app Lichess and Chessigma WebViews do not work with root mounting.",
+      "description": "Game Review lets you pick a reviewer: Chess.com, Stockfish 19 on your phone (offline, no daily limit, with the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), Lichess (online with your Lichess account), or Chessigma (in-app WebView via Chessigma's public API, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, ? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the phone marks the remaining moves Best, Excellent or Good. Finished games only; a live game on screen is never analysed. Companion patches in this bundle add Stockfish on your computer, Great (!) / Brilliant (!!) / Tricky (!?) marks, plus built-in offline Tactical Coach commentary across 10 languages. Select Unlimited Game Review from this bundle only. In-app Lichess and Chessigma WebViews do not work with root mounting.",
       "default": true,
       "category": null,
       "dependencies": [

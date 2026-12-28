@@ -3,29 +3,30 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosExternalVolumeBridge.java
-// Java / Android API 26+ / Independent KazeXor X0R USB OTG & External SD Volume 2-Phase Media Bridge (Zero Root, Pure SAF)
+// Java / Android API 26+ / Independent KazeXor X0R USB OTG & External SD Volume 2-Phase Media Bridge (Zero Root, read-only MediaStore)
 
 package app.zaxor.extension.photos;
 
 import android.app.Activity;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
-import android.provider.DocumentsContract;
+import android.os.Build;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
+import android.provider.MediaStore;
 import android.widget.Toast;
 
-import java.util.ArrayDeque;
+import java.io.File;
 import java.util.ArrayList;
-import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @SuppressWarnings("unused")
 public final class PhotosExternalVolumeBridge {
-
-    private static final int MAX_DEPTH = 6;
-    private static final int MAX_ENTRIES = 8000;
 
     private PhotosExternalVolumeBridge() {
     }
@@ -97,98 +98,75 @@ public final class PhotosExternalVolumeBridge {
         return false;
     }
 
-    /**
-     * Phase-1/Phase-2 BFS traversal of an authorized SAF tree URI (USB OTG pendrive or SD card).
-     */
-    public static VolumeScanSummary scanSafVolumeTree(Context ctx, Uri treeUri) {
-        List<VolumeMediaEntry> found = new ArrayList<>();
-        if (ctx == null || treeUri == null) {
-            return new VolumeScanSummary(0, 0, 0, 0L, found);
+    /** MediaStore volume names that belong to an SD card or USB drive. */
+    public static List<String> removableVolumeNames(Set<String> volumeNames) {
+        List<String> out = new ArrayList<>();
+        for (String name : volumeNames) {
+            if (!"external_primary".equals(name) && !"external".equals(name) && !"internal".equals(name)) {
+                out.add(name);
+            }
         }
-        ContentResolver cr = ctx.getContentResolver();
-        if (cr == null) return new VolumeScanSummary(0, 0, 0, 0L, found);
+        return out;
+    }
 
-        String rootDocId = DocumentsContract.getTreeDocumentId(treeUri);
-        Deque<Object[]> queue = new ArrayDeque<>();
-        queue.add(new Object[]{rootDocId, 0});
-
-        int folders = 0;
-        int photos = 0;
-        int videos = 0;
-        long totalBytes = 0L;
-
-        String[] proj = new String[]{
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE,
-                DocumentsContract.Document.COLUMN_SIZE
-        };
-
-        while (!queue.isEmpty() && found.size() < MAX_ENTRIES) {
-            Object[] node = queue.poll();
-            String docId = (String) node[0];
-            int depth = (Integer) node[1];
-            folders++;
-            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId);
-            Cursor c = null;
+    /** Asks Android to index mounted removable volumes, then counts what MediaStore already lists. Writes nothing. */
+    private static void scanRemovableVolumes(Activity host) {
+        if (Build.VERSION.SDK_INT < 30) {
+            Toast.makeText(host, PhotosI18n.t("Needs Android 11 or newer", "Cần Android 11 trở lên"),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        final Context app = host.getApplicationContext();
+        new Thread(() -> {
             try {
-                c = cr.query(childrenUri, proj, null, null, null);
-                if (c != null) {
-                    while (c.moveToNext() && found.size() < MAX_ENTRIES) {
-                        String childId = c.getString(0);
-                        String name = c.getString(1);
-                        String mime = c.getString(2);
-                        long size = c.isNull(3) ? 0L : c.getLong(3);
-                        if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                            if (depth < MAX_DEPTH && name != null && !name.startsWith(".")) {
-                                queue.add(new Object[]{childId, depth + 1});
+                StorageManager storage = (StorageManager) app.getSystemService(Context.STORAGE_SERVICE);
+                for (StorageVolume volume : storage.getStorageVolumes()) {
+                    File dir = volume.isRemovable() ? volume.getDirectory() : null;
+                    if (dir != null) {
+                        MediaScannerConnection.scanFile(app, new String[]{dir.getAbsolutePath()}, null, null);
+                    }
+                }
+                Set<String> buckets = new HashSet<>();
+                int photos = 0;
+                int videos = 0;
+                long bytes = 0L;
+                for (String name : removableVolumeNames(MediaStore.getExternalVolumeNames(app))) {
+                    for (boolean video : new boolean[]{false, true}) {
+                        Uri uri = video ? MediaStore.Video.Media.getContentUri(name)
+                                : MediaStore.Images.Media.getContentUri(name);
+                        String[] cols = {MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.BUCKET_ID};
+                        try (Cursor c = app.getContentResolver().query(uri, cols, null, null, null)) {
+                            while (c != null && c.moveToNext()) {
+                                if (video) videos++;
+                                else photos++;
+                                bytes += Math.max(0L, c.getLong(0));
+                                buckets.add(c.getString(1));
                             }
-                        } else if (isSupportedMediaMime(mime, name)) {
-                            boolean vid = isVideoEntry(mime, name);
-                            if (vid) videos++;
-                            else photos++;
-                            totalBytes += Math.max(0L, size);
-                            Uri itemUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId);
-                            found.add(new VolumeMediaEntry(itemUri.toString(), name, mime, size, vid));
                         }
                     }
                 }
-            } catch (Throwable ignored) {
-            } finally {
-                if (c != null) {
-                    try {
-                        c.close();
-                    } catch (Throwable ignored) {
-                    }
-                }
+                VolumeScanSummary summary =
+                        new VolumeScanSummary(buckets.size(), photos, videos, bytes, new ArrayList<>());
+                host.runOnUiThread(() -> PhotosAuroraModal.showMessage(host,
+                        PhotosI18n.t("SD card & USB media", "Ảnh trên thẻ SD & USB"),
+                        PhotosI18n.t("Read from MediaStore. Scan again if a drive was just plugged in.",
+                                "Đọc từ MediaStore. Quét lại nếu vừa cắm ổ."),
+                        summary.formatReport(PhotosI18n.isVietnamese()),
+                        false, PhotosI18n.t("Close", "Đóng"), null, null, null, null, null));
+            } catch (Throwable e) {
+                PhotosLogger.warn("Removable volume scan failed", e);
             }
-        }
-        return new VolumeScanSummary(folders, photos, videos, totalBytes, found);
+        }).start();
     }
 
     public static void openVolumeBridgeDialog(Activity host) {
         if (host == null) return;
-        String[] actions = {
-                PhotosI18n.t("Scan USB OTG / External SD via SAF Picker", "Quét USB OTG / Thẻ nhớ SD gắn ngoài (SAF)"),
-                PhotosI18n.t("View External Volume Indexing Guide", "Xem hướng dẫn đọc ảnh/video từ ổ USB ngoài")
-        };
+        String[] actions = {PhotosI18n.t("Scan SD card / USB drive", "Quét thẻ SD / ổ USB")};
         PhotosAuroraModal.showChoices(host,
                 PhotosI18n.t("USB & External Volume Bridge", "Cầu Nối USB OTG & Thẻ Nhớ Ngoài Aurora"),
-                PhotosI18n.t("2-phase zero-root SAF scanner for USB pendrives & SD cards",
-                        "Quét 2 pha không cần root qua SAF cho USB OTG & thẻ nhớ SD"),
-                actions, -1, which -> {
-                    if (which == 0 && host instanceof PhotosSettingsActivity) {
-                        ((PhotosSettingsActivity) host).launchSafPickNoMediaTree();
-                    } else {
-                        PhotosAuroraModal.showMessage(host,
-                                PhotosI18n.t("Aurora USB OTG Guide", "Hướng dẫn Cầu Nối USB OTG"),
-                                PhotosI18n.t("Zero invasive permissions", "Không cần quyền bộ nhớ xâm lấn"),
-                                PhotosI18n.t(
-                                        "1. Plug in your USB OTG drive or SD card.\n2. Tap 'Scan USB OTG / External SD' and grant folder access.\n3. Aurora indexes photos/videos up to 6 folders deep without root.",
-                                        "1. Cắm USB OTG hoặc thẻ SD vào máy.\n2. Chọn 'Quét USB OTG / Thẻ nhớ SD' và cấp quyền thư mục.\n3. Aurora tự quét ảnh/video sâu 6 tầng hoàn toàn không cần root."),
-                                false, PhotosI18n.t("Close", "Đóng"), null, null, null, null, null);
-                    }
-                },
+                PhotosI18n.t("Read-only: no files are created or changed on the drive",
+                        "Chỉ đọc: không tạo hay sửa file nào trên ổ"),
+                actions, -1, which -> scanRemovableVolumes(host),
                 PhotosI18n.t("Close", "Đóng"), null);
     }
 }

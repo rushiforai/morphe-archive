@@ -37,6 +37,8 @@ public final class RamblerSpacebarTrigger {
     private static final String TAG = "RamblerEnhancements";
     private static final String MODULE_MANAGER_CLASS =
             "com.google.android.libraries.inputmethod.module.ModuleManager";
+    private static final String SAMSUNG_SPACEBAR_RUNTIME_CLASS =
+            "dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarGestureRuntime";
     public static final int KEYCODE_SHOW_SYSTEM_IME_PICKER = -10022;
     public static final int KEYCODE_SWITCH_KEYBOARD = -10004;
     public static final int KEYCODE_SWITCH_KEYBOARD_WITH_PAYLOAD = -10104;
@@ -97,6 +99,12 @@ public final class RamblerSpacebarTrigger {
     private static volatile Field cachedAgenticUiManagerField;
     private static volatile Class<?> cachedUiManagerClass;
     private static volatile Method cachedUiManagerGetState;
+    private static volatile String samsungSpacebarClassName = SAMSUNG_SPACEBAR_RUNTIME_CLASS;
+    private static volatile boolean samsungSpacebarResolved;
+    private static volatile Class<?> cachedSamsungSpacebarClass;
+    private static volatile Field cachedSamsungActiveSessionField;
+    private static volatile Method cachedSamsungCancelLongPressMethod;
+    private static volatile Method cachedSamsungResetMethod;
 
     private RamblerSpacebarTrigger() {
     }
@@ -170,6 +178,24 @@ public final class RamblerSpacebarTrigger {
         cachedAgenticUiManagerField = null;
         cachedUiManagerClass = null;
         cachedUiManagerGetState = null;
+        samsungSpacebarClassName = SAMSUNG_SPACEBAR_RUNTIME_CLASS;
+        samsungSpacebarResolved = false;
+        cachedSamsungSpacebarClass = null;
+        cachedSamsungActiveSessionField = null;
+        cachedSamsungCancelLongPressMethod = null;
+        cachedSamsungResetMethod = null;
+    }
+
+    static void setSamsungSpacebarClassNameForTesting(String className) {
+        samsungSpacebarClassName =
+                (className == null || className.isEmpty())
+                        ? SAMSUNG_SPACEBAR_RUNTIME_CLASS
+                        : className;
+        samsungSpacebarResolved = false;
+        cachedSamsungSpacebarClass = null;
+        cachedSamsungActiveSessionField = null;
+        cachedSamsungCancelLongPressMethod = null;
+        cachedSamsungResetMethod = null;
     }
 
     /**
@@ -290,6 +316,7 @@ public final class RamblerSpacebarTrigger {
                 RamblerPauseResumeRuntime.revertFailedExternalResume();
             }
             if (handled) {
+                resetSamsungSpacebarRuntime(langPickerExt);
                 boolean startedNewSession = !isActivelyListeningState(stateBefore);
                 String mode = RamblerEnhancementsSettings.readSpacebarLongPressMode(ctx);
                 if (startedNewSession
@@ -332,6 +359,7 @@ public final class RamblerSpacebarTrigger {
                 && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             RamblerPostDictationUndoChip.rememberKeyboardView(keyboardView);
             RamblerPostDictationUndoChip.onKeyboardKeyTouchDown(keyboardView, event);
+            suppressSamsungSpacebarLongPressOnDown(keyboardView);
         } else if (event != null && event.getActionMasked() == MotionEvent.ACTION_UP) {
             RamblerPostDictationByok.onKeyboardKeyTouchUp();
         }
@@ -964,6 +992,116 @@ public final class RamblerSpacebarTrigger {
             }
         }
         return null;
+    }
+
+    /**
+     * Prevents GboardSamsung's {@code GboardSpacebarGestureRuntime} 300ms cursor-control veil timer
+     * (which is also pulled in by GboardSamsung's Cursor Magnifier and Shift Case Cycling patches
+     * even when Samsung Spacebar Gestures is excluded) from hijacking Spacebar long-press while
+     * Rambler's Hold-spacebar-to-dictate setting is enabled.
+     *
+     * <p>Cancels only {@code pendingLongPress} on {@code ACTION_DOWN} so Shift Case Cycling and
+     * quick horizontal spacebar language swipes keep working. Once Rambler actually triggers,
+     * {@link #resetSamsungSpacebarRuntime} clears {@code SPACE_TRACKING} so directional hold
+     * gestures (slide up to lock, left to cancel, right to pause) are never intercepted.</p>
+     */
+    private static void suppressSamsungSpacebarLongPressOnDown(ViewGroup keyboardView) {
+        if (samsungSpacebarResolved && cachedSamsungSpacebarClass == null) {
+            return;
+        }
+        try {
+            Context ctx = resolveContext(null);
+            if (ctx == null && keyboardView != null) {
+                ctx = keyboardView.getContext();
+                seedAppContext(ctx);
+            }
+            if (ctx == null
+                    || !RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(ctx)) {
+                return;
+            }
+            Class<?> cls = resolveSamsungSpacebarClass(keyboardView);
+            if (cls == null) {
+                return;
+            }
+            Field activeRefField = cachedSamsungActiveSessionField;
+            Method cancelMethod = cachedSamsungCancelLongPressMethod;
+            if (activeRefField != null && cancelMethod != null) {
+                Object ref = activeRefField.get(null);
+                Object session = (ref instanceof WeakReference<?>)
+                        ? ((WeakReference<?>) ref).get()
+                        : null;
+                if (session != null) {
+                    cancelMethod.invoke(null, session);
+                }
+                return;
+            }
+            Method resetMethod = cachedSamsungResetMethod;
+            if (resetMethod != null) {
+                resetMethod.invoke(null);
+            }
+        } catch (Throwable err) {
+            logWarningSafely("Failed to suppress Samsung spacebar long-press timer", err);
+        }
+    }
+
+    private static void resetSamsungSpacebarRuntime(Object classLoaderHint) {
+        if (samsungSpacebarResolved && cachedSamsungSpacebarClass == null) {
+            return;
+        }
+        try {
+            Class<?> cls = resolveSamsungSpacebarClass(classLoaderHint);
+            if (cls == null) {
+                return;
+            }
+            Method resetMethod = cachedSamsungResetMethod;
+            if (resetMethod != null) {
+                resetMethod.invoke(null);
+            }
+        } catch (Throwable err) {
+            logWarningSafely("Failed to reset Samsung spacebar gesture runtime", err);
+        }
+    }
+
+    private static Class<?> resolveSamsungSpacebarClass(Object classLoaderHint) {
+        if (samsungSpacebarResolved) {
+            return cachedSamsungSpacebarClass;
+        }
+        Class<?> found = null;
+        String name = samsungSpacebarClassName;
+        ClassLoader primary = classLoaderHint != null
+                ? classLoaderHint.getClass().getClassLoader()
+                : null;
+        if (primary != null) {
+            try {
+                found = Class.forName(name, false, primary);
+            } catch (Throwable ignored) {
+                // Fall back to our own classloader below.
+            }
+        }
+        if (found == null) {
+            try {
+                found = Class.forName(name, false, RamblerSpacebarTrigger.class.getClassLoader());
+            } catch (Throwable ignored) {
+                // Not running alongside GboardSamsung's spacebar gesture runtime.
+            }
+        }
+        if (found != null) {
+            cachedSamsungActiveSessionField = findField(found, "activeSessionRef");
+            Method cancel = null;
+            for (Method m : found.getDeclaredMethods()) {
+                if ("cancelPendingLongPress".equals(m.getName())
+                        && m.getParameterTypes().length == 1) {
+                    m.setAccessible(true);
+                    cancel = m;
+                    break;
+                }
+            }
+            cachedSamsungCancelLongPressMethod = cancel;
+            cachedSamsungResetMethod = findMethod(found, "reset");
+        }
+        cachedSamsungSpacebarClass = found;
+        samsungSpacebarResolved = true;
+        return found;
     }
 
     private static void logWarningSafely(String message, Throwable err) {

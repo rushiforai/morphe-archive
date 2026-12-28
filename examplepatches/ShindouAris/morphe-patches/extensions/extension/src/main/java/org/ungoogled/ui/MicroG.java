@@ -17,15 +17,15 @@ import android.os.Bundle;
  * every Play services name in Maps' code and manifest at microG's package, and the
  * manifest tells microG which app to vouch for (the stock package and certificate).
  *
- * Two microG apps are in use and both install as app.revanced.android.gms:
- * ReVanced GmsCore answers Google's own service actions, MicroG-RE renamed some of
- * them under app.revanced -- the location service among them -- so that one is
- * picked at runtime.
+ * Morphe MicroG 8 uses its own package, account type and location actions.
+ * Resolve both service action variants against the configured package.
  */
 public final class MicroG {
-    static final String PACKAGE = "app.revanced.android.gms";
+    private static final String VENDOR = "app.morphe";
+    static final String PACKAGE = VENDOR + ".android.gms";
+    static final String LOCATION_PREFIX = VENDOR + ".android.location.";
     static final String GOOGLE_LOCATION_ACTION = "com.google.android.location.internal.GoogleLocationManagerService.START";
-    static final String RENAMED_LOCATION_ACTION = "app.revanced.android.location.internal.GoogleLocationManagerService.START";
+    static final String RENAMED_LOCATION_ACTION = LOCATION_PREFIX + "internal.GoogleLocationManagerService.START";
     private static final String DOWNLOAD = "https://github.com/MorpheApp/MicroG-RE/releases";
 
     private static boolean tracked, asked;
@@ -38,7 +38,7 @@ public final class MicroG {
         String message(boolean original) {
             return String.format(Vi.t(this == MISSING
                     ? "Maps was patched for %s. Install it to sign in."
-                    : "%s is disabled. Enable it to sign in."), original ? "microG" : "microG-RE");
+                    : "%s is disabled. Enable it to sign in."), original ? "microG" : "Morphe MicroG-RE 8.0.0+");
         }
     }
 
@@ -81,7 +81,7 @@ public final class MicroG {
 
     /**
      * In place of a Play services client's service action, for the services MicroG-RE answers
-     * only under app.revanced names -- Location sharing's reporter and location reporting
+     * only under app.morphe names -- Location sharing's reporter and location reporting
      * (issue #30): the name the installed microG answers, Google's own first (ReVanced GmsCore).
      */
     public static String serviceAction(String google) {
@@ -118,7 +118,7 @@ public final class MicroG {
 
     /**
      * In place of a Play services screen's action, for the screens MicroG-RE opens only under
-     * app.revanced names -- Location sharing's settings, behind the gear on its screen and in
+     * app.morphe names -- Location sharing's settings, behind the gear on its screen and in
      * Settings (issue #30): the name the installed microG answers, Google's own first.
      */
     public static String activityAction(String google) {
@@ -393,7 +393,7 @@ public final class MicroG {
         ((Application) app).registerActivityLifecycleCallbacks(new MissingNotice());
     }
 
-    private static final String KEY_QUIET_MISSING = "microg_quiet_missing";
+    private static final String KEY_QUIET_MISSING = "microg_quiet_missing_" + PACKAGE;
 
     /**
      * When the main screen first shows, once per launch: say so if microG is missing. Maps

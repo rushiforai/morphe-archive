@@ -1,0 +1,585 @@
+scope,coordinate_or_path,resolved,stable_candidate,decision
+host,androidx.databinding:databinding-common,9.5.3,9.5.3,match
+host,androidx.databinding:databinding-compiler-common,9.5.3,9.5.3,match
+host,antlr:antlr,2.7.7,2.7.6,not an upgrade
+host,com.android:signflinger,9.5.3,9.5.3,match
+host,com.android:zipflinger,9.5.3,9.5.3,match
+host,com.android.databinding:baseLibrary,9.5.3,9.5.3,match
+host,com.android.tools:annotations,32.5.3,32.5.3,match
+host,com.android.tools:common,32.5.3,32.5.3,match
+host,com.android.tools:dvlib,32.5.3,32.5.3,match
+host,com.android.tools:play-sdk-proto,32.5.3,32.5.3,match
+host,com.android.tools:r8,9.6.3,9.6.3,match
+host,com.android.tools:repository,32.5.3,32.5.3,match
+host,com.android.tools:sdk-common,32.5.3,32.5.3,match
+host,com.android.tools:sdklib,32.5.3,32.5.3,match
+host,com.android.tools.analytics-library:crash,32.5.3,32.5.3,match
+host,com.android.tools.analytics-library:protos,32.5.3,32.5.3,match
+host,com.android.tools.analytics-library:shared,32.5.3,32.5.3,match
+host,com.android.tools.analytics-library:tracker,32.5.3,32.5.3,match
+host,com.android.tools.androidtest:android-test-engine,1.0.8,1.0.8,match
+host,com.android.tools.androidtest:android-test-engine-result-listener,1.0.8,1.0.8,match
+host,com.android.tools.androidtest:test-result-event-proto,1.0.8,1.0.8,match
+host,com.android.tools.androidtest:test-result-proto,1.0.8,1.0.8,match
+host,com.android.tools.build:aapt2-proto,9.5.3-16666295,9.5.3-16666295,match
+host,com.android.tools.build:aaptcompiler,9.5.3,9.5.3,match
+host,com.android.tools.build:apksig,9.1.1,9.5.3,owner/ABI hold
+host,com.android.tools.build:apksig,9.5.3,9.5.3,match
+host,com.android.tools.build:apkzlib,9.1.1,9.5.3,owner/ABI hold
+host,com.android.tools.build:apkzlib,9.5.3,9.5.3,match
+host,com.android.tools.build:builder,9.5.3,9.5.3,match
+host,com.android.tools.build:builder-model,9.5.3,9.5.3,match
+host,com.android.tools.build:builder-test-api,9.5.3,9.5.3,match
+host,com.android.tools.build:bundletool,1.18.3,1.18.3,match
+host,com.android.tools.build:gradle,9.5.3,9.5.3,match
+host,com.android.tools.build:gradle-api,9.5.3,9.5.3,match
+host,com.android.tools.build:gradle-common-api,9.5.3,9.5.3,match
+host,com.android.tools.build:gradle-settings-api,9.5.3,9.5.3,match
+host,com.android.tools.build:manifest-merger,32.5.3,32.5.3,match
+host,com.android.tools.build.jetifier:jetifier-core,1.0.0-beta10,0.0.1,not an upgrade
+host,com.android.tools.build.jetifier:jetifier-processor,1.0.0-beta10,0.0.1,not an upgrade
+host,com.android.tools.ddms:ddmlib,32.5.3,32.5.3,match
+host,com.android.tools.external.com-intellij:intellij-core,32.5.3,32.5.3,match
+host,com.android.tools.external.com-intellij:kotlin-compiler,32.5.3,32.5.3,match
+host,com.android.tools.external.org-jetbrains:uast,32.5.3,32.5.3,match
+host,com.android.tools.layoutlib:layoutlib-api,32.5.3,32.5.3,match
+host,com.android.tools.lint:lint,32.5.3,32.5.3,match
+host,com.android.tools.lint:lint-api,32.5.3,32.5.3,match
+host,com.android.tools.lint:lint-checks,32.5.3,32.5.3,match
+host,com.android.tools.lint:lint-gradle,32.5.3,32.5.3,match
+host,com.android.tools.lint:lint-model,32.5.3,32.5.3,match
+host,com.android.tools.lint:lint-typedef-remover,32.5.3,32.5.3,match
+host,com.android.tools.smali:smali,3.0.10,3.0.10,match
+host,com.android.tools.smali:smali-baksmali,3.0.10,3.0.10,match
+host,com.android.tools.smali:smali-dexlib2,3.0.10,3.0.10,match
+host,com.android.tools.smali:smali-util,3.0.10,3.0.10,match
+host,com.android.tools.utp:gradle-work-action,32.5.3,32.5.3,match
+host,com.android.tools.utp:gradle-work-action-api,32.5.3,32.5.3,match
+host,com.github.MorpheApp:ARSCLib,07bc67108b,,no registry metadata
+host,com.github.MorpheApp.smali:smali,a68ae1212f,,no registry metadata
+host,com.github.MorpheApp.smali:smali-dexlib2,a68ae1212f,,no registry metadata
+host,com.github.MorpheApp.smali:smali-util,a68ae1212f,,no registry metadata
+host,com.google.auto.value:auto-value-annotations,1.11.1,1.11.1,match
+host,com.google.code.findbugs:jsr305,3.0.2,3.0.2,match
+host,com.google.code.gson:gson,2.15.0,2.15.0,match
+host,com.google.crypto.tink:tink,1.7.0,1.24.0,owner/ABI hold
+host,com.google.dagger:dagger,2.28.3,2.61,owner/ABI hold
+host,com.google.errorprone:error_prone_annotations,2.52.0,2.54.0,owner/ABI hold
+host,com.google.errorprone:error_prone_annotations,2.54.0,2.54.0,match
+host,com.google.flatbuffers:flatbuffers-java,1.12.0,25.2.10,owner/ABI hold
+host,com.google.guava:failureaccess,1.0.3,1.0.3,match
+host,com.google.guava:guava,33.8.0-jre,33.8.0-jre,match
+host,com.google.guava:listenablefuture,9999.0-empty-to-avoid-conflict-with-guava,9999.0-empty-to-avoid-conflict-with-guava,match
+host,com.google.j2objc:j2objc-annotations,3.1,3.1,match
+host,com.google.jimfs:jimfs,1.3.2,1.3.2,match
+host,com.google.protobuf:protobuf-java,3.25.5,4.37.1,owner/ABI hold
+host,com.google.protobuf:protobuf-java,3.25.9,4.37.1,owner/ABI hold
+host,com.google.protobuf:protobuf-java-util,3.25.9,4.37.1,owner/ABI hold
+host,com.googlecode.juniversalchardet:juniversalchardet,1.0.3,1.0.3,match
+host,com.squareup:javapoet,1.13.0,1.13.0,match
+host,com.squareup:javawriter,2.5.1,2.5.1,match
+host,com.sun.istack:istack-commons-runtime,3.0.8,4.2.1,owner/ABI hold
+host,com.sun.xml.fastinfoset:FastInfoset,1.2.16,2.1.2,owner/ABI hold
+host,commons-codec:commons-codec,1.23.0,1.23.0,match
+host,commons-io:commons-io,2.22.0,2.22.0,match
+host,commons-logging:commons-logging,1.4.0,1.4.0,match
+host,io.github.morpheapp:morphe-patcher,2.9.1,2.9.1,match
+host,jakarta.activation:jakarta.activation-api,1.2.1,2.1.4,owner/ABI hold
+host,jakarta.xml.bind:jakarta.xml.bind-api,2.3.2,4.0.6,owner/ABI hold
+host,javax.inject:javax.inject,1,1,match
+host,net.java.dev.jna:jna,5.19.1,5.19.1,match
+host,net.java.dev.jna:jna,5.6.0,5.19.1,owner/ABI hold
+host,net.java.dev.jna:jna-platform,5.19.1,5.19.1,match
+host,net.java.dev.jna:jna-platform,5.6.0,5.19.1,owner/ABI hold
+host,net.sf.jopt-simple:jopt-simple,4.9,5.0.4,owner/ABI hold
+host,net.sf.kxml:kxml2,2.3.0,2.2.2,not an upgrade
+host,org.antlr:ST4,4.3.1,4.3.4,owner/ABI hold
+host,org.antlr:ST4,4.3.4,4.3.4,match
+host,org.antlr:antlr,3.5.3,3.5.3,match
+host,org.antlr:antlr-runtime,3.5.3,3.5.3,match
+host,org.antlr:stringtemplate,3.2.1,4.0.2,owner/ABI hold
+host,org.apache.commons:commons-compress,1.28.0,1.28.0,match
+host,org.apache.commons:commons-lang3,3.22.0,3.22.0,match
+host,org.apache.groovy:groovy,4.0.29,6.0.2,owner/ABI hold
+host,org.apache.groovy:groovy-bom,4.0.29,6.0.2,owner/ABI hold
+host,org.apache.httpcomponents:httpclient,4.5.14,4.5.14,match
+host,org.apache.httpcomponents:httpcore,4.4.16,4.4.16,match
+host,org.apache.httpcomponents:httpmime,4.5.14,4.5.14,match
+host,org.bitbucket.b_c:jose4j,0.9.7,0.9.7,match
+host,org.bouncycastle:bcpkix-jdk18on,1.87,1.87,match
+host,org.bouncycastle:bcprov-jdk18on,1.87,1.87,match
+host,org.bouncycastle:bcutil-jdk18on,1.87,1.87,match
+host,org.checkerframework:checker-qual,2.5.8,4.5.0,owner/ABI hold
+host,org.glassfish.jaxb:jaxb-runtime,2.3.2,4.0.10,owner/ABI hold
+host,org.glassfish.jaxb:txw2,2.3.2,4.0.10,owner/ABI hold
+host,org.gradle:gradle-core,9.9.4,9.9.4,match
+host,org.jcommander:jcommander,1.85,3.0,owner/ABI hold
+host,org.jdom:jdom2,2.0.6.1,2.0.6.1,match
+host,org.jetbrains:annotations,13.0,26.1.0,owner/ABI hold
+host,org.jetbrains:annotations,23.0.0,26.1.0,owner/ABI hold
+host,org.jetbrains:annotations,26.1.0,26.1.0,match
+host,org.jetbrains.kotlin:fus-statistics-gradle-plugin,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-statistics,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-tools-api,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-tools-api,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-tools-compat,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-tools-cri-impl,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-tools-cri-impl,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-tools-impl,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-build-tools-impl,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-compiler-embeddable,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-compiler-embeddable,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-compiler-runner,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-compiler-runner,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-daemon-client,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-daemon-client,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-daemon-embeddable,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-daemon-embeddable,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-gradle-plugin,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-gradle-plugin-annotations,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-gradle-plugin-api,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-gradle-plugin-idea,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-gradle-plugin-idea-proto,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-gradle-plugins-bom,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-klib-commonizer-api,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-klib-commonizer-embeddable,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-native-utils,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-reflect,1.6.10,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-reflect,2.2.10,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-reflect,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-script-runtime,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-script-runtime,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-scripting-common,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-scripting-compiler-impl-embeddable,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-scripting-jvm,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-stdlib,2.2.10,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-stdlib,2.4.0,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-stdlib,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-stdlib-jdk7,2.2.10,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-stdlib-jdk8,2.2.10,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-tooling-core,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-util-io,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-util-klib,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlin:kotlin-util-klib-metadata,2.4.21,2.5.0,owner/ABI hold
+host,org.jetbrains.kotlinx:kotlinx-coroutines-bom,1.10.2,1.11.0,owner/ABI hold
+host,org.jetbrains.kotlinx:kotlinx-coroutines-bom,1.9.0,1.11.0,owner/ABI hold
+host,org.jetbrains.kotlinx:kotlinx-coroutines-core,1.10.2,1.11.0,owner/ABI hold
+host,org.jetbrains.kotlinx:kotlinx-coroutines-core,1.9.0,1.11.0,owner/ABI hold
+host,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm,1.10.2,1.11.0,owner/ABI hold
+host,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm,1.8.0,1.11.0,owner/ABI hold
+host,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm,1.9.0,1.11.0,owner/ABI hold
+host,org.json:json,20261213,20261213,match
+host,org.jspecify:jspecify,1.0.1,1.0.1,match
+host,org.junit:junit-bom,6.1.3,6.1.3,match
+host,org.junit.platform:junit-platform-commons,6.1.3,6.1.3,match
+host,org.junit.platform:junit-platform-engine,6.1.3,6.1.3,match
+host,org.junit.platform:junit-platform-launcher,6.1.3,6.1.3,match
+host,org.jvnet.staxex:stax-ex,1.8.1,2.1.0,owner/ABI hold
+host,org.opentest4j:opentest4j,1.3.0,1.3.0,match
+host,org.ow2.asm:asm,9.11.1,9.11.1,match
+host,org.ow2.asm:asm-analysis,9.11.1,9.11.1,match
+host,org.ow2.asm:asm-commons,9.11.1,9.11.1,match
+host,org.ow2.asm:asm-tree,9.11.1,9.11.1,match
+host,org.ow2.asm:asm-util,9.11.1,9.11.1,match
+host,org.slf4j:slf4j-api,1.7.36,2.0.20,owner/ABI hold
+host,org.tensorflow:tensorflow-lite-metadata,0.2.0,0.5.0,owner/ABI hold
+host,software.morphe:morphe-patches-gradle-plugin,2.3.1,,no registry metadata
+Cast,androidx.activity:activity,1.13.1,1.13.1,match
+Cast,androidx.activity:activity-ktx,1.13.1,1.13.1,match
+Cast,androidx.annotation:annotation-experimental,1.6.0,1.6.0,match
+Cast,androidx.annotation:annotation-jvm,1.11.0,1.11.0,match
+Cast,androidx.appcompat:appcompat,1.8.0,1.8.0,match
+Cast,androidx.appcompat:appcompat-resources,1.8.0,1.8.0,match
+Cast,androidx.arch.core:core-common,2.2.0,2.2.0,match
+Cast,androidx.arch.core:core-runtime,2.2.0,2.2.0,match
+Cast,androidx.collection:collection-jvm,1.7.0,1.7.0,match
+Cast,androidx.compose.runtime:runtime-annotation,1.13.1,1.13.1,match
+Cast,androidx.concurrent:concurrent-futures,1.3.0,1.3.0,match
+Cast,androidx.core:core,1.20.0,1.20.0,match
+Cast,androidx.core:core-ktx,1.20.0,1.20.0,match
+Cast,androidx.core:core-viewtree,1.0.0,1.0.0,match
+Cast,androidx.cursoradapter:cursoradapter,1.0.0,1.0.0,match
+Cast,androidx.customview:customview,1.2.0,1.2.0,match
+Cast,androidx.customview:customview-poolingcontainer,1.1.0,1.1.0,match
+Cast,androidx.documentfile:documentfile,1.1.0,1.1.0,match
+Cast,androidx.drawerlayout:drawerlayout,1.2.0,1.2.0,match
+Cast,androidx.emoji2:emoji2,1.7.0,1.7.0,match
+Cast,androidx.emoji2:emoji2-views-helper,1.7.0,1.7.0,match
+Cast,androidx.fragment:fragment,1.9.2,1.9.2,match
+Cast,androidx.interpolator:interpolator,1.0.0,1.0.0,match
+Cast,androidx.legacy:legacy-support-core-utils,1.0.0,1.0.0,match
+Cast,androidx.lifecycle:lifecycle-common,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-livedata,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-livedata-core,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-livedata-core-ktx,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-process,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-runtime,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-runtime-ktx,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-viewmodel,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-viewmodel-ktx,2.11.1,2.11.1,match
+Cast,androidx.lifecycle:lifecycle-viewmodel-savedstate,2.11.1,2.11.1,match
+Cast,androidx.loader:loader,1.2.0,1.2.0,match
+Cast,androidx.localbroadcastmanager:localbroadcastmanager,1.1.0,1.1.0,match
+Cast,androidx.media:media,1.8.0,1.8.0,match
+Cast,androidx.mediarouter:mediarouter,1.9.1,1.9.1,match
+Cast,androidx.navigationevent:navigationevent,1.2.0,1.2.0,match
+Cast,androidx.palette:palette,1.1.0,1.1.0,match
+Cast,androidx.print:print,1.1.0,1.1.0,match
+Cast,androidx.profileinstaller:profileinstaller,1.4.1,1.4.1,match
+Cast,androidx.recyclerview:recyclerview,1.4.0,1.4.0,match
+Cast,androidx.resourceinspection:resourceinspection-annotation,1.0.1,1.0.1,match
+Cast,androidx.savedstate:savedstate,1.5.0,1.5.0,match
+Cast,androidx.savedstate:savedstate-ktx,1.5.0,1.5.0,match
+Cast,androidx.startup:startup-runtime,1.2.0,1.2.0,match
+Cast,androidx.tracing:tracing,2.0.5,2.0.5,match
+Cast,androidx.vectordrawable:vectordrawable,1.2.0,1.2.0,match
+Cast,androidx.vectordrawable:vectordrawable-animated,1.2.0,1.2.0,match
+Cast,androidx.versionedparcelable:versionedparcelable,1.2.1,1.2.1,match
+Cast,androidx.viewpager:viewpager,1.1.0,1.1.0,match
+Cast,com.google.android.datatransport:transport-api,5.0.0,5.0.0,match
+Cast,com.google.android.datatransport:transport-backend-cct,5.0.1,5.0.1,match
+Cast,com.google.android.datatransport:transport-runtime,5.0.1,5.0.1,match
+Cast,com.google.android.gms:play-services-base,18.11.1,18.11.1,match
+Cast,com.google.android.gms:play-services-basement,18.12.1,18.12.1,match
+Cast,com.google.android.gms:play-services-cast,23.0.0,23.0.0,match
+Cast,com.google.android.gms:play-services-cast-framework,23.0.0,23.0.0,match
+Cast,com.google.android.gms:play-services-flags,18.1.0,18.1.0,match
+Cast,com.google.android.gms:play-services-tasks,18.4.1,18.4.1,match
+Cast,com.google.firebase:firebase-encoders,18.0.0,18.0.0,match
+Cast,com.google.firebase:firebase-encoders-json,19.0.0,19.0.0,match
+Cast,com.google.firebase:firebase-encoders-proto,17.0.0,17.0.0,match
+Cast,com.google.guava:listenablefuture,1.0,9999.0-empty-to-avoid-conflict-with-guava,keep real class; candidate is empty artifact
+Cast,javax.inject:javax.inject,1,1,match
+Cast,org.jetbrains:annotations,26.1.0,26.1.0,match
+Cast,org.jetbrains.kotlin:kotlin-stdlib,2.5.0,2.5.0,match
+Cast,org.jetbrains.kotlinx:kotlinx-coroutines-android,1.11.0,1.11.0,match
+Cast,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm,1.11.0,1.11.0,match
+Cast,org.jetbrains.kotlinx:kotlinx-serialization-core,1.13.0,1.13.0,match
+Cast,org.jspecify:jspecify,1.0.1,1.0.1,match
+Material,androidx.activity:activity,1.13.1,1.13.1,match
+Material,androidx.activity:activity-ktx,1.13.1,1.13.1,match
+Material,androidx.annotation:annotation-experimental,1.6.0,1.6.0,match
+Material,androidx.annotation:annotation-jvm,1.11.0,1.11.0,match
+Material,androidx.appcompat:appcompat,1.8.0,1.8.0,match
+Material,androidx.appcompat:appcompat-resources,1.8.0,1.8.0,match
+Material,androidx.arch.core:core-common,2.2.0,2.2.0,match
+Material,androidx.arch.core:core-runtime,2.2.0,2.2.0,match
+Material,androidx.cardview:cardview,1.0.0,1.0.0,match
+Material,androidx.collection:collection-jvm,1.7.0,1.7.0,match
+Material,androidx.compose.runtime:runtime-annotation-android,1.13.1,1.13.1,match
+Material,androidx.concurrent:concurrent-futures,1.3.0,1.3.0,match
+Material,androidx.constraintlayout:constraintlayout,2.2.2,2.2.2,match
+Material,androidx.coordinatorlayout:coordinatorlayout,1.4.0,1.4.0,match
+Material,androidx.core:core,1.20.0,1.20.0,match
+Material,androidx.core:core-ktx,1.20.0,1.20.0,match
+Material,androidx.core:core-viewtree,1.0.0,1.0.0,match
+Material,androidx.cursoradapter:cursoradapter,1.0.0,1.0.0,match
+Material,androidx.customview:customview,1.2.0,1.2.0,match
+Material,androidx.customview:customview-poolingcontainer,1.1.0,1.1.0,match
+Material,androidx.drawerlayout:drawerlayout,1.2.0,1.2.0,match
+Material,androidx.dynamicanimation:dynamicanimation,1.1.0,1.1.0,match
+Material,androidx.emoji2:emoji2,1.7.0,1.7.0,match
+Material,androidx.emoji2:emoji2-views-helper,1.7.0,1.7.0,match
+Material,androidx.fragment:fragment,1.9.2,1.9.2,match
+Material,androidx.graphics:graphics-shapes-android,1.1.0,1.1.0,match
+Material,androidx.interpolator:interpolator,1.0.0,1.0.0,match
+Material,androidx.lifecycle:lifecycle-common-jvm,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-livedata,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-livedata-core,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-livedata-core-ktx,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-process,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-runtime-android,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-runtime-ktx-android,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-viewmodel-android,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-viewmodel-ktx,2.11.1,2.11.1,match
+Material,androidx.lifecycle:lifecycle-viewmodel-savedstate-android,2.11.1,2.11.1,match
+Material,androidx.loader:loader,1.2.0,1.2.0,match
+Material,androidx.navigationevent:navigationevent-android,1.2.0,1.2.0,match
+Material,androidx.profileinstaller:profileinstaller,1.4.1,1.4.1,match
+Material,androidx.recyclerview:recyclerview,1.4.0,1.4.0,match
+Material,androidx.resourceinspection:resourceinspection-annotation,1.0.1,1.0.1,match
+Material,androidx.savedstate:savedstate-android,1.5.0,1.5.0,match
+Material,androidx.savedstate:savedstate-ktx,1.5.0,1.5.0,match
+Material,androidx.startup:startup-runtime,1.2.0,1.2.0,match
+Material,androidx.tracing:tracing-android,2.0.5,2.0.5,match
+Material,androidx.transition:transition,1.7.2,1.7.2,match
+Material,androidx.vectordrawable:vectordrawable,1.2.0,1.2.0,match
+Material,androidx.vectordrawable:vectordrawable-animated,1.2.0,1.2.0,match
+Material,androidx.versionedparcelable:versionedparcelable,1.2.1,1.2.1,match
+Material,androidx.viewpager:viewpager,1.1.0,1.1.0,match
+Material,androidx.viewpager2:viewpager2,1.1.0,1.1.0,match
+Material,com.google.android.material:material,1.14.0,1.14.0,match
+Material,com.google.errorprone:error_prone_annotations,2.54.0,2.54.0,match
+Material,org.jetbrains:annotations,26.1.0,26.1.0,match
+Material,org.jetbrains.kotlin:kotlin-stdlib,2.5.0,2.5.0,match
+Material,org.jetbrains.kotlinx:kotlinx-coroutines-android,1.11.0,1.11.0,match
+Material,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm,1.11.0,1.11.0,match
+Media3,androidx.media3:media3-common,1.11.2,1.11.2,match
+Media3,androidx.media3:media3-container,1.11.2,1.11.2,match
+Media3,androidx.media3:media3-database,1.11.2,1.11.2,match
+Media3,androidx.media3:media3-datasource,1.11.2,1.11.2,match
+Media3,androidx.media3:media3-decoder,1.11.2,1.11.2,match
+Media3,androidx.media3:media3-exoplayer,1.11.2,1.11.2,match
+Media3,androidx.media3:media3-exoplayer-hls,1.11.2,1.11.2,match
+Media3,androidx.media3:media3-extractor,1.11.2,1.11.2,match
+Network,androidx.annotation:annotation-jvm,1.11.0,1.11.0,match
+Network,com.squareup.okhttp3:okhttp-android,5.5.1,5.5.1,match
+Network,com.squareup.okio:okio-jvm,3.19.0,3.19.0,match
+Network,org.jetbrains.kotlin:kotlin-stdlib,2.5.0,2.5.0,match
+npm-transitive,node_modules/@babel/code-frame,7.29.20,8.1.8,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@babel/helper-validator-identifier,7.29.20,8.1.8,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@colors/colors,1.5.0,1.6.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@conventional-changelog/template,1.4.2,1.4.2,match
+npm-transitive,node_modules/@octokit/auth-token,6.0.0,6.0.0,match
+npm-transitive,node_modules/@octokit/core,7.0.8,7.0.8,match
+npm-transitive,node_modules/@octokit/endpoint,11.0.6,11.0.6,match
+npm-transitive,node_modules/@octokit/graphql,9.0.6,9.0.6,match
+npm-transitive,node_modules/@octokit/openapi-types,29.0.1,30.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@octokit/plugin-paginate-rest,16.0.0,16.0.0,match
+npm-transitive,node_modules/@octokit/plugin-retry,8.1.1,8.1.1,match
+npm-transitive,node_modules/@octokit/plugin-retry/node_modules/@octokit/openapi-types,28.0.0,30.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@octokit/plugin-retry/node_modules/@octokit/types,17.0.0,19.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@octokit/plugin-throttling,11.0.5,11.0.5,match
+npm-transitive,node_modules/@octokit/plugin-throttling/node_modules/@octokit/openapi-types,28.0.0,30.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@octokit/plugin-throttling/node_modules/@octokit/types,17.0.0,19.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@octokit/request,10.0.19,10.0.19,match
+npm-transitive,node_modules/@octokit/request-error,7.1.2,7.1.2,match
+npm-transitive,node_modules/@octokit/types,18.0.0,19.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@sec-ant/readable-stream,0.4.1,0.7.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@semantic-release/commit-analyzer,14.0.0,14.0.0,match
+npm-transitive,node_modules/@semantic-release/core,1.0.0,1.0.0,match
+npm-transitive,node_modules/@semantic-release/error,4.0.0,4.0.0,match
+npm-direct,node_modules/@semantic-release/exec,8.0.1,8.0.1,match
+npm-transitive,node_modules/@semantic-release/exec/node_modules/aggregate-error,3.1.0,5.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@semantic-release/exec/node_modules/clean-stack,2.2.0,7.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@semantic-release/exec/node_modules/indent-string,4.0.0,6.0.0,no newer stable satisfying all parent/override ranges
+npm-direct,node_modules/@semantic-release/git,12.0.0,12.0.0,match
+npm-transitive,node_modules/@semantic-release/github,13.0.2,13.0.2,match
+npm-transitive,node_modules/@semantic-release/release-notes-generator,15.0.1,15.0.1,match
+npm-transitive,node_modules/@simple-libs/stream-utils,2.0.1,2.0.1,match
+npm-transitive,node_modules/@sindresorhus/is,4.6.0,8.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/@sindresorhus/merge-streams,4.0.0,4.0.0,match
+npm-transitive,node_modules/@types/normalize-package-data,2.4.4,2.4.4,match
+npm-transitive,node_modules/agent-base,9.0.1,9.0.1,match
+npm-transitive,node_modules/aggregate-error,5.1.0,5.1.0,match
+npm-transitive,node_modules/ansi-escapes,7.3.0,7.3.0,match
+npm-transitive,node_modules/ansi-regex,6.6.0,6.6.0,match
+npm-transitive,node_modules/ansi-styles,6.2.3,7.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/any-promise,1.3.0,1.3.0,match
+npm-transitive,node_modules/argparse,2.0.1,3.0.5,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/argue-cli,3.2.1,3.2.1,match
+npm-transitive,node_modules/argv-formatter,1.0.0,1.0.0,match
+npm-transitive,node_modules/before-after-hook,4.0.0,4.0.0,match
+npm-transitive,node_modules/bottleneck,2.19.5,2.19.5,match
+npm-transitive,node_modules/braces,3.0.3,3.0.3,match
+npm-transitive,node_modules/chalk,5.6.2,6.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/char-regex,1.0.2,2.0.2,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/clean-stack,5.3.0,7.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cli-highlight,2.1.11,2.1.11,match
+npm-transitive,node_modules/cli-highlight/node_modules/ansi-styles,4.3.0,7.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cli-highlight/node_modules/chalk,4.1.2,6.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cli-highlight/node_modules/cliui,7.0.4,9.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cli-highlight/node_modules/wrap-ansi,7.0.0,11.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cli-highlight/node_modules/yargs,16.2.2,18.2.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cli-highlight/node_modules/yargs-parser,20.2.9,22.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cli-table3,0.6.5,0.6.5,match
+npm-transitive,node_modules/cliui,9.0.1,9.0.1,match
+npm-transitive,node_modules/cliui/node_modules/emoji-regex,10.6.0,11.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cliui/node_modules/string-width,7.2.0,9.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cliui/node_modules/strip-ansi,7.2.0,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/color-convert,2.0.1,3.1.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/color-name,1.1.4,2.1.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/content-type,3.1.1,3.1.1,match
+npm-transitive,node_modules/conventional-changelog-angular,9.4.3,9.4.3,match
+npm-direct,node_modules/conventional-changelog-conventionalcommits,10.4.3,10.4.3,match
+npm-direct,node_modules/conventional-changelog-writer,9.3.0,9.3.0,match
+npm-direct,node_modules/conventional-commits-filter,6.0.1,6.0.1,match
+npm-direct,node_modules/conventional-commits-parser,7.1.6,7.1.6,match
+npm-transitive,node_modules/convert-hrtime,5.0.0,5.0.0,match
+npm-transitive,node_modules/core-util-is,1.0.3,1.0.3,match
+npm-transitive,node_modules/cosmiconfig,10.0.1,10.0.1,match
+npm-transitive,node_modules/cross-spawn,7.1.2,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/cross-spawn/node_modules/path-key,3.1.1,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/debug,4.4.3,4.4.3,match
+npm-transitive,node_modules/dir-glob,3.0.1,3.0.1,match
+npm-transitive,node_modules/duplexer2,0.1.4,0.1.4,match
+npm-transitive,node_modules/emoji-regex,8.0.0,11.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/emojilib,2.4.0,4.0.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/env-ci,11.2.0,11.2.0,match
+npm-transitive,node_modules/env-ci/node_modules/execa,8.0.1,10.2.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/env-ci/node_modules/get-stream,8.0.1,9.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/env-ci/node_modules/human-signals,5.0.0,8.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/env-ci/node_modules/is-stream,3.0.0,4.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/env-ci/node_modules/npm-run-path,5.3.0,6.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/env-ci/node_modules/strip-final-newline,3.0.0,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/env-paths,2.2.1,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/environment,1.1.0,1.1.0,match
+npm-transitive,node_modules/error-ex,1.3.4,1.3.4,match
+npm-transitive,node_modules/escalade,3.2.0,3.2.0,match
+npm-transitive,node_modules/escape-string-regexp,5.0.0,5.0.0,match
+npm-transitive,node_modules/execa,10.2.1,10.2.1,match
+npm-transitive,node_modules/execa/node_modules/get-stream,9.0.1,9.0.1,match
+npm-transitive,node_modules/figures,6.1.0,6.1.0,match
+npm-transitive,node_modules/fill-range,7.1.1,7.1.1,match
+npm-transitive,node_modules/find-up,2.1.0,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/find-up-simple,1.0.1,1.0.1,match
+npm-transitive,node_modules/find-versions,6.0.0,6.0.0,match
+npm-transitive,node_modules/fs-extra,11.4.1,11.4.1,match
+npm-transitive,node_modules/function-timeout,1.0.2,1.0.2,match
+npm-transitive,node_modules/get-caller-file,2.0.5,2.0.5,match
+npm-transitive,node_modules/get-east-asian-width,1.7.0,1.7.0,match
+npm-transitive,node_modules/get-stream,6.0.1,9.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/git-log-parser,1.2.2,2.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/graceful-fs,4.2.12,4.2.12,match
+npm-transitive,node_modules/has-flag,4.0.0,5.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/highlight.js,10.7.3,11.13.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/hook-std,4.0.0,4.0.0,match
+npm-transitive,node_modules/hosted-git-info,10.1.1,10.1.1,match
+npm-transitive,node_modules/http-proxy-agent,9.1.1,9.1.1,match
+npm-transitive,node_modules/https-proxy-agent,9.1.1,9.1.1,match
+npm-transitive,node_modules/human-signals,8.0.1,8.0.1,match
+npm-transitive,node_modules/import-from-esm,2.0.0,2.0.0,match
+npm-transitive,node_modules/import-meta-resolve,4.2.0,4.2.0,match
+npm-transitive,node_modules/indent-string,5.0.0,6.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/index-to-position,1.2.0,1.2.0,match
+npm-transitive,node_modules/inherits,2.0.4,2.0.4,match
+npm-transitive,node_modules/is-arrayish,0.2.1,0.3.4,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/is-fullwidth-code-point,3.0.0,5.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/is-number,7.0.0,7.0.0,match
+npm-transitive,node_modules/is-plain-obj,4.1.0,4.1.0,match
+npm-transitive,node_modules/is-stream,4.0.1,4.0.1,match
+npm-transitive,node_modules/is-unicode-supported,2.1.0,2.1.0,match
+npm-transitive,node_modules/isarray,1.0.0,2.0.5,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/isexe,2.0.0,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/issue-parser,7.0.2,7.0.2,match
+npm-transitive,node_modules/java-properties,1.0.2,1.0.2,match
+npm-transitive,node_modules/js-tokens,4.0.0,10.0.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/js-yaml,4.3.2,5.6.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/json-parse-better-errors,1.0.2,1.0.2,match
+npm-transitive,node_modules/json-with-bigint,3.5.14,3.5.14,match
+npm-transitive,node_modules/jsonfile,6.2.1,6.2.1,match
+npm-transitive,node_modules/load-json-file,4.0.0,7.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/load-json-file/node_modules/parse-json,4.0.0,8.3.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/locate-path,2.0.0,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/lodash-es,4.18.1,4.18.1,match
+npm-transitive,node_modules/lodash.capitalize,4.2.1,4.2.1,match
+npm-transitive,node_modules/lodash.escaperegexp,4.1.2,4.1.2,match
+npm-transitive,node_modules/lodash.isplainobject,4.0.6,4.0.6,match
+npm-transitive,node_modules/lodash.isstring,4.0.1,4.0.1,match
+npm-transitive,node_modules/lodash.uniqby,4.7.0,4.7.0,match
+npm-transitive,node_modules/lru-cache,11.6.8,11.6.8,match
+npm-transitive,node_modules/make-asynchronous,1.1.0,2.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/marked,15.0.12,18.4.4,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/marked-terminal,7.3.1,8.0.4,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/merge-stream,2.0.0,2.0.0,match
+npm-transitive,node_modules/micromatch,4.0.8,4.0.8,match
+npm-transitive,node_modules/mime,4.1.2,4.1.2,match
+npm-transitive,node_modules/mimic-fn,4.0.0,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/ms,2.1.3,2.1.3,match
+npm-transitive,node_modules/mz,2.7.0,2.7.0,match
+npm-transitive,node_modules/node-emoji,2.2.0,2.2.0,match
+npm-transitive,node_modules/normalize-package-data,8.0.0,9.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/normalize-package-data/node_modules/hosted-git-info,9.0.3,10.1.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/npm-run-path,6.0.0,6.0.0,match
+npm-transitive,node_modules/object-assign,4.1.1,4.1.1,match
+npm-transitive,node_modules/onetime,6.0.0,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/p-each-series,3.0.0,3.0.0,match
+npm-transitive,node_modules/p-event,6.0.1,8.0.2,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/p-filter,4.1.0,4.1.0,match
+npm-transitive,node_modules/p-limit,1.3.0,7.3.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/p-locate,2.0.0,7.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/p-map,7.1.2,7.1.2,match
+npm-transitive,node_modules/p-reduce,3.0.0,3.0.0,match
+npm-transitive,node_modules/p-timeout,6.1.4,8.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/p-try,1.0.0,3.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/parse-json,8.3.0,8.3.0,match
+npm-transitive,node_modules/parse-ms,4.0.0,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/parse5,5.1.1,8.1.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/parse5-htmlparser2-tree-adapter,6.0.1,8.0.2,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/parse5-htmlparser2-tree-adapter/node_modules/parse5,6.0.1,8.1.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/path-exists,3.0.0,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/path-key,4.0.0,4.0.0,match
+npm-transitive,node_modules/path-type,4.0.0,6.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/picocolors,1.1.1,1.1.1,match
+npm-transitive,node_modules/picomatch,2.3.2,4.0.7,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/pify,3.0.0,6.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/pkg-conf,2.1.0,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/pretty-ms,9.3.1,10.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/process-nextick-args,2.0.1,2.0.1,match
+npm-transitive,node_modules/proxy-agent-negotiate,1.1.1,1.1.1,match
+npm-transitive,node_modules/read-package-up,12.0.0,12.0.0,match
+npm-transitive,node_modules/read-package-up/node_modules/type-fest,5.10.0,6.0.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/read-pkg,10.1.0,10.1.0,match
+npm-transitive,node_modules/read-pkg/node_modules/type-fest,5.10.0,6.0.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/read-pkg/node_modules/unicorn-magic,0.4.1,0.4.1,match
+npm-transitive,node_modules/readable-stream,2.3.8,4.8.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/require-directory,2.1.1,2.1.1,match
+npm-transitive,node_modules/resolve-from,5.0.0,5.0.0,match
+npm-transitive,node_modules/safe-buffer,5.1.2,5.2.1,no newer stable satisfying all parent/override ranges
+npm-direct,node_modules/semantic-release,26.0.3,26.0.3,match
+npm-transitive,node_modules/semver,7.8.6,7.8.6,match
+npm-transitive,node_modules/semver-regex,4.0.5,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/shebang-command,2.0.0,2.0.0,match
+npm-transitive,node_modules/shebang-regex,3.0.0,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signal-exit,4.1.0,4.1.0,match
+npm-transitive,node_modules/signale,1.4.0,1.4.0,match
+npm-transitive,node_modules/signale/node_modules/ansi-styles,3.2.1,7.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signale/node_modules/chalk,2.4.2,6.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signale/node_modules/color-convert,1.9.3,3.1.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signale/node_modules/color-name,1.1.3,2.1.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signale/node_modules/escape-string-regexp,1.0.5,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signale/node_modules/figures,2.0.0,6.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signale/node_modules/has-flag,3.0.0,5.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/signale/node_modules/supports-color,5.5.0,11.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/skin-tone,2.0.0,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/spawn-error-forwarder,1.0.0,1.0.0,match
+npm-transitive,node_modules/spdx-correct,3.2.0,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/spdx-exceptions,2.5.0,2.5.0,match
+npm-transitive,node_modules/spdx-expression-parse,3.0.1,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/spdx-license-ids,3.0.24,3.0.24,match
+npm-transitive,node_modules/split2,2.2.0,4.2.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/stream-combiner2,1.1.1,1.1.1,match
+npm-transitive,node_modules/string_decoder,1.1.1,1.4.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/string-width,4.2.3,9.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/strip-ansi,6.0.1,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/strip-ansi/node_modules/ansi-regex,5.0.1,6.6.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/strip-bom,3.0.0,5.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/strip-final-newline,4.0.0,4.0.0,match
+npm-transitive,node_modules/super-regex,1.1.0,1.1.0,match
+npm-transitive,node_modules/supports-color,7.2.0,11.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/supports-hyperlinks,3.2.0,5.1.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/tagged-tag,1.0.0,1.0.0,match
+npm-transitive,node_modules/thenify,3.3.1,3.3.1,match
+npm-transitive,node_modules/thenify-all,1.6.0,1.6.0,match
+npm-transitive,node_modules/through2,2.0.5,5.0.15,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/time-span,5.1.0,5.1.0,match
+npm-transitive,node_modules/tinyglobby,0.2.17,0.2.17,match
+npm-transitive,node_modules/tinyglobby/node_modules/fdir,6.5.0,6.5.0,match
+npm-transitive,node_modules/tinyglobby/node_modules/picomatch,4.0.7,4.0.7,match
+npm-transitive,node_modules/to-regex-range,5.0.1,5.0.1,match
+npm-transitive,node_modules/traverse,0.6.8,0.6.14,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/type-fest,4.41.0,6.0.3,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/undici,8.14.1,8.14.1,match
+npm-transitive,node_modules/unicode-emoji-modifier-base,1.0.0,1.0.0,match
+npm-transitive,node_modules/unicorn-magic,0.3.0,0.4.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/universal-user-agent,7.0.3,7.0.3,match
+npm-transitive,node_modules/universalify,2.0.1,2.0.1,match
+npm-transitive,node_modules/url-join,5.2.0,6.0.1,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/util-deprecate,1.0.2,1.0.2,match
+npm-transitive,node_modules/validate-npm-package-license,3.0.4,4.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/verkit,0.5.0,0.5.0,match
+npm-transitive,node_modules/web-worker,1.5.0,1.5.0,match
+npm-transitive,node_modules/which,2.0.2,7.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/which-command,0.1.0,0.1.0,match
+npm-transitive,node_modules/wrap-ansi,9.0.2,11.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/wrap-ansi/node_modules/emoji-regex,10.6.0,11.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/wrap-ansi/node_modules/string-width,7.2.0,9.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/wrap-ansi/node_modules/strip-ansi,7.2.0,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/xtend,4.0.2,4.0.2,match
+npm-transitive,node_modules/y18n,5.0.8,6.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/yargs,18.2.1,18.2.1,match
+npm-transitive,node_modules/yargs-parser,22.0.1,22.0.1,match
+npm-transitive,node_modules/yargs/node_modules/string-width,8.3.0,9.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/yargs/node_modules/strip-ansi,7.2.0,8.0.0,no newer stable satisfying all parent/override ranges
+npm-transitive,node_modules/yoctocolors,2.2.0,2.2.0,match

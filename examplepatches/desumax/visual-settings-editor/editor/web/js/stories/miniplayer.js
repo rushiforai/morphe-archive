@@ -3,6 +3,7 @@
 import "./watch.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, mine, C } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
 import { barPaint, glassNavOn, glassPaint, glassAlpha, liquid, liquidPaint } from "../scenes/nav.js";
 import { navBarStatic, navBarGlassStatic, navRoom } from "../scenes/miniplayer.js";
@@ -46,7 +47,7 @@ SCENES.miniplayer = () => {
       ${glass && bar2 ? `<div style="position:absolute;inset:0;z-index:-1">${thumb(0, "border-radius:0;height:100%;aspect-ratio:auto")}</div>` : ""}
       <div style="width:${minimal ? (bar2 ? 0 : 64) : 96}px;flex:none;display:${bar2 ? "none" : "block"};${glass && !docked ? "margin-left:6px;border-radius:10px;overflow:hidden" : ""}">${thumb(0, "border-radius:0")}</div>
       ${bar2 ? `<div style="width:8px"></div>` : ""}${ttl()}
-      ${C("miniplayer_hide_overlay_buttons", `<div style="display:flex">${minimal ? "" : `<span style="margin:6px">${ic("prev")}</span>`}<span style="margin:6px">${ic("pause", 24)}</span>${minimal ? "" : `<span style="margin:6px">${ic("next")}</span>`}<span style="margin:6px">${ic("close")}</span></div>`)}
+      ${C(PARTS.miniplayer.buttons, `<div style="display:flex">${minimal ? "" : `<span style="margin:6px">${ic("prev")}</span>`}<span style="margin:6px">${ic("pause", 24)}</span>${minimal ? "" : `<span style="margin:6px">${ic("next")}</span>`}<span style="margin:6px">${ic("close")}</span></div>`)}
       ${prog}</div>`;
     // the miniplayer is the element of Miniplayer type and of every look setting (MINI_LOOKS): selecting
     // any of them rings and flashes it
@@ -62,7 +63,7 @@ SCENES.miniplayer = () => {
     }[type === "TABLET" ? "MODERN_1" : type] || "";
     const below = type === "MODERN_3" ? `<div style="display:flex;align-items:center;gap:6px;padding:6px 8px">${ttl()}</div>` : type === "MODERN_2" ? `<div style="padding:4px 8px 6px">${ttl()}</div>` : "";
     mini = `<div class="mini" style="position:relative;width:100%;${type === "MODERN_2" || type === "MODERN_3" ? surface + ";" : ""}border-radius:${docked ? `${radius}px 0 0 0` : radius + "px"};overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.6)">
-      <div style="position:relative">${thumb(0, "border-radius:0")}${C("miniplayer_hide_overlay_buttons", ov, { style: "position:absolute;inset:0" })}${prog}</div>
+      <div style="position:relative">${thumb(0, "border-radius:0")}${C(PARTS.miniplayer.buttons, ov, { style: "position:absolute;inset:0" })}${prog}</div>
       ${below}
       ${type === "MODERN_1" || type === "MODERN_4" ? C("miniplayer_hide_title", `<div style="position:absolute;left:0;right:0;bottom:2px;padding:10px 6px 4px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div>`, { style: "position:absolute;left:0;right:0;bottom:0" }) : ""}
     </div>`;
@@ -74,8 +75,8 @@ SCENES.miniplayer = () => {
     <div style="margin:8px 10px;background:#2b2b2b;border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center">
       <div style="width:40px;height:40px;border-radius:8px;background:${ART[0]};flex:none"></div>
       <div style="flex:1;min-width:0"><div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2">YouTube · media notification</div>
-        ${C("disable_notification_media_seekbar", `<div style="height:3px;background:#555;border-radius:2px;margin-top:6px"><div style="width:30%;height:3px;background:#fff;border-radius:2px"></div></div>`)}</div>
-      <div style="display:flex;align-items:center">${C("hide_notification_media_prev_next", I("prev", "ico", 'style="width:20px;height:20px;margin:4px"'))}${I("pause", "ico", 'style="margin:4px"')}${C("hide_notification_media_prev_next", I("next", "ico", 'style="width:20px;height:20px;margin:4px"'))}</div>
+        ${C(PARTS.notification.seekbar, `<div style="height:3px;background:#555;border-radius:2px;margin-top:6px"><div style="width:30%;height:3px;background:#fff;border-radius:2px"></div></div>`)}</div>
+      <div style="display:flex;align-items:center">${C(PARTS.notification.prevNext, I("prev", "ico", 'style="width:20px;height:20px;margin:4px"'))}${I("pause", "ico", 'style="margin:4px"')}${C(PARTS.notification.prevNext, I("next", "ico", 'style="width:20px;height:20px;margin:4px"'))}</div>
     </div>
     <div style="padding:0 12px">${thumb(navGlass ? 6 : 3)}<div style="display:flex;gap:10px;padding:10px 0">${av(3, 34)}<div><div class="t1">${esc(VIDEOS[3].t)}</div><div class="t2">${VIDEOS[3].c} · ${VIDEOS[3].v}</div></div></div></div>
     ${resume}${mini}${notAvail}

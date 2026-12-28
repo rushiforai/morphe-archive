@@ -10,7 +10,7 @@ private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val SETTINGS_ACTIVITY_CLASS =
     "dev.coloros17.gboard.extension.settings.ColorOs17SettingsActivity"
 private const val SETTINGS_ENTRY_KEY = "coloros17_ui_settings_entry"
-private const val SETTINGS_ENTRY_TITLE = "ColorOS 17 UI"
+private const val SETTINGS_ENTRY_TITLE = "Aqua Settings"
 private const val HEADER_PREFERENCE_TAG =
     "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
 private const val RATE_US_PREFERENCE_TAG =
@@ -22,11 +22,11 @@ private val SETTINGS_XML_PATHS = listOf(
 
 /**
  * Registers ColorOs17SettingsActivity in AndroidManifest.xml and injects a non-colliding
- * "ColorOS 17 UI" entry in Gboard's Settings menu (works standalone AND alongside
+ * "Aqua Settings" entry in Gboard's Settings menu (works standalone AND alongside
  * jasonwu1994/Gboard-patches' "Patches" entry and "Package Rename").
  */
 internal val colorOs17SettingsResourcePatch = patch(
-    description = "Registers the ColorOS 17 UI Settings screen inside Gboard Settings.",
+    description = "Registers the Aqua Settings screen inside Gboard Settings.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 
@@ -57,6 +57,12 @@ private fun applySettingsInjection() {
         activity.setAndroidAttr("label", SETTINGS_ENTRY_TITLE)
         activity.setAndroidAttr("exported", "true")
         activity.setAndroidAttr("theme", "@android:style/Theme.DeviceDefault.NoActionBar")
+
+        val service = manifestDoc.createElement("service")
+        service.setAndroidAttr("name", "dev.coloros17.gboard.extension.settings.AutoBackup")
+        service.setAndroidAttr("permission", "android.permission.BIND_JOB_SERVICE")
+        service.setAndroidAttr("exported", "true")
+        application.appendChild(service)
 
         SETTINGS_XML_PATHS.forEach { xmlPath ->
             try {

@@ -12,8 +12,8 @@ private const val NS = "http://schemas.android.com/apk/res/android"
 private val target = Compatibility(
     name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
     apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-    targets = listOf(AppTarget(version = "18.45.1",
-        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))
+    targets = listOf(AppTarget(version = "18.49.1",
+        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))
 )
 // All icon choices are made in the in-app gallery. Never recolor or replace
 // official launcher resources at patch time.

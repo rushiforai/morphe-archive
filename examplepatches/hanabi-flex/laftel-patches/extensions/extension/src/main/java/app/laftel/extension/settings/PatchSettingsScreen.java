@@ -50,6 +50,7 @@ import app.laftel.extension.BuildConfig;
 import app.laftel.extension.bundle.RuntimeBundle;
 import app.laftel.extension.player.BookmarkBackup;
 import app.laftel.extension.player.Bookmarks;
+import app.laftel.extension.player.AutoBrightness;
 import app.laftel.extension.player.PlaybackSpeeds;
 import app.laftel.extension.player.BottomButtons;
 import app.laftel.extension.player.CommentTimestamps;
@@ -60,6 +61,7 @@ import app.laftel.extension.player.SkipButton;
 import app.laftel.extension.moment.MomentTrim;
 import app.laftel.extension.player.SpeedBoost;
 import app.laftel.extension.player.SubtitleButton;
+import app.laftel.extension.player.SwipeControls;
 import app.laftel.extension.shared.AppFeatures;
 import app.laftel.extension.shared.AppRestart;
 import app.laftel.extension.shared.Utils;
@@ -500,6 +502,11 @@ final class PatchSettingsScreen {
                 }
             }
 
+            // Brightness and volume of the full screen player.
+            if (SwipeControls.isAvailable() || AutoBrightness.isAvailable()) {
+                buildLevelSection(section(list, "밝기·볼륨"));
+            }
+
             // Premiere chat over the full screen player.
             if (FullScreenChat.isAvailable()) {
                 LinearLayout chat = section(list, "전체 화면 채팅");
@@ -607,6 +614,53 @@ final class PatchSettingsScreen {
             footer.setPadding(dp(16), dp(16), dp(16), 0);
             footer.setLineSpacing(0, 1.3f);
             list.addView(footer);
+        }
+
+        private void buildLevelSection(LinearLayout body) {
+            if (AutoBrightness.isAvailable()) {
+                body.addView(instantSwitchRow("자동 밝기 스위치",
+                        "가로 전체 화면에서 컨트롤이 보일 때 오른쪽 위에 자동 밝기를 켜고 끄는 스위치(A가 들어간 해 모양)를 둡니다. "
+                                + "에피소드 제목이 길어 자리가 모자라면 오른쪽 위 스위치들을 제목 아래 줄에 둡니다. "
+                                + "실시간 방송과 같이보기에는 나타나지 않습니다.",
+                        AutoBrightness.isButtonOn(), AutoBrightness::setButtonOn));
+                body.addView(instantSwitchRow("전체 화면 자동 밝기",
+                        "플레이어의 스위치와 같은 설정입니다. 켜면 기기의 화면 밝기를 그대로 따르고, 끄면 끌 때의 밝기로 유지합니다"
+                                + (SwipeControls.isAvailable() ? "(밝기 제스처로 바꾼 값도 유지합니다). " : ". ")
+                                + "가로 전체 화면에만 적용되고, 기기의 자동 밝기 설정은 바꾸지 않습니다.",
+                        AutoBrightness.isAuto(), AutoBrightness::setAuto));
+            }
+            if (!SwipeControls.isAvailable()) return;
+            body.addView(note("가로 전체 화면의 왼쪽이나 오른쪽을 위아래로 쓸어 밝기와 볼륨을 조절합니다. "
+                    + "화면이 잠겨 있거나 메뉴·에피소드 목록이 열려 있을 때는 동작하지 않습니다. "
+                    + "제스처 영역에서는 라프텔의 '아래로 쓸어 전체 화면 나가기'가 동작하지 않으니 화면 가운데에서 쓸어 주세요. "
+                    + (AutoBrightness.isAvailable() ? "밝기를 조절하면 전체 화면 자동 밝기가 꺼집니다."
+                    : "바꾼 밝기는 전체 화면을 나가면 원래대로 돌아갑니다.")));
+            body.addView(modeRow("왼쪽 제스처", SwipeControls.LEFT_CONTROLS, SwipeControls::getLeft,
+                    SwipeControls::describeControl, SwipeControls::setLeft, "Swipe left"));
+            body.addView(modeRow("오른쪽 제스처", SwipeControls.RIGHT_CONTROLS, SwipeControls::getRight,
+                    SwipeControls::describeControl, SwipeControls::setRight, "Swipe right"));
+            body.addView(modeRow("제스처 영역 너비 (한쪽)", SwipeControls.WIDTHS, SwipeControls::getWidth,
+                    SwipeControls::describePercent, SwipeControls::setWidth, "Swipe width"));
+            body.addView(modeRow("위아래 제외 영역 (각각)", SwipeControls.MARGINS, SwipeControls::getMargin,
+                    SwipeControls::describePercent, SwipeControls::setMargin, "Swipe margin"));
+            body.addView(modeRow("최소 움직임", SwipeControls.DISTANCES, SwipeControls::getDistance,
+                    SwipeControls::describeDistance, SwipeControls::setDistance, "Swipe distance"));
+            body.addView(modeRow("감도", SwipeControls.SENSITIVITIES, SwipeControls::getSensitivity,
+                    SwipeControls::describePercent, SwipeControls::setSensitivity, "Swipe sensitivity"));
+            body.addView(note("영역은 플레이어 크기에 대한 비율입니다. 너비를 50%로 하면 가운데가 남지 않습니다. "
+                    + "최소 움직임은 손가락이 이만큼 움직인 뒤부터 값이 바뀌는 거리입니다. "
+                    + "감도 100%에서는 화면 높이의 4분의 3을 쓸면 0%에서 100%까지 바뀝니다. "
+                    + "볼륨은 기기의 단계(보통 15단계)에 맞춰 바뀌므로 1%마다 소리가 달라지지는 않습니다."));
+            body.addView(instantSwitchRow("진동 피드백",
+                    "값이 바뀔 때 짧게 진동합니다. 빠르게 쓸면 일부 진동은 합쳐집니다.",
+                    SwipeControls.isHapticOn(), SwipeControls::setHapticOn));
+            body.addView(modeRow("진동 단위", SwipeControls.HAPTIC_STEPS, SwipeControls::getHapticStep,
+                    SwipeControls::describePercent, SwipeControls::setHapticStep, "Swipe haptic step"));
+            body.addView(instantSwitchRow("조절 중 값 표시",
+                    "조절하는 동안 화면 위쪽에 현재 값을 슬라이더와 숫자로 보여 줍니다.",
+                    SwipeControls.isOverlayOn(), SwipeControls::setOverlayOn));
+            body.addView(modeRow("값 표시가 사라지는 시간", SwipeControls.HIDE_DELAYS, SwipeControls::getHideDelay,
+                    SwipeControls::describeDelay, SwipeControls::setHideDelay, "Swipe hide delay"));
         }
 
         /** Keeps the import sink while the popup is open (BookmarkBackup holds it weakly). */

@@ -5,8 +5,6 @@ package app.aqua.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
@@ -22,26 +20,82 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
+
+private const val TRANSFER = "Lapp/aqua/extension/zalo/backup/DriveTransfer;"
+private val driveTargets = app.morphe.patcher.patch.Compatibility(
+    name = "Zalo", packageName = "com.zing.zalo", apkFileType = app.morphe.patcher.patch.ApkFileType.APKM,
+    appIconColor = 0x0068FF,
+    targets = listOf(app.morphe.patcher.patch.AppTarget(version = "26.12.02.r1")) + COMPATIBILITY_ZALO.targets,
+)
+
+// Optional bindings for the 26.12.02.r1 layout. Check the call sites, not just obfuscated names.
+private fun wireTransfer(owner: ClassDef, mutable: () -> Iterable<MutableMethod>) {
+    fun edit(method: Method, index: Int, call: String) {
+        mutable().single { it.name == method.name && it.parameterTypes == method.parameterTypes &&
+            it.returnType == method.returnType }.addInstructions(index, "invoke-static $call")
+    }
+    for (source in owner.methods) {
+        val code = source.implementation?.instructions?.toList() ?: continue
+        fun ref(i: Int) = (code.getOrNull(i) as? ReferenceInstruction)?.reference?.toString()
+        fun find(s: String) = code.indices.singleOrNull { ref(it) == s } ?: -1
+        when (owner.type) {
+            "Lz71;" -> {
+                val start = find("Ljava/lang/Thread;->start()V")
+                if (source.name == "s" && source.parameterTypes == listOf("I", "Z") &&
+                    start > 0 && ref(start - 1) == "Lz71;->f:Lmlq;" &&
+                    code.getOrNull(start + 1)?.opcode == Opcode.MONITOR_EXIT &&
+                    code.getOrNull(start + 2)?.opcode == Opcode.RETURN) {
+                    edit(source, start + 2, "{}, $TRANSFER->accepted()V")
+                }
+            }
+            "Lg11;" -> {
+                if (source.name != "D" || source.parameterTypes.isNotEmpty() ||
+                    find("NEED_SHOW_SCREEN_EMPTY_BACKUP_INFO_${'$'}{UserID}") < 0) continue
+                if (owner.methods.none { it.name == "W" && it.parameterTypes == listOf("I") &&
+                        it.invokes { call -> call.definingClass == "Lg11;" && call.name == "X" } } ||
+                    owner.methods.none { it.name == "O" && it.returnType == "Z" &&
+                        it.invokes { call -> call.definingClass == "Lz71;" && call.name == "m" } }) continue
+                edit(source, 0, "{p0}, $TRANSFER->attach(Ljava/lang/Object;)V")
+            }
+            "Lgak;" -> {
+                val i = find("Li1y;->q(II)I")
+                val call = code.getOrNull(i) as? FiveRegisterInstruction ?: continue
+                if (source.name == "M" && source.parameterTypes == listOf("J", "J") &&
+                    ref(i + 2) == "Lwc8;->a(II)V" && call.registerCount == 2) {
+                    edit(source, i, "{v${call.registerD}}, $TRANSFER->progress(I)V")
+                }
+            }
+            "Lmlq;" -> {
+                val flag = find("Lqoq;->k:Z")
+                if (source.name == "d" && flag >= 0 && code[flag].opcode == Opcode.IPUT_BOOLEAN &&
+                    find("validToSyncMedia(): isSameAccount=") >= 0) {
+                    val value = (code[flag] as OneRegisterInstruction).registerA
+                    edit(source, flag + 1, "{v$value}, $TRANSFER->media(Z)V")
+                }
+                val sync = find("Lw5d;->f(Lqoq;Lilq;)V")
+                val error = find("Lcom/zing/zalo/backuprestore/media/exception/BackupRestoreMediaException;->b:I")
+                if (source.name == "y" && sync > 0 && error > sync && code[error].opcode == Opcode.IGET) {
+                    val value = (code[error] as OneRegisterInstruction).registerA
+                    edit(source, error + 1, "{v$value}, $TRANSFER->failure(I)V")
+                    edit(source, sync + 1, "{}, $TRANSFER->returned()V")
+                    edit(source, sync, "{}, $TRANSFER->syncing()V")
+                }
+            }
+        }
+    }
+}
 
 private object BackupConfiguration : Fingerprint(
     returnType = "V",
     parameters = listOf("Lorg/json/JSONObject;", "Lorg/json/JSONObject;", "Lorg/json/JSONObject;", "Z"),
     filters = listOf(string("ENABLE_BACKUP_MEDIA")),
-)
-
-private object BackupEligibility : Fingerprint(
-    returnType = "Z",
-    parameters = listOf("Lcom/zing/zalo/data/backuprestore/model/TargetBackupInfo;"),
-    filters = listOf(
-        methodCall(definingClass = "Landroid/text/TextUtils;", name = "isEmpty"),
-        fieldAccess(definingClass = "Landroid/util/Patterns;", name = "EMAIL_ADDRESS"),
-        methodCall(definingClass = "Ljava/util/regex/Matcher;", name = "matches"),
-    ),
 )
 
 private object GoogleAuthTokenService : Fingerprint(
@@ -90,11 +144,18 @@ private fun replaceAccountPicker(method: MutableMethod, contextOwner: String) = 
     method,
     10,
     """
+        invoke-virtual {p0}, $contextOwner->getContext()Landroid/content/Context;
+        move-result-object v2
+        check-cast v2, Landroid/app/Activity;
+        invoke-static {v2}, $MICROG_SUPPORT->checkGmsCore(Landroid/app/Activity;)Z
+        move-result v1
+        if-eqz v1, :microg_missing
         const/4 v0, 0x1
         new-array v3, v0, [Ljava/lang/String;
         const/4 v1, 0x0
         const/4 v2, 0x0
-        const-string v4, "app.revanced"
+        invoke-static {}, $MICROG_SUPPORT->accountType()Ljava/lang/String;
+        move-result-object v4
         aput-object v4, v3, v1
         const/4 v4, 0x0
         const/4 v5, 0x0
@@ -105,9 +166,6 @@ private fun replaceAccountPicker(method: MutableMethod, contextOwner: String) = 
         invoke-virtual {p0}, $contextOwner->getContext()Landroid/content/Context;
         move-result-object v2
         check-cast v2, Landroid/app/Activity;
-        invoke-static {v2}, $MICROG_SUPPORT->checkGmsCore(Landroid/app/Activity;)Z
-        move-result v1
-        if-eqz v1, :microg_missing
         const/16 v1, 0x3eb
         invoke-virtual {v2, v0, v1}, Landroid/app/Activity;->startActivityForResult(Landroid/content/Intent;I)V
         :microg_missing
@@ -127,27 +185,33 @@ private const val STOCK_ZALO_CERT =
         "12702c70524324a611424c69c4d3e43a2756551eec5f4e4de966331194c74484a1"
 
 private val driveMicroGManifest = patch {
-    compatibleWith(COMPATIBILITY_ZALO)
+    compatibleWith(driveTargets)
 
     execute {
         document("AndroidManifest.xml").use { document ->
             val application = document.getElementsByTagName("application").item(0) as Element
             val queries = document.manifestQueries()
-            if ((0 until queries.childNodes.length).none {
-                    val node = queries.childNodes.item(it) as? Element
-                    node?.tagName == "package" && node.getAttribute("android:name") == "app.revanced.android.gms"
+            val providers = listOf("app.morphe.android.gms", "app.revanced.android.gms")
+            for (providerPackage in providers) {
+                if ((0 until queries.childNodes.length).none {
+                        val node = queries.childNodes.item(it) as? Element
+                        node?.tagName == "package" && node.getAttribute("android:name") == providerPackage
+                    }
+                ) {
+                    queries.appendChild(
+                        document.createElement("package").apply {
+                            setAttribute("android:name", providerPackage)
+                        },
+                    )
                 }
-            ) {
-                queries.appendChild(
-                    document.createElement("package").apply {
-                        setAttribute("android:name", "app.revanced.android.gms")
-                    },
-                )
             }
-            val metadata = mapOf(
-                "app.revanced.android.gms.SPOOFED_PACKAGE_NAME" to "com.zing.zalo",
-                "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE" to STOCK_ZALO_CERT,
-            )
+            // Both MicroG generations read the same Zalo client metadata in their own namespace.
+            val metadata = buildMap {
+                for (providerPackage in providers) {
+                    put("$providerPackage.SPOOFED_PACKAGE_NAME", "com.zing.zalo")
+                    put("$providerPackage.SPOOFED_PACKAGE_SIGNATURE", STOCK_ZALO_CERT)
+                }
+            }
             metadata.forEach { (name, value) ->
                 val entries = (0 until application.childNodes.length).map { application.childNodes.item(it) }
                     .filterIsInstance<Element>().filter {
@@ -195,32 +259,37 @@ private fun Method.invokes(predicate: (MethodReference) -> Boolean) =
         ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let(predicate) == true
     } == true
 
+private fun MethodReference.isBackupTextSetter() = name == "setText" && returnType == "V" &&
+    parameterTypes.firstOrNull()?.toString() in listOf("Ljava/lang/CharSequence;", "Ljava/lang/String;", "I")
+
 @Suppress("unused")
 val driveBackupMicroGPatch = patch(
     name = "Drive backup via microG",
-    description = "Enable Google Drive photo backup and use microG for Drive accounts and authentication.",
+    description = "Enable Google Drive photo backup with Morphe MicroG 8 or legacy microG-RE 7.6.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_ZALO)
+    compatibleWith(driveTargets)
     dependsOn(nativeSignaturePatch, driveMicroGManifest, browserQueriesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
+        attachAquaSettings("attachDriveBackup")
         check(BackupConfiguration.matchAll(1..1).size == 1)
-        check(BackupEligibility.matchAll(1..1).size == 1)
         enableDriveMediaBackup(BackupConfiguration.method)
-
-        val eligibility = BackupEligibility.method
-        check((eligibility.implementation?.registerCount ?: 0) >= 1)
-        check(eligibility.implementation!!.tryBlocks.isEmpty())
-        repeat(eligibility.implementation!!.instructions.size) {
-            eligibility.implementation!!.removeInstruction(0)
-        }
-        eligibility.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
-
+        // Preserve Zalo's validation of the prior backup target, including the first-backup case.
         check(GoogleAuthTokenService.matchAll(1..1).size == 1)
         check(GoogleAccountIdProvider.matchAll(1..1).size == 1)
         check(DriveTokenRefresher.matchAll(1..1).size == 1)
+        val googleAuth = GoogleAuthTokenService.classDef
+        // This feature selector chooses the Play services API or the existing explicit
+        // GetToken service. Keep the application's account and consent checks intact.
+        val apiSelector = googleAuth.methods.singleOrNull { method ->
+            method.accessFlags and AccessFlags.STATIC.value != 0 && method.returnType == "Z" &&
+                method.parameterTypes == listOf("Landroid/content/Context;") &&
+                method.implementation?.instructions?.any {
+                    (it as? WideLiteralInstruction)?.wideLiteral == GMS_TOKEN_API_MIN_VERSION
+                } == true
+        }
         val authOwners = setOf(
             GoogleAuthTokenService.classDef.type,
             GoogleAccountIdProvider.classDef.type,
@@ -251,9 +320,17 @@ val driveBackupMicroGPatch = patch(
         val counts = mutableMapOf("binding" to 0, "type" to 0, "picker" to 0, "refresh" to 0, "result" to 0, "launch" to 0)
         var refreshMethodName: String? = null
         classDefForEach { classDef ->
-            if (classDef.type !in owners) return@classDefForEach
-            val mutableClass = mutableClassDefBy(classDef)
+            if (classDef.type == "Lz71;" || classDef.type == "Lg11;" || classDef.type == "Lgak;" || classDef.type == "Lmlq;") {
+                wireTransfer(classDef) { mutableClassDefBy(classDef).methods }
+            }
+            // Account views also render backup status. Apply both edits in one reverse
+            // pass so added diagnostics never shift the original account-hook indices.
+            val backupUi = classDef.type.startsWith("Lcom/zing/zalo/ui/backuprestore/")
+            val accountOwner = classDef.type in owners
+            if (!accountOwner && !backupUi) return@classDefForEach
+            val mutableClass by lazy { mutableClassDefBy(classDef) }
             classDef.methods.filter { it.implementation != null }.forEach { original ->
+                if (!accountOwner && !original.invokes { it.isBackupTextSetter() }) return@forEach
                 val method = mutableClass.methods.single {
                     it.name == original.name &&
                         it.parameterTypes == original.parameterTypes &&
@@ -268,8 +345,54 @@ val driveBackupMicroGPatch = patch(
                     counts["picker"] = counts.getValue("picker") + 1
                     return@forEach
                 }
-                original.implementation!!.instructions.forEachIndexed { index, instruction ->
+                // A provider call uses two instructions. Walk backwards to preserve original offsets.
+                val originalCode = original.implementation!!.instructions.toList()
+                for (index in originalCode.indices.reversed()) {
+                    val instruction = originalCode[index]
                     val reference = (instruction as? ReferenceInstruction)?.reference
+                    if (accountOwner && classDef.type in authOwners && apiSelector != null &&
+                        reference is MethodReference && reference.definingClass == googleAuth.type &&
+                        reference.name == apiSelector.name && reference.parameterTypes == apiSelector.parameterTypes &&
+                        reference.returnType == "Z" && instruction.opcode == Opcode.INVOKE_STATIC &&
+                        originalCode.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT &&
+                        originalCode.getOrNull(index + 2)?.opcode == Opcode.IF_EQZ
+                    ) {
+                        val result = (originalCode[index + 1] as OneRegisterInstruction).registerA
+                        method.addInstructions(
+                            index + 2,
+                            "invoke-static/range {v$result .. v$result}, $MICROG_SUPPORT->usePlayServicesApi(Z)Z\n" +
+                                "move-result v$result",
+                        )
+                    }
+                    if (classDef.type in authOwners && instruction.opcode == Opcode.SGET_OBJECT &&
+                        reference is FieldReference && reference.definingClass == googleAuth.type &&
+                        reference.type == "Landroid/content/ComponentName;" &&
+                        (originalCode.getOrNull(index + 1) as? ReferenceInstruction)?.reference.let {
+                            it is MethodReference && it.definingClass == googleAuth.type &&
+                                it.parameterTypes.getOrNull(1)?.toString() == "Landroid/content/ComponentName;"
+                        }
+                    ) {
+                        val result = (instruction as OneRegisterInstruction).registerA
+                        method.addInstructions(
+                            index + 1,
+                            "invoke-static/range {v$result .. v$result}, $MICROG_SUPPORT->currentService(" +
+                                "Landroid/content/ComponentName;)Landroid/content/ComponentName;\nmove-result-object v$result",
+                        )
+                    }
+                    if (backupUi && reference is MethodReference && reference.isBackupTextSetter()) {
+                        val receiver = when (instruction.opcode) {
+                            Opcode.INVOKE_VIRTUAL -> (instruction as FiveRegisterInstruction).registerC
+                            Opcode.INVOKE_VIRTUAL_RANGE -> (instruction as RegisterRangeInstruction).startRegister
+                            else -> continue
+                        }
+                        method.addInstructions(
+                            index + 1,
+                            "invoke-static/range {v$receiver .. v$receiver}, " +
+                                "Lapp/aqua/extension/zalo/backup/DriveBackupCard;->bind(Ljava/lang/Object;)V",
+                        )
+                        continue
+                    }
+                    if (!accountOwner) continue
                     val literal = (reference as? StringReference)?.string
                     val register = (instruction as? OneRegisterInstruction)?.registerA
                     if (literal == "authAccount" && classDef.type == SYNC_VIEW && original.name == "onActivityResult") {
@@ -279,10 +402,12 @@ val driveBackupMicroGPatch = patch(
                         )
                         counts["result"] = counts.getValue("result") + 1
                     } else if (literal == "com.google.android.gms" && classDef.type in authOwners) {
-                        method.replaceInstruction(index, "const-string v$register, \"app.revanced.android.gms\"")
+                        method.replaceInstruction(index, "invoke-static {}, $MICROG_SUPPORT->packageName()Ljava/lang/String;")
+                        method.addInstructions(index + 1, "move-result-object v$register")
                         counts["binding"] = counts.getValue("binding") + 1
                     } else if (literal == "com.google" && classDef.type in scopedAccounts + authOwners) {
-                        method.replaceInstruction(index, "const-string v$register, \"app.revanced\"")
+                        method.replaceInstruction(index, "invoke-static {}, $MICROG_SUPPORT->accountType()Ljava/lang/String;")
+                        method.addInstructions(index + 1, "move-result-object v$register")
                         counts["type"] = counts.getValue("type") + 1
                     }
                     val call = reference as? MethodReference
@@ -390,13 +515,6 @@ private fun wrapDriveGetToken(refresher: MutableMethod, authUtil: ClassDef) {
         )
     }
 
-    val pathCheck = authUtil.methods.filter { method ->
-        isStatic(method) && method.returnType == "Z" &&
-            method.parameterTypes.joinToString("") == "Landroid/content/Context;" &&
-            method.implementation?.instructions?.any {
-                (it as? WideLiteralInstruction)?.wideLiteral == GMS_TOKEN_API_MIN_VERSION
-            } == true
-    }
     val recovery = mutableClassDefBy(DRIVE_TOKEN_RECOVERY)
     fun bakeString(stub: String, value: String) {
         val method = recovery.methods.single { it.name == stub && it.parameterTypes.isEmpty() }
@@ -405,5 +523,4 @@ private fun wrapDriveGetToken(refresher: MutableMethod, authUtil: ClassDef) {
     }
     bakeString("googleAuthUtilClass", authUtil.type.removePrefix("L").removeSuffix(";").replace('/', '.'))
     bakeString("googleAuthGetTokenMethod", getTokenName)
-    if (pathCheck.size == 1) bakeString("googleAuthPathMethod", pathCheck.single().name)
 }

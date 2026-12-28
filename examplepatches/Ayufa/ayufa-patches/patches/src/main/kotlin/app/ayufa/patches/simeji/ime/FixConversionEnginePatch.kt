@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 /**
  * Initializes the native Baidu IME engine via
  * `BaiduImeEngineJni.JpImeShellInitialize(Context, String, String, boolean, String)`.
- * Verified against Simeji 23.8.
+ * Verified against Simeji 24.0.1.
  */
 internal object BaiduImeEngineInitFingerprint : Fingerprint(
     definingClass = "Ljp/baidu/ime/engine/BaiduImeEngine;",
@@ -28,7 +28,7 @@ val fixConversionEnginePatch = bytecodePatch(
     name = "変換エンジンの署名検証を回避",
     description = "Simeji 22.6 以降のネイティブ変換エンジン（libbaiduime.so）が" +
         "再署名ビルドで初期化を拒否し変換候補が出なくなる問題を回避します。" +
-        "Simeji 23.8 をパッチして使う場合はこのパッチを有効にしてください。",
+        "Simeji 24.0.1 をパッチして使う場合はこのパッチを有効にしてください。",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_SIMEJI)

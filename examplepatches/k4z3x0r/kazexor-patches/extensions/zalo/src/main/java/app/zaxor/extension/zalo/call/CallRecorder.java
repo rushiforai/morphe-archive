@@ -41,16 +41,18 @@ public final class CallRecorder {
     private static final String TAG = "CallRecorder";
     private static final long MIN_DURATION_MS = 2000;
 
-    private static final String CALL_MODEL_CONNECTED = "n"; // boolean, state == connected
-    private static final String CALL_MODEL_VIDEO = "v";   // boolean, call type == video
-    private static final String CALL_MODEL_PEER_UID = "n"; // long field (not the n() method), -1 when unset
-    private static final String CALL_MODEL_NAME = "b";    // String b(Context)
-    private static final String CALL_MODEL_NAME_FALLBACK = "d"; // String d()
+    private static String bakedConnected() { return ""; }
+    private static String bakedVideo() { return ""; }
+    private static String bakedPeerUid() { return ""; }
+    private static String bakedDisplayName() { return ""; }
+    private static String bakedFallbackName() { return ""; }
+    private static String bakedCallbackGetter() { return ""; }
+    private static String bakedModelGetter() { return ""; }
 
-    private static String bakedPeerHolderClass() { return "l13"; }
+    private static String bakedPeerHolderClass() { return ""; }
     private static String bakedPeerHolderGetter() { return "a"; }
     private static String bakedPeerFieldName() { return "a"; }
-    private static String bakedCallCallbackClass() { return "sgw"; }
+    private static String bakedCallCallbackClass() { return ""; }
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -268,7 +270,7 @@ public final class CallRecorder {
         try {
             Object model = callModel();
             if (model == null) return null;
-            return (Boolean) model.getClass().getMethod(CALL_MODEL_VIDEO).invoke(model);
+            return (Boolean) model.getClass().getMethod(bakedVideo()).invoke(model);
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "call type check failed, not auto-recording", failure);
             return null;
@@ -498,14 +500,14 @@ public final class CallRecorder {
     }
 
     static Object callModel() throws ReflectiveOperationException {
-        Object callback = Class.forName(bakedCallCallbackClass()).getMethod("d").invoke(null);
-        return callback == null ? null : callback.getClass().getMethod("c").invoke(callback);
+        Object callback = Class.forName(bakedCallCallbackClass()).getMethod(bakedCallbackGetter()).invoke(null);
+        return callback == null ? null : callback.getClass().getMethod(bakedModelGetter()).invoke(callback);
     }
 
     private static boolean isConnected() {
         try {
             Object model = callModel();
-            return model != null && (Boolean) model.getClass().getMethod(CALL_MODEL_CONNECTED).invoke(model);
+            return model != null && (Boolean) model.getClass().getMethod(bakedConnected()).invoke(model);
         } catch (Throwable failure) {
             ZaxorLog.w(Patch.CALL_RECORDING, TAG, "connected check failed, assuming connected", failure);
             return true;
@@ -516,7 +518,7 @@ public final class CallRecorder {
     static boolean connectedStrict() {
         try {
             Object model = callModel();
-            return model != null && (Boolean) model.getClass().getMethod(CALL_MODEL_CONNECTED).invoke(model);
+            return model != null && (Boolean) model.getClass().getMethod(bakedConnected()).invoke(model);
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "connected check failed, not auto-recording", failure);
             return false;
@@ -538,7 +540,7 @@ public final class CallRecorder {
         try {
             Object model = callModel();
             if (model == null) return 0;
-            long uid = model.getClass().getField(CALL_MODEL_PEER_UID).getLong(model);
+            long uid = model.getClass().getField(bakedPeerUid()).getLong(model);
             return uid > 0 ? uid : 0;
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "peer uid unavailable, auto-send off for this call", failure);
@@ -551,12 +553,12 @@ public final class CallRecorder {
             Object model = callModel();
             if (model == null) return "";
             try {
-                Object value = model.getClass().getMethod(CALL_MODEL_NAME, Context.class).invoke(model, context);
+                Object value = model.getClass().getMethod(bakedDisplayName(), Context.class).invoke(model, context);
                 if (value instanceof String && !((String) value).isEmpty()) return (String) value;
             } catch (Throwable failure) {
                 ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "caller name lookup failed, using fallback", failure);
             }
-            Object value = model.getClass().getMethod(CALL_MODEL_NAME_FALLBACK).invoke(model);
+            Object value = model.getClass().getMethod(bakedFallbackName()).invoke(model);
             return value instanceof String ? (String) value : "";
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "caller name unavailable, recording unnamed", failure);

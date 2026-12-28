@@ -48,6 +48,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+private const val LAYOUT_KEYS = "Lme/toidicakhia/extension/locket/ui/LocketLayoutKeys;"
 private const val CAMERA_CONTROLS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
@@ -296,10 +297,23 @@ internal fun findDeadLowLocalRegister(method: Method, instructions: List<Instruc
     }
 }
 
+// Unnamed, so it is applied with the settings and never listed.
+private val locketLayoutKeysPatch = patch(
+    description = "Prepares the layout keys when LocketApplication starts.",
+) {
+    compatibleWith(LOCKET_COMPATIBILITY)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        LocketMainApplicationOnCreateFingerprint.matchSingle().method.addInstruction(0, "invoke-static {}, $LAYOUT_KEYS->prepare()V")
+    }
+}
+
 internal val locketSettingsInitPatch = patch(
     description = "Initializes LocketSettings when LocketApplication starts.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
+    dependsOn(locketLayoutKeysPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

@@ -136,7 +136,7 @@ internal fun extractFromFile(file: File, source: String = "extracted"): Boolean 
 /**
  * Reads the signing certificate from the original app.
  *
- * Other patches (GmsCore, Firebase, Signature spoof) all depend on this.
+ * Other patches (MicroG, Firebase, Signature spoof) all depend on this.
  * Apply this patch together with those — no options needed if the original
  * app is still installed on your device.
  *

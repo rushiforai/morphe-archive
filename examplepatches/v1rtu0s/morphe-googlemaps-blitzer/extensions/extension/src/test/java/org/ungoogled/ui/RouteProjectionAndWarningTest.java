@@ -26,6 +26,8 @@ final class RouteProjectionAndWarningTest {
         testPlaceSheetCoordinateResolution();
         testGermanLocalization();
         testRealPipelineDriveSequenceTriggersAlertsAndClear();
+        testSpeedLimitScaledWarningAndImminentDistances();
+        testSensibleFreshInstallDefaults();
     }
 
     private static void testStrictRouteProjectionAndCornerOvershootRejection() {
@@ -418,5 +420,134 @@ final class RouteProjectionAndWarningTest {
         MobileSpeedCameras.applyNavigatingState(false);
         TestHarness.assertNull(MobileSpeedCameras.activeWarnCam,
                 "exiting navigation clears active warning");
+    }
+
+    private static void testSpeedLimitScaledWarningAndImminentDistances() {
+        TestHarness.resetAllState();
+        TestHarness.ensureApp();
+        MobileSpeedCameras.ON = true;
+        MobileSpeedCameras.NAV = true;
+        MobileSpeedCameras.SOURCE_MODE = MobileSpeedCameras.SOURCE_BLITZER_ALL;
+
+        MobileSpeedCameras.MobileCamera urban30 = TestHarness.makeCam(
+                "blz:urban30", 52.5045, 13.4000,
+                MobileSpeedCameras.KIND_MOBILE_SPEED, "30 km/h", 30, "Nebenstra\u00DFe", 3);
+        MobileSpeedCameras.MobileCamera city50 = TestHarness.makeCam(
+                "blz:city50", 52.5045, 13.4000,
+                MobileSpeedCameras.KIND_FIXED_SPEED, "50 km/h", 50, "Hauptstra\u00DFe", 5);
+        MobileSpeedCameras.MobileCamera autobahn130 = TestHarness.makeCam(
+                "blz:a2_130", 52.5120, 13.4000,
+                MobileSpeedCameras.KIND_FIXED_SPEED, "130 km/h", 130, "A2", 12);
+        MobileSpeedCameras.MobileCamera distanceCheck = TestHarness.makeCam(
+                "blz:dist_a9", 52.5110, 13.4000,
+                MobileSpeedCameras.KIND_MOBILE_DISTANCE, "", 0, "A9", 4);
+
+        double w30 = MobileSpeedCameras.navWarnDistanceMeters(urban30, 8.3f);
+        double w50 = MobileSpeedCameras.navWarnDistanceMeters(city50, 13.9f);
+        double w130 = MobileSpeedCameras.navWarnDistanceMeters(autobahn130, 36.1f);
+        double wDist = MobileSpeedCameras.navWarnDistanceMeters(distanceCheck, 25.0f);
+        TestHarness.assertTrue(w30 >= 340.0 && w30 <= 380.0, "30 km/h urban warning stays tight (~350m), got " + w30);
+        TestHarness.assertTrue(w50 > w30 && w50 <= 600.0, "50 km/h city warning scales above 30 km/h, got " + w50);
+        TestHarness.assertTrue(w130 >= 1300.0 && w130 <= 1500.0, "130 km/h Autobahn warning extends >=1300m, got " + w130);
+        TestHarness.assertTrue(wDist >= 1200.0, "Abstandsblitzer without explicit vmax assumes Autobahn lead distance, got " + wDist);
+
+        double imm30 = MobileSpeedCameras.navImminentDistanceMeters(urban30, 8.3f);
+        double imm130 = MobileSpeedCameras.navImminentDistanceMeters(autobahn130, 36.1f);
+        TestHarness.assertTrue(imm30 < 180.0, "30 km/h imminent red threshold stays tight, got " + imm30);
+        TestHarness.assertTrue(imm130 >= 450.0, "130 km/h Autobahn imminent red threshold gives long runway, got " + imm130);
+        TestHarness.assertApprox(500.0, MobileSpeedCameras.navRailScaleForDistance(350.0, urban30, 8.3f),
+                0.01, "30 km/h rail scale snaps to 500m");
+        TestHarness.assertApprox(1500.0, MobileSpeedCameras.navRailScaleForDistance(1320.0, autobahn130, 36.1f),
+                0.01, "130 km/h Autobahn rail scale snaps to 1500m");
+
+        // End-to-end navigation evaluation:
+        // 1) A 30 km/h trap 500m ahead along route must NOT prematurely fire when driving 30 km/h
+        double[] route = new double[]{52.5000, 13.4000, 52.5250, 13.4000};
+        MobileSpeedCameras.applyNavigatingState(true);
+        MobileSpeedCameras.onDirectionsRoutes(Collections.singletonList(route), true);
+        BlitzerApiClient.cached = Collections.singletonList(urban30);
+        Location startUrban = TestHarness.makeLocation(52.5000, 13.4000, 8.3f, 0f);
+        MobileSpeedCameras.lastLocation = startUrban;
+        MobileSpeedCameras.currentSpeedMs = 8.3f;
+        MobileSpeedCameras.currentHeading = 0f;
+        MobileSpeedCameras.evaluateNavigationWarning(startUrban, 8.3f, 0f);
+        TestHarness.assertNull(MobileSpeedCameras.activeWarnCam,
+                "30 km/h trap 500m away must wait until urban warning range (~350m)");
+
+        // Move closer (52.5020 -> ~278m from 52.5045) -> fires!
+        SystemClock.advanceTestMs(2_000L);
+        Location nearUrban = TestHarness.makeLocation(52.5020, 13.4000, 8.3f, 0f);
+        MobileSpeedCameras.lastLocation = nearUrban;
+        MobileSpeedCameras.evaluateNavigationWarning(nearUrban, 8.3f, 0f);
+        TestHarness.assertNotNull(MobileSpeedCameras.activeWarnCam, "30 km/h trap fires inside 350m");
+
+        // 2) Autobahn 130 km/h trap 1350m ahead (52.5000 -> 52.51215 = ~1351m) must fire even when momentarily doing 100 km/h (27.8 m/s)
+        MobileSpeedCameras.resetActiveNavAlert();
+        BlitzerApiClient.cached = Collections.singletonList(autobahn130);
+        SystemClock.advanceTestMs(2_000L);
+        Location autobahnLoc = TestHarness.makeLocation(52.5000, 13.4000, 27.8f, 0f);
+        MobileSpeedCameras.lastLocation = autobahnLoc;
+        MobileSpeedCameras.currentSpeedMs = 27.8f;
+        MobileSpeedCameras.evaluateNavigationWarning(autobahnLoc, 27.8f, 0f);
+        TestHarness.assertNotNull(MobileSpeedCameras.activeWarnCam,
+                "130 km/h Autobahn trap ~1350m ahead must fire early based on its 130 km/h limit");
+        TestHarness.assertEquals("blz:a2_130", MobileSpeedCameras.activeWarnCam.id, "matched Autobahn camera");
+        TestHarness.assertApprox(1500.0, MobileSpeedCameras.getActiveWarnRailScaleM(), 0.01,
+                "Autobahn alert adopts 1500m rail scale");
+    }
+
+    private static void testSensibleFreshInstallDefaults() {
+        TestHarness.resetAllState();
+        TestHarness.TestAppContext app = TestHarness.ensureApp();
+        app.clearAllPrefsAndCache();
+
+        android.content.SharedPreferences sp = app.getSharedPreferences(Shapes.PREFS, android.content.Context.MODE_PRIVATE);
+        TestHarness.assertTrue(sp.getBoolean(MobileSpeedCameras.KEY_ON, true),
+                "MobileSpeedCameras KEY_ON must default true out of the box");
+        TestHarness.assertTrue(MobileSpeedCameras.onMap(app), "onMap defaults true");
+        TestHarness.assertTrue(MobileSpeedCameras.mapButton(app), "mapButton defaults true");
+        TestHarness.assertTrue(MobileSpeedCameras.onNav(app), "onNav defaults true");
+        TestHarness.assertTrue(MobileSpeedCameras.filterRedLight(app),
+                "filterRedLight must default true so Blitzerampeln (red-light traps) are off by default");
+        TestHarness.assertEquals(MobileSpeedCameras.SOURCE_BLITZER_ALL, MobileSpeedCameras.sourceMode(app),
+                "sourceMode defaults to SOURCE_BLITZER_ALL (live + fixed Blitzer.de traps)");
+        TestHarness.assertTrue(MobileSpeedCameras.includePolice(app),
+                "includePolice must default true so police/hazard dispatches are included");
+        TestHarness.assertFalse(MobileSpeedCameras.debugHud(app), "debugHud defaults false");
+        TestHarness.assertFalse(MobileSpeedCameras.watcher(app),
+                "watcher foreground service defaults opt-in (false)");
+        TestHarness.assertTrue(MobileSpeedCameras.aaAlerts(app), "aaAlerts defaults true");
+        TestHarness.assertFalse(MobileSpeedCameras.batterySaver(app), "batterySaver defaults false");
+        TestHarness.assertEquals(MobileSpeedCameras.PROFILE_BALANCED, MobileSpeedCameras.profile(app),
+                "profile defaults to PROFILE_BALANCED");
+        TestHarness.assertEquals(Chime.SOUND_BLITZER_BEEP, MobileSpeedCameras.mobileSound(app),
+                "mobileSound defaults to SOUND_BLITZER_BEEP");
+        TestHarness.assertEquals(MobileSpeedCameras.RENDER_NATIVE, MobileSpeedCameras.renderMode(app),
+                "renderMode defaults to RENDER_NATIVE");
+
+        TestHarness.assertTrue(MobileSpeedCameras.enabled(app) == Shapes.mobileSpeedCamerasPatched(),
+                "MobileSpeedCameras.enabled(app) defaults ON whenever mobileSpeedCamerasPatched() is true");
+        TestHarness.assertTrue(
+                SpeedCameras.enabled(app) == (Shapes.speedCamerasPatched() && !Shapes.mobileSpeedCamerasPatched()),
+                "SpeedCameras defaults ON only in standalone OSM builds (OFF when Blitzer.de is patched)");
+        TestHarness.assertFalse(SpeedCameras.flockEnabled(app),
+                "Flock cameras default false");
+        TestHarness.assertFalse(WazeAlerts.enabled(app),
+                "Waze alerts bridge defaults false");
+        TestHarness.assertEquals(SpeedAlerts.OFF, Shapes.speedingChime(app),
+                "Speeding chime defaults OFF");
+        TestHarness.assertEquals(SpeedAlerts.OFF,
+                sp.getInt(Shapes.KEY_SPEEDING_CHIME, SpeedAlerts.OFF),
+                "KEY_SPEEDING_CHIME defaults SpeedAlerts.OFF");
+        TestHarness.assertFalse(Shapes.navZoomEnabled(app),
+                "Navigation zoom buttons default false");
+        TestHarness.assertFalse(sp.getBoolean(Shapes.KEY_NAV_ZOOM, false),
+                "KEY_NAV_ZOOM defaults false");
+        TestHarness.assertFalse(PowerSaving.SPEEDOMETER,
+                "PowerSaving.SPEEDOMETER defaults false out of the box");
+        TestHarness.assertFalse(sp.getBoolean(PowerSaving.KEY_SPEEDOMETER, false),
+                "PowerSaving.KEY_SPEEDOMETER defaults false in SharedPreferences");
+        TestHarness.assertFalse(PowerSaving.unlocked(app),
+                "PowerSaving navigation unlock button defaults false");
     }
 }

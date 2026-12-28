@@ -61,7 +61,7 @@ import app.zaxor.extension.zalo.vault.ZaloLocalKxvVault;
 import app.zaxor.extension.zalo.work.ZaloWorkProductivitySuite;
 
 /**
- * Futuristic Aurora X0R v5.0 Tabbed Command Studios Deck for Zalo X0R.
+ * Futuristic Aurora Tabbed Command Studios Deck for Zalo X0R.
  *
  * <p>Strictly bitmask-gated (Zero Dead Hub Controls): every tile only appears when its backing
  * flagship suite is applied in the patched APK. Features 32dp glowing vector medallions,

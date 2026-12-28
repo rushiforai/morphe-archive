@@ -75,7 +75,7 @@ internal fun BytecodePatchContext.patchGroupedBrowsingHistory(version: String) {
         }
         val klass = mutableClassDefBy(owner)
         // The legacy tab click increments the shared index itself before
-        // calling the sort method. Suppress only this click's cycle; other
+        // calling the sort method. Suppress only the unread tab's cycle; other
         // native callers can still request an explicit sort change.
         val click=klass.methods.single {
             it.name=="a" && it.parameterTypes==listOf("I") && it.returnType=="V"
@@ -87,15 +87,18 @@ internal fun BytecodePatchContext.patchGroupedBrowsingHistory(version: String) {
             val ref=(instruction as? ReferenceInstruction)?.reference as? MethodReference
             ref?.definingClass==owner && ref.name==name && ref.parameterTypes==listOf("I","Z")
         }
-        val flag=(sortCall.value as FiveRegisterInstruction).registerE
-        check(flag<16 && add.registerA<16 && add.registerB<16)
+        val sortRegisters=sortCall.value as FiveRegisterInstruction
+        val flag=sortRegisters.registerE
+        val mode=sortRegisters.registerD
+        check(flag<16 && mode<16 && add.registerA<16 && add.registerB<16)
         click.addInstructions(sortCall.index,"""
-            invoke-static {v$flag}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyTabToggle(Z)Z
+            invoke-static {v$mode, v$flag}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyTabToggle(IZ)Z
             move-result v$flag
         """.trimIndent())
         click.replaceInstruction(increment.index,
-            "invoke-static {v${add.registerA}, v${add.registerB}}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyTabIncrement(II)I")
+            "invoke-static {p0, v${add.registerA}, v${add.registerB}}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyTabIncrement(Ljava/lang/Object;II)I")
         click.addInstructions(increment.index+1,"move-result v${add.registerA}")
+        click.addInstructions(0,"invoke-static {p0, p1}, Lapp/morphe/extension/chmate/HomeTabSort;->legacyTabClick(Ljava/lang/Object;I)V")
         val original = klass.methods.single {
             it.name == name && it.parameterTypes == listOf("I", "Z") && it.returnType == "V"
         }

@@ -124,7 +124,7 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeBehaviorTest {
         GboardZhuyinToggleTargetFixture.bind(sourceView, patched, 55L);
         GboardZhuyinTraditionalSimplifiedToggleRuntime.afterSoftKeyBound(sourceView);
         Object originalAction = action(patched, "SLIDE_UP");
-        Object originalEntries = field(originalAction, "f").get(originalAction);
+        Object originalEntries = field(originalAction, "d").get(originalAction);
 
         preferences().getClass()
                 .getMethod("setSimplifiedEnabled", boolean.class)
@@ -134,7 +134,7 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeBehaviorTest {
                         sourceView, originalAction);
 
         assertNotSame(originalAction, popupAction);
-        assertSame(originalEntries, field(popupAction, "f").get(popupAction));
+        assertSame(originalEntries, field(popupAction, "d").get(popupAction));
         assertEquals("繁", firstLabel(popupAction));
 
         FrameLayout untracked = new FrameLayout(context);
@@ -151,7 +151,7 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeBehaviorTest {
                 .getMethod("setThrowOnWrite", boolean.class)
                 .invoke(preferences, Boolean.TRUE);
         Object dispatcher = newDispatcher(preferences);
-        Object action = enumValue("qae", "SLIDE_UP");
+        Object action = enumValue("qdz", "SLIDE_UP");
         Object metadata = toggleMetadata("簡");
 
         assertFalse(GboardZhuyinTraditionalSimplifiedToggleRuntime.maybeToggle(
@@ -183,7 +183,7 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeBehaviorTest {
 
         Object dispatcher = newDispatcher(preferences());
         assertTrue(GboardZhuyinTraditionalSimplifiedToggleRuntime.maybeToggle(
-                dispatcher, enumValue("qae", "SLIDE_UP"), toggleMetadata("簡")));
+                dispatcher, enumValue("qdz", "SLIDE_UP"), toggleMetadata("簡")));
 
         assertEquals(2, GboardZhuyinToggleTargetFixture.bindCount(successfulView));
         assertEquals(101L, GboardZhuyinToggleTargetFixture.bindToken(successfulView));
@@ -222,8 +222,8 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeBehaviorTest {
 
     private void assertToggleAction(Object metadata, String label) throws Exception {
         Object action = action(metadata, "SLIDE_UP");
-        assertEquals("SLIDE_UP", ((Enum<?>) field(action, "e").get(action)).name());
-        java.util.List<?> entries = (java.util.List<?>) field(action, "f").get(action);
+        assertEquals("SLIDE_UP", ((Enum<?>) field(action, "c").get(action)).name());
+        java.util.List<?> entries = (java.util.List<?>) field(action, "d").get(action);
         assertEquals(1, entries.size());
         Object entry = entries.get(0);
         assertEquals(-0x2719, field(entry, "c").getInt(entry));
@@ -233,10 +233,10 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeBehaviorTest {
     }
 
     private Object action(Object metadata, String actionName) throws Exception {
-        Class<?> actionTypeClass = targetClass("qae");
+        Class<?> actionTypeClass = targetClass("qdz");
         return metadata.getClass()
-                .getMethod("g", actionTypeClass)
-                .invoke(metadata, enumValue("qae", actionName));
+                .getMethod("a", actionTypeClass)
+                .invoke(metadata, enumValue("qdz", actionName));
     }
 
     private String firstLabel(Object action) throws Exception {

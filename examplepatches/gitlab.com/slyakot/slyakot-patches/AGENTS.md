@@ -153,6 +153,16 @@ To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it to
   StrawDroid is healthy, connects ADB, installs, launches, and saves `screenshot.png`,
   `ui.xml`, and `logcat.txt`; pass `--stop` to stop StrawDroid afterward, or `--help`
   for all flags).
+- **Hand longer UI checks to a low-cost tester.** For anything beyond a quick smoke test,
+  use `delegate_task` with the brief in [docs/emulator-testing.md](docs/emulator-testing.md)
+  and the "Android emulator testing" row of the `subagent-team` skill. This keeps
+  screenshots and logs out of the lead's context. Rules:
+  1. One agent drives StrawDroid at a time. The lead first releases it with its bound
+     `agent-device close`, then `device_close`. Otherwise the tester gets `DEVICE_IN_USE`.
+  2. Give every check an expected result, including things that must *not* appear.
+  3. The tester navigates with text snapshots and takes screenshots only when needed.
+  4. The lead opens the key screenshots before accepting a pass, and keeps crash
+     diagnosis, reverse engineering and the final visual judgement.
 - Once connected, you can also run `adb install -r` (or `adb install-multiple` for
   split APKs), `adb logcat`, `adb shell uiautomator dump`, and
   `adb exec-out screencap -p > screen.png` directly to inspect behavior and capture

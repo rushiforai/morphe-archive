@@ -36,24 +36,8 @@ private object LocalRequestWrapper : Fingerprint(
 
 /** Lets a content-specific request factory deliver its ordinary offline result to its own callbacks. */
 internal fun MutableMethod.returnOfflineRequestIf(index: Int, predicateCall: String) {
-    val wrapper = LocalRequestWrapper.originalMethod
-    if (returnType != wrapper.returnType && returnType != wrapper.definingClass) {
-        throw PatchException("Expected a local content request factory: $this")
-    }
-    val factory = Fingerprint(
-        parameters = listOf("L", CALLABLE),
-        returnType = wrapper.returnType,
-        filters = listOf(
-            methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(CALLABLE, "I")),
-            opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-            methodCall(reference = wrapper, location = MatchAfterImmediately()),
-        ),
-    ).originalMethod
-    val taskFactory = Fingerprint(
-        definingClass = wrapper.parameterTypes.single().toString(),
-        name = "<clinit>",
-        filters = listOf(fieldAccess(type = factory.parameterTypes.first().toString(), opcode = Opcode.SPUT_OBJECT)),
-    ).instructionMatches.single().fieldReference
+    // 459 builds requests through LX/03il;->A00(Callable, int, int) and LX/03Jc;->A00(LX/02V1).
+    if (returnType != "LX/03h1;") throw PatchException("Expected a local content request factory: $this")
     // Both temporaries on the disabled branch die at return. Only the predicate must
     // preserve live registers on the original branch.
     addInstructionsAtControlFlowLabel(
@@ -62,11 +46,13 @@ internal fun MutableMethod.returnOfflineRequestIf(index: Int, predicateCall: Str
         $predicateCall
         move-result t0
         if-eqz t0, :piko_original
-        sget-object v0, $taskFactory
-        sget-object v1, $UTILS_DESCRIPTOR/OfflineRequest;->REQUEST:$CALLABLE
-        invoke-static {v0, v1}, $factory
-        move-result-object v0
-        return-object v0
+        sget-object t0, $UTILS_DESCRIPTOR/OfflineRequest;->REQUEST:$CALLABLE
+        const/4 t1, 0x0
+        invoke-static {t0, t1, t1}, LX/03il;->A00(Ljava/util/concurrent/Callable;II)LX/03ik;
+        move-result-object t0
+        invoke-static {t0}, LX/03Jc;->A00(LX/02V1;)LX/03h1;
+        move-result-object t0
+        return-object t0
         :piko_original
         nop
         """.trimIndent(),

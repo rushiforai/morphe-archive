@@ -138,6 +138,15 @@ final class EdgeBlurView extends View {
     }
 
     private int extent = -1;
+
+    /** For the top variant: how much of the tint to lay over the blur, 0 to 1. */
+    void setTintScale(float scale) {
+        if (tintScale == scale) return;
+        tintScale = scale;
+        invalidate();
+    }
+
+    private float tintScale = 1f;
     private final android.graphics.Matrix bandMatrix = new android.graphics.Matrix();
 
     /** The color behind the recorded content (the window's), or 0 for plain black or white. */
@@ -194,6 +203,7 @@ final class EdgeBlurView extends View {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated()) {
             drawBlur(canvas, w, h);
         }
+        fadePaint.setAlpha(Math.round(255 * tintScale));
         canvas.drawRect(0, 0, w, band, fadePaint);
     }
 

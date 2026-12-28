@@ -17,7 +17,7 @@ internal fun declaredVersions(): Set<String> = AppCompatibilities.pineDrama()
     .mapNotNull { it.version?.let { version -> "PineDrama $version" } }
     .toSet()
 
-/** Whether a bare version name (e.g. `"48.3.3"`) is a declared PineDrama build. */
+/** Whether a bare version name (e.g. `"48.3.4"`) is a declared PineDrama build. */
 internal fun isDeclaredBuildVersion(versionName: String): Boolean =
     "PineDrama $versionName" in declaredVersions()
 

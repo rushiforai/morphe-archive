@@ -14,7 +14,7 @@
 
 > [!WARNING]
 > - **No affiliation.** This is an independent community project. It is not affiliated with, endorsed by any app developer, or the Morphe project.
-> - **Trademarks.** Yanosik, Orange, InPost, Żabka, Lidl, OLX, Open FM, WP Poczta, Onet, Android Auto and all other product names, logos and brands belong to their respective owners. They are used here only to say which apps the patches work with.
+> - **Trademarks.** Yanosik, Orange, InPost, Żabka, Lidl, OLX, Open FM, WP Poczta, Onet, GG, Blix, POLOmarket, Android Auto and all other product names, logos and brands belong to their respective owners. They are used here only to say which apps the patches work with.
 > - **No app files.** This repository contains only patch code. It **does not** host or distribute any original or modified APKs. You need to get the app yourself from an official source.
 > - **Your responsibility.** Modifying an app may break its terms of service, and some patches, change how paid features are offered. You are responsible for making sure your use follows the app's terms. If you find the app useful, consider supporting its developer.
 > - **Road safety.** Patched apps may behave differently from the original, including alerts and Android Auto behaviour. Don't rely on them alone, follow traffic rules, and don't handle your phone while driving.
@@ -29,7 +29,7 @@
 ## 💊 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.1](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.9.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;71 patches total
+> **[v1.10.0](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;85 patches total
 <details open>
 <summary>📦 Moja Biedronka&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
 <br>
@@ -114,13 +114,45 @@
 
 **🎯 Supported versions:**
 
-| 26.08.00 (G) | 26.09.00 (G) | 26.09.01 (G) |
-| :---: | :---: | :---: |
+| 26.08.00 (G) | 26.09.00 (G) | 26.09.01 (G) | 26.09.02 (G) |
+| :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Block eduVULCAN telemetry](#block-eduvulcan-telemetry) | Blocks Firebase Analytics, Crashlytics, Performance and Sessions, plus the built-in Mnemos usage tracker. Push notifications and Firebase Remote Config keep working. |  |
 | [Unlock premium](#unlock-premium) | Reports an active Premium capability on every student account and removes the premium lock overlays. Billing and the store stay available. |  |
+
+</details>
+
+<details open>
+<summary>📦 Blix&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 5.63.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block telemetry](#block-telemetry) | Blocks proxi.cloud location tracking, Kochava, CleverTap, TikTok, Facebook, Firebase Analytics, Crashlytics, Performance and Sessions, the tracking pixels in leaflets and the ad blocker check, and removes the advertising ID permissions. Marketing messages sent through CleverTap stop as well. |  |
+| [Remove ads](#remove-ads) | Removes the ad pages inserted into leaflets, the banners on the home screen, the sponsored search suggestions and products, and the Google and Blix banner ads. |  |
+
+</details>
+
+<details open>
+<summary>📦 GG&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 4.39.18.20779 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block telemetry](#block-telemetry) | Blocks Firebase Analytics, Crashlytics, Sessions and the ML Kit usage logs, stops the reports about delivered push notifications (network type, charging state, GG number) and removes the advertising ID permissions. Push notifications are left on. |  |
+| [Remove ads](#remove-ads) | Removes the banners in the contact list, chats and Lucky Pick (Szczęśliwy traf), the full screen ads and the ads in the people directory, and stops the Google and Meta ad SDKs from starting with the app. The optional button that resets the message limit after watching an ad keeps working. |  |
 
 </details>
 
@@ -244,6 +276,30 @@
 | [Bypass license check](#bypass-license-check) | Removes the Google Play license check that shows "Get this app from Google Play" and closes the app when it was not installed from the Play Store. |  |
 | [Hide premium promotions](#hide-premium-promotions) | Hides the banner and the panel in the message list that advertise the paid premium mailbox. Premium can still be bought in the app. |  |
 | [Remove ads](#remove-ads) | Removes the banner ads and sponsored links from the message list, removes the Pakiety (paid packages) tab from the bottom bar and stops the WP and Google ad SDKs from starting. |  |
+
+</details>
+
+<details open>
+<summary>📦 POLOmarket&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.3.3 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block telemetry](#block-telemetry) | Blocks AppsFlyer, Firebase Analytics, Sentry and the usage events sent to User.com and Redlink, and removes the advertising ID permissions. Push notifications keep working. |  |
+| [Hide FriKasy](#hide-frikasy) | Removes the FriKasy, FriKasowa oferta dnia and other loyalty campaign sections from the home screen. |  |
+| [Hide leaflets](#hide-leaflets) | Removes the leaflet carousel from the home screen. The leaflets tab stays. |  |
+| [Hide online shop tab](#hide-online-shop-tab) | Removes the online shop (E-zakupy) from the bottom navigation bar. |  |
+| [Hide popups](#hide-popups) | Stops the popups that the server shows at startup, on chosen screens and after chosen actions. |  |
+| [Hide product carousels](#hide-product-carousels) | Removes the product carousels (weekly hits, offers with the app or POLOkarta) from the home screen. |  |
+| [Hide promo banners](#hide-promo-banners) | Removes the promotional and partner offer banners from the home screen. |  |
+| [Hide recipes](#hide-recipes) | Removes the recipe sections from the home screen. They stay in the menu under "Na szlaku smaku". |  |
+| [Hide store brands](#hide-store-brands) | Removes the store brands carousel from the home screen. |  |
+| [Skip offer of the day animation](#skip-offer-of-the-day-animation) | Reveals the FriKasowa oferta dnia at once, without the video and shaking the phone. |  |
 
 </details>
 

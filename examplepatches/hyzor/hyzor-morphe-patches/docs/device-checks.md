@@ -44,12 +44,17 @@ If the user asks for an uninstall, reinstall the stock build, grant its runtime 
 ## Automated checks
 
 ```bash
-python3 tools/device_test.py .tmp/<app>/<version>/out/<patched>.apk   # a phone also needs --serial and --physical
+uv run tools/device_test.py .tmp/<app>/<version>/out/<patched>.apk   # a phone also needs --serial and --physical
 ```
 
 It installs over the existing app, cold-starts it and checks the version, crashes, ad permissions and the Analytics
 log line. Then it runs the app's flow from `tools/device_flows/<app>.py`, which walks the screens and checks what the
 patches change. Screenshots and logs go to `.tmp/<app>/<version>/`.
+
+`uv run` installs the pinned [uiautomator2](https://github.com/openatx/uiautomator2) on first use; its version is at
+the top of the script. It replaced `uiautomator dump`, which took 2.6 s per read instead of 0.3 s on a Pixel 9 and
+failed on moving screens. Its helper stays on the device as `/data/local/tmp/u2.apk`, which is safe to delete.
+`adb shell uiautomator dump` can't run at the same time as a test.
 
 | Exit code | Meaning | What to do |
 |---|---|---|
@@ -63,7 +68,15 @@ patches change. Screenshots and logs go to `.tmp/<app>/<version>/`.
 follow it with a `ui.require`, so a moved button is noticed. Never sign in, buy anything or leave a setting changed,
 except permissions the first run asks for. Set `DISABLES_ANALYTICS = True` if the default patches turn Google
 Analytics off.
-An app without a flow only gets the shared checks, so add one the next time you work on that app.
+
+`ui.restart` starts the app again, for changes that only show then. `ui.check_removed_permissions` checks permissions
+other than the ad ones, and `ui.device.screen_colors` returns the colors on the screen, for a theme patch.
+
+On a TV, use `ui.select` instead of `ui.tap`. It presses a direction key until the target has the focus, then presses
+OK, so an extra menu item doesn't break the flow. `ui.press` sends any other key and `ui.type` fills in a
+text field. If the app needs a file from the network, such as a playlist, `ui.device.serve` offers one to the device.
+
+Every app needs a flow; the rules are in [AGENTS.md](../AGENTS.md#device-tests).
 
 ## Per-app checks
 
@@ -82,7 +95,7 @@ permission-removing patch, "the ad permissions are gone" means `adb shell dumpsy
 | FolderSync | About / settings report the Premium version; no ads on the dashboard; the folder-pair webhook and Automation options are unlocked; more than two accounts and folder pairs can be created. With *Disable tracking*: no Google consent dialog on first start, Settings → Privacy shows **Crash reporting** and **Usage Analytics** off, and the package declares no `AD_ID` permission. |
 | IMDb | Cold start without a fatal exception; browse, search and a title page render logged out, and IMDb-account sign-in shows the signed-in Profile/Home; no "Sponsored" banner on home/title/search and no ad before a trailer. Under *Block tracking*: `logcat` has no comScore, Branch, Pinpoint, ClickStream or install-referrer activity. Under *Remove unneeded permissions*: `dumpsys package com.imdb.mobile` shows none of `AD_ID`, `ACCESS_ADSERVICES_*`, `BIND_GET_INSTALL_REFERRER_SERVICE`, `READ_PHONE_STATE` or `amazon.permission.COLLECT_METRICS`. Under *GmsCore support*: the manifest carries the `app.morphe.android.gms` queries/meta-data; on a fresh install with cleared app data (ask the operator before clearing) and no genuine Morphe MicroG installed, the one-time missing-MicroG toast appears. *Hide rating prompt*: no "Like the IMDb app?" dialog. *Disable Braze* (optional): Braze does not start. |
 | Notesnook | Cold start without a fatal exception; onboarding (three-page carousel → *Get started* → *Use offline* → *I understand*) lands on the notes screen. After an app restart the notes-screen accent is the system accent, not the stock `#008837` green (Material You theme, light and dark). Signed in with a real account through the patched build, Settings shows **Believer plan** and the 25 GB quota with sync working — the subscription rewrite confirmed against the live `/users/me` response; the server-side limits (storage beyond the quota, attachments, monographs, SMS 2FA) are untouched. |
-| Nova Launcher | Default set: Settings → version row reads `Nova Prime <version>` instead of `Nova Launcher <version>`; `Prime` badges next to App drawer → Hide apps (and similar rows) are gone and the rows open instead of the subscription screen; `adb shell dumpsys package com.teslacoilsw.launcher \| grep -E 'INTERNET\|AD_ID\|CHECK_LICENSE\|ATTRIBUTION\|BIND_GET_INSTALL_REFERRER_SERVICE'` shows none of the removed permissions, sockets fail with `android_getaddrinfo failed: EPERM`/`EAI_NODATA`, and home, drawer, local search and local Nova Now cards work while weather, Nova AI and Nova Now's cloud cards stay empty. With *Disable telemetry* on a separate build with *Remove internet…* deselected: cold start leaves no `Amplitude` SDK lines in `logcat` (the stock build has them) and no `rawDataLog`/mediation traffic; Firebase's own manifest provider still initialises `FirebaseApp`, so Firebase Installations/Remote Config still call Google and Crashlytics still logs `Initializing` — that plumbing silence on the default build comes from *Remove internet…*, not from the consent hook. |
+| Nova Launcher | Default set: Settings → version row reads `Nova Prime <version>` instead of `Nova Launcher <version>`; `Prime` badges next to App drawer → Hide apps (and similar rows) are gone and the rows open instead of the subscription screen; `adb shell dumpsys package com.teslacoilsw.launcher \| grep -E 'INTERNET\|AD_ID\|CHECK_LICENSE\|ATTRIBUTION\|BIND_GET_INSTALL_REFERRER_SERVICE'` shows none of the removed permissions, sockets fail with `android_getaddrinfo failed: EPERM`/`EAI_NODATA`, and home, drawer, local search and local Nova Now cards work while weather and Nova Now's cloud cards stay empty. No Nova Agents icon or dock button on the home screen, and no AI, promo, rewards or *Manage Subscription* row in settings. With *Disable telemetry* on a separate build with *Remove internet…* deselected: cold start leaves no `Amplitude` SDK lines in `logcat` (the stock build has them) and no `rawDataLog`/mediation traffic; Firebase's own manifest provider still initialises `FirebaseApp`, so Firebase Installations/Remote Config still call Google and Crashlytics still logs `Initializing` — that plumbing silence on the default build comes from *Remove internet…*, not from the consent hook. |
 | NYT Games | Me → Settings reports a Games subscriber; archive opens; bonus puzzle is playable; AMOLED screens are black while WebView games stay dark grey. With *Disable tracking*: `logcat` shows Analytics deactivated and `Event not sent since app measurement is disabled`, has no `AppsFlyer`/`Datadog` lines, and the ad permissions are gone. |
 | nzb360 | The side-menu header reads `nzb360 │ All ∞ Access`, Settings → Upgrade Center reads `Everything unlocked`, and every module in the Upgrade Center reads `Unlocked via ∞`. With *Disable tracking*: `logcat` shows Analytics deactivated and the consent-denied lines, the ad permissions are gone, and Settings → General → Crash logs and analytics stays off when tapped. |
 | Projectivy Launcher | Both the universal APK and the arm64 APKM install and cold-start, and the Premium page and the premium-only editors (Display Profiles, theme/background import, parental control) open instead of redirecting to `PremiumActivity`. With *Disable tracking*: the app cold-starts normally and the emitted DEX has `PTUtils.e`, the Firebase Performance setter and the advertising-ID lookup returning at offset 0, with the Installations/Crashlytics URL builders loading `localhost` (tracking suppression itself is static-only; the app's own privacy setting already disables GA4 measurement). |

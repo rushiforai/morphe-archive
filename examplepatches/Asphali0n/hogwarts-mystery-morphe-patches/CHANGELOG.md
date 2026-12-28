@@ -1,3 +1,21 @@
+## [1.2.0](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-27)
+
+### ✨ New Features
+
+* Add a duel damage and healing multiplier ([3bf9c2a](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/commit/3bf9c2a19b0688e42675b76f79ef85726fbc283e))
+
+## [1.1.1](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* Hide every paid offer that opens by itself ([62e6866](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/commit/62e686629ebfdb214ad524efab3a29f0a138ff48))
+
+## [1.1.0](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/compare/v1.0.2...v1.1.0) (2026-12-27)
+
+### ✨ New Features
+
+* Add a patch that allows any name ([2cbfb98](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/commit/2cbfb98e5766ad31cd83052b753a8c2601d6c983))
+
 ## [1.0.2](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-26)
 
 ### 🐛 Bug Fixes

@@ -6,6 +6,7 @@ import app.polishapps.patches.shared.Constants.COMPATIBILITY_VULCAN
 import app.polishapps.patches.shared.Constants.VULCAN_26_08_00
 import app.polishapps.patches.shared.Constants.VULCAN_26_09_00
 import app.polishapps.patches.shared.Constants.VULCAN_26_09_01
+import app.polishapps.patches.shared.Constants.VULCAN_26_09_02
 import app.polishapps.patches.shared.targetsFor
 import app.polishapps.patches.vulcan.containsSnapshotBuildId
 import app.polishapps.patches.vulcan.expectBytes
@@ -47,7 +48,7 @@ private data class DartTelemetryTargets(
     val analyticsSetter: Long,
     /**
      * Turns the Crashlytics consent call off. Up to 26.09.00 the wrapper passes `add x2, NULL, #0x20`
-     * (true) to `FirebaseCrashlytics.setCrashlyticsCollectionEnabled`, which becomes false. In 26.09.01
+     * (true) to `FirebaseCrashlytics.setCrashlyticsCollectionEnabled`, which becomes false. Since 26.09.01
      * the compiler no longer materialises the argument, so the call is skipped and the wrapper returns null.
      */
     val crashlyticsEdits: List<CodeEdit>,
@@ -68,7 +69,7 @@ private val DART_FALSE_INTO_X2 = byteArrayOf(
     0xc2.toByte(), 0xc2.toByte(), 0x00, 0x91.toByte(),
 )
 
-/** `mov x1, x0`, the receiver argument of the Crashlytics consent call in 26.09.01. */
+/** `mov x1, x0`, the receiver argument of the Crashlytics consent call since 26.09.01. */
 private val MOV_X1_X0 = byteArrayOf(0xe1.toByte(), 0x03, 0x00, 0xaa.toByte())
 
 /** `bl` to the Crashlytics consent wrapper, as found at [DartTelemetryTargets.crashlyticsEdits]. */
@@ -114,6 +115,19 @@ private val dartTargetsByVersion = mapOf(
         ),
         trackerSkipBranch = 0x009165d0,
         // `b.ne 0x916674` replaced by `b 0x916674`.
+        trackerSkipIfDisabled = byteArrayOf(0x21, 0x05, 0x00, 0x54),
+        trackerAlwaysSkip = byteArrayOf(0x29, 0x00, 0x00, 0x14),
+    ),
+    VULCAN_26_09_02 to DartTelemetryTargets(
+        libPath = "lib/arm64-v8a/libapp.so",
+        snapshotBuildId = "cfca41d7d2f55440324a7c3b047afed7",
+        analyticsSetter = 0x008cb6f0,
+        crashlyticsEdits = listOf(
+            CodeEdit(0x008cdcf0, MOV_X1_X0, MOV_X0_NULL),
+            CodeEdit(0x008cdcf4, BL_CRASHLYTICS_WRAPPER, NOP),
+        ),
+        trackerSkipBranch = 0x009ce514,
+        // `b.ne 0x9ce5b8` replaced by `b 0x9ce5b8`.
         trackerSkipIfDisabled = byteArrayOf(0x21, 0x05, 0x00, 0x54),
         trackerAlwaysSkip = byteArrayOf(0x29, 0x00, 0x00, 0x14),
     ),

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-24T17:01:14",
-  "description": "Stable 0.30.81 for Waze 5.30.0.0: patch progress lines now show as normal info lines in Morphe Manager instead of yellow warnings. Needs Morphe Manager 2.11.0+.",
-  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.81/patches-0.30.81.mpp",
+  "created_at": "2026-12-24T21:58:08",
+  "description": "Stable 0.30.82 for Waze 5.30.0.0: music is lowered by each alert's own type, camera beeps can sound near cameras under the limit with an alert volume, and the Android Auto average-speed card is compact with one distance on the alert. Needs Morphe Manager 2.11.0+.",
+  "download_url": "https://github.com/Forsigh/waze-patches/releases/download/v0.30.82/patches-0.30.82.mpp",
   "signature_download_url": "",
-  "version": "0.30.81",
-  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.81"
+  "version": "0.30.82",
+  "page_url": "https://github.com/Forsigh/waze-patches/releases/tag/v0.30.82"
 }

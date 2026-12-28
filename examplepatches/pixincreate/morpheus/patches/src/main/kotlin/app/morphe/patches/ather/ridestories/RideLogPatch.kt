@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -19,6 +20,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 private const val RIDE_STATS = "Lapp/morphe/ather/RideStats;"
 
@@ -33,6 +35,9 @@ private const val PREVIOUS_RIDES = "Lcom/ather/ridestories/ui/previousRides/l;"
 private const val PREVIOUS_RIDES_1350 = "Lcom/ather/ridestories/ui/previousRides/k;"
 private const val PREVIOUS_RIDES_DATA =
     "Lcom/ather/connectedplatformlib/dataModels/responseModels/PreviousRidesData;" // keywatch:ignore
+private const val PREVIOUS_RIDES_1400 = "Lcom/ather/ridestories/ui/previousRides/m;"
+private const val PREVIOUS_RIDES_DATA_1400 =
+    "Lcom/ather/core/cuppa/dataModels/responseModels/PreviousRidesData;" // keywatch:ignore
 private const val COROUTINE_CONTINUATION = "Lkotlin/coroutines/jvm/internal/c;"
 private const val COROUTINE_CONTINUATION_1360 = "Lkotlin/coroutines/jvm/internal/d;"
 private const val RIDE_CLICK_EVENT = "Lcom/ather/base/c;"
@@ -138,6 +143,28 @@ internal object PreviousRideClick1360Fingerprint : Fingerprint( // keywatch:igno
     parameters = listOf(RIDE_CLICK_EVENT_1360),
 )
 
+/** Matches the 14.0.0 previous-rides loader in the ViewModel `m`. */
+internal object PreviousRides1400Fingerprint : Fingerprint(
+    definingClass = PREVIOUS_RIDES_1400,
+    name = "j",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(
+        PREVIOUS_RIDES_1400,
+        PREVIOUS_RIDES_DATA_1400,
+        COROUTINE_CONTINUATION_1360,
+    ),
+)
+
+/** Matches the 14.0.0 previous-rides event handler in the ViewModel `m`. */
+internal object PreviousRideClick1400Fingerprint : Fingerprint(
+    definingClass = PREVIOUS_RIDES_1400,
+    name = "g",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf(RIDE_CLICK_EVENT_1360),
+)
+
 /**
  * Shows the rides recorded on this phone in the ride story screens.
  *
@@ -187,12 +214,22 @@ val rideLogPatch = bytecodePatch(
     description = "Shows the rides recorded on this phone in the ride story screens, including " +
         "their detail screen.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     extendWith("extensions/ather.mpe")
 
     execute {
-        MonthSummaryFingerprint.method.applyMonthOverrides()
+        val monthSummary = MonthSummaryFingerprint.matchOrNull()
+        if (monthSummary != null && monthSummary.method.hasMonthRowMarker()) {
+            monthSummary.method.applyMonthOverrides()
+        }
+
+        val rides1400 = PreviousRides1400Fingerprint.matchOrNull()
+        if (rides1400 != null) {
+            rides1400.method.applyLocalRides()
+            PreviousRideClick1400Fingerprint.method.interceptRideClick()
+            return@execute
+        }
 
         val rides1360 = PreviousRides1360Fingerprint.matchOrNull()
         if (rides1360 != null) {
@@ -209,6 +246,18 @@ val rideLogPatch = bytecodePatch(
             PreviousRidesFingerprint1350.method.applyLocalRides()
             PreviousRideClickFp1350.method.interceptRideClick()
         }
+    }
+}
+
+/**
+ * Returns whether this method still reads the old monthly row data.
+ */
+private fun MutableMethod.hasMonthRowMarker(): Boolean {
+    val body = implementation ?: return false
+    return body.instructions.any { instruction ->
+        instruction.opcode == Opcode.IGET_BOOLEAN &&
+            (instruction as? ReferenceInstruction)?.reference?.toString()
+                ?.let { it == MONTH_ROW_FLAG_1350 || it == MONTH_ROW_FLAG_1360 } == true
     }
 }
 
@@ -280,6 +329,9 @@ private fun MutableMethod.applyLocalRides() {
         instruction.opcode == Opcode.CONST_4 &&
             (instruction as? OneRegisterInstruction)?.registerA == 10 &&
             (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0
+    }.takeIf { it >= 0 } ?: body.instructions.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.MOVE_OBJECT &&
+            (instruction as? TwoRegisterInstruction)?.let { it.registerA == 10 && it.registerB == 7 } == true
     }
     if (nullListIndex < 0) {
         throw IllegalStateException("Previous rides loader does not build an empty list.")

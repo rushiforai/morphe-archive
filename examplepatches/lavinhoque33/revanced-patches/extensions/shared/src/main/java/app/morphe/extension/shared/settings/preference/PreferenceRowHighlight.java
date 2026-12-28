@@ -6,6 +6,7 @@
 
 package app.morphe.extension.shared.settings.preference;
 
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -53,6 +54,7 @@ final class PreferenceRowHighlight extends Drawable implements Runnable, View.On
     private float downY;
     /** If the row is lit once the finger has stayed on it, as a touch that starts a scroll lights nothing. */
     private boolean showPending;
+    private boolean animate;
     /** Time the row was lit at, or 0 if it's not lit. */
     private long shownAt;
     /** Time the fade out starts at, or 0 while the finger is on the row. */
@@ -114,6 +116,7 @@ final class PreferenceRowHighlight extends Drawable implements Runnable, View.On
         if (row == null) {
             return;
         }
+        animate = ValueAnimator.areAnimatorsEnabled();
         downX = event.getX();
         downY = event.getY();
         showPending = true;
@@ -124,6 +127,11 @@ final class PreferenceRowHighlight extends Drawable implements Runnable, View.On
      * @param lightPendingRow If a row that is not lit yet is lit before it fades out.
      */
     private void release(boolean lightPendingRow) {
+        if (!animate) {
+            stop();
+            return;
+        }
+
         if (showPending) {
             list.removeCallbacks(showCallback);
             showPending = false;
@@ -167,9 +175,7 @@ final class PreferenceRowHighlight extends Drawable implements Runnable, View.On
         row = null;
     }
 
-    /**
-     * Wall-clock timing, so the highlight also fades out when the animations of the system are turned off.
-     */
+    /** Keep the release deadline independent of list state and changes to the system animation scale. */
     @Override
     public void run() {
         if (shownAt == 0) {
@@ -186,7 +192,7 @@ final class PreferenceRowHighlight extends Drawable implements Runnable, View.On
         invalidateSelf();
         list.removeCallbacks(this);
         // Nothing changes while the finger rests on a row that is fully lit.
-        if (releasedAt != 0 || now - shownAt < ENTER_MS) {
+        if (animate && (releasedAt != 0 || now - shownAt < ENTER_MS)) {
             list.postOnAnimation(this);
         }
     }
@@ -199,7 +205,7 @@ final class PreferenceRowHighlight extends Drawable implements Runnable, View.On
         }
 
         final long now = SystemClock.uptimeMillis();
-        float strength = Math.min(1f, (now - shownAt) / (float) ENTER_MS);
+        float strength = animate ? Math.min(1f, (now - shownAt) / (float) ENTER_MS) : 1f;
         if (releasedAt != 0 && now > releasedAt) {
             strength *= Math.max(0f, 1f - (now - releasedAt) / (float) EXIT_MS);
         }

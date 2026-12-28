@@ -36,8 +36,8 @@ public class ReactionControlsFixTest {
     }
 
     @Test
-    public void bakedDefaultsArePopulatedForStandaloneJvmTests() {
-        assertEquals("m9l", ReactionControls.bakedReactionModelClass());
+    public void unpatchedReactionModelNeverFallsBackToAnOldHostClass() {
+        assertEquals("", ReactionControls.bakedReactionModelClass());
         assertEquals("b", ReactionControls.bakedReactionFactoryMethod());
         assertEquals("d", ReactionControls.bakedPickerSourceField());
         assertEquals("t4", ReactionControls.bakedListenerSendMethod());

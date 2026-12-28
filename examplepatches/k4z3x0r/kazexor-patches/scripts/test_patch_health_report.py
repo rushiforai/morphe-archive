@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Tests that patch-health ownership and review status are explicit and honest."""
 import pathlib
-import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from patch_health_report import build
 
 

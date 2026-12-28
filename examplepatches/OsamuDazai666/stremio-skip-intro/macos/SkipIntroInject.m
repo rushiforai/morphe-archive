@@ -1,13 +1,14 @@
-// SkipIntroInject.dylib - adds skip-intro.plugin.js to the official Stremio 5 macOS app.
+// SkipIntroInject.dylib - adds the plugins to the official Stremio 5 macOS app.
 //
 // Stremio's app is a WKWebView (via wry) + libmpv. Its code signature allows
 // DYLD_INSERT_LIBRARIES (com.apple.security.cs.allow-dyld-environment-variables +
 // disable-library-validation), so the "Stremio Skip Intro" launcher starts Stremio with this
-// library. When Stremio creates its WKWebView, we add the plugin as a WKUserScript
-// (document end, main frame only). The Stremio app bundle itself is not modified.
+// library. When Stremio creates its WKWebView, we add each plugin as its own
+// WKUserScript (document end, main frame only). The Stremio app bundle itself is not modified.
 //
 // Files: ~/Library/Application Support/StremioSkipIntro/
-//   skip-intro.plugin.js   the plugin (read once per app launch)
+//   <name>.plugin.js       the plugins, such as skip-intro and subtitles (read once per app launch)
+//   disabled.txt           names of plugins to leave out, one per line (optional)
 //   skipintro.log          plugin log lines (only when SKIPINTRO_DEBUG=1)
 // Developer mode (SKIPINTRO_DEV=1, never set by the installer):
 //   makes the web view inspectable in Safari and evaluates eval.js -> eval.out (for remote testing).
@@ -54,30 +55,48 @@ static void SIAppendLog(NSString *line) {
 static __weak WKWebView *gWebView = nil;
 static char kSIInstalledKey;
 
+static NSString *const kSISuffix = @".plugin.js";
+
+// Every <name>.plugin.js in the folder, except the names listed in disabled.txt.
+static NSArray<NSString *> *SIPluginNames(void) {
+    NSString *off = [NSString stringWithContentsOfFile:[SIDir() stringByAppendingPathComponent:@"disabled.txt"] encoding:NSUTF8StringEncoding error:nil];
+    NSArray<NSString *> *disabled = [off componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] ?: @[];
+    NSMutableArray<NSString *> *names = [NSMutableArray new];
+    for (NSString *file in [NSFileManager.defaultManager contentsOfDirectoryAtPath:SIDir() error:nil]) {
+        if (![file hasSuffix:kSISuffix]) continue;
+        NSString *name = [file substringToIndex:file.length - kSISuffix.length];
+        // Only simple names: the name ends up inside the script.
+        if ([name rangeOfString:@"^[a-z0-9-]+$" options:NSRegularExpressionSearch].location == NSNotFound) continue;
+        if (![disabled containsObject:name]) [names addObject:name];
+    }
+    return [names sortedArrayUsingSelector:@selector(compare:)];
+}
+
 static void SIInstallInto(WKWebViewConfiguration *config) {
     if (!config) return;
     WKUserContentController *ucc = config.userContentController;
     if (!ucc || objc_getAssociatedObject(ucc, &kSIInstalledKey)) return;
 
-    NSString *pluginPath = [SIDir() stringByAppendingPathComponent:@"skip-intro.plugin.js"];
-    NSError *err = nil;
-    NSString *source = [NSString stringWithContentsOfFile:pluginPath encoding:NSUTF8StringEncoding error:&err];
-    if (!source) {
-        NSLog(@"[SkipIntro] plugin not found at %@: %@", pluginPath, err);
+    NSArray<NSString *> *names = SIPluginNames();
+    if (!names.count) {
+        NSLog(@"[SkipIntro] no plugins found in %@", SIDir());
         return;
     }
     objc_setAssociatedObject(ucc, &kSIInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     BOOL debug = SIEnvFlag("SKIPINTRO_DEBUG") || SIEnvFlag("SKIPINTRO_DEV");
+    if (debug) [ucc addScriptMessageHandler:[SIMessageHandler new] name:@"skipintro"];
     NSString *prefix = debug ? @"window.__SKIPINTRO_DEBUG = true;\n" : @"";
-    NSString *wrapped = [NSString stringWithFormat:@"%@try {\n%@\n} catch (e) { console.error('[SkipIntro] failed to start', e); }\n", prefix, source];
-    WKUserScript *script = [[WKUserScript alloc] initWithSource:wrapped
-                                                  injectionTime:WKUserScriptInjectionTimeAtDocumentEnd
-                                               forMainFrameOnly:YES];
-    [ucc addUserScript:script];
-    if (debug) {
-        [ucc addScriptMessageHandler:[SIMessageHandler new] name:@"skipintro"];
-        SIAppendLog([NSString stringWithFormat:@"injector: plugin (%lu bytes) added to web view", (unsigned long)source.length]);
+    for (NSString *name in names) {
+        NSString *path = [SIDir() stringByAppendingPathComponent:[name stringByAppendingString:kSISuffix]];
+        NSString *source = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+        if (!source) continue;
+        // One script per plugin: a broken one can't stop the others.
+        NSString *wrapped = [NSString stringWithFormat:@"%@try {\n%@\n} catch (e) { console.error('[%@] failed to start', e); }\n", prefix, source, name];
+        [ucc addUserScript:[[WKUserScript alloc] initWithSource:wrapped
+                                                 injectionTime:WKUserScriptInjectionTimeAtDocumentEnd
+                                              forMainFrameOnly:YES]];
+        if (debug) SIAppendLog([NSString stringWithFormat:@"injector: %@ (%lu bytes) added to web view", name, (unsigned long)source.length]);
     }
 }
 

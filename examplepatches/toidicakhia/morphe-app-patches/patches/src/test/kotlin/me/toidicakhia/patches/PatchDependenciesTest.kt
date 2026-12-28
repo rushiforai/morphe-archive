@@ -24,6 +24,7 @@ import me.toidicakhia.patches.ezviz.ezvizSignatureCheckPatch
 import me.toidicakhia.patches.ezviz.ezvizSslUnpinningPatch
 import me.toidicakhia.patches.gnav.account.gnavDisableForcedSignOutPatch
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
+import me.toidicakhia.patches.gnav.integrity.gnavBypassPairIpPatch
 import me.toidicakhia.patches.gnav.misc.gnavDisableUpdatePromptsPatch
 import me.toidicakhia.patches.gnav.misc.gnavNavigationUxTweaksPatch
 import me.toidicakhia.patches.gnav.premium.gnavUnlockPremiumPatch
@@ -91,6 +92,7 @@ import me.toidicakhia.patches.wifikey.wifiKeyHardenExportedComponentsPatch
 import me.toidicakhia.patches.wifikey.wifiKeyHideRootStatusPatch
 import me.toidicakhia.patches.wifikey.wifiKeyMicroGSupportPatch
 import me.toidicakhia.patches.wifikey.wifiKeyRemoveAdsPatch
+import me.toidicakhia.patches.wifikey.wifiKeySavePasswordToSystemPatch
 import me.toidicakhia.patches.wifikey.wifiKeySignatureCheckPatch
 import me.toidicakhia.patches.wifikey.wifiKeySkipHotSplashPatch
 import me.toidicakhia.patches.wifikey.wifiKeySkipRegionCheckPatch
@@ -179,6 +181,7 @@ class PatchDependenciesTest {
             wifiKeyBlockAppListUploadPatch, wifiKeyBlockKeySharePatch, wifiKeyDisableAdSdkComponentsPatch,
             wifiKeyDisableDaemonPatch, wifiKeyDisablePushNotificationsPatch, wifiKeyDisableUpdateCheckPatch,
             wifiKeyFollowSystemDarkModePatch, wifiKeyHardenExportedComponentsPatch, wifiKeyHideRootStatusPatch,
+            wifiKeySavePasswordToSystemPatch,
             wifiKeySkipHotSplashPatch, wifiKeySkipRegionCheckPatch, wifiKeySkipReviewPromptsPatch,
             wifiKeySpoofDeviceIdentifiersPatch).forEach { patch ->
             assertTrue(wifiKeySignatureCheckPatch in patch.dependencies,
@@ -228,6 +231,8 @@ class PatchDependenciesTest {
 
     @Test
     fun `gnav patches declare integrity bypass dependency`() {
+        assertTrue(gnavBypassPairIpPatch.dependencies.isEmpty())
+        assertTrue(gnavBypassPairIpPatch in gnavBypassIntegrityPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavUnlockPremiumPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavMicroGSupportPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavUnlockMiFitnessPatch.dependencies)

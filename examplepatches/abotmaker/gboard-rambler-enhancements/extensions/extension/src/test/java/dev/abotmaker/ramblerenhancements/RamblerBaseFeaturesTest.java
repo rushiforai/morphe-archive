@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
@@ -71,12 +72,14 @@ public class RamblerBaseFeaturesTest {
     public void onlyOurOwnBuildTurnsItselfOn() {
         for (boolean fresh : new boolean[]{true, false}) {
             for (boolean used : new boolean[]{true, false}) {
-                assertEquals(fresh || used, RamblerBaseFeatures.startsTurnedOn(
-                        RamblerBaseFeatures.PACK_STANDALONE, fresh, used));
-                for (String pack : new String[]{RamblerBaseFeatures.PACK_GBOARDWU, OTHER, NONE}) {
-                    assertFalse(RamblerBaseFeatures.startsTurnedOn(pack, fresh, used));
-                }
+                assertEquals(fresh || used, RamblerBaseFeatures.startsTurnedOn(true, fresh, used));
+                assertFalse(RamblerBaseFeatures.startsTurnedOn(false, fresh, used));
             }
+        }
+        for (String pack : new String[]{RamblerBaseFeatures.PACK_GBOARDWU, OTHER, NONE}) {
+            RamblerDynamicConfig.BASE_PACK = pack;
+            assertFalse(RamblerBaseFeatures.leadsVoice(context));
+            assertFalse(RamblerBaseFeatures.leadsRewrite(context));
         }
     }
 
@@ -84,19 +87,75 @@ public class RamblerBaseFeaturesTest {
     public void otherPacksKeepTheirOwnAiAndDictionarySettings() {
         for (String pack : new String[]{RamblerBaseFeatures.PACK_GBOARDWU, OTHER, NONE}) {
             RamblerDynamicConfig.BASE_PACK = pack;
-            assertTrue(RamblerBaseFeatures.isBaseFlag("enable_agentic_dictation"));
-            assertFalse(RamblerBaseFeatures.isBaseFlag("writing_tools"));
-            assertFalse(RamblerBaseFeatures.isBaseFlag("writing_tools_v2_backend_type"));
-            assertFalse(RamblerBaseFeatures.isBaseFlag("writing_helper_model_version"));
-            assertFalse(RamblerBaseFeatures.isBaseFlag("enable_rambler_voice_correction_list_setting"));
-            assertFalse(RamblerBaseFeatures.shouldUnlock(context));
+            assertTrue(RamblerBaseFeatures.isBaseFlag(context, "enable_agentic_dictation"));
+            assertFalse(RamblerBaseFeatures.isBaseFlag(context, "writing_tools"));
+            assertFalse(RamblerBaseFeatures.isBaseFlag(context, "writing_tools_v2_backend_type"));
+            assertFalse(RamblerBaseFeatures.isBaseFlag(context, "writing_helper_model_version"));
+            assertFalse(RamblerBaseFeatures.isBaseFlag(context, "enable_rambler_voice_correction_list_setting"));
+            assertFalse(RamblerBaseFeatures.shouldUnlockVoice(context));
         }
         RamblerDynamicConfig.BASE_PACK = RamblerBaseFeatures.PACK_STANDALONE;
-        assertTrue(RamblerBaseFeatures.isBaseFlag("writing_tools"));
-        assertTrue(RamblerBaseFeatures.isBaseFlag("enable_rambler_voice_correction_list_setting"));
-        assertFalse(RamblerBaseFeatures.isBaseFlag("some_other_flag"));
+        assertTrue(RamblerBaseFeatures.isBaseFlag(context, "writing_tools"));
+        assertTrue(RamblerBaseFeatures.isBaseFlag(context, "enable_rambler_voice_correction_list_setting"));
+        assertFalse(RamblerBaseFeatures.isBaseFlag(context, "some_other_flag"));
         RamblerDynamicConfig.FEATURE_WRITING_TOOLS = false;
-        assertFalse(RamblerBaseFeatures.isBaseFlag("writing_tools"));
+        assertFalse(RamblerBaseFeatures.isBaseFlag(context, "writing_tools"));
+    }
+
+    private void gboardWuWith(String... marks) {
+        RamblerDynamicConfig.BASE_PACK = RamblerBaseFeatures.PACK_GBOARDWU;
+        Bundle bundle = new Bundle();
+        for (String mark : marks) {
+            bundle.putBoolean(mark, true);
+        }
+        Shadows.shadowOf(context.getPackageManager())
+                .getInternalMutablePackageInfo(context.getPackageName())
+                .applicationInfo.metaData = bundle;
+        RamblerBaseFeatures.clearForTesting();
+    }
+
+    @Test
+    public void fillsInForTheGboardWuPatchesThatWereNotPicked() {
+        gboardWuWith(RamblerBaseFeatures.META_FILLS_IN);
+        assertTrue(RamblerBaseFeatures.shouldUnlock(context, "enable_agentic_dictation"));
+        assertTrue(RamblerBaseFeatures.isBaseFlag(context, "writing_tools"));
+        assertTrue(RamblerBaseFeatures.shouldUnlock(context, "writing_tools"));
+        assertTrue(RamblerBaseFeatures.isBaseFlag(
+                context, "enable_rambler_voice_correction_list_setting"));
+        assertEquals(2, RamblerFlagRuntime.rewriteHandler(1));
+        assertEquals(true, RamblerBaseFeatures.isRamblerOn(context));
+    }
+
+    @Test
+    public void gboardWusOwnVoiceAndRewritePatchesStayInCharge() {
+        gboardWuWith(RamblerBaseFeatures.META_FILLS_IN, RamblerBaseFeatures.META_GBOARDWU_VOICE);
+        assertFalse(RamblerBaseFeatures.shouldUnlock(context, "enable_agentic_dictation"));
+        assertTrue(RamblerBaseFeatures.shouldUnlock(context, "writing_tools"));
+
+        gboardWuWith(RamblerBaseFeatures.META_FILLS_IN, RamblerBaseFeatures.META_GBOARDWU_REWRITE);
+        assertTrue(RamblerBaseFeatures.shouldUnlock(context, "enable_agentic_dictation"));
+        assertFalse(RamblerBaseFeatures.isBaseFlag(context, "writing_tools"));
+        assertEquals(1, RamblerFlagRuntime.rewriteHandler(1));
+    }
+
+    @Test
+    public void gboardWuWithItsPackageRenameIsLeftAlone() {
+        gboardWuWith();
+        assertFalse(RamblerBaseFeatures.shouldUnlock(context, "enable_agentic_dictation"));
+        assertFalse(RamblerBaseFeatures.isBaseFlag(context, "writing_tools"));
+        assertFalse(RamblerBaseFeatures.isBaseFlag(
+                context, "enable_rambler_voice_correction_list_setting"));
+        assertEquals(1, RamblerFlagRuntime.rewriteHandler(1));
+    }
+
+    @Test
+    public void addingAGboardWuPatchLaterKeepsRamblerOn() {
+        RamblerDynamicConfig.BASE_PACK = RamblerBaseFeatures.PACK_STANDALONE;
+        assertTrue(RamblerBaseFeatures.shouldUnlockVoice(context));
+        updatedBefore();
+        gboardWuWith(RamblerBaseFeatures.META_FILLS_IN);
+        assertTrue(RamblerBaseFeatures.shouldUnlock(context, "enable_agentic_dictation"));
+        assertTrue(RamblerBaseFeatures.shouldUnlock(context, "writing_tools"));
     }
 
     @Test
@@ -144,7 +203,7 @@ public class RamblerBaseFeaturesTest {
     @Test
     public void newUserIsWelcomedOnceAndTakenToTheTryBox() {
         RamblerDynamicConfig.BASE_PACK = RamblerBaseFeatures.PACK_STANDALONE;
-        assertTrue(RamblerBaseFeatures.shouldUnlock(context));
+        assertTrue(RamblerBaseFeatures.shouldUnlockVoice(context));
         RamblerEnhancementsActivity activity = openHub();
         View card = activity.getContentContainerForTesting().findViewWithTag("hub_welcome_card");
         assertNotNull(card);
@@ -160,23 +219,23 @@ public class RamblerBaseFeaturesTest {
     @Test
     public void turnedOnStateSurvivesTheFirstUpdate() {
         RamblerDynamicConfig.BASE_PACK = RamblerBaseFeatures.PACK_STANDALONE;
-        assertTrue(RamblerBaseFeatures.shouldUnlock(context));
+        assertTrue(RamblerBaseFeatures.shouldUnlockVoice(context));
         updatedBefore();
         RamblerBaseFeatures.clearForTesting();
-        assertTrue(RamblerBaseFeatures.shouldUnlock(context));
+        assertTrue(RamblerBaseFeatures.shouldUnlockVoice(context));
     }
 
     @Test
     public void existingInstallIsAskedInsteadOfChanged() {
         RamblerDynamicConfig.BASE_PACK = RamblerBaseFeatures.PACK_STANDALONE;
         updatedBefore();
-        assertFalse(RamblerBaseFeatures.shouldUnlock(context));
+        assertFalse(RamblerBaseFeatures.shouldUnlockVoice(context));
         assertEquals(1, RamblerFlagRuntime.rewriteHandler(1));
         RamblerEnhancementsActivity activity = openHub();
         View card = activity.getContentContainerForTesting().findViewWithTag("hub_rambler_off_card");
         assertNotNull(card);
         card.findViewWithTag("hub_start_dismiss").performClick();
         assertNull(openHub().getContentContainerForTesting().findViewWithTag("hub_rambler_off_card"));
-        assertFalse(RamblerBaseFeatures.shouldUnlock(context));
+        assertFalse(RamblerBaseFeatures.shouldUnlockVoice(context));
     }
 }

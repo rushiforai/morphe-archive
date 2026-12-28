@@ -291,7 +291,7 @@ public final class ZaloVietQrStudio {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 
-    /** Opens the Aurora X0R v5.0 Glass VietQR Quick-Card & Bank Audit Studio. */
+    /** Opens the Aurora Glass VietQR Quick-Card & Bank Audit Studio. */
     public static void openStudio(Activity activity, boolean darkMode) {
         openStudioPrefilled(activity, darkMode, "", "");
     }

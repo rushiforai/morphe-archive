@@ -342,7 +342,7 @@ public final class SettingsSearch {
         }
     }
 
-    private static String deriveFeatureId(TextView titleView) {
+    static String deriveFeatureId(TextView titleView) {
         CharSequence cs = titleView.getText();
         if (cs == null) return null;
         String firstLine = cs.toString();
@@ -622,7 +622,7 @@ public final class SettingsSearch {
         }
     }
 
-    private static String collectText(View view) {
+    static String collectText(View view) {
         if (view == null) return "";
         StringBuilder sb = new StringBuilder();
         appendText(view, sb);

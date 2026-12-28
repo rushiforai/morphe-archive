@@ -14,13 +14,15 @@ from __future__ import annotations
 
 import argparse
 import base64
-import concurrent.futures
 import gzip
 import json
 import pathlib
+import random
 import re
 import sys
+import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Dict, List, Set, Tuple
@@ -92,6 +94,24 @@ TARGET_LANGS: List[Tuple[str, str]] = [
     ("et", "et"),
     ("sl", "sl"),
 ]
+
+CORE_CODES = {c for c, _ in TARGET_LANGS}
+REGION_RE = re.compile(r"^(.+)-[A-Z]{2}$")
+
+
+def add_global_locales() -> None:
+    """Append every docs/l10n/packs locale. Regional variants reuse their base pack at runtime."""
+    names = {p.name[:-len(".json.gz")] for p in (ROOT / "docs" / "l10n" / "packs").glob("*.json.gz")}
+    for name in sorted(names):
+        code = name.lower()
+        base = code.split("-")[0]
+        region = REGION_RE.match(name)
+        if code in CORE_CODES or base in ("en", "vi", "tr", "zh", "pt") or (region and region.group(1) in names):
+            continue
+        TARGET_LANGS.append((code, name))
+
+
+add_global_locales()
 
 VN_CHARS_RE = re.compile(
     r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
@@ -178,12 +198,17 @@ ZH_HK_TERMS: List[Tuple[str, str]] = [
 ]
 
 
+def fix_surrogates(s: str) -> str:
+    """Joins UTF-16 surrogate pairs and drops lone halves, which UTF-8 cannot encode."""
+    return s.encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
+
+
 def unescape_java(s: str) -> str:
     s = s.replace('\\"', '"').replace("\\'", "'").replace("\\\\", "\\")
     s = s.replace("\\n", "\n").replace("\\t", "\t")
     def _u(m: re.Match[str]) -> str:
         return chr(int(m.group(1), 16))
-    return re.sub(r"\\u([0-9a-fA-F]{4})", _u, s)
+    return fix_surrogates(re.sub(r"\\u([0-9a-fA-F]{4})", _u, s))
 
 
 def is_translatable_english(s: str) -> bool:
@@ -234,15 +259,27 @@ def extract_photos_i18n_labels(ext_dir: pathlib.Path) -> Set[str]:
     return labels
 
 
+def shared_hub_strings(ext_dir: pathlib.Path) -> Set[str]:
+    """English strings of the shared hub chrome and engine, for apps that use them."""
+    main = ext_dir / "src" / "main" / "java"
+    used = re.compile(r"Aurora(ControlHub|HubChrome)\b")
+    if not any(used.search(f.read_text(encoding="utf-8", errors="ignore")) for f in main.rglob("*.java")
+               if f.parent.name != "aurora"):
+        return set()
+    shared = ROOT / "shared-ui" / "src" / "main" / "java" / "app" / "zaxor" / "aurora"
+    pattern = re.compile(r'tr\((?:lang, )?\s*"([^"]+)",')
+    return {s for name in ("AuroraControlHub.java", "AuroraHubChrome.java")
+            for s in pattern.findall((shared / name).read_text(encoding="utf-8"))}
+
+
 def extract_app_strings(ext_dir: pathlib.Path) -> List[str]:
     """Extract all translatable English UI strings for a given extension."""
-    if ext_dir.name == "capcut":
-        source = (ext_dir / "src/main/java/app/zaxor/extension/capcut/CreatorSettings.java").read_text(encoding="utf8")
-        labels = set(re.findall(r'AuroraI18n\.localize\(\s*"([^"\n]+)"', source))
-        for line in source.splitlines():
-            if re.match(r'^        [A-Z]+\("', line):
-                en, _, section, _ = JAVA_STR_RE.findall(line)
-                labels.update((en, section))
+    if ext_dir.name == "booking":
+        source = (ext_dir / "src/main/java/app/zaxor/extension/booking/BookingPatchFeature.java").read_text(encoding="utf8")
+        labels = set(re.findall(r'localized\(\s*"([^"\n]+)"', source))
+        for block in re.findall(r'(?ms)^    [A-Z_]+\(BookingHooks\..*?\)[,;]', source):
+            title, _, detail, _ = JAVA_STR_RE.findall(block)
+            labels.update((title, detail))
         return sorted(labels)
 
     if ext_dir.name == "locket":
@@ -260,6 +297,10 @@ def extract_app_strings(ext_dir: pathlib.Path) -> List[str]:
                 keys.add(unescape_java(JAVA_STR_RE.findall(line)[0]))
         if not keys:
             raise ValueError("Missing Locket feature or section keys")
+        keys.update(shared_hub_strings(ext_dir))
+        keys.update(re.findall(r'return AuroraI18n.localize\("([^"\n]+)",', sections))
+        moments = ext_dir / "src/main/java/app/zaxor/extension/locket/LocketMoments.java"
+        keys.update(re.findall(r'AuroraI18n.localize\("([^"\n]+)",', moments.read_text(encoding="utf8")))
         return sorted(keys)
 
     found: Set[str] = set()
@@ -289,6 +330,8 @@ def extract_app_strings(ext_dir: pathlib.Path) -> List[str]:
         found.update(extract_photos_i18n_labels(ext_dir))
 
     return sorted(found)
+
+    return sorted(found | shared_hub_strings(ext_dir))
 
 
 def protect_placeholders(text: str) -> Tuple[str, List[str]]:
@@ -324,125 +367,160 @@ def postprocess_translation(code: str, en: str, translated: str) -> str:
 BATCH_MARKER_RE = re.compile(r"[\[【（(]\s*1(\d{3})\s*[\]】）)]")
 
 
-def gt_translate_batch(tl: str, batch: List[str], retries: int = 2) -> List[str]:
-    """Translate a batch of single-line English strings via POST + script-agnostic numbered anchors (zero binary-split storm)."""
-    if not batch:
-        return []
-    protected_list = []
-    holders_list = []
-    for idx, s in enumerate(batch):
-        p, h = protect_placeholders(s)
-        clean_line = p.replace("\n", " ").strip()
-        protected_list.append(f"[1{idx:03d}] {clean_line}")
-        holders_list.append(h)
+BACKOFF_SECONDS = (2, 5, 15, 30)
 
-    joined = "\n".join(protected_list)
-    body = urllib.parse.urlencode({
-        "client": "gtx",
-        "sl": "en",
-        "tl": tl,
-        "dt": "t",
-        "q": joined,
-    }).encode("utf-8")
-    url = "https://translate.googleapis.com/translate_a/single"
 
-    for attempt in range(retries):
-        try:
-            req = urllib.request.Request(
-                url,
-                data=body,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                    "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
-                },
-            )
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            full_text = "".join(seg[0] for seg in data[0] if seg and seg[0])
-            matches = list(BATCH_MARKER_RE.finditer(full_text))
-            extracted: Dict[int, str] = {}
-            for m_idx, m in enumerate(matches):
-                slot = int(m.group(1))
-                start = m.end()
-                end = matches[m_idx + 1].start() if m_idx + 1 < len(matches) else len(full_text)
-                val = full_text[start:end].strip()
-                if 0 <= slot < len(batch) and val:
-                    extracted[slot] = restore_placeholders(val, holders_list[slot])
-            if extracted:
-                return [extracted.get(i, batch[i]) for i in range(len(batch))]
-            if len(batch) == 1 and full_text.strip():
-                cleaned_single = BATCH_MARKER_RE.sub("", full_text).replace("\n", " ").strip()
-                return [restore_placeholders(cleaned_single or batch[0], holders_list[0])]
-        except Exception:
-            if attempt + 1 < retries:
-                time.sleep(0.35 * (attempt + 1))
-    return list(batch)
+class Blocked(Exception):
+    """A provider refused further requests; stop asking it for the rest of the run."""
+
+
+class Unsupported(Exception):
+    """The provider does not offer this language."""
+
+
+blocked: Set[str] = set()
+request_lock = threading.Lock()
+
+
+def fetch_json(provider: str, request: urllib.request.Request):
+    """One throttled request at a time, with backoff on 429/503."""
+    for delay in BACKOFF_SECONDS + (None,):
+        with request_lock:
+            time.sleep(random.uniform(0.6, 1.2))
+            try:
+                with urllib.request.urlopen(request, timeout=20) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as error:
+                if error.code == 400:
+                    raise Unsupported() from error
+                if error.code not in (429, 503):
+                    raise
+                # A CAPTCHA interstitial will not clear by retrying: leave at once.
+                if "/sorry" in (error.url or ""):
+                    break
+        if delay is None:
+            break
+        time.sleep(delay)
+    blocked.add(provider)
+    raise Blocked(provider)
+
+
+def google_batch(tl: str, batch: List[str]) -> List[str]:
+    """Numbered anchors keep one request per batch, whatever the target script."""
+    protected, holders = zip(*(protect_placeholders(x) for x in batch))
+    joined = "\n".join(f"[1{i:03d}] " + x.replace("\n", " ").strip() for i, x in enumerate(protected))
+    body = urllib.parse.urlencode({"client": "gtx", "sl": "en", "tl": tl, "dt": "t", "q": joined})
+    data = fetch_json("google", urllib.request.Request(
+        "https://translate.googleapis.com/translate_a/single", data=body.encode("utf-8"),
+        headers={"User-Agent": "KazeXor-l10n", "Content-Type": "application/x-www-form-urlencoded"}))
+    text = "".join(seg[0] for seg in data[0] if seg and seg[0])
+    marks = list(BATCH_MARKER_RE.finditer(text))
+    found: Dict[int, str] = {}
+    for n, mark in enumerate(marks):
+        slot = int(mark.group(1))
+        end = marks[n + 1].start() if n + 1 < len(marks) else len(text)
+        value = text[mark.end():end].strip()
+        if 0 <= slot < len(batch) and value:
+            found[slot] = restore_placeholders(value, holders[slot])
+    return [found.get(i) for i in range(len(batch))]
+
+
+def mymemory_one(tl: str, source: str):
+    """Fallback provider with its own public API and daily quota; one short string per call."""
+    protected, holders = protect_placeholders(source)
+    query = urllib.parse.urlencode({"q": protected, "langpair": f"en|{tl}"})
+    data = fetch_json("mymemory", urllib.request.Request(
+        "https://api.mymemory.translated.net/get?" + query, headers={"User-Agent": "KazeXor-l10n"}))
+    status = int(data.get("responseStatus") or 0)
+    if data.get("quotaFinished") or status == 429:
+        blocked.add("mymemory")
+        raise Blocked("mymemory")
+    text = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+    if status != 200 or not text or "MYMEMORY" in text.upper():
+        return None
+    return restore_placeholders(text, holders)
+
+
+def is_missing(cache: Dict[str, str], source: str) -> bool:
+    # A sentence identical to its English source is a cached failure from an older run: retry it.
+    value = cache.get(source)
+    return not value or (value == source and len(source.split()) >= 3)
+
+
+def save_cache(path: pathlib.Path, cache: Dict[str, str]) -> None:
+    temp = path.with_suffix(".tmp")
+    temp.write_text(fix_surrogates(json.dumps(cache, ensure_ascii=False, indent=0, sort_keys=True)), encoding="utf-8")
+    temp.replace(path)
 
 
 def translate_language(code: str, tl: str, all_strings: List[str]) -> Tuple[str, int, int]:
-    """Translate all missing English strings for `code` using persistent disk cache & intra-language batch concurrency."""
+    """Fill the missing strings of one language, saving after every batch."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_file = CACHE_DIR / f"{code}.json"
     cache: Dict[str, str] = {}
     if cache_file.is_file():
-        try:
-            cache = json.loads(cache_file.read_text(encoding="utf-8"))
-        except Exception:
-            cache = {}
-
-    missing = [s for s in all_strings if s not in cache or not cache[s]]
-    if not missing:
-        return code, 0, len(all_strings)
+        cache = json.loads(cache_file.read_text(encoding="utf-8"))
 
     batches: List[List[str]] = []
-    cur: List[str] = []
-    cur_len = 0
-    for s in missing:
-        if cur and (cur_len + len(s) + 10 > 3400 or len(cur) >= 38):
-            batches.append(cur)
-            cur = []
-            cur_len = 0
-        cur.append(s)
-        cur_len += len(s) + 10
-    if cur:
-        batches.append(cur)
+    length = 0
+    for source in (x for x in all_strings if is_missing(cache, x)):
+        if not batches or length + len(source) + 10 > 3400 or len(batches[-1]) >= 38:
+            batches.append([])
+            length = 0
+        batches[-1].append(source)
+        length += len(source) + 10
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as sub_pool:
-        results = list(sub_pool.map(lambda b: gt_translate_batch(tl, b), batches))
-
-    for b, translated in zip(batches, results):
-        for src, dst in zip(b, translated):
-            cache[src] = postprocess_translation(code, src, dst)
-
-    if code in ("zh-tw", "zh-hk"):
-        for k in list(cache.keys()):
-            cache[k] = postprocess_translation(code, k, cache[k])
-
-    cache_file.write_text(json.dumps(cache, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8")
-    return code, len(missing), len(all_strings)
+    added = 0
+    try:
+        for batch in batches:
+            if "google" not in blocked:
+                try:
+                    results = google_batch(tl, batch)
+                except Blocked:
+                    results = None
+            else:
+                results = None
+            if results is None:
+                if "mymemory" in blocked:
+                    break
+                results = []
+                for source in batch:
+                    try:
+                        results.append(mymemory_one(tl, source) if len(source.encode()) <= 450 else None)
+                    except Blocked:
+                        break
+            for source, value in zip(batch, results):
+                if value and value != source:
+                    cache[source] = postprocess_translation(code, source, value)
+                    added += 1
+            if added:
+                save_cache(cache_file, cache)
+    except Unsupported:
+        print(f"  {code}: not offered by the provider", flush=True)
+    except (urllib.error.URLError, TimeoutError, ValueError) as error:
+        print(f"  {code}: {error}", flush=True)
+    return code, added, len(all_strings)
 
 
 def emit_app_java(ext_dir: pathlib.Path, app_keys: List[str], lang_caches: Dict[str, Dict[str, str]]) -> Tuple[pathlib.Path, int]:
     """Generate per-app AuroraAppL10nGenerated.java with GZIP+Base64 exact translations."""
     lines: List[str] = []
     optional_keys = extract_photos_i18n_labels(ext_dir) if ext_dir.name == "photos" else set()
+    codes: List[str] = []
     for code, _ in TARGET_LANGS:
         c = lang_caches.get(code, {})
+        if code not in CORE_CODES and any(is_missing(c, k) for k in app_keys if k not in optional_keys):
+            continue
+        codes.append(code)
         vals: List[str] = []
         for k in app_keys:
-            if k in optional_keys:
-                # PhotosI18n.t labels are collected across locales; until a
-                # locale has them in its cache, leave the exact-pack cell empty
-                # so AuroraMultiLangDictionary falls back to the shared pack and
-                # phrase rules instead of returning the English placeholder.
-                v = c.get(k, "")
-                if v == k:
-                    v = ""
-            else:
-                v = c.get(k, k)
+            v = c.get(k, k)
+            # Optional PhotosI18n labels stay empty until translated, so the shared pack can fill them.
+            if k in optional_keys and v == k:
+                v = ""
             vals.append(v.replace("\t", " ").replace("\n", " "))
         lines.append(code + "\t" + "\t".join(vals))
-    raw_bytes = ("\n".join(lines) + "\n").encode("utf-8")
+    raw_bytes = fix_surrogates("\n".join(lines) + "\n").encode("utf-8")
     gz_bytes = gzip.compress(raw_bytes, compresslevel=9, mtime=0)
     b64 = base64.b64encode(gz_bytes).decode("ascii")
     # Use 1,024-char ASCII Base64 chunks: ~1,400 array slots on 1.4 MB packs (~8.5 KB <clinit>
@@ -472,7 +550,10 @@ public final class AuroraAppL10nGenerated {{
 
     public static final String APP_ID = "{ext_dir.name}";
     public static final int KEY_COUNT = {len(app_keys)};
-    public static final int LANGUAGE_COUNT = {len(TARGET_LANGS)};
+    public static final int LANGUAGE_COUNT = {len(codes)};
+
+    /** Pack codes present in {{@link #PACKED_CHUNKS}}. */
+    public static final String CODES = "{" ".join(codes)}";
 
     public static final String[] KEYS = new String[] {{
         {keys_java}
@@ -485,7 +566,7 @@ public final class AuroraAppL10nGenerated {{
     private AuroraAppL10nGenerated() {{ }}
 }}
 '''
-    out_path.write_text(java_src, encoding="utf-8")
+    out_path.write_text(fix_surrogates(java_src), encoding="utf-8")
     return out_path, len(gz_bytes)
 
 
@@ -493,7 +574,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build 60-language per-app full-sentence offline L10n packs")
     parser.add_argument("--scan", action="store_true", help="Only scan and report string counts per extension")
     parser.add_argument("--emit-only", action="store_true", help="Emit AuroraAppL10nGenerated.java directly from cached JSONs without HTTP calls")
-    parser.add_argument("--workers", type=int, default=10, help="Concurrent translation worker threads")
     parser.add_argument("--app", choices=sorted(p.name for p in EXTENSIONS_DIR.iterdir()
                                                 if (p / "src/main/java").is_dir()))
     args = parser.parse_args()
@@ -518,20 +598,18 @@ def main() -> int:
         return 0
 
     t0 = time.time()
-    # Deduplicate identical Google Translate targets (e.g. zh-hk uses zh-TW base, es-mx uses es, pt-br uses pt)
-    # Translate primary codes first, then clone + post-process variants!
-    primary_langs = [(c, tl) for c, tl in TARGET_LANGS if c not in ("zh-hk", "es-mx", "pt-br")]
+    # Regional variants are cloned from their base translation, never queried again.
     variant_map = {"zh-hk": "zh-tw", "es-mx": "es", "pt-br": "pt"}
+    primary_langs = [(c, tl) for c, tl in TARGET_LANGS if c not in variant_map]
 
     if not args.emit_only:
-        print(f"\nTranslating {len(sorted_unique)} unique strings across {len(primary_langs)} base languages (+ 3 variants = {len(TARGET_LANGS)})...")
-        with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-            futs = [pool.submit(translate_language, c, tl, sorted_unique) for c, tl in primary_langs]
-            done = 0
-            for fut in concurrent.futures.as_completed(futs):
-                code, newly, total = fut.result()
-                done += 1
-                print(f"  [{done:2d}/{len(primary_langs)}] {code:6s}: +{newly} translated ({total} total) [{time.time() - t0:.1f}s]", flush=True)
+        print(f"Translating {len(sorted_unique)} strings into {len(primary_langs)} languages, one request at a time")
+        for done, (code, tl) in enumerate(primary_langs, 1):
+            _, added, _ = translate_language(code, tl, sorted_unique)
+            print(f"  [{done:3d}/{len(primary_langs)}] {code}: +{added} [{time.time() - t0:.0f}s]", flush=True)
+            if {"google", "mymemory"} <= blocked:
+                print("Both providers refused further requests. Progress is saved; run again later.")
+                break
 
     # Load all caches & synthesize regional variants (zh-hk, es-mx, pt-br)
     lang_caches: Dict[str, Dict[str, str]] = {}
@@ -550,11 +628,40 @@ def main() -> int:
 
     print("\nEmitting per-app AuroraAppL10nGenerated.java files...")
     total_gz = 0
+    filled = complete = 0
     for ext_name, keys in sorted(app_strings.items()):
-        out_path, gz_len = emit_app_java(EXTENSIONS_DIR / ext_name, keys, lang_caches)
+        translations = lang_caches
+        if ext_name == "locket":
+            labels = json.loads((ROOT / "docs/l10n/locket-controls.json").read_text(encoding="utf8"))
+            if not CORE_CODES <= labels.keys():
+                raise ValueError("Missing Locket locale")
+            translations = {code: {**cache, **labels.get(code, {})} for code, cache in lang_caches.items()}
+            if args.app == "locket":
+                lang_caches = translations
+        if ext_name == "booking":
+            source = ROOT / "research/apps/booking/versions/71.8.1/labels.json"
+            reviewed = json.loads(source.read_text(encoding="utf-8"))
+            if not CORE_CODES <= reviewed.keys() or not keys:
+                raise ValueError("Booking core locale or UI keys missing")
+            for code, row in reviewed.items():
+                if set(row) != set(keys) or any(not isinstance(v, str) or not v.strip() or
+                                                any(c in v for c in "\t\r\n\ufffd") for v in row.values()):
+                    raise ValueError(f"Invalid Booking labels for {code}")
+            translations = {code: {**cache, **reviewed.get(code, {})} for code, cache in lang_caches.items()}
+            if args.app == "booking":
+                lang_caches = translations
+            print(f"  Booking reviewed labels: {len(reviewed)} locales x {len(keys)} keys")
+        out_path, gz_len = emit_app_java(EXTENSIONS_DIR / ext_name, keys, translations)
         total_gz += gz_len
         print(f"  {ext_name:14s}: {len(keys):4d} keys -> {gz_len / 1024:5.1f} KB GZIP ({out_path.relative_to(ROOT).as_posix()})")
 
+    for code, _ in primary_langs:
+        missing = sum(is_missing(lang_caches.get(code, {}), k) for k in sorted_unique)
+        if not missing:
+            complete += 1
+        filled += len(sorted_unique) - missing
+    total = len(sorted_unique) * len(primary_langs)
+    print(f"\nCOVERAGE: {filled}/{total} strings ({100 * filled / total:.1f}%), {complete}/{len(primary_langs)} languages complete")
     print(f"\nDONE in {time.time() - t0:.1f}s! Total GZIP across all {len(app_strings)} apps: {total_gz / 1024:.1f} KB")
     return 0
 

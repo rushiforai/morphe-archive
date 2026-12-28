@@ -42,8 +42,8 @@ export ANDROID_HOME
 JAVA="$JAVA_HOME/bin/java"
 
 # Pin the CLI: the patch bundle format must match the CLI that reads it.
-CLI_VERSION="1.16.0"
-CLI_SHA256="82a0df2ff881d83d5ca8b4f9a6ce196bd4ac3b87ff147fe37845c296b436806c" # keywatch:ignore
+CLI_VERSION="2.8.0"
+CLI_SHA256="75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0" # keywatch:ignore
 CLI_JAR="$ROOT/build/tools/morphe-desktop-$CLI_VERSION-all.jar"
 CLI_URL="https://github.com/MorpheApp/morphe-desktop/releases/download/v$CLI_VERSION/morphe-desktop-$CLI_VERSION-all.jar"
 

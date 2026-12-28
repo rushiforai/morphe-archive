@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "patches": [
     {
       "name": "Disable device account notification sync",
@@ -20,6 +20,13 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.172.0.1046319940",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "5.172.0.1036439826",
               "versionCodes": null,
@@ -65,6 +72,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.172.0.1046319940",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
               "version": "5.172.0.1036439826",
               "versionCodes": null,
               "isExperimental": false,
@@ -92,7 +106,7 @@
     },
     {
       "name": "GmsCore support",
-      "description": "Renames the app and routes Google sign-in through MicroG (GmsCore) instead of Google Play Services, so the patched app installs next to the stock app.",
+      "description": "Renames the app and routes Google sign-in through Morphe MicroG 8.0 or newer instead of Google Play Services, so the patched app installs next to the stock app.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -108,6 +122,13 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.172.0.1046319940",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "5.172.0.1036439826",
               "versionCodes": null,

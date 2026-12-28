@@ -2,6 +2,7 @@ package app.morphe.extension.shared.settings;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -27,6 +28,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -45,7 +48,10 @@ import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter;
 import app.morphe.extension.shared.patches.PhotosTimelineFilter;
 import app.morphe.extension.shared.patches.backup.health.BackupHealth;
 import app.morphe.extension.shared.patches.backup.health.BackupHealthScreen;
+import app.morphe.extension.shared.patches.backup.health.BackupHistoryStore;
 import app.morphe.extension.shared.patches.backup.health.BackupPendingScreen;
+import app.morphe.extension.shared.patches.backup.hold.BackupHold;
+import app.morphe.extension.shared.patches.backup.hold.BackupHoldScreen;
 import app.morphe.extension.shared.patches.backup.health.QuotaLedgerScreen;
 import app.morphe.extension.shared.patches.comfort.ComfortCleanup;
 import app.morphe.extension.shared.patches.comfort.ComfortCleanupScreen;
@@ -54,6 +60,8 @@ import app.morphe.extension.shared.patches.developer.FlagSnapshotScreen;
 import app.morphe.extension.shared.patches.developer.SettingsBackupCodec;
 import app.morphe.extension.shared.patches.developer.SettingsBackupManager;
 import app.morphe.extension.shared.patches.library.LibraryPowerManager;
+import app.morphe.extension.shared.patches.branding.AppIconScreen;
+import app.morphe.extension.shared.patches.branding.AppIconSwitcher;
 import app.morphe.extension.shared.patches.library.LibraryPowerScreen;
 import app.morphe.extension.shared.patches.network.FullSpeedNetworkManager;
 import app.morphe.extension.shared.patches.network.FullSpeedNetworkScreen;
@@ -82,12 +90,45 @@ public final class MorpheSettingsScreen {
     private interface StringConsumer { void accept(String value); }
 
     // View tags used by the hub search filter.
-    private static final Object TAG_TOP_CARD = new Object(), TAG_SECTION_HEADER = new Object(),
-            TAG_SECTION_CARD = new Object(), TAG_ROW_DIVIDER = new Object();
+    private static final Object TAG_TOP_CARD = new Object(), TAG_ROW_DIVIDER = new Object();
+    private static final String PREFS_NAME = "morphe_settings";
+    private static final float SECTION_RADIUS_DP = 20f;
+
+    /** Names something that counts as "on" in a category summary although it has no switch row; null when off. */
+    private interface LabelProbe { String label(); }
+
+    /** State shared by every category of one hub instance. */
+    private static final class Hub {
+        final Activity activity; final LinearLayout content; final float d; final Theme theme;
+        Section favorites;
+        TextView emptyView;
+        String query = "";
+        Hub(Activity activity, LinearLayout content, float d, Theme theme) {
+            this.activity = activity; this.content = content; this.d = d; this.theme = theme;
+        }
+    }
+
+    /**
+     * One collapsible category, drawn as a single card: a header (icon, title, summary, chevron) and,
+     * below a divider, the rows. An open category gets a primary outline, a tinted header and a lift,
+     * so open and closed categories are told apart at a glance. {@code card} holds the rows.
+     */
+    private static final class Section {
+        final Hub hub; final String title; final boolean defaultOpen;
+        final List<LabelProbe> probes = new ArrayList<>();
+        LinearLayout container, header, card; TextView titleView, summary; ImageView chevron; View well, divider;
+        boolean expanded, animateNext; Boolean styledOpen;
+        Section(Hub hub, String title, boolean defaultOpen) { this.hub = hub; this.title = title; this.defaultOpen = defaultOpen; }
+    }
 
     /** Searchable text of one settings row (title + every subtitle variant), lower-cased. */
     private static final class RowTag {
         final String text;
+        // What a Favorites shortcut needs to redraw and trigger this row.
+        String title, stockIcon; int fallbackType, iconTint;
+        Runnable action; TextView sub; Switch sw;
+        /** Set on a Favorites shortcut: the row it stands for. */
+        RowTag source;
         RowTag(String... parts) {
             StringBuilder sb = new StringBuilder();
             for (String part : parts) if (part != null) sb.append(part).append(' ');
@@ -159,6 +200,7 @@ public final class MorpheSettingsScreen {
         LinearLayout content = MorpheUiPrimitives.pad(MorpheUiPrimitives.col(activity),
                 padH, MorpheUiPrimitives.dp(d, 14), padH, MorpheUiPrimitives.dp(d, 28));
         scroll.addView(content);
+        final Hub hub = new Hub(activity, content, d, theme);
 
         // Settings / Toolkit / Queue switcher, same bar the Toolkit and Queue screens show
         if (ToolkitBindings.isPatchIncluded()) {
@@ -239,9 +281,15 @@ public final class MorpheSettingsScreen {
         // 1.2 Storage & Library card (reads nothing from the Photos database until the user asks)
         if (ToolkitBindings.isPatchIncluded()) addStorageLibraryCard(activity, content, d, theme);
 
+        // ── Favorites (pinned by press-and-hold) and Advanced (rarely used; attached above About) ──
+        hub.favorites = newSection(hub, "Favorites", true);
+        attachSection(hub.favorites);
+        final Section advSection = newSection(hub, "Advanced", false);
+        final LinearLayout adv = advSection.card;
+
         // ── Backup & Storage ──────────────────────────────────────────────────
         {
-            LinearLayout g = startSection(activity, content, d, theme, "Backup & Storage");
+            LinearLayout g = startSection(hub, "Backup & Storage");
             if (DeviceSpoofHelper.isPatchIncluded()) addPrefRow(activity, g, d, theme, "quantum_gm_ic_backup_vd_theme_24", MaterialVectorDrawable.TYPE_SYNC,
                     "Backup Storage Profile", DeviceSpoofHelper.getProfileDisplayName(), theme.primary,
                     () -> showBackupProfileDialog(activity, theme));
@@ -253,6 +301,15 @@ public final class MorpheSettingsScreen {
                                 ? "Upload photos only: ON — videos will not be backed up automatically"
                                 : "Upload photos only: OFF — videos will back up again", Toast.LENGTH_SHORT).show();
                     });
+            if (PhotosOnlyBackupFilter.isPatchIncluded()) {
+                probe(g, () -> BackupHold.isActive(activity) ? "Backup delay & guards" : null);
+                TextView[] holdSub = new TextView[1];
+                holdSub[0] = addPrefRow(activity, g, d, theme, "quantum_gm_ic_schedule_vd_theme_24", MaterialVectorDrawable.TYPE_SYNC,
+                        "Backup delay & guards", BackupHold.summary(activity), theme.primary,
+                        () -> BackupHoldScreen.show(activity, theme, () -> {
+                            if (holdSub[0] != null) holdSub[0].setText(BackupHold.summary(activity));
+                        }));
+            }
             if (LocalCreationDownloader.isDcimControlIncluded()) {
                 addSwitchRow(activity, g, d, theme, "quantum_gm_ic_folder_vd_theme_24", MaterialVectorDrawable.TYPE_FOLDER,
                         "Decouple DCIM folders", "ON — Subfolders under DCIM (e.g. bursts) back up separately",
@@ -296,11 +353,17 @@ public final class MorpheSettingsScreen {
                         BackupHealth.isEnabled(activity) ? "List local items with no cloud copy, the likely reason, and retry"
                                 : "Turn on Backup Health to list items that have not backed up",
                         theme.primary, () -> BackupPendingScreen.show(activity, theme));
-                addPrefRow(activity, g, d, theme, "quantum_gm_ic_verified_vd_theme_24", MaterialVectorDrawable.TYPE_CHECK,
+                addPrefRow(activity, g, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_LOGS,
+                        "Backup history",
+                        BackupHealth.isEnabled(activity) ? "Not-backed-up count per day and your past retries, kept 30 days on this device"
+                                : "Turn on Backup Health to keep a 30-day history",
+                        theme.primary, () -> BackupHistoryStore.show(activity, theme));
+                addPrefRow(activity, adv, d, theme, "quantum_gm_ic_verified_vd_theme_24", MaterialVectorDrawable.TYPE_CHECK,
                         "Pipeline & Storage Ledger", "Verify spoofed profile, GmsCore binding, local/cloud counts, and Doze status",
                         theme.primary, () -> QuotaLedgerScreen.showLedgerAndSelfCheck(activity, theme));
             }
             if (StorageRescueManager.isPatchIncluded()) {
+                probe(g, () -> StorageRescueManager.isEnabled(activity) ? "Storage Rescue Planner" : null);
                 TextView[] subRef = new TextView[1];
                 subRef[0] = addPrefRow(activity, g, d, theme, "quantum_gm_ic_sd_storage_vd_theme_24", MaterialVectorDrawable.TYPE_ARCHIVE,
                         "Storage Rescue Planner", StorageRescueManager.getSummary(activity) + " — dry-run quota & verified space audit",
@@ -312,7 +375,7 @@ public final class MorpheSettingsScreen {
 
         // ── Network & Transfer Speed ──────────────────────────────────────────
         if (FullSpeedNetworkManager.isPatchIncluded()) {
-            LinearLayout speedGroup = startSection(activity, content, d, theme, "Network & Transfer Speed");
+            LinearLayout speedGroup = startSection(hub, "Network & Transfer Speed");
             TextView[] speedSubRef = new TextView[1];
             Switch[] speedSwRef = new Switch[1];
             boolean[] suppressCb = {false};
@@ -347,8 +410,9 @@ public final class MorpheSettingsScreen {
 
         // ── Library & Timeline ────────────────────────────────────────────────
         if (PhotosTimelineFilter.isPatchIncluded() || LibraryPowerManager.isPatchIncluded() || ComfortCleanup.isPatchIncluded()) {
-            LinearLayout g = startSection(activity, content, d, theme, "Library & Timeline");
+            LinearLayout g = startSection(hub, "Library & Timeline");
             if (PhotosTimelineFilter.isPatchIncluded()) {
+                probe(g, () -> isTimelineCustomized() ? "Customize timeline folders" : null);
                 addPrefRow(activity, g, d, theme, "quantum_gm_ic_folder_vd_theme_24", MaterialVectorDrawable.TYPE_GRID,
                         "Customize timeline folders", "Choose device folders (Camera, Screenshots, etc.) to show on your main Photos timeline",
                         theme.primary, () -> PhotosTimelineFilter.showFolderPickerDialog(activity, theme));
@@ -359,6 +423,7 @@ public final class MorpheSettingsScreen {
                 }
             }
             if (LibraryPowerManager.isPatchIncluded()) {
+                probe(g, () -> LibraryPowerManager.isEnabled(activity) ? "Smart Views & Date Audit" : null);
                 TextView[] subRef = new TextView[1];
                 subRef[0] = addPrefRow(activity, g, d, theme, "quantum_gm_ic_collections_bookmark_vd_theme_24", MaterialVectorDrawable.TYPE_PHOTO,
                         "Smart Views & Date Audit", LibraryPowerManager.getSummary(activity), theme.primary,
@@ -367,6 +432,7 @@ public final class MorpheSettingsScreen {
                         }));
             }
             if (ComfortCleanup.isPatchIncluded()) {
+                probe(g, () -> ComfortCleanup.activeCount(activity) > 0 ? "Quiet Google Photos" : null);
                 TextView[] subRef = new TextView[1];
                 subRef[0] = addPrefRow(activity, g, d, theme, "quantum_gm_ic_auto_awesome_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
                         "Quiet Google Photos", ComfortCleanup.getSummary(activity) + " — tap to configure declutter filters",
@@ -378,7 +444,7 @@ public final class MorpheSettingsScreen {
 
         // ── Privacy & Clean Share ─────────────────────────────────────────────
         if (SharePrivacyHook.isPatchIncluded()) {
-            LinearLayout g = startSection(activity, content, d, theme, "Privacy & Clean Share");
+            LinearLayout g = startSection(hub, "Privacy & Clean Share");
             addSwitchRow(activity, g, d, theme, "quantum_gm_ic_link_vd_theme_24", MaterialVectorDrawable.TYPE_SHIELD,
                     "Strip tracking link params", "ON — Removes utm_*, fbclid, gclid, si, igsh from shared URLs",
                     "OFF — Shared links are left untouched",
@@ -402,11 +468,20 @@ public final class MorpheSettingsScreen {
 
         // ── Interface & Experiments ───────────────────────────────────────────
         {
-            LinearLayout g = startSection(activity, content, d, theme, "Interface & Experiments");
+            LinearLayout g = startSection(hub, "Interface & Experiments");
             if (FloatingTabBarHelper.isPatchIncluded()) {
                 addPrefRow(activity, g, d, theme, "quantum_gm_ic_dock_to_bottom_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
                         "Floating Menu Bar Style", FloatingTabBarHelper.getModeDisplayName(activity), theme.primary,
                         () -> showFloatingBarModeDialog(activity, onBack, theme));
+            }
+            if (AppIconSwitcher.isAvailable(activity)) {
+                probe(g, () -> AppIconSwitcher.current(activity).isEmpty() ? null : "App icon");
+                TextView[] iconSub = new TextView[1];
+                iconSub[0] = addPrefRow(activity, g, d, theme, "quantum_gm_ic_apps_vd_theme_24", MaterialVectorDrawable.TYPE_GRID,
+                        "App icon", AppIconSwitcher.summary(activity), theme.primary,
+                        () -> AppIconScreen.show(activity, theme, () -> {
+                            if (iconSub[0] != null) iconSub[0].setText(AppIconSwitcher.summary(activity));
+                        }));
             }
             addSwitchRow(activity, g, d, theme, "quantum_gm_ic_palette_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
                     "Dynamic color theme", "ON — Morphe screens match Google Photos' Material You wallpaper colors",
@@ -416,18 +491,18 @@ public final class MorpheSettingsScreen {
                         root.post(() -> reloadWithCurrentTheme(activity, root, onBack, isDialog));
                     });
             if (PhenotypeFlagManager.isPatchIncluded()) {
-                addPrefRow(activity, g, d, theme, "quantum_gm_ic_tune_vd_theme_24", MaterialVectorDrawable.TYPE_TUNE,
+                addPrefRow(activity, adv, d, theme, "quantum_gm_ic_tune_vd_theme_24", MaterialVectorDrawable.TYPE_TUNE,
                         "In-App Flag Manager", "Search, filter, toggle experimental redesigns and feature flags", theme.primary,
                         () -> { if (isDialog && onBack != null) onBack.run(); PhenotypeFlagManager.showFlagManagerDialog(activity); });
                 addPrefRow(activity, g, d, theme, "quantum_gm_ic_auto_awesome_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
                         "Curated Presets", "Apply recommended configurations (Ultra Pixel, Modern UI)", theme.primary,
                         () -> PhenotypeFlagManager.showCuratedPresetsDialog(activity, null));
                 if (FlagSnapshotManager.isPatchIncluded()) {
-                    addPrefRow(activity, g, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
+                    addPrefRow(activity, adv, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
                             "Flag Snapshots & Diff", "Save, diff with risk labels, and roll back Phenotype flag experiments in one tap",
                             theme.primary, () -> FlagSnapshotScreen.showSnapshotsDialog(activity, theme));
                 }
-                addPrefRow(activity, g, d, theme, "quantum_gm_ic_restore_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
+                addPrefRow(activity, adv, d, theme, "quantum_gm_ic_restore_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
                         "Reset All Flag Overrides", "Clear custom phenotype flags and restore stock app defaults",
                         theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A, () -> showConfirm(activity, "Reset Flag Overrides?",
                                 "All stored phenotype overrides will be cleared.\n\n• Reverts to clean stock Google Photos behavior.\n• You can reload recommended presets anytime.\n• Requires restarting Google Photos to take effect.",
@@ -440,7 +515,7 @@ public final class MorpheSettingsScreen {
 
         // ── Tools, AI & Diagnostics ───────────────────────────────────────────
         {
-            LinearLayout g = startSection(activity, content, d, theme, "Tools, AI & Diagnostics");
+            LinearLayout g = startSection(hub, "Tools, AI & Diagnostics");
             if (ToolkitBindings.isPatchIncluded()) {
                 addPrefRow(activity, g, d, theme, "quantum_gm_ic_space_dashboard_vd_theme_24", MaterialVectorDrawable.TYPE_TOOLKIT,
                         "Launch Google Photos Toolkit", "Batch creation downloader, deduplication, and media filtering", theme.primary,
@@ -453,21 +528,21 @@ public final class MorpheSettingsScreen {
                             Toast.makeText(activity, c ? "Toolkit shortcut in albums: ON — reopen an album to see it"
                                     : "Toolkit shortcut in albums: OFF", Toast.LENGTH_SHORT).show();
                         });
-                addPrefRow(activity, g, d, theme, "quantum_gm_ic_delete_vd_theme_24", MaterialVectorDrawable.TYPE_DELETE,
+                addPrefRow(activity, adv, d, theme, "quantum_gm_ic_delete_vd_theme_24", MaterialVectorDrawable.TYPE_DELETE,
                         "Storage & Cache Cleaner", "Purge thumbnail memory cache and transient download artifacts", theme.primary, () -> {
                             NativeToolkitDialog.clearCache();
                             Toast.makeText(activity, "Morphe: Thumbnail and temporary cache cleared", Toast.LENGTH_SHORT).show();
                         });
             }
             if (PhotosModelSeeder.isPatchIncluded()) {
-                addPrefRow(activity, g, d, theme, "quantum_gm_ic_cloud_download_vd_theme_24", MaterialVectorDrawable.TYPE_DOWNLOAD,
+                addPrefRow(activity, adv, d, theme, "quantum_gm_ic_cloud_download_vd_theme_24", MaterialVectorDrawable.TYPE_DOWNLOAD,
                         "AI & ML Model Manager", "Inspect, seed and verify Gemini Nano, Magic Eraser, and segmentation assets",
                         theme.primary, () -> { if (isDialog && onBack != null) onBack.run(); PhotosModelSeeder.showModelManagerDialog(activity); });
             }
-            addPrefRow(activity, g, d, theme, "quantum_gm_ic_notes_vd_theme_24", MaterialVectorDrawable.TYPE_LOGS,
+            addPrefRow(activity, adv, d, theme, "quantum_gm_ic_notes_vd_theme_24", MaterialVectorDrawable.TYPE_LOGS,
                     "Diagnostics Viewer & Session Logs", "Real-time logcat reader, phenotype dump, and system diagnostics",
                     theme.primary, () -> { if (isDialog && onBack != null) onBack.run(); DiagnosticsDialog.show(activity); });
-            if (LocalCreationDownloader.isPatchIncluded()) addPrefRow(activity, g, d, theme, "quantum_gm_ic_auto_awesome_mosaic_vd_theme_24", MaterialVectorDrawable.TYPE_SYNC,
+            if (LocalCreationDownloader.isPatchIncluded()) addPrefRow(activity, adv, d, theme, "quantum_gm_ic_auto_awesome_mosaic_vd_theme_24", MaterialVectorDrawable.TYPE_SYNC,
                     "Clear MFY Creations Save Status", "Reset Made-For-You card tracking to restore and re-save cards in Create tab",
                     theme.primary, () -> showConfirm(activity, "Reset MFY Save Status?",
                             "This resets the saved status of Made-For-You creation cards in the Create tab.\n\n• Your saved media in storage is NEVER deleted.\n• Saved creation cards will be restored to the carousel with 'Save' buttons active.",
@@ -475,7 +550,7 @@ public final class MorpheSettingsScreen {
                                 LocalCreationDownloader.clearMfySavedRegistry(activity);
                                 Toast.makeText(activity, "Morphe: MFY creations save status reset", Toast.LENGTH_SHORT).show();
                             }));
-            if (LocalCreationDownloader.isPatchIncluded()) addPrefRow(activity, g, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
+            if (LocalCreationDownloader.isPatchIncluded()) addPrefRow(activity, adv, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
                     "Clear Story Creations Save Status", "Reset download tracking for Memories and Story highlight creations",
                     theme.primary, () -> showConfirm(activity, "Reset Story Save Status?",
                             "This resets the saved status of Story and Memory highlight creations.\n\n• Your saved media in storage is NEVER deleted.\n• Story creations will show 'Save' buttons again and can be re-saved.",
@@ -486,7 +561,8 @@ public final class MorpheSettingsScreen {
         }
 
         // ── About ─────────────────────────────────────────────────────────────
-        LinearLayout aboutGroup = startSection(activity, content, d, theme, "About Morphe");
+        attachSection(advSection);
+        LinearLayout aboutGroup = startSection(hub, "About Morphe");
         addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_info_vd_theme_24", MaterialVectorDrawable.TYPE_TAG,
                 "Google Photonest", MORPHE_VERSION + " • Unofficial • Based on GPhotos Ultimate & Morphe Google Photos (GPL-3.0)", theme.primary, null);
         addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_content_copy_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
@@ -510,11 +586,16 @@ public final class MorpheSettingsScreen {
         MorpheUiPrimitives.pad(tvSearchEmpty, MorpheUiPrimitives.dp(d, 16), MorpheUiPrimitives.dp(d, 32));
         tvSearchEmpty.setVisibility(View.GONE);
         content.addView(tvSearchEmpty);
+        hub.emptyView = tvSearchEmpty;
+        rebuildFavorites(hub);
+        // A dialog opened from a row can change what is on; redraw the summaries when it closes.
+        root.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> { if (hasFocus) refreshHub(hub); });
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence cs, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence cs, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable e) {
-                applySearchFilter(content, tvSearchEmpty, e == null ? "" : e.toString());
+                hub.query = e == null ? "" : e.toString();
+                applySearchFilter(content, tvSearchEmpty, hub.query);
                 scroll.scrollTo(0, 0);
             }
         });
@@ -560,12 +641,233 @@ public final class MorpheSettingsScreen {
         return card;
     }
 
-    private static LinearLayout startSection(Activity a, LinearLayout content, float d, Theme theme, String title) {
-        MorpheUiPrimitives.addSectionHeader(a, content, d, theme, title).setTag(TAG_SECTION_HEADER);
-        LinearLayout group = createCardContainer(a, d, theme);
-        group.setTag(TAG_SECTION_CARD);
-        content.addView(group);
-        return group;
+    private static int sectionIcon(String title) {
+        if (title.startsWith("Favorites")) return MaterialVectorDrawable.TYPE_STAR;
+        if (title.startsWith("Backup")) return MaterialVectorDrawable.TYPE_CLOUD;
+        if (title.startsWith("Network")) return MaterialVectorDrawable.TYPE_SYNC;
+        if (title.startsWith("Library")) return MaterialVectorDrawable.TYPE_PHOTO;
+        if (title.startsWith("Privacy")) return MaterialVectorDrawable.TYPE_SHIELD;
+        if (title.startsWith("Interface")) return MaterialVectorDrawable.TYPE_PRESETS;
+        if (title.startsWith("Tools")) return MaterialVectorDrawable.TYPE_TOOLKIT;
+        if (title.startsWith("Advanced")) return MaterialVectorDrawable.TYPE_TUNE;
+        return MaterialVectorDrawable.TYPE_TAG;
+    }
+
+    /** Builds a category (header + empty row list in one card) without adding it to the screen yet. */
+    private static Section newSection(Hub hub, String title, boolean defaultOpen) {
+        Activity a = hub.activity; float d = hub.d; Theme theme = hub.theme;
+        Section s = new Section(hub, title, defaultOpen);
+        s.expanded = SettingsHubModel.isExpanded(defaultOpen, sessionToggled, title);
+        LinearLayout container = MorpheUiPrimitives.col(a);
+        container.setLayoutParams(MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, 0, 0, MorpheUiPrimitives.dp(d, 10)));
+        MorpheUiPrimitives.clipToRoundedRect(container, SECTION_RADIUS_DP * d);
+
+        LinearLayout header = MorpheUiPrimitives.pad(MorpheUiPrimitives.row(a),
+                MorpheUiPrimitives.dp(d, 14), MorpheUiPrimitives.dp(d, 12), MorpheUiPrimitives.dp(d, 14), MorpheUiPrimitives.dp(d, 12));
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setMinimumHeight(MorpheUiPrimitives.dp(d, 64));
+        s.well = MorpheUiPrimitives.iconWell(a, d, new MaterialVectorDrawable(sectionIcon(title), theme.primary), theme.card, 12f, 40, 22);
+        header.addView(s.well, MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(MorpheUiPrimitives.dp(d, 40), MorpheUiPrimitives.dp(d, 40)),
+                0, 0, MorpheUiPrimitives.dp(d, 14), 0));
+        LinearLayout text = MorpheUiPrimitives.col(a);
+        s.titleView = MorpheUiPrimitives.mediumTv(a, title, 15.5f, theme.textPrimary);
+        text.addView(s.titleView);
+        s.summary = MorpheUiPrimitives.tv(a, "", 12f, theme.textSecondary, false);
+        s.summary.setSingleLine(true);
+        s.summary.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.addView(s.summary, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, MorpheUiPrimitives.dp(d, 1), 0, 0));
+        header.addView(text, MorpheUiPrimitives.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        s.chevron = new ImageView(a);
+        s.chevron.setImageDrawable(resolveIcon(a, "quantum_gm_ic_keyboard_arrow_down_vd_theme_24", MaterialVectorDrawable.TYPE_CHEVRON_DOWN, theme.textSecondary));
+        int sz = MorpheUiPrimitives.dp(d, 22);
+        header.addView(s.chevron, MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(sz, sz), MorpheUiPrimitives.dp(d, 8), 0, 0, 0));
+        header.setClickable(true);
+        header.setFocusable(true);
+        header.setOnClickListener(v -> toggleSection(s));
+        s.header = header;
+        container.addView(header, MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        s.divider = MorpheUiPrimitives.addDivider(a, container, d, theme, 0, 0);
+        s.card = MorpheUiPrimitives.col(a);
+        s.card.setTag(s);
+        container.addView(s.card, MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        container.setTag(s);
+        s.container = container;
+        return s;
+    }
+
+    /** Draws a category as open (outlined, tinted header, lifted) or closed (plain card). */
+    private static void styleSection(Section s, boolean open) {
+        if (s.styledOpen != null && s.styledOpen == open) return;
+        Theme theme = s.hub.theme; float d = s.hub.d;
+        boolean animate = s.animateNext && s.styledOpen != null;
+        s.animateNext = false;
+        s.styledOpen = open;
+        s.container.setBackground(MorpheUiPrimitives.outlinedDrawable(theme.surfaceContainer, open ? theme.primary : theme.cardBorder,
+                (int) Math.max(1, (open ? 1.5f : 1f) * d), SECTION_RADIUS_DP * d));
+        s.header.setBackground(MorpheUiPrimitives.ripplePillDrawable(open ? (theme.isDark ? 0x224CDAC6 : 0x16006A60) : Color.TRANSPARENT,
+                theme.cardActive, Color.TRANSPARENT, 0, 0f));
+        s.titleView.setTextColor(open ? theme.primary : theme.textPrimary);
+        s.well.setBackground(MorpheUiPrimitives.roundedDrawable(open ? theme.primaryContainer : theme.card, 12 * d));
+        s.divider.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (Build.VERSION.SDK_INT >= 21) s.container.setElevation(open ? MorpheUiPrimitives.dp(d, 3) : 0f);
+        if (animate) {
+            s.chevron.animate().rotation(open ? 180f : 0f).setDuration(160).start();
+            if (open) { s.card.setAlpha(0f); s.card.animate().alpha(1f).setDuration(180).start(); }
+        } else {
+            s.chevron.animate().cancel();
+            s.chevron.setRotation(open ? 180f : 0f);
+            s.card.setAlpha(1f);
+        }
+    }
+
+    private static void attachSection(Section s) {
+        s.hub.content.addView(s.container);
+    }
+
+    /** A category that is closed until the user opens it. Returns the card that takes its rows. */
+    private static LinearLayout startSection(Hub hub, String title) {
+        Section s = newSection(hub, title, false);
+        attachSection(s);
+        return s.card;
+    }
+
+    /**
+     * True when the timeline folder choice differs from stock (only Camera shown): "Hide selected"
+     * mode, or a "Show selected" list that is not exactly Camera. Counts as "on" in the category summary.
+     */
+    private static boolean isTimelineCustomized() {
+        if (PhotosTimelineFilter.isExcludeMode()) return true;
+        java.util.Set<String> shown = PhotosTimelineFilter.getSelectedCustomBucketIds();
+        return shown.size() != 1 || !shown.contains(PhotosTimelineFilter.DEFAULT_CAMERA_BUCKET_ID);
+    }
+
+    private static void probe(LinearLayout group, LabelProbe probe) {
+        if (group.getTag() instanceof Section) ((Section) group.getTag()).probes.add(probe);
+    }
+
+    /**
+     * Categories the user opened or closed since Google Photos started. Kept in memory only, so the
+     * screen is back to its tidy default (everything closed) after the app is closed or restarted.
+     */
+    private static List<String> sessionToggled = new ArrayList<>();
+
+    /** Opens or closes a category and remembers it until the app is closed. Only the drawing changes, never a setting. */
+    private static void toggleSection(Section s) {
+        try {
+            s.expanded = !s.expanded;
+            s.animateNext = true;
+            if (sessionToggled.contains(s.title) != (s.expanded != s.defaultOpen)) sessionToggled = SettingsHubModel.toggle(sessionToggled, s.title);
+            refreshHub(s.hub);
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error toggling settings category", t);
+        }
+    }
+
+    /** Redraws category visibility, summaries and the Favorites shortcuts from the current state. */
+    private static void refreshHub(Hub hub) {
+        try {
+            for (int i = 0; i < hub.favorites.card.getChildCount(); i++) {
+                Object tag = hub.favorites.card.getChildAt(i).getTag();
+                if (!(tag instanceof RowTag)) continue;
+                RowTag fav = (RowTag) tag;
+                if (fav.sub != null && fav.source != null && fav.source.sub != null) fav.sub.setText(fav.source.sub.getText());
+            }
+            if (hub.emptyView != null) applySearchFilter(hub.content, hub.emptyView, hub.query);
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error refreshing settings hub", t);
+        }
+    }
+
+    private static void refreshSummary(Section s, int rows) {
+        if (s == s.hub.favorites) { s.summary.setText(SettingsHubModel.favoritesSummary(rows)); return; }
+        List<String> on = new ArrayList<>();
+        boolean hasSwitches = !s.probes.isEmpty();
+        for (int i = 0; i < s.card.getChildCount(); i++) {
+            Object tag = s.card.getChildAt(i).getTag();
+            if (!(tag instanceof RowTag) || ((RowTag) tag).sw == null) continue;
+            hasSwitches = true;
+            if (((RowTag) tag).sw.isChecked()) on.add(((RowTag) tag).title);
+        }
+        for (LabelProbe probe : s.probes) {
+            String label = null;
+            try { label = probe.label(); } catch (Throwable ignored) {}
+            if (label != null) on.add(label);
+        }
+        s.summary.setText(SettingsHubModel.summary(on, hasSwitches, rows));
+    }
+
+    private static RowTag findRow(Hub hub, String title) {
+        for (int i = 0; i < hub.content.getChildCount(); i++) {
+            View child = hub.content.getChildAt(i);
+            if (!(child.getTag() instanceof Section) || child.getTag() == hub.favorites) continue;
+            if (child != ((Section) child.getTag()).container) continue;
+            LinearLayout card = ((Section) child.getTag()).card;
+            for (int j = 0; j < card.getChildCount(); j++) {
+                Object tag = card.getChildAt(j).getTag();
+                if (tag instanceof RowTag && title.equals(((RowTag) tag).title) && ((RowTag) tag).action != null) return (RowTag) tag;
+            }
+        }
+        return null;
+    }
+
+    /** Fills Favorites with one shortcut per pinned setting that exists in this build. A shortcut triggers the real row. */
+    private static void rebuildFavorites(Hub hub) {
+        try {
+            Activity a = hub.activity;
+            LinearLayout card = hub.favorites.card;
+            card.removeAllViews();
+            List<String> pinned = SettingsHubModel.decode(a.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getString(SettingsHubModel.PREF_KEY_FAVORITES, ""));
+            for (String title : pinned) {
+                final RowTag src = findRow(hub, title);
+                if (src == null) continue;
+                TextView[] subRef = new TextView[1];
+                String subtitle = src.sub != null ? src.sub.getText().toString() : "";
+                LinearLayout row = buildRowBase(a, hub.d, hub.theme, src.stockIcon, src.fallbackType, src.iconTint, src.title, subtitle, subRef);
+                row.setClickable(true);
+                row.setFocusable(true);
+                row.setBackground(MorpheUiPrimitives.ripplePillDrawable(Color.TRANSPARENT, hub.theme.cardActive, Color.TRANSPARENT, 0, 0f));
+                row.setOnClickListener(v -> { src.action.run(); row.post(() -> refreshHub(hub)); });
+                row.setOnLongClickListener(v -> { toggleFavorite(hub, src.title); return true; });
+                RowTag fav = new RowTag(src.title);
+                fav.source = src;
+                fav.sub = subRef[0];
+                addRowToGroup(a, card, hub.d, hub.theme, row, fav);
+            }
+            refreshHub(hub);
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error building settings favorites", t);
+        }
+    }
+
+    private static void toggleFavorite(Hub hub, String title) {
+        try {
+            SharedPreferences prefs = hub.activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            List<String> pinned = SettingsHubModel.decode(prefs.getString(SettingsHubModel.PREF_KEY_FAVORITES, ""));
+            if (!SettingsHubModel.canToggleFavorite(pinned, title)) {
+                Toast.makeText(hub.activity, "Favorites holds " + SettingsHubModel.MAX_FAVORITES + " settings. Unpin one first.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            boolean wasPinned = pinned.contains(title);
+            prefs.edit().putString(SettingsHubModel.PREF_KEY_FAVORITES, SettingsHubModel.encode(SettingsHubModel.toggle(pinned, title))).apply();
+            Toast.makeText(hub.activity, wasPinned ? "Removed from Favorites" : "Pinned to Favorites", Toast.LENGTH_SHORT).show();
+            rebuildFavorites(hub);
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error pinning setting", t);
+        }
+    }
+
+    /** Lets press-and-hold pin a row, and records what a Favorites shortcut needs to stand in for it. */
+    private static void registerRow(LinearLayout group, LinearLayout row, RowTag tag, String title, String stockIcon, int fallbackType,
+                                    int iconTint, TextView sub, Switch sw, Runnable action) {
+        tag.title = title; tag.stockIcon = stockIcon; tag.fallbackType = fallbackType; tag.iconTint = iconTint;
+        tag.sub = sub; tag.sw = sw; tag.action = action;
+        if (action == null || !(group.getTag() instanceof Section)) return;
+        final Hub hub = ((Section) group.getTag()).hub;
+        row.setOnLongClickListener(v -> { toggleFavorite(hub, title); return true; });
     }
 
     /** Adds a row to its section card, with a divider above it when it is not the first row. */
@@ -575,20 +877,23 @@ public final class MorpheSettingsScreen {
         group.addView(row);
     }
 
-    /** Shows only the rows (and their sections) that contain {@code query}; an empty query shows everything. */
+    /**
+     * Shows only the rows (and their categories) that contain {@code query}. With an empty query every
+     * category header is shown and a card is shown only while its category is open.
+     */
     private static void applySearchFilter(LinearLayout content, TextView emptyView, String query) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         int visibleSections = 0;
-        View header = null;
         for (int i = 0; i < content.getChildCount(); i++) {
             View child = content.getChildAt(i);
             Object tag = child.getTag();
             if (tag == TAG_TOP_CARD) { child.setVisibility(q.isEmpty() ? View.VISIBLE : View.GONE); continue; }
-            if (tag == TAG_SECTION_HEADER) { header = child; continue; }
-            if (tag != TAG_SECTION_CARD || !(child instanceof LinearLayout)) continue;
-            LinearLayout card = (LinearLayout) child;
-            boolean headerMatch = !q.isEmpty() && header instanceof TextView
-                    && ((TextView) header).getText().toString().toLowerCase(Locale.ROOT).contains(q);
+            if (!(tag instanceof Section)) continue;
+            Section section = (Section) tag;
+            if (child != section.container) continue;
+            LinearLayout card = section.card;
+            boolean isFavorites = section == section.hub.favorites;
+            boolean headerMatch = !q.isEmpty() && section.title.toLowerCase(Locale.ROOT).contains(q);
             int shown = 0;
             View pendingDivider = null;
             for (int j = 0; j < card.getChildCount(); j++) {
@@ -596,7 +901,8 @@ public final class MorpheSettingsScreen {
                 Object rowTag = row.getTag();
                 if (rowTag == TAG_ROW_DIVIDER) { pendingDivider = row; row.setVisibility(View.GONE); continue; }
                 if (!(rowTag instanceof RowTag)) continue;
-                boolean match = q.isEmpty() || headerMatch || ((RowTag) rowTag).text.contains(q);
+                // Favorites only repeats rows that live elsewhere, so a search never lists it.
+                boolean match = q.isEmpty() || (!isFavorites && (headerMatch || ((RowTag) rowTag).text.contains(q)));
                 row.setVisibility(match ? View.VISIBLE : View.GONE);
                 if (match) {
                     if (pendingDivider != null && shown > 0) pendingDivider.setVisibility(View.VISIBLE);
@@ -604,10 +910,14 @@ public final class MorpheSettingsScreen {
                 }
                 pendingDivider = null;
             }
-            card.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
-            if (header != null) header.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
-            if (shown > 0) visibleSections++;
-            header = null;
+            boolean headerShown = q.isEmpty() ? (shown > 0 || isFavorites) : shown > 0;
+            boolean open = shown > 0 && (!q.isEmpty() || section.expanded);
+            card.setVisibility(open ? View.VISIBLE : View.GONE);
+            section.container.setVisibility(headerShown ? View.VISIBLE : View.GONE);
+            styleSection(section, open);
+            section.header.setContentDescription(section.title + (section.expanded ? ", open" : ", closed"));
+            refreshSummary(section, shown);
+            if (shown > 0 && !q.isEmpty()) visibleSections++;
         }
         emptyView.setVisibility(!q.isEmpty() && visibleSections == 0 ? View.VISIBLE : View.GONE);
     }
@@ -725,6 +1035,7 @@ public final class MorpheSettingsScreen {
             int sz = MorpheUiPrimitives.dp(d, 20);
             row.addView(chev, MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(sz, sz), MorpheUiPrimitives.dp(d, 8), 0, 0, 0));
         }
+        registerRow(group, row, rowTag, title, stockIcon, fallbackType, iconTint, subRef[0], null, onClick);
         addRowToGroup(a, group, d, theme, row, rowTag);
         return subRef[0];
     }
@@ -772,12 +1083,15 @@ public final class MorpheSettingsScreen {
         sw.setOnCheckedChangeListener((b, c) -> {
             if (subRef[0] != null) subRef[0].setText(c ? onText : offText);
             if (onToggle != null) onToggle.onChanged(c);
+            if (group.getTag() instanceof Section) refreshHub(((Section) group.getTag()).hub);
         });
         row.addView(sw, MorpheUiPrimitives.margins(
                 MorpheUiPrimitives.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 MorpheUiPrimitives.dp(d, 8), 0, 0, 0));
         row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
-        addRowToGroup(a, group, d, theme, row, new RowTag(title, onText, offText));
+        RowTag rowTag = new RowTag(title, onText, offText);
+        registerRow(group, row, rowTag, title, stockIcon, fallbackType, theme.primary, subRef[0], sw, () -> sw.setChecked(!sw.isChecked()));
+        addRowToGroup(a, group, d, theme, row, rowTag);
         return sw;
     }
 

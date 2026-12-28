@@ -2,7 +2,7 @@
 
 Package `pl.solidexplorer2`, supported targets `3.6.9` (stable, versionCode `306091`,
 minSdk 23) and `3.7.3b` (beta, versionCode `307031`, minSdk 29),
-declared as XAPK and APKM.
+declared as `XAPK_REQUIRED` and `APKM`.
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/solidexplorer/`](../../patches/src/main/kotlin/dev/hyzor/patches/solidexplorer/).
 
 Both patches are on by default.
@@ -12,15 +12,21 @@ Both patches are on by default.
 S3 and WebFS modules. APKMirror's files don't, APKCube's 3.6.9 has no FTP Server either, and a patched app can't install
 the modules from Play ([details](#known-issues-and-limits)). When this was written, 3.7.3b was only on APKMirror.
 
-**Morphe Manager's download button doesn't lead to that file**, so users have to download it themselves and select it
-in Manager, which accepts the XAPK. Morphe's server picks the link, and its maintainer says it uses Uptodown only when
-APKMirror has no match ([morphe-manager#1408](https://github.com/MorpheApp/morphe-manager/issues/1408)). 3.6.9 is
-declared as XAPK because that is the file to use, but this didn't steer the link: on 2026-12-27, after v1.27.0-dev.5
-was released, 3.6.9 went to APKCube and 3.7.3b to a web search. The notes on the targets in `Constants.kt` also tell
-users, but the download dialog lists them only in expert mode.
+**Morphe Manager's download button leads to that file for 3.6.9**, and to APKMirror for 3.7.3b (checked 2026-12-27).
+Morphe's server picks the link and normally prefers APKMirror
+([morphe-manager#1408](https://github.com/MorpheApp/morphe-manager/issues/1408)). 3.6.9 is declared as `XAPK_REQUIRED`
+to steer it to Uptodown, as Morphe suggested in
+[morphe-manager#1722](https://github.com/MorpheApp/morphe-manager/issues/1722#issuecomment-8114786217); plain `XAPK`
+didn't. The link still went to APKMirror an hour after v1.28.1-dev.1 and had changed within three hours, so wait before
+judging a change. A pre-release was enough.
 
-To check the link again, include the versionCode as Manager does, because the result differs without it: request
-`https://api.morphe.software/v2/web-search/pl.solidexplorer2~3.6.9~arm64-v8a~306091` and follow the redirects.
+Keep 3.7.3b as `APKM`, the only type found for it, and don't list 3.6.9 before it: Manager keeps the first file type it
+finds for a package, so the beta would count as `XAPK_REQUIRED` too. Manager enforces `_REQUIRED` only for plain APKs, so
+it still accepts an APKM for 3.6.9, without the modules.
+
+To check the link, include the versionCode as Manager does, because the result can differ without it: request
+`https://api.morphe.software/v2/web-search/pl.solidexplorer2~3.6.9~arm64-v8a~306091` and follow the redirects. Uptodown
+answers a HEAD request with 404, so open the page with a normal GET.
 
 ## Port notes
 
@@ -204,6 +210,10 @@ during the flow; reinstalling the app resets it). There is no usage-statistics c
   - The standalone `pl.solidexplorer.plugins.ftpserver` 1.2.5 plugin doesn't work with 3.7.x: `g.n` excludes it and the
     plugin API classes it uses are gone.
   - FTP Server isn't a paid add-on: `ProFeaturesFragment` lists only **Secure FTP with TLS** (`FTPES`) as Pro.
+- **WebFS shows `Unable to start file sharing` for any startup error.** `WeBFSServerFragment` catches every exception
+  and only logs it, under the `SolidExplorer` tag, so ask for a logcat. One confirmed cause is another app using its
+  default port, 8081 (`BindException`, `EADDRINUSE`). **⋮ → Change port** on the File sharing screen gets around it.
+  [#224](https://github.com/hyzor/hyzor-morphe-patches/issues/224) reports the same message; its cause isn't confirmed.
 
 ## Verification
 
@@ -215,6 +225,10 @@ changed. 3.6.9 came from an XAPK, not APKMirror's APKM.
 storage analyzer opens, all paid icon sets listed, `FA: App measurement deactivated via the manifest`. By hand:
 **Paper** applies with no paywall, and no ads in the drawer or file list. The ad permissions stay in the manifest,
 because *Disable telemetry* only turns collection off.
+
+WebFS on the same phone and version (2026-12-27, by hand, patched from Uptodown's XAPK with the CLI): it starts, serves
+its login page to a desktop browser, restarts, and runs alongside FTP Server. With port 8081 taken it fails as described
+above, and works on 8090.
 
 The unpatched 3.6.9 was run on the same phone with a Play account that owns the one-time purchase. It thanks the user
 for the purchase, but has no **Pro** badge and no Paper or Shadow icon sets, so those two checks prove the patch works.
@@ -247,5 +261,6 @@ Not exercised:
   spins forever and "Unable to restore purchase" snackbars appear, on the stock app too. That is not a patch
   regression.
 - **Analytics actually stopping**: there is no upload to observe either way.
+- **WebFS after its login page**: signing in, browsing and transferring files.
 - Folder encryption, backup sync and the paywall screens in general.
 - A real `SUBSCRIBER` account, which the patch deliberately leaves alone.

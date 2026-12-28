@@ -37,7 +37,8 @@ private object MainFeedModelsFingerprint : Fingerprint(
         fieldAccess(type = "Ljava/util/List;", opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
         methodCall(smali = "Ljava/util/List;->size()I", location = MatchAfterImmediately()),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
-        opcode(Opcode.CONST_16, location = MatchAfterImmediately()),
+        // 459 loads another register before the constants.
+        opcode(Opcode.CONST_16, location = MatchAfterWithin(2)),
         opcode(Opcode.IF_GE, location = MatchAfterWithin(8)),
     ),
 )

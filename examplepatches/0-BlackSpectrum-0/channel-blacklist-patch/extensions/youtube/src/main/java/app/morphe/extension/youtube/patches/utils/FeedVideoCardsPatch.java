@@ -54,6 +54,7 @@ import app.morphe.extension.youtube.patches.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.FeedThumbnailScrubPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.FeedViewCountPatch;
+import app.morphe.extension.youtube.patches.HiddenCardRows;
 import app.morphe.extension.youtube.patches.WatchedMarkerPatch;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
@@ -92,6 +93,7 @@ public final class FeedVideoCardsPatch {
             || FeedVideoActionsPatch.QUEUE_BUTTON_ENABLED
             || PostImageDownloadPatch.ENABLED
             || PostTranslatePatch.ENABLED
+            || HiddenCardRows.ENABLED
             || GlassThumbnailBadgesPatch.ENABLED;
 
     /**
@@ -109,6 +111,7 @@ public final class FeedVideoCardsPatch {
             || Settings.FEED_LONG_PRESS_MENU.get()
             || FeedVideoActionsPatch.QUEUE_BUTTON_ENABLED
             // The glass is not drawn on a card that plays its video in the feed.
+            || HiddenCardRows.ENABLED
             || GlassThumbnailBadgesPatch.ENABLED);
 
     public static final float THUMBNAIL_RATIO = 9f / 16f;
@@ -515,6 +518,23 @@ public final class FeedVideoCardsPatch {
         if (ENABLED) {
             redrawCards();
         }
+    }
+
+    /**
+     * @return If the video has a card of a single video with a duration, which can be recognized on the screen.
+     */
+    public static boolean hasDurationCardTexts(String videoId) {
+        awaitElementAnalyses();
+        synchronized (textVideoIds) {
+            return durationTextVideoIds.containsValue(videoId);
+        }
+    }
+
+    /**
+     * Checks the cards on the screen again, such as after a video is hidden.
+     */
+    public static void refreshCards() {
+        redrawCards();
     }
 
     private FeedVideoCardsPatch() {
@@ -2154,6 +2174,8 @@ public final class FeedVideoCardsPatch {
                             WatchedMarkerPatch.onCardLaidOutBadges(cards.get(i), cardIds.get(i), frame);
                         }
                     }
+                    HiddenCardRows.onCardLaidOut(root, enteringVideoId,
+                            enteringVideoId != null && cards.isEmpty());
                     FeedVideoActionsPatch.onCardLaidOut(root, null, false);
                     continue;
                 }
@@ -2231,6 +2253,10 @@ public final class FeedVideoCardsPatch {
                     FeedViewCountPatch.onCardLaidOut(root, rootVideoId, null);
                 }
                 FeedVideoActionsPatch.onCardLaidOut(root, fullWidthCardVideoId, true);
+                // After the badges of the other features, so a cover is drawn above them.
+                HiddenCardRows.onCardLaidOut(root,
+                        enteringVideoId != null && cards.isEmpty() ? enteringVideoId : cardVideoId,
+                        cards.size() <= 1 && !hasHorizontalList(root) && rowColumns <= 1);
                 PostImageDownloadPatch.onRootLaidOut(root);
                 PostTranslatePatch.onRootLaidOut(root);
             }

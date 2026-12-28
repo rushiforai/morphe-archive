@@ -642,14 +642,14 @@ public final class MorpheSettingsScreen {
         addRowToSection(secAbout, createPreferenceRow(activity, density, theme,
                         "quantum_gm_ic_info_vd_theme_24", MaterialVectorDrawable.TYPE_TAG,
                         "Morphe for Google Photos",
-                        MORPHE_VERSION + " • Open source enhancements suite",
+                        MORPHE_VERSION + " • Originally by Akash Sriram",
                         theme.primary, null),
-                "about version morphe build");
+                "about version morphe build creator akash sriram");
 
         addRowToSection(secAbout, createPreferenceRow(activity, density, theme,
                         "quantum_gm_ic_open_in_new_vd_theme_24", MaterialVectorDrawable.TYPE_SHARE,
                         "GitHub Repository",
-                        "Source code, release notes, and issue tracker",
+                        "Maintained by Mahfujar Rahman",
                         theme.primary, () -> {
                             try {
                                 activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)));
@@ -657,7 +657,7 @@ public final class MorpheSettingsScreen {
                                 Toast.makeText(activity, "Unable to open link: " + GITHUB_URL, Toast.LENGTH_SHORT).show();
                             }
                         }),
-                "github source repository updates issues");
+                "github source repository updates issues maintainer mahfujar rahman");
         sections.add(secAbout);
 
         // Empty search state

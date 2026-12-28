@@ -21,6 +21,7 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
@@ -33,6 +34,7 @@ import android.os.HandlerThread;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
@@ -276,16 +278,48 @@ public final class LocketAudioRecorder {
         return completed && Boolean.TRUE.equals(stoppedRef.get());
     }
 
+    private static void releaseRecorder(MediaRecorder recorder) {
+        if (recorder == null) {
+            return;
+        }
+        Handler handler = audioHandler;
+        if (handler == null) {
+            releaseQuietly(recorder);
+            return;
+        }
+        CountDownLatch latch = new CountDownLatch(1);
+        boolean posted = handler.post(() -> {
+            try {
+                releaseQuietly(recorder);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!posted) {
+            releaseQuietly(recorder);
+            return;
+        }
+        try {
+            latch.await(RECORDER_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private static void stopAndReleaseLocked(boolean stop) {
         MediaRecorder recorder = activeRecorder;
         File file = activeAudioFile;
         activeRecorder = null;
         activeAudioFile = null;
+        videoStartNs = 0L;
+        audioStartNs = 0L;
         if (recorder != null) {
-            if (!stop || !stopRecorder(recorder)) {
-                if (stop) {
+            if (stop) {
+                if (!stopRecorder(recorder)) {
                     LocketLogger.w(TAG, "previous audio capture could not be stopped");
                 }
+            } else {
+                releaseRecorder(recorder);
             }
         }
         if (file != null) {
@@ -345,6 +379,85 @@ public final class LocketAudioRecorder {
         }
     }
 
+    interface OutputStreamOpener {
+        OutputStream open() throws Exception;
+    }
+
+    static final int WRITE_OK = 0;
+    static final int WRITE_FAILED_NOT_OPENED = 1;
+    static final int WRITE_FAILED_RESTORED = 2;
+    static final int WRITE_FAILED_RESTORE_FAILED = 3;
+
+    static boolean isBackupVerified(File backup, long copiedBytes, long expectedBytes) {
+        if (backup == null || copiedBytes <= 0L || !backup.isFile() || backup.length() != copiedBytes) {
+            return false;
+        }
+        return expectedBytes <= 0L || copiedBytes == expectedBytes;
+    }
+
+    static int writeWithBackup(File backup, File replacement, OutputStreamOpener target,
+            AtomicReference<Throwable> errorOut) {
+        if (backup == null || !backup.isFile() || backup.length() <= 0L
+                || replacement == null || !replacement.isFile() || replacement.length() <= 0L) {
+            return WRITE_FAILED_NOT_OPENED;
+        }
+        boolean writeOpened = false;
+        try {
+            OutputStream out = target.open();
+            if (out == null) {
+                return WRITE_FAILED_NOT_OPENED;
+            }
+            writeOpened = true;
+            long replacementLength = replacement.length();
+            long written;
+            try (OutputStream destination = out; InputStream source = new FileInputStream(replacement)) {
+                written = copyStream(source, destination);
+                destination.flush();
+            }
+            if (written != replacementLength) {
+                throw new IOException("Short write: " + written + "/" + replacementLength);
+            }
+            return WRITE_OK;
+        } catch (Throwable error) {
+            if (errorOut != null) {
+                errorOut.set(error);
+            }
+            if (!writeOpened) {
+                return WRITE_FAILED_NOT_OPENED;
+            }
+            return restoreFromBackup(backup, target) ? WRITE_FAILED_RESTORED : WRITE_FAILED_RESTORE_FAILED;
+        }
+    }
+
+    private static boolean restoreFromBackup(File backup, OutputStreamOpener target) {
+        if (backup == null || !backup.isFile() || backup.length() <= 0L) {
+            return false;
+        }
+        try {
+            OutputStream out = target.open();
+            if (out == null) {
+                return false;
+            }
+            long backupLength = backup.length();
+            long restored;
+            try (OutputStream destination = out; InputStream source = new FileInputStream(backup)) {
+                restored = copyStream(source, destination);
+                destination.flush();
+            }
+            return restored == backupLength;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static OutputStream openWriteStream(Context context, Uri uri) throws Exception {
+        OutputStream out = context.getContentResolver().openOutputStream(uri, "wt");
+        if (out == null) {
+            out = context.getContentResolver().openOutputStream(uri, "w");
+        }
+        return out;
+    }
+
     private static boolean mergeContentUri(Uri uri, File audioFile, long offsetUs) {
         Context context = LocketPreferences.getAppContext();
         if (context == null) {
@@ -357,36 +470,54 @@ public final class LocketAudioRecorder {
         long stamp = System.currentTimeMillis();
         File input = new File(directory, "content-" + stamp + ".mp4");
         File merged = new File(directory, "content-" + stamp + ".merged.mp4");
-        boolean ok = false;
+        boolean keepBackup = false;
         try {
+            long expectedBytes = -1L;
+            try (AssetFileDescriptor afd = context.getContentResolver().openAssetFileDescriptor(uri, "r")) {
+                if (afd != null && afd.getLength() > 0L) {
+                    expectedBytes = afd.getLength();
+                }
+            } catch (Throwable ignored) {
+            }
+            long backupBytes;
             try (InputStream source = context.getContentResolver().openInputStream(uri);
                     OutputStream destination = new FileOutputStream(input)) {
                 if (source == null) {
                     return false;
                 }
-                copyStream(source, destination);
+                backupBytes = copyStream(source, destination);
+                destination.flush();
+            }
+            if (!isBackupVerified(input, backupBytes, expectedBytes)) {
+                LocketLogger.w(TAG, "original video backup verification failed; leaving uri unchanged");
+                return false;
             }
             if (!muxAudio(input, audioFile, merged, offsetUs)) {
                 return false;
             }
-            OutputStream out = context.getContentResolver().openOutputStream(uri, "wt");
-            if (out == null) {
-                out = context.getContentResolver().openOutputStream(uri, "w");
+            AtomicReference<Throwable> writeError = new AtomicReference<>();
+            int result = writeWithBackup(input, merged, () -> openWriteStream(context, uri), writeError);
+            if (result == WRITE_OK) {
+                return true;
             }
-            if (out == null) {
-                return false;
+            Throwable error = writeError.get();
+            if (result == WRITE_FAILED_RESTORED) {
+                LocketLogger.w(TAG, "content uri write failed; restored original video", error);
+            } else if (result == WRITE_FAILED_RESTORE_FAILED) {
+                keepBackup = true;
+                LocketLogger.w(TAG,
+                        "content uri write and restore failed; backup kept at " + input.getAbsolutePath(), error);
+            } else if (error != null) {
+                LocketLogger.w(TAG, "content uri write could not open output stream", error);
             }
-            try (InputStream source = new FileInputStream(merged); OutputStream destination = out) {
-                copyStream(source, destination);
-                destination.flush();
-            }
-            ok = true;
-            return true;
+            return false;
         } catch (Throwable error) {
             LocketLogger.w(TAG, "content uri mux failed", error);
             return false;
         } finally {
-            deleteQuietly(input);
+            if (!keepBackup) {
+                deleteQuietly(input);
+            }
             deleteQuietly(merged);
         }
     }
@@ -591,12 +722,15 @@ public final class LocketAudioRecorder {
         }
     }
 
-    private static void copyStream(InputStream input, OutputStream output) throws Exception {
+    private static long copyStream(InputStream input, OutputStream output) throws Exception {
         byte[] buffer = new byte[64 * 1024];
+        long total = 0L;
         int length;
         while ((length = input.read(buffer)) != -1) {
             output.write(buffer, 0, length);
+            total += length;
         }
+        return total;
     }
 
     private static void releaseQuietly(MediaRecorder recorder) {

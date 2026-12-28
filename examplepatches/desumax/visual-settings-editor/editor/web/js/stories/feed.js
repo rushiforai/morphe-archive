@@ -2,12 +2,14 @@
 // Stories: the home feed.
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, esc, svgArt, ART, AV, def, V } from "../core.js";
-import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
+import { P, esc, svgArt, ART, AV, def, PREF, V } from "../core.js";
+import { PARTS } from "../parts.js";
+import { SCN_HOLD, scen, duo7, part7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7, fingerOn,
-  MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
+import { ico7, tab7, top7, row7, big7, item7, views7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7,
+  check7, fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, next7, acts7,
+  chat7 } from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
@@ -94,7 +96,7 @@ SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3600;
 // plays it next; the setting swaps them (playLast = longPress == swap). The queue is drawn under the feed, so where
 // each video lands shows (the engine's weak check, only the pills told the sides apart).
 scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
-  const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
+  const qb = part7(PARTS.feed.queue, `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`, false, true);
   const qrow = (art, t, now) => `<div class="qr7" style="display:flex;gap:3px;align-items:center;overflow:hidden;font-size:5px;color:${now ? "#fff" : "#ccc"}"><i style="width:14px;height:8px;border-radius:1.5px;background:${ART[art]};flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${now ? "▶ " : ""}${t}</span></div>`;
   box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb, "height:30px") + big7(4, "Night train to Bodø", qb, "height:30px")))
     + `<div class="qp7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 5px 4px;display:grid;gap:2px;z-index:3"><b style="font-size:5.5px">Queue</b><div class="ql7" style="display:grid;gap:2px">${qrow(2, "Lo-fi beats", true)}${qrow(5, "Aurora timelapse")}</div></div>`);
@@ -194,7 +196,7 @@ scen("feed", "queue_type", (box, v) => {
 // of the thumbnail (it does not add or remove it). Both phones start as stock; the On phone's count moves.
 scen("feed", "feed_view_count", (box, on) => {
   situation("Video rows in the feed");
-  const card = (art, av, title, ch, views, age) => `<div><div style="height:38px;border-radius:3px;background:${ART[art]};position:relative"><span class="vc7" style="position:absolute;left:2px;bottom:2px;padding:0 3px;border-radius:2px;background:rgba(0,0,0,.78);font-size:5.5px;line-height:1.5;opacity:0;transition:opacity .3s">${views} views</span></div><div style="display:flex;gap:3px;margin-top:3px"><span style="width:9px;height:9px;border-radius:50%;background:${AV[av]};flex:none"></span><div style="min-width:0;flex:1"><div style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div><div style="display:flex;gap:2px;padding:2px 0;font-size:5.5px;color:#aaa;white-space:nowrap">${ch} ${tgt7(`· ${views} views`, 1)} · ${age}</div></div></div></div>`;
+  const card = (art, av, title, ch, views, age) => `<div><div style="height:38px;border-radius:3px;background:${ART[art]};position:relative"><span class="vc7" style="position:absolute;left:2px;bottom:2px;padding:0 3px;border-radius:2px;background:rgba(0,0,0,.78);font-size:5.5px;line-height:1.5;opacity:0;transition:opacity .3s">${views} views</span></div><div style="display:flex;gap:3px;margin-top:3px"><span style="width:9px;height:9px;border-radius:50%;background:${AV[av]};flex:none"></span><div style="min-width:0;flex:1"><div style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div><div style="display:flex;gap:2px;padding:2px 0;font-size:5.5px;color:#aaa;white-space:nowrap">${ch} ${part7(PARTS.feed.views, tgt7(`· ${views} views`, 1), false, true)} · ${age}</div></div></div></div>`;
   box.innerHTML = device("port", pageRows(feed7(card(4, 1, "Night train to Bodø", "Fjord", "1.2M", "3d") + card(2, 2, "Cabin build, part 2", "Fjord", "84K", "1w") + card(5, 3, "Why ice is slippery", "Pocket", "410K", "2d"))));
   const dev = box.querySelector(".dev");
   if (!on) return "";
@@ -248,7 +250,7 @@ function youMenuScen(key, plan, opens = false, menu = YOU_MENU) {
     const you = pageRows(you7(`<div style="display:grid;gap:2px">${secs}</div>`));
     if (!opens) { box.innerHTML = device("port", you); menuMarks(box.querySelector(".dev"), focus, nameHit); return ""; }
     // Home first; the You tab is tapped in the bar at the bottom
-    box.innerHTML = device("port", `<div class="yh7" style="position:absolute;left:0;right:0;top:0;bottom:16px">${pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")))}</div>` + nav7(["home", "shorts", "plus", "subs", `<span class="op7" style="display:grid">${ico7("you", 8)}</span>`]));
+    box.innerHTML = device("port", `<div class="yh7" style="position:absolute;left:0;right:0;top:0;bottom:16px">${pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")))}</div>` + nav7(["home", "shorts", "plus", "subs", `<span class="op7" style="display:grid">${ico7(tab7("you"), 8)}</span>`]));
     // the tab opens scrolled so its last row clears the bar, the same on both phones (the rows are the same until the
     // filter's leave), so Time watched is in view on the phone that keeps it too
     opener(box, you, dev => { const h = dev.querySelector(".yh7"); h.innerHTML = you; h.style.animation = "ghostin .2s var(--ease)";
@@ -297,7 +299,7 @@ function carouselScen(key, plan) {
     const { gone, focus } = plan(v, prev);
     const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) || (focus && pageHit([focus])(t)) ? " tgt7 w7" : ""}" data-it="${esc(t)}"${gone(t) ? ' data-out="1"' : ""} style="flex:none;width:50%"><div style="flex:1;min-width:0;margin-right:3px;padding:3px 2px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:block;font-size:5px;white-space:nowrap;min-width:0">${t}</b><span style="display:flex;gap:1.5px;align-items:center;font-size:4.5px;color:#aaa;white-space:nowrap;min-width:0">${ico7(i, 5)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${sub}</span></span></div></div>`).join("");
     const left = CAROUSEL.filter(c => !gone(c[1])).length;
-    box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div class="crs7" style="overflow:hidden;padding:2px 0;margin:-2px 0"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div>` + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats")));
+    box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${part7(PARTS.watch.comments, `<div style="display:grid;gap:5px"><div class="crs7" style="overflow:hidden;padding:2px 0;margin:-2px 0"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div></div>`, false, true)}` + next7(2, "Night train to Bodø") + next7(4, "Lo-fi beats")));
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth;
     const fp = focus ? [...dev.querySelectorAll(".cpg7.tgt7")].find(e => pageHit([focus])(e.dataset.it)) : null;
     if (fp) {
@@ -358,7 +360,7 @@ function flyoutScen(key, plan, opens = false) {
       return "";
     }
     // the video's ⋮ is tapped and its menu slides up from the bottom
-    const card = big7(3, "Building a tiny cabin").replace(/<\/span><\/div><\/div>$/, `</span><span class="op7" style="margin-left:auto;display:grid">${ico7("more", 7)}</span></div></div>`);
+    const card = big7(3, "Building a tiny cabin", "", undefined, `<span class="op7" style="margin-left:auto;display:grid">${ico7("more", 7)}</span>`);
     box.innerHTML = device("port", pageRows(feed7(card + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery"))));
     opener(box, rows, dev => dev.insertAdjacentHTML("beforeend", `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 6px;display:grid;gap:0;font-size:7px;color:#ddd;z-index:4;animation:sheetup .25s var(--ease)">${rows}</div>`), dev => at(250, () => markGone(dev.querySelectorAll(".fm7 .tgt7"), true)));
     return "";
@@ -384,9 +386,9 @@ hidePage("feed", "hide_movies_section", "Home feed", () => feed7(big7(3, "Buildi
 // Hide Notifications menu header (LayoutComponentsFilter: subscribe_menu_notifications with a support.google.com/youtube/answer
 // link): the menu the bell beside Subscribed opens (All, Personalized, None) loses its header with the help link; not the
 // Notifications tab
-hidePage("feed", "hide_notifications_menu_header", "Tapping the bell beside Subscribed", () => top7("", ["search", "more"]) + `<div style="display:flex;gap:4px;align-items:center;padding:4px 5px"><span style="width:16px;height:16px;border-radius:50%;background:${AV[2]};flex:none"></span><b style="flex:1;font-size:7px">Fjord &amp; Timber</b><span style="display:flex;gap:2px;align-items:center;background:#272727;border-radius:7px;padding:1px 5px;font-size:6px">${ico7("bell", 7)} Subscribed</span></div>` + row7(2, "Cabin build, part 3", "", "2 days ago") + `<div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:7px 7px 0 0;padding:4px 5px 6px;display:grid;gap:3px;font-size:6.5px">` + tgt7(`<div style="display:grid;gap:1px;padding-bottom:3px;border-bottom:1px solid #333"><b style="font-size:7px">Notifications</b><span style="color:#aaa;font-size:5.5px;line-height:1.3">Choose what you're notified about. <span style="color:#3ea6ff">Learn more</span></span></div>`) + item7("bell", "All") + item7("bell", "Personalized") + item7("close", "None") + `</div>`, { hidden: "" });
+hidePage("feed", "hide_notifications_menu_header", "Tapping the bell beside Subscribed", () => top7("", ["search", "more"]) + `<div style="display:flex;gap:4px;align-items:center;padding:4px 5px"><span style="width:16px;height:16px;border-radius:50%;background:${AV[2]};flex:none"></span><b style="flex:1;font-size:7px">Fjord &amp; Timber</b><span style="display:flex;gap:2px;align-items:center;background:#272727;border-radius:7px;padding:1px 5px;font-size:6px">${part7("", ico7("bell", 7))} Subscribed</span></div>` + row7(2, "Cabin build, part 3", "", "2 days ago") + `<div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:7px 7px 0 0;padding:4px 5px 6px;display:grid;gap:3px;font-size:6.5px">` + tgt7(`<div style="display:grid;gap:1px;padding-bottom:3px;border-bottom:1px solid #333"><b style="font-size:7px">Notifications</b><span style="color:#aaa;font-size:5.5px;line-height:1.3">Choose what you're notified about. <span style="color:#3ea6ff">Learn more</span></span></div>`) + item7("bell", "All") + item7("bell", "Personalized") + item7("close", "None") + `</div>`, { hidden: "" });
 hidePage("feed", "hide_notify_me_button", "An upcoming premiere in the feed", () => feed7(big7(6, "Premieres Friday 18:00", `<span style="position:absolute;left:3px;bottom:3px;padding:0 3px;border-radius:2px;background:rgba(0,0,0,.7);font-size:5px">UPCOMING</span>`) + `<div style="display:flex;justify-content:flex-end;margin-top:-2px">${tgt7(`<span style="padding:2px 6px;border-radius:7px;background:#f1f1f1;color:#000;font-size:6px;display:inline-flex;gap:2px;align-items:center">${ico7("bell", 7, "#000")}Notify me</span>`, 1)}</div>` + row7(3, "Building a tiny cabin")), { hidden: "No reminder button on upcoming streams and premieres" });
-hidePage("feed", "hide_search_term_thumbnails", "Search suggestions", () => search7("cab", `<div style="display:grid;gap:3px">${["cabin build", "cabin tour", "cabin in the woods"].map((t, i) => `<div style="display:flex;gap:4px;align-items:center;font-size:6.5px">${ico7("search", 7)}<span style="flex:1">${t}</span>${tgt7(`<div style="width:20px;height:11px;border-radius:2px;background:${ART[i + 2]}"></div>`, 1)}</div>`).join("")}</div>`));
+hidePage("feed", "hide_search_term_thumbnails", "Search suggestions", () => search7("cab", `<div style="display:grid;gap:3px">${["cabin build", "cabin tour", "cabin in the woods"].map((t, i) => `<div style="display:flex;gap:4px;align-items:center;font-size:6.5px">${part7("", ico7("search", 7))}<span style="flex:1">${t}</span>${tgt7(`<div style="width:20px;height:11px;border-radius:2px;background:${ART[i + 2]}"></div>`, 1)}</div>`).join("")}</div>`));
 hidePage("feed", "hide_show_more_button", "Search results", () => search7("cabin", row7(2, "Cabin build in 30 days") + row7(3, "Cabin tour") + tgt7(`<div style="text-align:center;font-size:6px;padding:2px;border:1px solid #333;border-radius:8px">Show more</div>`) + row7(4, "Off-grid cabin")));
 hidePage("feed", "hide_subscribed_channels_bar", "Subscriptions", () => top7("Subscriptions", ["search"]) + tgt7(`<div style="display:flex;gap:5px">${[0, 1, 2, 3].map(i => `<span style="width:13px;height:13px;border-radius:50%;background:${AV[i]}"></span>`).join("")}</div>`) + row7(3, "Building a tiny cabin") + row7(5, "Why ice is slippery"));
 hidePage("feed", "hide_subscribed_channels_bar_names", "Subscriptions", () => top7("Subscriptions", ["search"]) + `<div style="display:flex;gap:5px">${["Fjord", "Pocket", "Tapes", "Nico"].map((n, i) => `<div style="display:grid;justify-items:center;gap:1px"><span style="width:13px;height:13px;border-radius:50%;background:${AV[i]}"></span>${tgt7(`<span style="font-size:5px">${n}</span>`)}</div>`).join("")}</div>` + row7(3, "Building a tiny cabin"));
@@ -453,7 +455,7 @@ scen("feed", "post_image_download", (box, on) => {
   // (five buttons fit the post's width: with the download button the row ran past the phone's edge and Share was cut
   // off, the preview items were not centred)
   const act = (n, cls = "") => `<span class="${cls}" style="display:grid;place-items:center;width:11px;height:11px;border-radius:5px;background:#272727;flex:none">${ico7(n, 7)}</span>`;
-  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]};flex:none"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:3px;align-items:center">${act("like")}${act("dislike")}${act("comment")}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${act("share")}</div>`));
+  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]};flex:none"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:3px;align-items:center">${part7(PARTS.post.like, `<span style="display:flex;gap:3px">${act("like")}${part7(PARTS.post.dislike, act("dislike"))}</span>`)}${part7(PARTS.post.comment, act("comment"))}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${part7(PARTS.post.share, act("share"))}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   if (!on) { toast7(dev, "No way to save the image"); return "Images in posts can't be saved (stock)"; }
   at(700, () => fingerOn(dev, f, dev.querySelector(".pd7"))); at(1050, () => tapF(f));
@@ -502,9 +504,9 @@ const vids7 = row7(2, "Building a tiny cabin") + row7(4, "Night train to Bodø")
 for (const [k, where, page, chips, body] of [
   ["hide_filter_bar_in_comments", "Comments", () => top7("Comments", ["sort", "close"]), ["Top", "Newest", "Timed"], cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2") + cmt7(4, "That view at 3:12")],
   ["hide_filter_bar_in_history", "Watch history", () => top7("History", ["search", "more"]), ["All", "Videos", "Shorts", "Podcasts", "Music"], vids7],
-  ["hide_filter_bar_in_related_videos", "Up next", () => player7(3), ["All", "From Fjord & Timber", "Related", "Watched"], vids7],
+  ["hide_filter_bar_in_related_videos", "Up next", () => player7(3), ["All", "From Fjord & Timber", "Related", "Watched"], () => part7(PARTS.watch.related, `<div style="display:grid;gap:5px">${vids7}</div>`, false, true)],
   ["hide_filter_bar_in_search", "Search results", () => search7("cabin", ""), ["All", "Shorts", "Videos", "Unwatched", "Live"], vids7]])
-  hidePage("feed", k, where, () => page() + tgt7(chips7(chips)) + body); // (page: drawn when the story plays, so its bar follows the settings then)
+  hidePage("feed", k, where, () => page() + tgt7(chips7(chips)) + (typeof body === "function" ? body() : body)); // (page: drawn when the story plays, so its bar follows the settings then)
 // Keyword filter (KeywordContentFilter): each switch hides, in its own place, what matches a keyword of Keywords to
 // hide: video titles and channel names, comment text and authors, post text (the section had no
 // animations). Every story uses the first keyword typed there ("minecraft" while the list is empty), marked in the
@@ -574,7 +576,7 @@ def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_max
 const VIEW_VIDS = [[3, "Building a tiny cabin", 48000, "48K views"], [1, "First try at a knot", 312, "312 views"], [4, "Night train to Bodø", 4700000, "4.7M views"], [2, "Rain on a tin roof", 860, "860 views"], [6, "Fjord timelapse", 0, "1.2K watching"]];
 const viewRange = () => { const min = +V("morphe_hide_videos_by_views_minimum") || 0, max = +V("morphe_hide_videos_by_views_maximum") || 0; return min <= 0 && max <= 0 ? [1000, 0] : [min, max]; };
 const viewOut = (n, min, max) => n > 0 && ((min > 0 && n < min) || (max > 0 && n > max));
-const viewRows = (min, max, place) => VIEW_VIDS.filter(v => !(!v[2] && liveGone(place))).map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber · " + sub); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
+const viewRows = (min, max, place) => VIEW_VIDS.filter(v => !(!v[2] && liveGone(place))).map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber" + (n ? views7(sub, true) : " · " + sub)); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
 for (const [k, page] of Object.entries({
   home: rows => feed7(rows),
   search: rows => search7("cabin", rows),
@@ -591,7 +593,7 @@ const RYU = [["@fjordtimber", "Fjord & Timber"], ["@maya.builds", "Maya Builds"]
 const ryuName = (h, n, on, fmt) => !on ? h : fmt === "CHANNEL_NAME_AND_HANDLE" ? `${n} (${h})` : fmt === "HANDLE_AND_CHANNEL_NAME" ? `${h} (${n})` : n;
 function ryuPage7(box, on, fmt) {
   const nm = i => `<span class="${on ? "new7" : ""}">${esc(ryuName(...RYU[i], on, fmt))}</span>`;
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">${nm(0)} · 48K views</div>`
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">${nm(0)}${views7("48K views")}</div>`
     + top7("Comments", ["sort", "close"]) + cmt7(2, `<span style="font-size:5.5px;color:#aaa">${nm(1)} · 2h</span><br>Lovely build!`) + cmt7(4, `<span style="font-size:5.5px;color:#aaa">${nm(2)} · 5h</span><br>That view at 3:12`)));
   return "";
 }
@@ -602,10 +604,10 @@ scen("comments", "return_youtube_username_display_format", (box, v) => ryuPage7(
 // (the three chips a little smaller, so Topics fits the phone)
 // Hide 'Topics': the Topics option of the comments' filter bar (CommentsElements.removeTopicsFilter) and the Topic
 // comment previews in the carousel below the video (filterCarousel) go
-hidePage("comments", "hide_comments_topics", "", () => `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>` + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
+hidePage("comments", "hide_comments_topics", "", () => `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `` + part7(PARTS.comments.filter, `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>`, false, true) + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
 // Hide disabled Comments button: the action bar's Comments button when it is disabled (a video that cannot have
 // comments: BUTTON_STATE_DISABLED), drawn greyed; a working Comments button stays
-hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="display:flex;gap:3px;overflow:hidden">${chip7(ico7("like", 6) + " 48K")}${tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)}${chip7(ico7("share", 6) + " Share")}${chip7(ico7("save", 6) + " Save")}</div>` + row7(2, "Roof day!") + row7(4, "Night train to Bodø"));
+hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${acts7([["like", chip7(ico7("like", 6) + " 48K")], ["comment", tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)], ["share", chip7(ico7("share", 6) + " Share")], ["save", chip7(ico7("save", 6) + " Save")]], "comment")}` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"));
 // Disable collapsing of replies (CommentsElements.setRepliesCollapse / removeReplyShortening / removeRepliesPageCommands):
 // tapping a comment with its replies open folds them away (or opens them on their own page); On, the tap does nothing
 // and the replies stay below it, and a long reply is shown whole instead of cut to a few lines
@@ -635,7 +637,7 @@ scen("nav", "you_button_account_switcher", (box, on) => {
 // to the end, without playing it, and toasts "Marked as watched". Needs a signed-in account.
 scen("feed", "mark_as_watched_flyout_button", (box, on) => {
   const prog = `<i class="wp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033;transition:width .5s var(--ease)"></i>`;
-  box.innerHTML = device("port", pageRows(feed7(`<div style="position:relative">${big7(3, "Tiny cabin build", prog)}<span class="mo7" style="position:absolute;right:0;bottom:1px;display:grid">${ico7("more", 8)}</span></div>${row7(4, "Night train to Bodø")}`)));
+  box.innerHTML = device("port", pageRows(feed7(`${big7(3, "Tiny cabin build", prog, undefined, `<span class="mo7" style="margin:0 0 1px auto;display:grid">${ico7("more", 8)}</span>`)}${row7(4, "Night train to Bodø")}`)));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(300, () => fingerOn(dev, f, dev.querySelector(".mo7"))); at(650, () => tapF(f));
   at(900, () => { f.classList.remove("show"); sheet7(dev, sheetRows([...(on ? [["check", "Mark as watched"]] : []), ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download"], ["share", "Share"], ["close", "Not interested"]])); if (on) dev.querySelector(".sh7 > div").classList.add("new7"); });
@@ -649,7 +651,7 @@ SCN_HOLD.morphe_mark_as_watched_flyout_button = 3000;
 // opens the posts feed, where the image must be tapped again to open it in fullscreen. On, the first tap opens it.
 const POSTIMG7 = `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]};flex:none"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div class="pi7" style="height:44px;border-radius:4px;background:${ART[0]}"></div>`;
 scen("feed", "open_post_images_fullscreen", (box, on) => {
-  box.innerHTML = device("port", pageRows(feed7(`${row7(4, "Night train to Bodø")}${POSTIMG7}`)));
+  box.innerHTML = device("port", pageRows(feed7(`${row7(4, "Night train to Bodø")}${part7(PARTS.feed.post, `<div style="display:grid;gap:5px">${POSTIMG7}</div>`, false, true)}`)));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   const full = () => dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:#000;display:grid;align-items:center;z-index:6;animation:ghostin .25s var(--ease)"><div style="height:64px;background:${ART[0]}"></div><span style="position:absolute;left:6px;top:6px;display:grid">${ico7("close", 8)}</span></div>`);
   at(350, () => fingerOn(dev, f, dev.querySelector(".pi7"))); at(700, () => tapF(f));
@@ -677,7 +679,7 @@ scen("feed", "playback_in_feeds_seek_buttons", (box, on) => {
 // player takes two lines instead of being cut to one.
 scen("watch", "show_full_video_title", (box, on) => {
   const t = "I built a tiny cabin in the woods with only hand tools, from the first tree to the wood stove";
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(2, "Roof day!") + row7(4, "Night train to Bodø")));
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
   return "";
 });
 // Disable Home button feed refresh (DisableAutoFeedRefreshPatch.refreshFeedWithHomeButton): stock, the first tap of
@@ -759,7 +761,11 @@ const SCRUB_PICS = (() => {
 })();
 const scrubPic = x => SCRUB_PICS[Math.min(SCRUB_PICS.length - 1, Math.floor(x * SCRUB_PICS.length))];
 SCN_HOLD.morphe_feed_thumbnail_scrub = 5200;
-scen("feed", "feed_thumbnail_scrub", (box, on) => {
+// Scrubbing opens video (Morphe 2.9), off: the pill has no play icon, there is nothing to cancel and letting go only takes
+// the preview off the thumbnail
+const scrubOpens = () => !PREF.morphe_feed_thumbnail_scrub_open_on_release || !!V("morphe_feed_thumbnail_scrub_open_on_release");
+// cancels: the way out and back is shown too
+function scrubStory(box, on, opens, cancels) {
   const dur = `<span class="sd7" style="position:absolute;right:2px;bottom:2px;padding:0 2px;border-radius:1.5px;background:rgba(0,0,0,.8);font-size:5px;line-height:1.5">12:40</span>`;
   const ov = `<div class="so7" style="position:absolute;inset:0;opacity:0;transition:opacity .2s">
     <span class="sf7" style="position:absolute;inset:0;background:${ART[0]}"></span>
@@ -772,7 +778,7 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), th = dev.querySelector(".th7");
   const so = dev.querySelector(".so7"), sp = dev.querySelector(".sp7"), st = dev.querySelector(".st7"), sf = dev.querySelector(".sf7");
   let cancel = false, sec = 0, shown = "";
-  const pill = () => { sp.innerHTML = cancel ? "Release to cancel" : `${ico7("play", 4.5)}<span>${scrubTime(sec)}</span><span style="color:rgba(255,255,255,.72);font-weight:400">/ ${scrubTime(SCRUB_LEN)}</span>`; };
+  const pill = () => { sp.innerHTML = cancel ? "Release to cancel" : `${opens ? ico7("play", 4.5) : ""}<span>${scrubTime(sec)}</span><span style="color:rgba(255,255,255,.72);font-weight:400">/ ${scrubTime(SCRUB_LEN)}</span>`; };
   // the thumb sits under the finger, the frame and time follow it
   const follow = () => {
     const fr = f.getBoundingClientRect(), tr = st.getBoundingClientRect();
@@ -789,25 +795,29 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
   if (on) {
     at(700, () => { follow(); so.style.opacity = 1; });
     for (let t = 760; t <= 2460; t += 60) at(t, follow);
-    // up, well above the thumbnail: cancel
-    at(2650, () => fingerOn(dev, f, th, .95, -.62, 350));
-    at(2950, () => setCancel(true));
-    // back onto the thumbnail: the scrub goes on
-    at(3450, () => fingerOn(dev, f, th, .7, .55, 350));
-    at(3700, () => { setCancel(false); follow(); });
+    if (cancels) {
+      // up, well above the thumbnail: cancel
+      at(2650, () => fingerOn(dev, f, th, .95, -.62, 350));
+      at(2950, () => setCancel(true));
+      // back onto the thumbnail: the scrub goes on
+      at(3450, () => fingerOn(dev, f, th, .7, .55, 350));
+      at(3700, () => { setCancel(false); follow(); });
+    }
     // let go: the video opens at that time
-    at(4000, () => { f.classList.remove("hold", "show"); so.style.opacity = 0; });
-    at(4150, () => {
+    const end = cancels ? 4000 : 2800;
+    at(end, () => { f.classList.remove("hold", "show"); so.style.opacity = 0; });
+    if (opens) at(end + 150, () => {
       const at0 = sec, pct = at0 / SCRUB_LEN * 100;
       dev.querySelector(".pg7").innerHTML = player7(3, `<span style="position:absolute;left:4px;bottom:5px;font-size:5px">${scrubTime(at0)} / ${scrubTime(SCRUB_LEN)}</span><span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#f03"></i></span>`).replace(`background:${ART[3]}`, `background:${shown}`)
-        + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats");
+        + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(4, "Night train to Bodø") + next7(2, "Lo-fi beats");
       dev.querySelector(".pg7").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
     });
     return "";
   }
   at(2500, () => f.classList.remove("hold", "show"));
   return "";
-});
+}
+scen("feed", "feed_thumbnail_scrub", (box, on) => scrubStory(box, on, scrubOpens(), scrubOpens()));
 
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
@@ -818,7 +828,7 @@ scen("watch", "hide_expandable_card", (box, v) => {
   const card = (cls, ic, head, body) => `<div class="${cls}" style="border-radius:4px;background:#272727;padding:3px 4px;font-size:6px;display:grid;gap:2px"><div style="display:flex;gap:3px;align-items:center">${ico7(ic, 7)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${head}</span>${ico7("expand", 7)}</div><div class="xb7" style="display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)"><div style="overflow:hidden;color:#bbb;line-height:1.3">${body}</div></div></div>`;
   const sum = card("xs7", "spark", "Summary", "Kari builds a 12 m² cabin from reclaimed pine in two weeks."), chap = card("xc7", "list", "Chapter 2 · Raising the roof", "0:00 Clearing the site<br>4:12 Raising the roof<br>9:40 The wood stove");
   const hideSum = v === "HIDE_SUMMARY_ONLY" || v === "HIDE_ALL", hideAll = v === "HIDE_ALL";
-  box.innerHTML = device("port", pageRows(player7(0) + `<div style="font-size:7px;font-weight:600;line-height:1.25">Building a tiny cabin in the Norwegian forest</div>` + (hideSum ? tgt7(sum) : sum) + (hideAll ? tgt7(chap) : chap) + row7(2, "Night train to Bodø")));
+  box.innerHTML = device("port", pageRows(player7(0) + `<div style="font-size:7px;font-weight:600;line-height:1.25">Building a tiny cabin in the Norwegian forest</div>` + (hideSum ? tgt7(sum) : sum) + (hideAll ? tgt7(chap) : chap) + next7(2, "Night train to Bodø")));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   markGone(dev.querySelectorAll(".tgt7"), true);
   const keep = hideAll ? null : dev.querySelector(hideSum ? ".xc7" : ".xs7");
@@ -897,7 +907,7 @@ SCN_HOLD.morphe_playlist_cleanup = 3800;
 // (the words stay inside the button, on a second line when they need it: "Visit Community" ran out of its half of the
 // row, Max, Dec 10)
 const hdrBtn7 = (t, k) => `<span class="${k === 1 ? "tgt7 " : ""}hb7" style="flex:1 1 0;min-width:0;display:grid;place-items:center;text-align:center;padding:2px 3px;border-radius:6px;background:#272727;font-size:5.5px;line-height:1.15;overflow-wrap:break-word">${t}</span>`;
-hidePage("feed", "hide_view_channel_button", "", () => top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari</div></div></div>`
+hidePage("feed", "hide_view_channel_button", "", () => top7("You", ["cast", "search", "yougear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari</div></div></div>`
   + `<div style="display:flex;gap:4px">${hdrBtn7("Switch account", 0)}${hdrBtn7("View channel", 1)}</div>` + row7(3, "History: Building a tiny cabin") + row7(4, "History: Night train to Bodø"));
 const subsPick7 = (hide) => subsTop7().replace(`background:${AV[1]}`, `background:${AV[1]};box-shadow:0 0 0 1.5px #fff`) + `<div style="display:flex;gap:4px">${hdrBtn7("Visit channel", hide === "channel" ? 1 : 0)}${hdrBtn7("Visit Community", hide === "community" ? 1 : 0)}</div>` + row7(1, "Rainbows in a glass") + row7(4, "Why ice is slippery");
 hidePage("feed", "hide_visit_channel_button", "", () => subsPick7("channel"));
@@ -905,7 +915,7 @@ hidePage("feed", "hide_visit_community_button", "", () => subsPick7("community")
 // Disable post history (DisablePostHistoryPatch): YouTube adds the community posts you see or open to your history from
 // the app's log events; on, those events go without your account, so History's Posts tab stays without them.
 scen("feed", "disable_post_history", (box, on) => {
-  box.innerHTML = device("port", pageRows(feed7(row7(3, "Building a tiny cabin") + kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!") + row7(2, "Night train to Bergen"))));
+  box.innerHTML = device("port", pageRows(feed7(row7(3, "Building a tiny cabin") + part7(PARTS.feed.post, kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!"), false, true) + row7(2, "Night train to Bergen"))));
   const dev = box.querySelector(".dev");
   at(1200, () => pageTurn7(dev, () => { dev.querySelector(".pg7").outerHTML = pageRows(top7("History", ["search", "more"]) + chips7(["All", "Videos", "Shorts", "Posts"]).replace(">Posts<", ' style="background:#f1f1f1;color:#0f0f0f">Posts<') + (on ? `<div style="text-align:center;color:#aaa;font-size:6px;padding:10px 0">${ico7("clock", 12)}</div>` : `<div class="new7">${kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!")}</div>`)); }, "fade"));
   return "";
@@ -917,7 +927,7 @@ function dailyLimit7(box, limit, max) {
   box.innerHTML = device("port", pageRows(feed7(`<div class="dv8">${big7(3, "Building a tiny cabin")}</div>` + row7(4, "Night train to Bodø") + row7(1, "Why ice is slippery"))));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(400, () => fingerOn(dev, f, dev.querySelector(".dv8 .th7"))); at(750, () => tapF(f));
-  at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="wp8" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${pageRows(player7(3) + `<div style="font-size:7px;font-weight:600">Building a tiny cabin</div>` + row7(4, "Night train to Bodø"))}</div>`); });
+  at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="wp8" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${pageRows(player7(3) + `<div style="font-size:7px;font-weight:600">Building a tiny cabin</div>` + next7(4, "Night train to Bodø"))}</div>`); });
   at(2100, () => {
     const w = dev.querySelector(".wp8"); w.style.transition = "transform .3s var(--ease)"; w.style.transform = "translateY(100%)";
     if (limit) { dev.querySelectorAll(".pg7 > *").forEach((e, i) => { if (i > 0) { e.style.transition = "opacity .3s"; e.style.opacity = 0; } }); } // (faded, never cut: the engine's film check)
@@ -941,7 +951,7 @@ scen("feed", "daily_video_limit_enabled", (box, on) => dailyLimit7(box, !!on, Ma
 scen("feed", "daily_video_limit_max", (box, v) => dailyLimit7(box, true, Math.max(1, +v || 5)));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { youFilter, menuFocus, menuMarks, wholeHit };
+export { youFilter, menuFocus, menuMarks, wholeHit, kwWords, kwCap, kwIn, SCRUB_PICS, scrubStory };
 expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => menuFocus, menuMarks: () => menuMarks,
   ptOf: () => ptOf, opener: () => opener, youMenuScen: () => youMenuScen, nameHit: () => nameHit,
   youNames: () => youNames, YOU_MENU_25: () => YOU_MENU_25, CAROUSEL: () => CAROUSEL, pageHit: () => pageHit,
@@ -954,10 +964,11 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
   ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, UB_ROWS: () => UB_ROWS,
   ubPic: () => ubPic, SCRUB_LEN: () => SCRUB_LEN, scrubTime: () => scrubTime, SCRUB_PICS: () => SCRUB_PICS,
-  scrubPic: () => scrubPic, post7: () => post7, subsTop7: () => subsTop7, chanTop7: () => chanTop7,
-  WATCHED: () => WATCHED, prog7: () => prog7, watchedPct: () => watchedPct, watchedRows: () => watchedRows,
-  WATCHED_PAGES: () => WATCHED_PAGES, wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7,
-  dailyLimit7: () => dailyLimit7, LC_ALL: () => LC_ALL },
+  scrubPic: () => scrubPic, scrubOpens: () => scrubOpens, scrubStory: () => scrubStory, post7: () => post7,
+  subsTop7: () => subsTop7, chanTop7: () => chanTop7, WATCHED: () => WATCHED, prog7: () => prog7,
+  watchedPct: () => watchedPct, watchedRows: () => watchedRows, WATCHED_PAGES: () => WATCHED_PAGES,
+  wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7, dailyLimit7: () => dailyLimit7,
+  LC_ALL: () => LC_ALL },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
-  ryuPage7: v => (ryuPage7 = v), dailyLimit7: v => (dailyLimit7 = v) });
+  ryuPage7: v => (ryuPage7 = v), scrubStory: v => (scrubStory = v), dailyLimit7: v => (dailyLimit7 = v) });

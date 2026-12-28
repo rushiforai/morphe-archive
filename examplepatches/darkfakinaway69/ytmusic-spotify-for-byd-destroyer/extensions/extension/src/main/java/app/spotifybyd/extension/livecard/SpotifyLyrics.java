@@ -146,8 +146,8 @@ public final class SpotifyLyrics {
         return one;
     }
 
-    /** Called when Maps connects to Spotify's player (SpotifySupport): lyrics from now on. */
-    static void start() {
+    /** Called when Maps connects to Spotify's player (SpotifySupport) or Music widgets start: lyrics from now on. */
+    public static void start() {
         if (running) return;
         running = true;
         main.post(() -> {

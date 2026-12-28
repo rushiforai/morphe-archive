@@ -35,8 +35,9 @@ public class ShopeeFarmReceiver extends BroadcastReceiver {
                     || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                     || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
                 ShopeeFarmActivity.schedule(context);
-            } else {
-                ShopeeFarmActivity.notifyReminder(context);
+            } else if (ShopeeFarmActivity.ACTION_AUTO_DAILY.equals(action)
+                    || ShopeeFarmActivity.ACTION_REMINDER.equals(action)) {
+                ShopeeFarmActivity.notifyReminder(context, action);
             }
         } catch (Exception ignored) {
         }

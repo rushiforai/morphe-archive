@@ -159,8 +159,7 @@ public final class CustomizationActivity extends Activity {
                 Shapes.mapRegionPatched(), I18n.tr("Map region", "Kartenregion"),
                 Shapes.proxyPatched(), "Proxy",
                 Shapes.playingMediaPatched(), I18n.tr("Follow playing media", "Laufenden Medien folgen"),
-                Shapes.anyMediaPatched(), I18n.tr("Media apps in navigation", "Medien-Apps in der Navigation"),
-                Shapes.mobileSpeedCamerasPatched(), I18n.tr("GPS mock spoof", "GPS-Simulation")));
+                Shapes.anyMediaPatched(), I18n.tr("Media apps in navigation", "Medien-Apps in der Navigation")));
         LinearLayout langRow = rowBase(I18n.tr("Language", "Sprache"), I18n.languageSummary(this));
         langRow.setOnClickListener(v -> choose(
                 I18n.tr("Language", "Sprache"),

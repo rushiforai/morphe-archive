@@ -46,8 +46,8 @@ public final class GboardFiveFlagSettingsContractTest {
     public void defaultsAndPreferenceKeysMatchTheAcceptedContract() {
         Assert.assertEquals("pref_emoji_kitchen_browse_enabled",
                 GboardEmojiKitchenBrowseSettings.PREF_KEY_ENABLED);
-        Assert.assertTrue(GboardEmojiKitchenBrowseSettings.DEFAULT_ENABLED);
-        Assert.assertTrue(GboardEmojiKitchenBrowseSettings.readEnabled(preferences));
+        Assert.assertFalse(GboardEmojiKitchenBrowseSettings.DEFAULT_ENABLED);
+        Assert.assertFalse(GboardEmojiKitchenBrowseSettings.readEnabled(preferences));
 
         Assert.assertEquals("pref_force_cursor_trackpad_mode",
                 GboardCursorTrackpadSettings.PREF_KEY_ENABLED);
@@ -73,7 +73,7 @@ public final class GboardFiveFlagSettingsContractTest {
     public void previewsKeepSuppliedNumberOrderAndStackedLayout() {
         assertPreview(
                 new GboardEmojiKitchenBrowseSettingsFeature(null),
-                "Enable Emoji Kitchen Browse",
+                "Emoji Kitchen Browse",
                 "settings-previews/emojikitchenbrowse/emoji_kitchen_browse.png");
         assertPreview(
                 new GboardCursorTrackpadSettingsFeature(null),

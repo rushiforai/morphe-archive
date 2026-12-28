@@ -9,7 +9,6 @@ package app.zaxor.extension.photos;
 
 import android.content.ClipData;
 import android.content.ContentProvider;
-import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -19,7 +18,6 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -29,34 +27,24 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
-/**
- * KazeXor read-only {@link ContentProvider} and automatic lossless EXIF/GPS share
- * scrubber for Google Photos.
- *
- * <p>Intercepts outgoing {@code ACTION_SEND} / {@code ACTION_SEND_MULTIPLE} share intents carrying
- * JPEG {@code content://} URIs, losslessly strips EXIF/GPS/XMP/IPTC/Motion-trailer segments via
- * {@link PhotosExifScrubber} (preserving Orientation {@code 0x0112} and ICC color profiles), writes
- * the cleaned copy into a symlink-safe TTL cache under {@code cacheDir/zaxor_clean_share}, and
- * serves it read-only with explicit {@link Intent#FLAG_GRANT_READ_URI_PERMISSION}.
- */
+/** Read-only, token-addressed copies. The chooser never receives the source capability. */
 @SuppressWarnings("unused")
 public final class PhotosCleanShareProvider extends ContentProvider {
 
     public static final String AUTHORITY_SUFFIX = ".zaxor.cleanshare";
-    public static final String CACHE_SUBDIR = "zaxor_clean_share";
-    public static final int MAX_AUTO_SCRUB_BYTES = 16 * 1024 * 1024; // 16 MiB fast share cap
-    public static final int MAX_BATCH_SHARE_ITEMS = 10;
+    public static final String CACHE_SUBDIR = "zaxor_clean_share_v2";
+    public static final int MAX_BATCH_SHARE_ITEMS = 50;
     private static final long CACHE_TTL_MS = 15L * 60L * 1000L;
-    private static final int MAX_CACHED_FILES = 24;
-    private static final Pattern VALID_TOKEN_RE = Pattern.compile("^[a-f0-9]{16,32}\\.jpg$");
+    private static final int MAX_CACHED_FILES = 60;
+    // Copies are made one after another, so the last item of a full batch waits for all the others.
+    private static final int WAIT_SECONDS = 180;
+    private static final Pattern VALID_TOKEN_RE = Pattern.compile("^[a-f0-9]{16,32}\\.(jpg|heic|mp4)$");
 
     private static final String[] DEFAULT_PROJECTION = {
             OpenableColumns.DISPLAY_NAME,
@@ -78,245 +66,189 @@ public final class PhotosCleanShareProvider extends ContentProvider {
                 && authority(ctx).equals(uri.getAuthority());
     }
 
-    /**
-     * Automatically scrubs EXIF/GPS metadata from outgoing JPEG {@code EXTRA_STREAM} URIs on an
-     * {@code ACTION_SEND} or {@code ACTION_SEND_MULTIPLE} intent. Fails closed by preserving the
-     * original URI on non-JPEG files, oversized payloads, or any I/O error.
-     */
+    private static final java.util.concurrent.ThreadPoolExecutor WORK = new java.util.concurrent.ThreadPoolExecutor(
+            1, 1, 30, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.ArrayBlockingQueue<>(MAX_BATCH_SHARE_ITEMS));
+    private static final java.util.concurrent.ConcurrentMap<String, java.util.concurrent.FutureTask<File>> PENDING =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String token(String extension) {
+        return java.util.UUID.randomUUID().toString().replace("-", "") + extension;
+    }
+
+    private static boolean isVideoToken(String name) {
+        return name != null && name.endsWith(".mp4");
+    }
+
+    /** One type for the whole share: a mixed batch must not be offered only to photo apps. */
+    static String shareType(int videos, int total) {
+        return videos == 0 ? "image/jpeg" : videos == total ? "video/mp4" : "*/*";
+    }
+
+    private static Uri owned(Context ctx, String token) {
+        return new Uri.Builder().scheme("content").authority(authority(ctx)).appendPath(token).build();
+    }
+
+    private static Uri schedule(Context ctx, Uri source, boolean compact) {
+        if (source == null || !"content".equals(source.getScheme())) throw new IllegalArgumentException();
+        if (isOwnedCleanShareUri(ctx, source)) {
+            if (!isValidFileToken(source.getLastPathSegment())) throw new IllegalArgumentException();
+            return owned(ctx, source.getLastPathSegment());
+        }
+        String type = ctx.getContentResolver().getType(source);
+        String name = token(type != null && type.startsWith("video/") ? ".mp4" : ".jpg");
+        java.util.concurrent.FutureTask<File> task = new java.util.concurrent.FutureTask<>(
+                () -> render(ctx, source, null, name, compact));
+        PENDING.put(name, task);
+        try {
+            WORK.execute(() -> {
+                try { task.run(); } finally { PENDING.remove(name, task); }
+            });
+        } catch (RuntimeException rejected) {
+            PENDING.remove(name, task);
+            throw rejected;
+        }
+        return owned(ctx, name);
+    }
+
+    @SuppressWarnings("deprecation")
     public static boolean scrubShareIntentStreams(Context ctx, Intent intent) {
-        if (ctx == null || intent == null) return false;
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE)) {
-            return false;
-        }
-        String action = intent.getAction();
-        if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-            return false;
-        }
-        String mime = intent.getType();
-        if (mime != null && !mime.isEmpty()) {
-            String lowerMime = mime.toLowerCase(Locale.ROOT);
-            if (!lowerMime.startsWith("image/") && !"*/*".equals(lowerMime)) {
-                return false;
-            }
-            if (lowerMime.equals("image/png") || lowerMime.equals("image/gif") || lowerMime.equals("image/webp")) {
-                return false;
-            }
-        }
-
+        if (intent == null) return false;
+        boolean multi = Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
+        if (!multi && !Intent.ACTION_SEND.equals(intent.getAction())) return false;
         try {
-            if (Intent.ACTION_SEND.equals(action)) {
-                Uri orig = readSingleStreamUri(intent);
-                if (orig == null || isOwnedCleanShareUri(ctx, orig)) return false;
-                Uri scrubbed = scrubUriToCleanProvider(ctx, orig);
-                if (scrubbed == null) return false;
-                intent.putExtra(Intent.EXTRA_STREAM, scrubbed);
-                intent.setClipData(ClipData.newRawUri("Photos Aurora Clean Photo", scrubbed));
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                PhotosHooks.recordHit("auto_scrub_exif_share");
-                return true;
-            }
-
-            ArrayList<Uri> uris = readMultiStreamUris(intent);
-            if (uris == null || uris.isEmpty() || uris.size() > MAX_BATCH_SHARE_ITEMS) {
-                return false;
-            }
-            ArrayList<Uri> updated = new ArrayList<>(uris.size());
-            boolean changed = false;
-            for (Uri orig : uris) {
-                if (orig == null || isOwnedCleanShareUri(ctx, orig)) {
-                    updated.add(orig);
-                    continue;
+            ClipData clip = intent.getClipData();
+            boolean streams = intent.hasExtra(Intent.EXTRA_STREAM);
+            if (!streams && intent.getData() == null && "text/plain".equals(intent.getType())) {
+                boolean textOnly = true;
+                for (int i = 0; clip != null && i < clip.getItemCount(); i++) {
+                    if (clip.getItemAt(i).getUri() != null || clip.getItemAt(i).getIntent() != null) textOnly = false;
                 }
-                Uri scrubbed = scrubUriToCleanProvider(ctx, orig);
-                if (scrubbed != null) {
-                    updated.add(scrubbed);
-                    changed = true;
-                } else {
-                    updated.add(orig);
-                }
+                if (textOnly) { intent.setClipData(null); return false; }
             }
-            if (!changed) return false;
-            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, updated);
+            ArrayList<Uri> originals = new ArrayList<>();
+            if (streams && multi) {
+                ArrayList<Uri> items = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (items == null || items.size() > MAX_BATCH_SHARE_ITEMS) throw new IllegalArgumentException();
+                originals = items;
+            }
+            else if (streams) originals.add((Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM));
+            else if (clip != null) {
+                for (int i = 0; i < clip.getItemCount() && i <= MAX_BATCH_SHARE_ITEMS; i++) {
+                    originals.add(clip.getItemAt(i).getUri());
+                }
+            } else originals.add(intent.getData());
+            clearPayload(intent);
+            if (ctx == null || originals.isEmpty() || originals.size() > MAX_BATCH_SHARE_ITEMS
+                    || (!multi && originals.size() != 1)) return false;
+            boolean compact = PhotosSettings.isFeatureActive(PhotosPatchFeature.QUICK_SHARE_PROFILES)
+                    && "compact_2mb".equals(PhotosSettings.getQuickShareProfile());
+            ArrayList<Uri> copies = new ArrayList<>();
+            int videos = 0;
+            for (Uri source : originals) {
+                Uri copy = schedule(ctx, source, compact);
+                if (isVideoToken(copy.getLastPathSegment())) videos++;
+                copies.add(copy);
+            }
+            ClipData clean = ClipData.newRawUri("Photo", copies.get(0));
+            for (int i = 1; i < copies.size(); i++) clean.addItem(new ClipData.Item(copies.get(i)));
+            if (multi) intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, copies);
+            else intent.putExtra(Intent.EXTRA_STREAM, copies.get(0));
+            intent.setType(shareType(videos, copies.size()));
+            intent.setClipData(clean);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            ClipData clip = null;
-            for (Uri u : updated) {
-                if (u == null) continue;
-                if (clip == null) {
-                    clip = ClipData.newRawUri("Photos Aurora Clean Photos", u);
-                } else {
-                    clip.addItem(new ClipData.Item(u));
-                }
-            }
-            if (clip != null) {
-                intent.setClipData(clip);
-            }
-            PhotosHooks.recordHit("auto_scrub_exif_share_batch");
+            PhotosHooks.recordHit(multi ? "auto_scrub_exif_share_batch" : "auto_scrub_exif_share");
             return true;
-        } catch (Throwable e) {
-            PhotosLogger.warn("Auto-scrub EXIF share skipped", e);
+        } catch (RuntimeException failure) {
+            clearPayload(intent);
             return false;
         }
     }
 
-    @SuppressWarnings("deprecation")
-    private static Uri readSingleStreamUri(Intent intent) {
-        try {
-            Object raw = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-            return raw instanceof Uri ? (Uri) raw : null;
-        } catch (Throwable ignored) {
-            return null;
-        }
+    private static void clearPayload(Intent intent) {
+        intent.replaceExtras((android.os.Bundle) null);
+        intent.setClipData(null);
+        intent.setDataAndType(null, null);
+        intent.setSelector(null);
+        intent.setFlags(intent.getFlags() & ~(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION));
     }
 
-    @SuppressWarnings("deprecation")
-    private static ArrayList<Uri> readMultiStreamUris(Intent intent) {
-        try {
-            return intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-        } catch (Throwable ignored) {
-            return null;
-        }
+    public static Uri scrubUriToCleanProvider(Context ctx, Uri source) {
+        if (ctx == null || source == null || !"content".equals(source.getScheme()) || isOwnedCleanShareUri(ctx, source)) return null;
+        String name = token(".jpg");
+        return render(ctx, source, null, name, false) == null ? null : owned(ctx, name);
     }
 
-    /**
-     * Reads a JPEG URI bounded to {@link #MAX_AUTO_SCRUB_BYTES}, scrubs metadata via
-     * {@link PhotosExifScrubber}, writes to the owned cache directory, and returns its content URI.
-     * Returns {@code null} if not JPEG, already clean, oversized, or unreadable.
-     */
-    public static Uri scrubUriToCleanProvider(Context ctx, Uri sourceUri) {
-        if (ctx == null || sourceUri == null) return null;
-        String scheme = sourceUri.getScheme();
-        if (!"content".equalsIgnoreCase(scheme)) return null;
-
-        ContentResolver cr = ctx.getContentResolver();
-        if (cr == null) return null;
-
-        String resolvedType = null;
-        try {
-            resolvedType = cr.getType(sourceUri);
-        } catch (Throwable ignored) {
-        }
-        if (resolvedType != null && !resolvedType.isEmpty()) {
-            String lower = resolvedType.toLowerCase(Locale.ROOT);
-            if (!lower.contains("jpeg") && !lower.contains("jpg") && !lower.equals("application/octet-stream")) {
-                return null;
-            }
-        }
-
-        byte[] raw = readBoundedJpegBytes(cr, sourceUri, MAX_AUTO_SCRUB_BYTES);
-        if (raw == null) return null;
-
-        PhotosExifScrubber.ScrubResult res = PhotosExifScrubber.inspectAndScrub(raw);
-        if (res == null || res.report == null || !res.report.validJpeg || res.cleanedBytes == null) {
-            return null;
-        }
-        if (res.report.strippedSegments == 0 && !res.report.hasGpsTag && !res.report.hasExif
-                && !res.report.hasXmp && !res.report.hasIptc && !res.report.hasPostEoiTrailer) {
-            return null; // already clean — zero unnecessary disk write
-        }
-
-        File outFile = writeCleanBytesToCache(ctx, res.cleanedBytes);
-        if (outFile == null) return null;
-
-        return new Uri.Builder()
-                .scheme("content")
-                .authority(authority(ctx))
-                .appendPath(outFile.getName())
-                .build();
+    public static Uri publishCleanJpegBytes(Context ctx, byte[] bytes) {
+        if (ctx == null || bytes == null) return null;
+        String name = token(".jpg");
+        return render(ctx, null, bytes, name, false) == null ? null : owned(ctx, name);
     }
 
-    private static byte[] readBoundedJpegBytes(ContentResolver cr, Uri uri, int maxBytes) {
-        try (InputStream in = cr.openInputStream(uri)) {
-            if (in == null) return null;
-            byte[] head = new byte[2];
-            int hRead = 0;
-            while (hRead < 2) {
-                int r = in.read(head, hRead, 2 - hRead);
-                if (r <= 0) return null;
-                hRead += r;
-            }
-            // Fast 2-byte JPEG SOI magic check so PNG/WebP/video returns immediately
-            if ((head[0] & 0xFF) != 0xFF || (head[1] & 0xFF) != 0xD8) {
-                return null;
-            }
-            ByteArrayOutputStream bos = new ByteArrayOutputStream(32768);
-            bos.write(head, 0, 2);
-            byte[] buf = new byte[16384];
-            int total = 2;
-            int n;
-            while ((n = in.read(buf)) != -1) {
-                if (n == 0) continue;
-                total += n;
-                if (total > maxBytes) return null;
-                bos.write(buf, 0, n);
-            }
-            return bos.toByteArray();
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    /**
-     * Publishes freshly rendered EXIF-clean JPEG bytes into the owned read-only CleanShare cache
-     * and returns its shareable {@code content://} URI (Clone-compatible).
-     */
-    public static Uri publishCleanJpegBytes(Context ctx, byte[] cleanJpegBytes) {
-        if (ctx == null || cleanJpegBytes == null || cleanJpegBytes.length < 4) return null;
-        File outFile = writeCleanBytesToCache(ctx, cleanJpegBytes);
-        if (outFile == null) return null;
-        PhotosHooks.recordHit("clean_share_bytes_published");
-        return new Uri.Builder()
-                .scheme("content")
-                .authority(authority(ctx))
-                .appendPath(outFile.getName())
-                .build();
-    }
-
-    static File writeCleanBytesToCache(Context ctx, byte[] cleanBytes) {
-        if (ctx == null || cleanBytes == null || cleanBytes.length < 4) return null;
+    private static File render(Context ctx, Uri source, byte[] bytes, String name, boolean compact) {
         File dir = resolveSafeCacheDir(ctx, true);
         if (dir == null) return null;
         pruneStaleCacheFiles(dir, System.currentTimeMillis());
-
-        String token = computeShortSha256(cleanBytes) + ".jpg";
-        if (!isValidFileToken(token)) return null;
-        File target = new File(dir, token);
-        File tmp = new File(dir, token + ".tmp");
+        File tmp = new File(dir, name + ".tmp"), target = new File(dir, name);
         try {
-            try (FileOutputStream fos = new FileOutputStream(tmp)) {
-                fos.write(cleanBytes);
-                fos.flush();
-            }
-            if (!tmp.renameTo(target)) {
-                try (FileOutputStream fos = new FileOutputStream(target)) {
-                    fos.write(cleanBytes);
-                    fos.flush();
+            if (isVideoToken(name)) {
+                // Remuxing copies only the audio and video samples, so location, device tags and trailers stay behind.
+                try (ParcelFileDescriptor in = ctx.getContentResolver().openFileDescriptor(source, "r")) {
+                    if (in == null || !PhotosLosslessVideoEngine.remuxMp4Lossless(in.getFileDescriptor(),
+                            tmp.getPath(), 0L, -1L, PhotosLosslessVideoEngine.KEEP_ROTATION)) return null;
                 }
-                tmp.delete();
+                return tmp.length() > 0 && tmp.renameTo(target) ? target : null;
             }
-            target.setLastModified(System.currentTimeMillis());
+            try (java.io.BufferedInputStream in = new java.io.BufferedInputStream(bytes == null
+                    ? ctx.getContentResolver().openInputStream(source) : new java.io.ByteArrayInputStream(bytes), 65536);
+                 java.io.BufferedOutputStream out = new java.io.BufferedOutputStream(new FileOutputStream(tmp), 65536)) {
+                in.mark(4);
+                boolean jpeg = in.read() == 255 && in.read() == 216;
+                in.reset();
+                if (jpeg && !compact) PhotosExifScrubber.streamPrivateJpeg(in, out);
+                else {
+                    File encoded = new File(dir, name + ".encoded.tmp");
+                    try {
+                        try (FileOutputStream jpegOut = new FileOutputStream(encoded)) {
+                            transcode(in, jpegOut, compact);
+                        }
+                        try (java.io.BufferedInputStream still = new java.io.BufferedInputStream(new java.io.FileInputStream(encoded))) {
+                            PhotosExifScrubber.streamPrivateJpeg(still, out);
+                        }
+                    } finally { encoded.delete(); }
+                }
+            }
+            if (tmp.length() == 0 || (compact && tmp.length() >= 2000000) || !tmp.renameTo(target)) return null;
             return target;
-        } catch (Throwable e) {
-            tmp.delete();
-            PhotosLogger.warn("Clean share cache write failed", e);
+        } catch (Exception | OutOfMemoryError unavailable) {
             return null;
+        } finally {
+            tmp.delete();
         }
     }
 
-    private static String computeShortSha256(byte[] data) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(data);
-            char[] hex = "0123456789abcdef".toCharArray();
-            char[] out = new char[24];
-            for (int i = 0; i < 12; i++) {
-                int v = digest[i] & 0xFF;
-                out[i * 2] = hex[v >>> 4];
-                out[i * 2 + 1] = hex[v & 0x0F];
-            }
-            return new String(out);
-        } catch (Throwable ignored) {
-            return String.format(Locale.US, "%016x", System.nanoTime());
+    // Decode a single still from supported containers. Never copy container boxes, profiles or trailers.
+    private static void transcode(InputStream in, java.io.OutputStream out, boolean compact) throws Exception {
+        android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+        opts.inJustDecodeBounds = true;
+        in.mark(1024 * 1024);
+        android.graphics.BitmapFactory.decodeStream(in, null, opts);
+        in.reset();
+        if (opts.outWidth <= 0 || opts.outHeight <= 0 || !PhotosExifScrubber.supportedStill(opts.outMimeType)) {
+            throw new java.io.IOException("Unsupported image");
         }
+        opts.inJustDecodeBounds = false;
+        opts.inSampleSize = 1;
+        int edge = compact ? 1280 : 3072;
+        while (Math.max(opts.outWidth, opts.outHeight) / opts.inSampleSize > edge) opts.inSampleSize *= 2;
+        opts.inPreferredColorSpace = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
+        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(in, null, opts);
+        if (bitmap == null) throw new java.io.IOException("Decode failed");
+        try {
+            if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, compact ? 82 : 95, out)) {
+                throw new java.io.IOException("Encode failed");
+            }
+        } finally { bitmap.recycle(); }
     }
 
     static File resolveSafeCacheDir(Context ctx, boolean create) {
@@ -361,7 +293,8 @@ public final class PhotosCleanShareProvider extends ContentProvider {
                         Path realChild = child.toRealPath(LinkOption.NOFOLLOW_LINKS);
                         if (!realChild.startsWith(realRoot)) continue;
                         long age = nowMs - attrs.lastModifiedTime().toMillis();
-                        if (age > CACHE_TTL_MS || child.getFileName().toString().endsWith(".tmp")) {
+                        if (age <= CACHE_TTL_MS && child.getFileName().toString().endsWith(".tmp")) continue;
+                        if (age > CACHE_TTL_MS) {
                             Files.deleteIfExists(realChild);
                         } else {
                             remaining.add(realChild);
@@ -398,6 +331,13 @@ public final class PhotosCleanShareProvider extends ContentProvider {
         if (!isValidFileToken(token)) {
             throw new FileNotFoundException("Invalid clean-share token");
         }
+        java.util.concurrent.FutureTask<File> task = PENDING.get(token);
+        if (task != null) {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) throw new FileNotFoundException("Pending");
+            try {
+                if (task.get(WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS) == null) throw new FileNotFoundException();
+            } catch (Exception failure) { throw new FileNotFoundException("Clean copy unavailable"); }
+        }
         File dir = resolveSafeCacheDir(ctx, false);
         if (dir == null) {
             throw new FileNotFoundException("Clean-share cache unavailable");
@@ -407,7 +347,7 @@ public final class PhotosCleanShareProvider extends ContentProvider {
             Path candidate = realRoot.resolve(token);
             BasicFileAttributes attrs = Files.readAttributes(
                     candidate, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-            if (attrs.isSymbolicLink() || !attrs.isRegularFile()) {
+            if (attrs.isSymbolicLink() || !attrs.isRegularFile() || System.currentTimeMillis() - attrs.lastModifiedTime().toMillis() > CACHE_TTL_MS) {
                 throw new FileNotFoundException("Not a regular clean-share file");
             }
             Path realFile = candidate.toRealPath(LinkOption.NOFOLLOW_LINKS);
@@ -458,7 +398,9 @@ public final class PhotosCleanShareProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return "image/jpeg";
+        String name = uri != null ? uri.getLastPathSegment() : null;
+        if (isVideoToken(name)) return "video/mp4";
+        return name != null && name.endsWith(".heic") ? "image/heic" : "image/jpeg";
     }
 
     @Override

@@ -92,25 +92,25 @@ private object ProfileEntryAssets {
 private const val PKG = "com.grofers.customerapp.lit"
 private val target = Compatibility(
     name = "Blinkit Lit", packageName = PKG, apkFileType = ApkFileType.APK,
-    appIconColor = 0xF8CB46, targets = listOf(AppTarget(version = "18.45.1",
-        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))
+    appIconColor = 0xF8CB46, targets = listOf(AppTarget(version = "18.49.1",
+        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))
 )
 private object ApplicationCreate : Fingerprint(definingClass = APP, name = "onCreate", parameters = emptyList(), returnType = "V")
 private const val PROFILE = "Lcom/blinkit/consumerapp/ui/screens/profile/views/"
-private object LegacyProfile : Fingerprint(definingClass = PROFILE + "ProfileActivity;", name = "D0",
+private object LegacyProfile : Fingerprint(definingClass = PROFILE + "ProfileActivity;", name = "C0",
     parameters = listOf("Landroid/os/Bundle;"), returnType = "V")
 private const val PAGE = "Lcom/blinkit/commonwidgetized/compose/models/page/response/CwPageResponseV2;"
 private const val RESPONSE = "Lcom/blinkit/commonwidgetized/compose/models/response/CwResponseV2;"
 private const val DEEPLINK = "Lcom/blinkit/commons/ui/base/action/blinkitaction/models/BlinkitDeeplinkActionData;"
 private object ProfileTransformer : Fingerprint(
-    definingClass = "Lcom/blinkit/quickdelivery/compose/pagetransformer/transformers/profile/d;",
+    definingClass = "Lcom/blinkit/quickdelivery/compose/pagetransformer/transformers/profile/e;",
     name = "a", parameters = listOf(PAGE), returnType = PAGE
 )
 private object ProfileClick : Fingerprint(
-    definingClass = "Lcom/blinkit/quickdelivery/base/action/i;",
+    definingClass = "Lcom/blinkit/quickdelivery/base/action/h;",
     name = "e", parameters = listOf("Landroid/content/Context;", DEEPLINK), returnType = "V"
 )
-private object ProfileFragment : Fingerprint(definingClass = PROFILE + "ProfileFragment;", name = "i3",
+private object ProfileFragment : Fingerprint(definingClass = PROFILE + "ProfileFragment;", name = "u3",
     parameters = emptyList(), returnType = "V")
 private object ReconcileIcons : Fingerprint(definingClass = ICON, name = "c", parameters = listOf("Landroid/content/Context;"), returnType = "V")
 private object SwitchIcons : Fingerprint(definingClass = ICON, name = "e", parameters = listOf("Landroid/content/Context;"), returnType = "V")
@@ -169,7 +169,7 @@ val inAppIconPicker = patch(
         val fragment = ProfileFragment.method
         check(legacy.accessFlags == 17 && legacy.implementation?.registerCount == 9)
         check(fragment.accessFlags == 17 && fragment.implementation?.registerCount == 1)
-        listOf(legacy to "D0").forEach { (m, name) ->
+        listOf(legacy to "C0").forEach { (m, name) ->
             val first = checkNotNull(m.implementation).instructions.first()
             val ref = (first as? ReferenceInstruction)?.reference as? MethodReference
             check(first.opcode == Opcode.INVOKE_SUPER && ref?.name == name && ref.parameterTypes.map { it.toString() } == listOf("Landroid/os/Bundle;"))
@@ -177,18 +177,18 @@ val inAppIconPicker = patch(
         val fragmentCode = checkNotNull(fragment.implementation).instructions.toList()
         check(fragmentCode.size == 3 && fragmentCode.last().opcode == Opcode.RETURN_VOID)
         val fragmentCall = (fragmentCode[1] as? ReferenceInstruction)?.reference as? MethodReference
-        check(fragmentCall?.definingClass == PROFILE + "ProfileFragment;" && fragmentCall.name == "b4")
+        check(fragmentCall?.definingClass == PROFILE + "ProfileFragment;" && fragmentCall.name == "o4")
         val transformer = ProfileTransformer.method
-        check(transformer.accessFlags == 17 && transformer.implementation?.registerCount == 39)
+        check(transformer.accessFlags == 17 && transformer.implementation?.registerCount == 43)
         val code = checkNotNull(transformer.implementation).instructions.toList()
         val sites = code.withIndex().filter { (i, ins) ->
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
             val range = ins as? RegisterRangeInstruction
-            val prev = code.getOrNull(i - 1)
+            val prev = code.getOrNull(i - 2)
             ins.opcode == Opcode.INVOKE_DIRECT_RANGE && ref?.definingClass == RESPONSE &&
                 ref.name == "<init>" && ref.parameterTypes.firstOrNull()?.toString() == "Ljava/util/ArrayList;" &&
-                range?.startRegister == 18 && range.registerCount == 8 &&
-                prev?.opcode == Opcode.NEW_INSTANCE && (prev as? OneRegisterInstruction)?.registerA == 18 &&
+                range?.startRegister == 32 && range.registerCount == 9 &&
+                prev?.opcode == Opcode.NEW_INSTANCE && (prev as? OneRegisterInstruction)?.registerA == 32 &&
                 ((prev as? ReferenceInstruction)?.reference as? TypeReference)?.type == RESPONSE
         }
         check(sites.size == 1) { "Expected one native profile list assembly, found ${sites.size}" }
@@ -207,9 +207,8 @@ val inAppIconPicker = patch(
             val app = apps.item(0) as Element
             val aliases = app.getElementsByTagName("activity-alias")
             val originals = (0 until aliases.length).map { aliases.item(it) as Element }
-            // The exact 18.45.1 Lit manifest has Christmas instead of Diwali.
-            val stock = setOf("com.grofers.customerapp.DEFAULT", "com.grofers.customerapp.HFS", "com.grofers.customerapp.CHRISTMAS")
-            check(originals.filter { it.getAttributeNS(NS, "name") in stock }.map { it.getAttributeNS(NS, "name") }.toSet() == stock) { "Expected all three 18.45.1 official launcher aliases" }
+            val stock = setOf("com.grofers.customerapp.DEFAULT","com.grofers.customerapp.HFS")
+            check(originals.count { it.getAttributeNS(NS, "name") in stock } == 2)
             val home = "com.blinkit.home.HomeActivity"
             check(originals.filter { it.getAttributeNS(NS, "name") in stock }.all { it.getAttributeNS(NS, "targetActivity") == home })
             val settings = manifest.createElement("activity")
@@ -218,7 +217,7 @@ val inAppIconPicker = patch(
             settings.setAttributeNS(NS, "android:label", "Patches Settings")
             settings.setAttributeNS(NS, "android:theme", "@android:style/Theme.Material.NoActionBar")
             app.appendChild(settings)
-            // Add only the approved community icons; keep all official aliases intact.
+            // New disabled aliases are deliberately distinct from the stock aliases recolored by Custom app icon.
             val gallery = GalleryAssets.names.map { "PATCH_" + it.uppercase(java.util.Locale.ROOT) to "@drawable/community_icon_$it" }
             gallery.forEach { (id, iconResource) ->
                 check(originals.none { it.getAttributeNS(NS, "name") == "$PKG.$id" })
@@ -256,8 +255,8 @@ val inAppIconPicker = patch(
         // p0 is still the activity immediately after the verified super call.
         legacy.addInstructions(1, "invoke-static {p0}, ${EXT}ProfileSettingsEntry;->schedule(Landroid/app/Activity;)V")
         // Insert a local native component before CwResponseV2 construction.
-        transformer.addInstructions(sites.single().index - 1, """
-            invoke-static/range {v19 .. v19}, ${EXT}NativeProfileSettings;->insert(Ljava/util/List;)V
+        transformer.addInstructions(sites.single().index - 2, """
+            invoke-static/range {v33 .. v33}, ${EXT}NativeProfileSettings;->insert(Ljava/util/List;)V
         """.trimIndent())
         // Consume only the exact local settings marker; every other deeplink is untouched.
         click.addInstructions(0, """

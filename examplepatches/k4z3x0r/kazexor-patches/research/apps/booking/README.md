@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | **Package** | `com.booking` |
-| **Active Baseline** | `71.8` (`versionCode=32253`) |
-| **Base APK SHA-256** | `a2366e7d337bb63bc952a6c53188e70051d3a1f9a2147ffa3efb684a9767f02b` |
-| **Historical Versions Preserved** | None |
-| **Live Patches** | `6` |
-| **Static Compatibility Risk** | `LOW` |
+| **Active Baseline** | `71.8.1` (`versionCode=32257`) |
+| **Base APK SHA-256** | `dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203` |
+| **Historical Versions Preserved** | `71.8` |
+| **Catalog candidates** | `9` |
+| **Static Compatibility Risk** | `PENDING_MORPHE_VALIDATION` |
 | **Real-Device Status** | `REAL_DEVICE_TEST_REQUIRED` (target baseline) |
 
 ## Directory Map
@@ -15,5 +15,5 @@
 - `compatibility/` — Patch-to-APK symbol audit & version history
 - `fingerprints/` — Host symbol presence & drift tracking
 - `features/` — Feature catalog links & related project docs
-- `versions/71.8/` — Active baseline cryptographic & structural snapshot
+- [71.8.1 split inventory](versions/71.8.1/inventory.json) and [DEX selectors](versions/71.8.1/morphe-candidates.json)
 - `testing/` — Honest verification status (static vs real-device)

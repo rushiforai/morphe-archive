@@ -79,6 +79,10 @@ public final class RamblerEnhancementsActivity extends Activity {
             opt(RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_RIGHT_NEXT, "Right → Next", "Swipe right on Spacebar for next language; swipe left for previous (Ridmik style).", "Right = Next · Left = Previous (Ridmik default)", "Swipe right across the Spacebar to advance to the next language; swipe left to go back."),
             opt(RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_LEFT_NEXT, "Left → Next", "Swipe left on Spacebar for next language; swipe right for previous.", "Left = Next · Right = Previous", "Swipe left across the Spacebar to advance to the next language; swipe right to go back.")
     };
+    private static final RamblerUiFactory.ChoiceOption[] OPT_SPACEBAR_SWIPE_STYLE = {
+            opt(RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_QUICK, "Quick short swipe", "A short flick across the Spacebar switches language immediately (pre-v44.4.0 behavior).", "Quick short swipe (Default)", "A short horizontal flick switches to the next language immediately."),
+            opt(RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_RIDMIK, "Ridmik (80%)", "Swipe 80% of the Spacebar width and lift your finger to switch language (Ridmik style).", "Ridmik — 80% width, switch on release", "Slide across 80% of the Spacebar and lift your finger to switch language.")
+    };
     private static final RamblerUiFactory.ChoiceOption[] OPT_BT_MODE = {
             opt(RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_PHONE_MIC, "Phone mic (0ms)", "Uses the phone's built-in mic while wearing Bluetooth earbuds for 0ms startup lag and uninterrupted stereo audio.", "Instant phone mic (0ms delay · Recommended)", "Uses the phone's built-in mic while wearing Bluetooth earbuds — zero 2–4s SCO lag, no cut-off first words, stereo music stays crisp (wired/USB headsets still used automatically)."),
             opt(RamblerEnhancementsSettings.BLUETOOTH_AUDIO_MODE_EARBUDS_FAST, "Earbuds fast", "Uses Bluetooth earbuds mic with 800ms fast timeout & keep-warm SCO so follow-up dictations start instantly.", "Fast earbuds mic (Keep SCO warm)", "Speaks into your Bluetooth earbuds mic with a tighter 800ms timeout and keeps SCO warm between sentences so back-to-back dictations start instantly."),
@@ -949,9 +953,11 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (sbEnabled) addOptRow("Spacebar trigger mode", OPT_SPACEBAR_MODE, RamblerEnhancementsSettings.readSpacebarLongPressMode(this), "Spacebar trigger mode", "Choose how holding the spacebar controls Rambler.", true,
                 chosen -> { RamblerEnhancementsSettings.writeSpacebarLongPressMode(this, chosen); showToast("Spacebar mode: " + RamblerUiFactory.findOpt(OPT_SPACEBAR_MODE, chosen).badge); });
         boolean sbSwipe = RamblerEnhancementsSettings.readSpacebarSwipeLanguageEnabled(this);
-        addBool("Swipe Spacebar to switch language (Ridmik style)", "Swipe left or right across the Spacebar to switch keyboard languages (e.g. English ↔ বাংলা ↔ abc→বাং). Replaces Gboard's Spacebar cursor glide while enabled; tap and long-press stay unchanged.", c -> sbSwipe, RamblerEnhancementsSettings::writeSpacebarSwipeLanguageEnabled);
+        addBool("Swipe Spacebar to switch language", "Swipe left or right across the Spacebar to switch keyboard languages (e.g. English ↔ বাংলা ↔ abc→বাং). Replaces Gboard's Spacebar cursor glide while enabled; tap and long-press stay unchanged.", c -> sbSwipe, RamblerEnhancementsSettings::writeSpacebarSwipeLanguageEnabled);
         if (sbSwipe) addOptRow("Spacebar swipe direction", OPT_SPACEBAR_SWIPE, RamblerEnhancementsSettings.readSpacebarSwipeLanguageDirection(this), "Spacebar swipe direction", "Choose how horizontal swipes on the Spacebar cycle languages.", true,
                 chosen -> { RamblerEnhancementsSettings.writeSpacebarSwipeLanguageDirection(this, chosen); showToast("Spacebar swipe: " + RamblerUiFactory.findOpt(OPT_SPACEBAR_SWIPE, chosen).badge); });
+        if (sbSwipe) addOptRow("Spacebar swipe style", OPT_SPACEBAR_SWIPE_STYLE, RamblerEnhancementsSettings.readSpacebarSwipeLanguageStyle(this), "Spacebar swipe style", "Choose quick short swipes or the full-width Ridmik slide.", true,
+                chosen -> { RamblerEnhancementsSettings.writeSpacebarSwipeLanguageStyle(this, chosen); showToast("Spacebar swipe style: " + RamblerUiFactory.findOpt(OPT_SPACEBAR_SWIPE_STYLE, chosen).badge); });
         if (RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS) {
             addSectionHeader("Rambler UI & live flags");
             for (RamblerHiddenFlagOverrideRuntime.Entry entry : RamblerHiddenFlagOverrideRuntime.voiceEntries()) {

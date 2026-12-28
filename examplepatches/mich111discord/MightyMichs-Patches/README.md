@@ -42,7 +42,7 @@ Or
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.25.0](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.25.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;103 patches total
+> **[v1.25.1](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.25.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;104 patches total
 <details open>
 <summary>📦 WhatsApp&nbsp;&nbsp;•&nbsp;&nbsp;20 patches</summary>
 <br>
@@ -123,6 +123,22 @@ Or
 | [Bypass Play installer / integrity check](#bypass-play-installer-integrity-check) | Skips client checks that force a Play Store reinstall after sideload (getInstallerPackageName / integrity / redirect-to-playstore). Soft-success on 12.0.x. |  |
 | [Bypass force update (Lightroom)](#bypass-force-update-lightroom) | Skips client force-update / outdated checks that block export. Soft-success. |  |
 | [Unlock Lightroom Premium](#unlock-lightroom-premium) | Forces local premium / paid entitlement checks so exports and paid tools unlock offline. Cloud AI quotas may still apply. Soft-success. |  |
+
+</details>
+
+<details open>
+<summary>📦 Knowunity&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 6.49.6 | 🧪&nbsp;6.49.5 | 🧪&nbsp;6.49.4 | 🧪&nbsp;6.48.5 | 🧪&nbsp;6.50.0 | 🧪&nbsp;6.51.0 |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Bypass Play installer check](#bypass-play-installer-check) | Skips client checks that force a Google Play reinstall after sideload (installer package, force-update, redirect-to-Play). Soft-success. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks Knowunity Pro (and optional Max flags) via local isPro / isMax / RevenueCat isActive gates. Soft-success on 6.49.6. | • Unlock Pro<br>• Unlock Max (experimental) |
 
 </details>
 
@@ -499,21 +515,6 @@ Or
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Premium](#unlock-premium) | Forces DramaBox VIP checks and unlocks section/chapter lock flags so premium episodes do not freeze. Server-side DRM may still apply. |  |
-
-</details>
-
-<details open>
-<summary>📦 Knowunity&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 6.49.6 | 🧪&nbsp;6.49.5 | 🧪&nbsp;6.49.4 | 🧪&nbsp;6.48.5 |
-| :---: | :---: | :---: | :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock Premium](#unlock-premium) | Unlocks Knowunity Pro (and optional Max flags) via local isPro / isMax / RevenueCat isActive gates. Soft-success on 6.49.6. | • Unlock Pro<br>• Unlock Max (experimental) |
 
 </details>
 

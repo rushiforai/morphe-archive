@@ -6,6 +6,7 @@
  * License, or (at your option) any later version.
  *
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.music.patches.crossfade;
 
@@ -144,6 +145,7 @@ final class TrackFader {
 
     /** {@code AudioTrack.release}; deferred while the track fades out, so it never ends in a cut. */
     synchronized void release() {
+        if (phase == Phase.RELEASED) return;
         if (phase == Phase.FADING_OUT) releaseRequested = true;
         else releaseNow();
     }

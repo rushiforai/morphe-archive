@@ -319,12 +319,12 @@ internal fun renamedPathCollisions(
  * the dark app theme sets, which the surfaces read. The names are each build's own and move with
  * every build, and a name read off another build can be an accent or a see-through overlay, so
  * only a build whose block was read here is patched (AmoledPaletteTest holds the fixture's block
- * to its entry). On 48.3.3 the block is style th, whose run opens with an 8% white overlay, the
+ * to its entry). On 48.3.4 the block is style th, whose run opens with an 8% white overlay, the
  * grays #252525, #121212, #252525 and #2E2E2E, then 12% and 4% white overlays, as TikTok's does.
  * The block's pure black is a token of its own and stays.
  */
 internal val DARK_BACKGROUND_COLORS: Map<String, Set<String>> = linkedMapOf(
-    "48.3.3" to setOf("yz", "z1", "z2", "z4", "zb"),
+    "48.3.4" to setOf("yz", "z1", "z2", "z4", "zb"),
 )
 
 /** This build's background grays, or a refusal: a name carried over from another build is a guess. */
@@ -347,7 +347,7 @@ internal fun declaredVersions(): Set<String> =
 /**
  * The dark style literals behind PineDrama's sheets and pages per build, named by the TUX token
  * table PineDrama carries (the method that answers an attr id per token name), and held to the
- * fixture by AmoledSheetTokensTest. On 48.3.3 the dark palettes (a8d, a8e, a8f and the app theme
+ * fixture by AmoledSheetTokensTest. On 48.3.4 the dark palettes (a8d, a8e, a8f and the app theme
  * xx) set:
  * - ahg, UISheetFlat1's dark value (attr a15): the comment panel, the share sheet and the other
  *   sheets, panels and modals.
@@ -366,17 +366,17 @@ internal fun declaredVersions(): Set<String> =
  *   sibling six names along, as TikTok's cb and ch are.
  */
 internal val SURFACE_STYLE_ITEMS: Map<String, Set<String>> = linkedMapOf(
-    "48.3.3" to setOf("afq", "ay", "ahg", "ahm", "aho", "as", "aft", "afl", "afm", "afn", "afr", "afs", "ahk", "ahi"),
+    "48.3.4" to setOf("afq", "ay", "ahg", "ahm", "aho", "as", "aft", "afl", "afm", "afn", "afr", "afs", "ahk", "ahi"),
 )
 
 /**
  * Surface items a palette sets lighter than [isDarkOpaqueLiteral]'s gate. UISheetFlat3 (ahk on
- * 48.3.3) is #3A3A3A in the default palette, #484848 in another and #363A41 and #2E3236 in the
+ * 48.3.4) is #3A3A3A in the default palette, #484848 in another and #363A41 and #2E3236 in the
  * two tinted ones, so under the 0x40 gate only some toasts went black. These are taken up to
  * [RAISED_SURFACE_CEILING]; every value they hold is a raised sheet gray, never text.
  */
 internal val RAISED_STYLE_ITEMS: Map<String, Set<String>> = linkedMapOf(
-    "48.3.3" to setOf("ahk"),
+    "48.3.4" to setOf("ahk"),
 )
 
 internal const val RAISED_SURFACE_CEILING = 0x50

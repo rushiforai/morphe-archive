@@ -8,8 +8,32 @@ G.FUNCS.morphe_start = function(game)
             game.starting_params[key] = easy[key]
         end
     end
+    local slots = enabled('slots')
+    if slots then
+        for _, key in ipairs({'joker_slots', 'consumable_slots'}) do
+            if slots[key] == 'Unlimited' then
+                game.morphe_unlimited = game.morphe_unlimited or {}
+                game.morphe_unlimited[key] = true
+            elseif type(slots[key]) == 'number' then
+                game.starting_params[key] = slots[key]
+            end
+        end
+    end
     local first = enabled('first_shop')
     game.morphe_first_joker = first and first.joker
+end
+
+-- Keep a finite reserve for effects that fill every empty slot and for save serialization.
+local update_area = CardArea.update
+function CardArea:update(dt)
+    local unlimited = G.GAME and G.GAME.morphe_unlimited
+    if unlimited and ((self == G.jokers and unlimited.joker_slots)
+        or (self == G.consumeables and unlimited.consumable_slots)) then
+        if self.config.card_limit < #self.cards + 5 then
+            self.config.card_limit = #self.cards + 10
+        end
+    end
+    return update_area(self, dt)
 end
 
 G.FUNCS.morphe_wheel = function(normal)

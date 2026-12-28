@@ -213,7 +213,7 @@ final class AudioExportEngine {
         }
 
         final AtomicBoolean cancelled = new AtomicBoolean(false);
-        final AlertDialog checkingDlg = showPreparingDialog(activity, cancelled);
+        final ProgressUi checkingDlg = new ProgressUi(activity, "vi".equals(activity.getResources().getConfiguration().locale.getLanguage())?"Đang chuẩn bị…":"Preparing…");
 
         new Thread(() -> {
             try {
@@ -242,15 +242,15 @@ final class AudioExportEngine {
                 final TrackSnapshot readySnap = effectiveSnap;
                 PreparedSource src = resolveDirectSource(activity, readySnap, cancelled);
                 MAIN.post(() -> {
-                    dismissQuietly(checkingDlg);
+                    checkingDlg.close();
                     if (!cancelled.get()) cb.onReady(readySnap, src);
                 });
             } catch (CancelledException ce) {
-                MAIN.post(() -> dismissQuietly(checkingDlg));
+                MAIN.post(() -> checkingDlg.close());
             } catch (IOException e) {
                 String msg = e.getMessage() != null ? e.getMessage() : "Could not prepare stream.";
                 MAIN.post(() -> {
-                    dismissQuietly(checkingDlg);
+                    checkingDlg.close();
                     if (!cancelled.get()) cb.onError(msg);
                 });
             }
@@ -474,7 +474,7 @@ final class AudioExportEngine {
             try {
                 File cacheDir = activity.getCacheDir();
                 tmpRaw = File.createTempFile("morphe_raw_", ".bin", cacheDir);
-                fetchSegmentsToFile(src, tmpRaw, cancelled, p -> ui.update(Math.round(p * 0.72f)));
+                fetchSegmentsToFile(src, tmpRaw, cancelled, p -> ui.update(Math.round(p * 90f)));
                 checkCancelled(cancelled);
 
                 String ext = detectExtension(tmpRaw, snap.url);
@@ -522,7 +522,7 @@ final class AudioExportEngine {
             try {
                 File cacheDir = activity.getCacheDir();
                 tmpRaw = File.createTempFile("morphe_src_", ".bin", cacheDir);
-                fetchSegmentsToFile(src, tmpRaw, cancelled, p -> ui.update(Math.round(p * 0.28f)));
+                fetchSegmentsToFile(src, tmpRaw, cancelled, p -> ui.update(Math.round(p * 28f)));
                 checkCancelled(cancelled);
 
                 String ext;
@@ -542,14 +542,14 @@ final class AudioExportEngine {
                 if (opt.format == Format.MP3) {
                     tmpWavForMp3 = File.createTempFile("morphe_mp3in_", ".wav", cacheDir);
                     convertAudio(tmpRaw, tmpWavForMp3, Format.WAV, 16,
-                            true, cancelled, p -> ui.update(28 + Math.round(p * 0.48f)));
+                            true, cancelled, p -> ui.update(28 + Math.round(p * 28f)));
                     checkCancelled(cancelled);
-                    ui.update(78);
+                    ui.update(56);
                     int ch = Math.max(1, Math.min(2, readWavChannels(tmpWavForMp3)));
-                    Mp3StreamEncoder.encodeWavToMp3(tmpWavForMp3, tmpOut, opt.mp3BitrateKbps, ch);
+                    encodeWithProgress(tmpWavForMp3,tmpOut,opt.mp3BitrateKbps,ch,ui);
                 } else {
                     convertAudio(tmpRaw, tmpOut, opt.format, opt.bitDepth,
-                            false, cancelled, p -> ui.update(28 + Math.round(p * 0.60f)));
+                            false, cancelled, p -> ui.update(28 + Math.round(p * 60f)));
                 }
                 checkCancelled(cancelled);
 
@@ -573,22 +573,44 @@ final class AudioExportEngine {
     private static void saveDocument(Activity activity, File file, String mime, String title,
                                      ProgressUi progress, AtomicBoolean cancelled) {
         MAIN.post(() -> {
-            dismissQuietly(progress.dialog);
-            if (cancelled.get()) { deleteQuietly(file); return; }
-            SafFolderPickerFragment.createFile(activity,mime,title,new SafFolderPickerFragment.Callback() {
-                public void onCancelled() { deleteQuietly(file); }
+            progress.saving();
+            if (cancelled.get()) { progress.close(); deleteQuietly(file); return; }
+            SafFolderPickerFragment.Callback callback=new SafFolderPickerFragment.Callback() {
+                public void onCancelled() { progress.close(); deleteQuietly(file); }
                 public void onFilePicked(Uri uri) {
+                    progress.saving();
                     new Thread(() -> {
                         boolean vi = "vi".equals(activity.getResources().getConfiguration().locale.getLanguage());
                         try {
-                            copyFileToUri(activity,file,uri,cancelled,p -> {});
-                            progress.done(vi ? "Đã lưu tệp" : "File saved");
+                            copyFileToUri(activity,file,uri,cancelled,p -> progress.update(90+Math.round(p*9)));
+                            progress.complete(vi ? "Đã lưu tệp" : "File saved");
                         } catch (Exception e) {
                             progress.done(vi ? "Không thể lưu tệp" : "Could not save file");
                         } finally { deleteQuietly(file); }
                     },"nql-save-document").start();
                 }
-            });
+            };
+            String path=activity.getSharedPreferences("nql_soundcloud",0).getString("saveTree","");
+            if (path.isEmpty()) {
+                progress.close();
+                SafFolderPickerFragment.createFile(activity,mime,title,callback);
+                return;
+            }
+            new Thread(()->{
+                try {
+                    Uri tree=Uri.parse(path);
+                    Uri parent=android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,
+                        android.provider.DocumentsContract.getTreeDocumentId(tree));
+                    Uri created=android.provider.DocumentsContract.createDocument(activity.getContentResolver(),parent,mime,title);
+                    if (created==null) throw new IOException("Cannot create file");
+                    callback.onFilePicked(created);
+                } catch (Exception lost) {
+                    MAIN.post(()->{
+                        progress.close();
+                        SafFolderPickerFragment.createFile(activity,mime,title,callback);
+                    });
+                }
+            },"nql-create-document").start();
         });
     }
 
@@ -893,6 +915,25 @@ final class AudioExportEngine {
         return "audio/mpeg";
     }
 
+    private static void encodeWithProgress(File wav,File mp3,int kbps,int channels,ProgressUi ui) throws IOException {
+        // Our PCM writer stores bytes per second at offset 28. jump3r writes CBR.
+        long rate;
+        try (RandomAccessFile input=new RandomAccessFile(wav,"r")) {
+            input.seek(28);
+            rate=Integer.reverseBytes(input.readInt());
+        }
+        long expected=Math.max(1L,(wav.length()-44)*kbps*125L/Math.max(1L,rate));
+        java.util.Timer timer=new java.util.Timer("nql-mp3-progress",true);
+        try {
+            timer.schedule(new java.util.TimerTask(){
+                @Override public void run(){
+                    ui.update(56+(int)Math.min(33L,34L*mp3.length()/expected));
+                }
+            },0L,400L);
+            Mp3StreamEncoder.encodeWavToMp3(wav,mp3,kbps,channels);
+        } finally { timer.cancel(); }
+    }
+
     private static int readWavChannels(File wav) {
         try (RandomAccessFile raf = new RandomAccessFile(wav, "r")) {
             raf.seek(22L);
@@ -1002,111 +1043,58 @@ final class AudioExportEngine {
 
     // ------------------------------------------------------------ Progress UI & Utils
 
-    private static AlertDialog showPreparingDialog(Activity activity, AtomicBoolean cancelled) {
-        float d = activity.getResources().getDisplayMetrics().density;
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding((int) (20 * d), (int) (18 * d), (int) (20 * d), (int) (18 * d));
-
-        ProgressBar pb = new ProgressBar(activity);
-        row.addView(pb, new LinearLayout.LayoutParams((int) (28 * d), (int) (28 * d)));
-
-        TextView tv = new TextView(activity);
-        tv.setText(str(activity, "morphe_audio_exporting_original", "Preparing stream…"));
-        tv.setTextColor(0xFFFFFFFF);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.leftMargin = (int) (14 * d);
-        row.addView(tv, lp);
-
-        AlertDialog dlg = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setView(row)
-                .setCancelable(true)
-                .setOnCancelListener(di -> cancelled.set(true))
-                .setNegativeButton(str(activity, "morphe_audio_btn_cancel", "Cancel"), (di, w) -> cancelled.set(true))
-                .create();
-        dlg.setOnShowListener(di -> {
-            if (dlg.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
-                dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(0xFFFFFFFF);
-            }
-        });
-        dlg.show();
-        return dlg;
+    private static ProgressUi showProgressDialog(Activity a,String title,AtomicBoolean cancelled) {
+        return new ProgressUi(a,title);
     }
-
-    private static void dismissQuietly(AlertDialog dlg) {
-        if (dlg != null) {
-            try {
-                if (dlg.isShowing()) dlg.dismiss();
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
     private static final class ProgressUi {
-        final Activity activity;
-        final AlertDialog dialog;
-        final ProgressBar bar;
-        final TextView pctText;
-
-        ProgressUi(Activity activity, AlertDialog dialog, ProgressBar bar, TextView pctText) {
-            this.activity = activity;
-            this.dialog = dialog;
-            this.bar = bar;
-            this.pctText = pctText;
+        private static final String CHANNEL="nql_audio_export";
+        private static final java.util.concurrent.atomic.AtomicInteger ids=new java.util.concurrent.atomic.AtomicInteger(42700);
+        final Context ctx;
+        final int id=ids.incrementAndGet();
+        final android.app.NotificationManager manager;
+        String title;
+        long last;
+        int value=-1;
+        ProgressUi(Activity a,String label) {
+            ctx=a.getApplicationContext();
+            manager=(android.app.NotificationManager)ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            title=label;
+            try {
+                if(android.os.Build.VERSION.SDK_INT>=26)
+                    manager.createNotificationChannel(new android.app.NotificationChannel(CHANNEL,
+                        vi()?"Tải xuống":"Downloads",android.app.NotificationManager.IMPORTANCE_LOW));
+            } catch(RuntimeException ignored) {}
+            post(-1);
         }
-
-        void update(int pct) {
-            int clamped = Math.max(0, Math.min(100, pct));
-            MAIN.post(() -> {
-                bar.setProgress(clamped);
-                pctText.setText(clamped + "%");
-            });
+        boolean vi(){return "vi".equals(ctx.getResources().getConfiguration().locale.getLanguage());}
+        synchronized void saving(){title=vi()?"Đang lưu tệp…":"Saving file…";post(90);}
+        synchronized void update(int n) {
+            if(n<=value || (n<100 && android.os.SystemClock.elapsedRealtime()-last<350))return;
+            post(n);
         }
-
-        void done(String toastMsg) {
-            MAIN.post(() -> {
-                dismissQuietly(dialog);
-                Toast.makeText(activity.getApplicationContext(), toastMsg, Toast.LENGTH_LONG).show();
-            });
+        private void post(int n) {
+            value=n;
+            last=android.os.SystemClock.elapsedRealtime();
+            try {
+                android.app.Notification.Builder b=android.os.Build.VERSION.SDK_INT>=26?
+                    new android.app.Notification.Builder(ctx,CHANNEL):new android.app.Notification.Builder(ctx);
+                manager.notify(CHANNEL,id,b.setSmallIcon(android.R.drawable.stat_sys_download)
+                    .setContentTitle(title).setContentText(n<0?null:n+"%").setOnlyAlertOnce(true)
+                    .setCategory(android.app.Notification.CATEGORY_PROGRESS).setOngoing(true)
+                    .setProgress(100,Math.max(0,n),n<0).build());
+            } catch(RuntimeException ignored) {}
         }
-    }
-
-    private static ProgressUi showProgressDialog(Activity activity, String title, AtomicBoolean cancelled) {
-        float d = activity.getResources().getDisplayMetrics().density;
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding((int) (20 * d), (int) (14 * d), (int) (20 * d), (int) (8 * d));
-
-        ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        bar.setProgress(0);
-        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView pct = new TextView(activity);
-        pct.setText("0%");
-        pct.setGravity(Gravity.END);
-        pct.setTextColor(0xFFFFFFFF);
-        pct.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.topMargin = (int) (6 * d);
-        root.addView(pct, plp);
-
-        AlertDialog dlg = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(title)
-                .setView(root)
-                .setCancelable(false)
-                .setNegativeButton(str(activity, "morphe_audio_btn_cancel", "Cancel"), (di, w) -> cancelled.set(true))
-                .create();
-        dlg.setOnShowListener(di -> {
-            if (dlg.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
-                dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(0xFFFFFFFF);
-            }
-        });
-        dlg.show();
-        return new ProgressUi(activity, dlg, bar, pct);
+        void close(){try{manager.cancel(CHANNEL,id);}catch(RuntimeException ignored){}}
+        synchronized void complete(String message){
+            title=message;
+            post(100);
+            MAIN.postDelayed(this::close,1400L);
+            MAIN.post(()->android.widget.Toast.makeText(ctx,message,android.widget.Toast.LENGTH_SHORT).show());
+        }
+        void done(String message){
+            close();
+            MAIN.post(()->android.widget.Toast.makeText(ctx,message,android.widget.Toast.LENGTH_SHORT).show());
+        }
     }
 
     private static final class CancelledException extends IOException {}

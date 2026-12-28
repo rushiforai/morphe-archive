@@ -85,6 +85,29 @@ public final class MorpheSettings {
         }
     }
 
+    public static int getInt(String key, int defaultValue) {
+        SharedPreferences prefs = prefs();
+        if (prefs == null || key == null) {
+            return defaultValue;
+        }
+        try {
+            return prefs.getInt(key, defaultValue);
+        } catch (Throwable t) {
+            return defaultValue;
+        }
+    }
+
+    public static void setInt(String key, int value) {
+        SharedPreferences prefs = prefs();
+        if (prefs == null || key == null) {
+            return;
+        }
+        try {
+            prefs.edit().putInt(key, value).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** Restores every Morphe toggle to its registered default. Feature data such
      *  as the blacklist is stored separately and is intentionally preserved. */
     public static void resetPreferences() {
@@ -96,6 +119,7 @@ public final class MorpheSettings {
             prefs.edit().clear().apply();
         } catch (Throwable ignored) {
         }
+        Blacklist.onSellerIdFetchSettingChanged(false);
     }
 
     /**
@@ -192,9 +216,17 @@ public final class MorpheSettings {
             java.util.ArrayList<Object> kept = new java.util.ArrayList<>(anchors.size());
             for (Object anchor : anchors) {
                 String text = String.valueOf(anchor).toLowerCase(java.util.Locale.ROOT);
-                boolean installment = text.contains("рассрочк")
+                boolean negatedHistory = text.contains("не в кредит")
+                        || text.contains("без кредит")
+                        || text.contains("не в лизинг")
+                        || text.contains("без лизинг");
+                boolean installment = !negatedHistory && (text.contains("рассрочк")
+                        || text.contains("кредит")
+                        || text.contains("лизинг")
                         || text.contains("blockidentifier=credit")
-                        || text.contains("installment");
+                        || text.contains("blockidentifier=leasing")
+                        || text.contains("installment")
+                        || text.contains("leasing"));
                 if (!installment) {
                     kept.add(anchor);
                 }
@@ -218,8 +250,19 @@ public final class MorpheSettings {
         }
         try {
             Object title = badge.getClass().getMethod("getTitle").invoke(badge);
-            return title instanceof String
-                    && ((String) title).toLowerCase(java.util.Locale.ROOT).contains("рассрочк");
+            if (!(title instanceof String)) {
+                return false;
+            }
+            String lower = ((String) title).toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains("не в кредит")
+                    || lower.contains("без кредит")
+                    || lower.contains("не в лизинг")
+                    || lower.contains("без лизинг")) {
+                return false;
+            }
+            return lower.contains("рассрочк")
+                    || lower.contains("в кредит")
+                    || lower.contains("лизинг");
         } catch (Throwable ignored) {
             return false;
         }
@@ -227,6 +270,29 @@ public final class MorpheSettings {
 
     public static Object creditInfoOrNull(Object creditInfo) {
         return isEnabled("avito_hide_installments", true) ? null : creditInfo;
+    }
+
+    /**
+     * Gate for the offer page's "А это наш Журнал" (Avito Auto/Moto Journal)
+     * carousel ({@code AdvertDetails.getAutoMedia()}). Returns {@code null}
+     * while the toggle is on.
+     */
+    public static Object offerJournalOrNull(Object autoMedia) {
+        return isEnabled("avito_hide_offer_journal", true) ? null : autoMedia;
+    }
+
+    /**
+     * Gate for paid Autoteka / Domoteka report upsell teasers on offer pages
+     * ({@code getAutotekaTeaser}, {@code getAutotekaTeaserSelect},
+     * {@code getAutotekaContactPurchaseAction}, {@code getDomotekaReportTeaser}).
+     */
+    public static Object reportTeaserOrNull(Object teaser) {
+        return isEnabled("avito_hide_report_upsell", true) ? null : teaser;
+    }
+
+    /** Gate for {@code AdvertDetails.getShouldShowDomotekaTeaser()}. */
+    public static Boolean showReportTeaserOrFalse(Boolean show) {
+        return isEnabled("avito_hide_report_upsell", true) ? Boolean.FALSE : show;
     }
 
     /** Gate for the "Портал призов" countdown incuts on the Favorites screen and
@@ -1098,9 +1164,10 @@ public final class MorpheSettings {
     /**
      * Konveyor adapter-presenter bind hook. Wires our injected Settings row to open
      * the Morphe settings screen; everything else is delegated to the blacklist
-     * feature's advert handler (long-press to block, collapse blocked tiles).
+     * feature's advert handler (long-press to block, collapse blocked tiles,
+     * optional viewport-windowed seller-ID lookup).
      */
-    public static void onBind(Object viewHolder, Object item) {
+    public static void onBind(Object presenter, Object viewHolder, int position, Object item) {
         try {
             if (viewHolder == null || item == null) {
                 return;
@@ -1114,8 +1181,12 @@ public final class MorpheSettings {
         updateKindnessBanner(viewHolder);
         // Collapse the leftover "Реклама скрыта" empty-ad stub (ads are removed).
         AdCleanup.onBind(viewHolder);
-        Blacklist.onBindAdvert(viewHolder, item);
+        Blacklist.onBindAdvert(presenter, viewHolder, position, item);
         app.avito.sellerfilter.ProfessionalSellerFilter.onBind(viewHolder, item);
+    }
+
+    public static void onBind(Object viewHolder, Object item) {
+        onBind(null, viewHolder, -1, item);
     }
 
     private static void wireSettingsRow(final android.view.View root) {

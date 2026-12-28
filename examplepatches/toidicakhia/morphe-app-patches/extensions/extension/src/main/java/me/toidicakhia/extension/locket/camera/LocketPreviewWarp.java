@@ -149,6 +149,28 @@ public final class LocketPreviewWarp {
     }
 
     /**
+     * Hook on {@code PreviewView.setImplementationMode}. Locket asks for PERFORMANCE, a SurfaceView
+     * that is composited outside the window: a RenderEffect then samples an empty hole and paints a
+     * flat sheet over the camera. COMPATIBLE is a TextureView, which effects can read. The mode is
+     * fixed before the camera binds, so it cannot wait until a style is picked.
+     */
+    public static Object previewMode(Object mode) {
+        return textureMode(mode, android.os.Build.VERSION.SDK_INT >= 31 && !LocketSettings.isPaused());
+    }
+
+    static Object textureMode(Object mode, boolean wanted) {
+        if (!wanted || !(mode instanceof Enum)) {
+            return mode;
+        }
+        for (Object candidate : ((Enum<?>) mode).getDeclaringClass().getEnumConstants()) {
+            if ("COMPATIBLE".equals(((Enum<?>) candidate).name())) {
+                return candidate;
+            }
+        }
+        return mode;
+    }
+
+    /**
      * Radial fisheye scale from the recovered lens equation.
      */
     static float fisheyeScale(float k, float radiusSquared) {

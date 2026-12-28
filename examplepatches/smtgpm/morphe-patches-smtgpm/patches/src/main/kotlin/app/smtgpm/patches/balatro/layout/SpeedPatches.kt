@@ -10,7 +10,7 @@ package app.smtgpm.patches.balatro.layout
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.rawResourcePatch
-import app.smtgpm.patches.balatro.shared.Constants.COMPATIBILITY_BALATRO_AN1
+import app.smtgpm.patches.balatro.shared.Constants.COMPATIBILITY_BALATRO_REPACK
 import app.smtgpm.patches.balatro.shared.Constants.PACKAGE_NAME
 
 /** Replaces exactly one occurrence of [old] in a Lua file of the game. */
@@ -55,7 +55,7 @@ val skipIntroPatch = rawResourcePatch(
         "entrance animation.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_BALATRO_AN1)
+    compatibleWith(COMPATIBILITY_BALATRO_REPACK)
 
     execute {
         editLua(

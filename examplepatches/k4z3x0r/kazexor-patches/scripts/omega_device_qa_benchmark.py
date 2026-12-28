@@ -33,7 +33,6 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 
 import art_verify_gate  # noqa: E402
 from device_coordinator import DeviceCoordinator  # noqa: E402

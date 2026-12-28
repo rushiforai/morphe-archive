@@ -2,26 +2,23 @@
 
 Morphe Patches for Splitwise.
 
-## 🛠️ Todo
-- [ ] Fix Google login
-
-&nbsp;
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.1](https://github.com/abhis1n/Morphe-Patches/releases/tag/v1.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v1.1.0](https://github.com/abhis1n/Morphe-Patches/releases/tag/v1.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
-<summary>📦 Splitwise&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 Splitwise&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 26.5.5 |
+| 26.12.2 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Enable Features](#enable-features) | Enables features by skipping checks |  |
+| [GmsCore support](#gmscore-support) | Allows Splitwise to work without root and use Google login by using a different package name with GmsCore (MicroG) instead of Google Play Services. | • Package name |
 
 </details>
 

@@ -70,6 +70,7 @@ public final class LocketRuntime {
                 if (activity == null) return;
                 resumedActivities++;
                 foreground = new java.lang.ref.WeakReference<>(activity);
+                if (!(activity instanceof LocketSettingsActivity)) LocketHooks.refreshTorch();
                 LocketPocketShutter.syncForeground();
                 if (!(activity instanceof LocketSettingsActivity)) {
                     LocketAppLock.onActivityResumed(activity);
@@ -91,6 +92,7 @@ public final class LocketRuntime {
             public void onActivityPaused(Activity activity) {
                 if (foreground.get() == activity) {
                     foreground.clear();
+                    LocketTorch.stop();
                     LocketPocketShutter.syncForeground();
                 }
                 resumedActivities = Math.max(0, resumedActivities - 1);
@@ -151,6 +153,43 @@ public final class LocketRuntime {
     public static void applyWindowPreferences(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         applyWindowPreferences(activity, activity.getWindow());
+        syncHistorySwipeFix(activity);
+    }
+
+    private static void syncHistorySwipeFix(Activity activity) {
+        if (!LocketSettings.isActive(LocketPatchFeature.HISTORY_SWIPE_FIX)) return;
+        Window window = activity.getWindow();
+        if (window == null) return;
+        View decor = window.getDecorView();
+        if (decor instanceof ViewGroup) {
+            disableOverscrollRecursive((ViewGroup) decor);
+            if (!Boolean.TRUE.equals(decor.getTag(0x7f0b0001))) {
+                decor.setTag(0x7f0b0001, Boolean.TRUE);
+                ((ViewGroup) decor).setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                    @Override public void onChildViewAdded(View parent, View child) {
+                        if (child instanceof ViewGroup && LocketSettings.isActive(LocketPatchFeature.HISTORY_SWIPE_FIX)) {
+                            disableOverscrollRecursive((ViewGroup) child);
+                        } else if (child != null && LocketSettings.isActive(LocketPatchFeature.HISTORY_SWIPE_FIX)) {
+                            child.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                        }
+                    }
+                    @Override public void onChildViewRemoved(View parent, View child) {}
+                });
+            }
+        }
+    }
+
+    private static void disableOverscrollRecursive(ViewGroup group) {
+        group.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child != null) {
+                child.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                if (child instanceof ViewGroup) {
+                    disableOverscrollRecursive((ViewGroup) child);
+                }
+            }
+        }
     }
 
     static void applyWindowPreferences(Activity activity, Window window) {

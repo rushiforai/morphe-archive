@@ -25,6 +25,7 @@ val tunnelProtocolPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     val protocol by choiceOption(
         key = PROTOCOL_OPTION_KEY,

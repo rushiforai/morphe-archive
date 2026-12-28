@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Add InAppWebView FileProvider",
@@ -679,6 +679,33 @@
     },
     {
       "name": "Disable Firebase Analytics collection",
+      "description": "Forces Firebase Analytics collection off when the app turns it on.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Firebase Analytics collection",
       "description": "Disables Firebase Analytics collection by overriding existing manifest metadata.",
       "default": false,
       "category": null,
@@ -778,6 +805,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Firebase Analytics event logging",
+      "description": "Drops events sent to Firebase Analytics.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
               "description": null
             }
           ]
@@ -3081,6 +3135,33 @@
       "options": []
     },
     {
+      "name": "Disable in-app update prompt",
+      "description": "Stops the in-app update check from reporting an available update.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable legacy Google Analytics hits",
       "description": "Drops every legacy Google Analytics (GA v3) hit sent through Tracker.send. Google Tag Manager tags that use the same tracker also stop.",
       "default": false,
@@ -3567,6 +3648,33 @@
       "options": []
     },
     {
+      "name": "In-game patch settings",
+      "description": "Adds an in-game button that opens switches for the client-side patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Override Firebase Remote Config values",
       "description": "Forces Firebase Remote Config boolean, long, and double getters to return safe defaults locally.",
       "default": false,
@@ -3964,6 +4072,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock highest display refresh rate",
+      "description": "Selects the highest supported display refresh rate instead of capping it to the in-game FPS setting.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
               "description": null
             }
           ]

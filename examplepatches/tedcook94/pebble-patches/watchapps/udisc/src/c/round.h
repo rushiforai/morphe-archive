@@ -9,6 +9,9 @@
 #define MAX_LABEL_BYTES 6
 #define MAX_COURSE_BYTES 48
 
+// Stands for a player who is no longer on the scorecard.
+#define PLAYER_GONE 0xff
+
 #define SCORE_NONE 0
 #define SCORE_MAX 99
 
@@ -28,6 +31,10 @@
 
 typedef struct {
   bool has_round;
+  // Patches up to v1.1.0 don't send IDs, only positions.
+  bool has_ids;
+  int32_t id;
+  int32_t player_id[MAX_PLAYERS];
   char course[MAX_COURSE_BYTES];
   uint8_t hole_count;
   uint8_t player_count;
@@ -43,9 +50,17 @@ typedef struct {
 
 extern Round g_round;
 
+typedef struct {
+  // The first two are called before anything changes.
+  void (*round_changed)(void);
+  // new_index[old player index] is the player's new index, or PLAYER_GONE.
+  void (*players_moved)(const uint8_t *new_index);
+  // Returns the score to show for a cell, using the new player indexes.
+  int (*merge_score)(int player, int hole, int phone_score);
+} ScorecardHooks;
+
 // Applies a MSG_SCORECARD dictionary. Returns the phone's current hole, or -1 if invalid.
-// Cells for which keep_local(player, hole) returns true keep their current value.
-int round_apply_scorecard(DictionaryIterator *iter, bool (*keep_local)(int player, int hole));
+int round_apply_scorecard(DictionaryIterator *iter, ScorecardHooks hooks);
 
 // Hole that comes after `hole` in play order (wrapping around), and the one before it.
 int round_next_hole(int hole);

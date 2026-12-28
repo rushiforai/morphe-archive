@@ -82,7 +82,7 @@ public final class LiquidGlassConfig {
 
     /** Called directly from patched NavigationTargetsProvider. */
     public static boolean shouldHidePlusIcon() {
-        return MorphePrefs.getBoolean(K_HIDE_PLUS_ICON, false);
+        return false; // Navigation owns tab visibility, including Create.
     }
 
     public static final class Snapshot {
@@ -155,7 +155,7 @@ public final class LiquidGlassConfig {
             }
             enabled = PatchMenu.hasGlass() && p.getBoolean(K_ENABLED, true);
             glassSliders = p.getBoolean(K_GLASS_SLIDERS, true);
-            hidePlusIcon = p.getBoolean(K_HIDE_PLUS_ICON, false);
+            hidePlusIcon = false;
 
             transparencyPct = clamp(p.getFloat(K_TRANSPARENCY, 54f), 0f, 100f);
             blurDp = clamp(p.getFloat(K_BLUR_DP, 6.0f), 0f, 24f);

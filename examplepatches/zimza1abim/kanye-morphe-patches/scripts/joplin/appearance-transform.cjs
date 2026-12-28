@@ -1,15 +1,14 @@
 // Locate the settings-section AST, not adjacent lines or bytecode offsets.
-const fs = require('node:fs');
 const path = require('node:path');
-module.exports = function planAppearance(source) {
+// The screen belongs to the font patch, which can be left out: show its entry only when it opens.
+module.exports = function planAppearance(edits, source) {
   const ts = require(path.join(source, 'node_modules/typescript'));
-  const file = path.join(source, 'packages/app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx');
-  const text = fs.readFileSync(file, 'utf8');
+  const file = 'app-mobile/components/screens/ConfigScreen/ConfigScreen.tsx';
+  const text = edits.read(file);
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   if (tree.parseDiagnostics.length) throw Error('Settings source has syntax errors');
-  const matches = [], existing = [];
+  const matches = [];
   function walk(node) {
-    if (ts.isCallExpression(node) && node.arguments.some(a => ts.isStringLiteral(a) && a.text === 'morphe_custom_font')) existing.push(node);
     if (ts.isIfStatement(node) && ts.isBinaryExpression(node.expression)) {
       const e = node.expression;
       if (e.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken && ts.isPropertyAccessExpression(e.left)
@@ -21,19 +20,19 @@ module.exports = function planAppearance(source) {
     ts.forEachChild(node, walk);
   }
   walk(tree);
-  if (existing.length === 1) return () => {};
-  if (existing.length || matches.length !== 1) throw Error('Appearance section structure changed; refusing an ambiguous insertion');
+  if (matches.length !== 1) throw Error('Appearance section structure changed; refusing an ambiguous insertion');
   const node = matches[0];
   const start = text.lastIndexOf('\n', node.getStart(tree)) + 1;
   const indent = text.slice(start, node.getStart(tree));
   const section = node.expression.left.expression.text;
   const lines = [
-    `if (${section}.name === 'appearance') {`,
+    `if (${section}.name === 'appearance' && morpheFontSettings.available) {`,
     `\taddSettingButton('morphe_custom_font', 'Custom font', () => {`,
     `\t\tvoid Linking.openURL('joplin-font://settings').catch(error => Alert.alert('Font settings unavailable', String(error)));`,
     `\t}, { description: 'Font for all Joplin text. Icons and emoji keep theirs.' });`,
     `}`, '',
   ];
-  const next = text.slice(0, start) + lines.map(x => indent + x + '\n').join('') + text.slice(start);
-  return () => fs.writeFileSync(file, next);
+  edits.write(file, text.slice(0, start) + lines.map(x => indent + x + '\n').join('') + text.slice(start));
+  edits.addImport(file, "import { morpheFontSettings } from '../../../utils/morpheFontSettings';");
+  edits.copy('morpheFontSettings.ts', 'app-mobile/utils/morpheFontSettings.ts');
 };

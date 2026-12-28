@@ -74,6 +74,7 @@ private const val PACKAGE_NAME_REGEX_PATTERN = "^[a-z]\\w*(\\.[a-z]\\w*)+\$"
 
 private const val GMS_CORE_ORIGINAL_VENDOR_GROUP_ID = "com.google"
 private const val GMS_CORE_REVANCED_VENDOR_GROUP_ID = "app.revanced"
+private const val GMS_CORE_RVX_VENDOR_GROUP_ID = "app.rvx"
 private const val GMS_CORE_MORPHE_VENDOR_GROUP_ID = "app.morphe"
 private const val GMS_CORE_VANCED_VENDOR_GROUP_ID = "com.mgoogle"
 private const val GMS_CORE_RESEAM_VENDOR_GROUP_ID = "app.reseam"
@@ -238,6 +239,7 @@ fun gmsCoreSupportPatch(
         values =
             mapOf(
                 "ReVanced MicroG" to GMS_CORE_REVANCED_VENDOR_GROUP_ID,
+                "RVX GmsCore" to GMS_CORE_RVX_VENDOR_GROUP_ID,
                 "Morphe MicroG (8 or newer)" to GMS_CORE_MORPHE_VENDOR_GROUP_ID,
                 "Original MicroG" to GMS_CORE_ORIGINAL_VENDOR_GROUP_ID,
                 "Vanced MicroG" to GMS_CORE_VANCED_VENDOR_GROUP_ID,

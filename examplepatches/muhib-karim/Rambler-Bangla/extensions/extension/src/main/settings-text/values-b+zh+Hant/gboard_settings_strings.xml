@@ -1550,7 +1550,12 @@
     <string name="gboard_patches_access_point_visibility_reset_title">重設為預設值</string>
     <string name="gboard_patches_access_point_visibility_reset_summary">再次顯示所有工具列項目。</string>
     <string name="gboard_patches_access_point_visibility_note_title">套用至工具列及其選單</string>
-    <string name="gboard_patches_access_point_visibility_note_summary">隱藏的項目不會出現在工具列列與四點選單中，可隨時在此重新啟用。請先開啟鍵盤一次以列出目前已啟用的選用項目（例如 Bangla AI 或語音翻譯），這些項目只有在各自設定啟用後才會出現。</string>
+    <string name="gboard_patches_access_point_visibility_note_summary">隱藏的項目不會出現在工具列列與四點選單中，可隨時在此重新啟用。請先開啟鍵盤一次以列出目前已啟用的選用項目（例如 Bangla AI 或語音翻譯），這些項目只有在各自設定啟用後才會出現。常駐第二工具列列會於「第二工具列」設定中另行調整。</string>
     <string name="gboard_patches_access_point_visibility_unavailable_title">設定無法使用</string>
     <string name="gboard_patches_access_point_visibility_unavailable_summary">目前無法使用工具列項目設定。</string>
+    <string name="gboard_patches_spacebar_swipe_lang_section">空白鍵語言滑動</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_title">空白鍵滑動樣式</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_summary">可選擇短距離即時切換（預設）或 Ridmik 全寬滑動（放開時切換）。</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_quick">快速短滑動</string>
+    <string name="gboard_patches_spacebar_swipe_lang_style_ridmik">Ridmik：80% 寬度、放開切換</string>
 </resources>

@@ -10,6 +10,7 @@ package app.zaxor.patches.photos.privacy
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.zaxor.patches.photos.feed.wirePhotosOptionalBooleanSupplier
 import app.zaxor.patches.photos.settings.photosSettingsMenuPatch
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.photos.shared.PhotosConstants.CLEAN_SHARE_PROVIDER_NAME
@@ -72,6 +73,8 @@ val photosCleanSharePrivacyPatch = patch(
         }
 
         ensurePhotosShareSanitizerHooked()
+        // Photos added from inside the system share sheet never pass through the sanitizer above.
+        wirePhotosOptionalBooleanSupplier("debug.photos.native_sharesheet_sharousel", "SHARE_CAROUSEL_OFF_SUPPLIER")
 
         val uploadGeoSites = PhotosPatchKernel.bindUploadGeoUriInterceptor(
             hookClass = HOOKS_CLASS,

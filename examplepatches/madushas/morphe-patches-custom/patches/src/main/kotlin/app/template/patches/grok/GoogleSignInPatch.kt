@@ -9,7 +9,7 @@ import org.w3c.dom.Element
 import app.template.patches.shared.Constants.GROK_COMPATIBILITY
 import app.template.patches.shared.gms.gmsCorePatch
 
-internal const val GROK_GMS_VENDOR_GROUP = "app.revanced"
+internal const val GROK_GMS_VENDOR_GROUP = "app.morphe"
 internal const val GROK_ORIGINAL_CERT_SHA1 = "42cde14da713b364f9713357cd88b04ad4c03534"
 
 /** Enables the shared MicroG and original-certificate dependencies for Google Sign-In. */

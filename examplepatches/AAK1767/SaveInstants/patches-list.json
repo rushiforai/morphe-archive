@@ -1,5 +1,5 @@
 {
-  "version": "v1.3.1",
+  "version": "v1.4.0",
   "appNames": {
     "com.instagram.android": "Instagram"
   },
@@ -14,6 +14,7 @@
       ],
       "compatiblePackages": {
         "com.instagram.android": [
+          "460.0.0.45.74",
           "458.0.0.58.163",
           "457.0.0.55.73",
           "456.0.0.53.78"
@@ -30,6 +31,13 @@
             "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
           ],
           "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386614099
+              }
+            },
             {
               "version": "458.0.0.58.163",
               "experimental": false,

@@ -93,7 +93,12 @@
 .pbtn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
 .bigbtn { width: 56px; height: 56px; }
 /* the round backgrounds behind the player's control buttons and its time pill (Control buttons background opacity) */
-.ctrls .pbtn:not(.nobg), .ctrls .time { background: var(--pbg, transparent); }
+/* (--pbf, --pbs: the blur and the edge of Glass player controls; .tops: the top row, bare unless Top buttons background is on) */
+.ctrls .pbtn:not(.nobg), .ctrls .time { background: var(--pbg, transparent); -webkit-backdrop-filter: var(--pbf, none); backdrop-filter: var(--pbf, none); box-shadow: var(--pbs, none); }
+.ctrls.bare .tops .pbtn { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.ctrls.bare .tops .ico { filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
+.ctrls .ico { fill: var(--pic, #fff); }
+.ctrls .pbtn { color: var(--pic, #fff); }
 .ctrls .time { padding: 2px 8px; border-radius: 999px; }
 .bigbtn .ico { width: 36px; height: 36px; }
 .seek { position: absolute; left: 12px; right: 12px; height: 3px; background: rgba(255,255,255,.3); border-radius: 2px; }

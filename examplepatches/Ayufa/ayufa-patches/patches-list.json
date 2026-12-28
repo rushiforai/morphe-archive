@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.0.0",
+  "version": "4.2.0",
   "patches": [
     {
       "name": "AIアシスタントのアイコンを非表示",
@@ -20,7 +20,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -426,10 +426,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -455,10 +455,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -484,10 +484,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -513,10 +513,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -542,10 +542,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -571,10 +571,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -658,10 +658,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -969,10 +969,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -998,10 +998,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1066,10 +1066,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1886,10 +1886,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1915,10 +1915,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1944,10 +1944,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2031,10 +2031,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2060,10 +2060,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2089,10 +2089,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2118,10 +2118,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2147,10 +2147,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2205,10 +2205,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2248,7 +2248,7 @@
     {
       "name": "MicroG で Google ログイン",
       "description": "Google Play サービスの代わりに MicroG RE を使って、Google アカウントで Simeji にログインできるようにします。MicroG RE 8.0 以降がインストールされている必要があります。",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -2263,7 +2263,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -2292,10 +2292,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2795,10 +2795,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2872,10 +2872,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2988,10 +2988,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3191,10 +3191,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3264,10 +3264,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3277,7 +3277,7 @@
     },
     {
       "name": "Turbo playlist proxy",
-      "description": "Fetches ad-free live HLS playlists via a VideoAdBlockForTwitch-compatible proxy server instead of blocking ads in-app. Video segments stream directly from Twitch CDN. Includes /health monitoring; pair with the Auto fallback relay patch for automatic failover.",
+      "description": "Blocks live HLS ads on-device by default via the built-in relay. Uses a VideoAdBlockForTwitch v6.1-style multi-session ad swap at full quality and falls back to a 360p relay when needed. Optional /health-monitored Turbo proxy server support. Video segments stream directly from Twitch CDN.",
       "default": true,
       "category": "Turbo",
       "compatiblePackages": [
@@ -3293,10 +3293,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "32.4.0",
+              "version": "32.5.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3306,10 +3306,10 @@
         {
           "key": "serverUrl",
           "title": "Turbo Proxy Server URL",
-          "description": "Base URL of a public ad-free proxy (luminous / VideoAdBlockForTwitch compatible, e.g. https://as.luminous.dev) or your own server. Can also be changed anytime in Ayufa Settings.",
+          "description": "Optional base URL of your own VideoAdBlockForTwitch v6.1+ / Turbo sharing server. Leave empty (default) to block ads on-device without any external proxy. Can also be changed anytime in Ayufa Settings.",
           "required": false,
           "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "https://as.luminous.dev",
+          "default": "",
           "values": null
         }
       ]
@@ -3332,7 +3332,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3361,7 +3361,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3419,7 +3419,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3448,7 +3448,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3477,7 +3477,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3506,7 +3506,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3535,7 +3535,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3594,7 +3594,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3623,7 +3623,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3636,7 +3636,7 @@
     },
     {
       "name": "変換エンジンの署名検証を回避",
-      "description": "Simeji 22.6 以降のネイティブ変換エンジン（libbaiduime.so）が再署名ビルドで初期化を拒否し変換候補が出なくなる問題を回避します。Simeji 23.8 をパッチして使う場合はこのパッチを有効にしてください。",
+      "description": "Simeji 22.6 以降のネイティブ変換エンジン（libbaiduime.so）が再署名ビルドで初期化を拒否し変換候補が出なくなる問題を回避します。Simeji 24.0.1 をパッチして使う場合はこのパッチを有効にしてください。",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3652,7 +3652,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3681,7 +3681,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3740,7 +3740,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,
@@ -3769,7 +3769,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "23.8",
+              "version": "24.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 23,

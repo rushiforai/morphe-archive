@@ -749,6 +749,8 @@
   "settings.packages_only_your_self_recorded_audio": "Chỉ đóng gói âm thanh tự thu; không chứa giọng có sẵn hoặc tệp đã chọn.",
   "settings.packaging_the_report": "Đang đóng gói báo cáo…",
   "settings.paused": "TẠM GIÁN ĐOẠN",
+  "settings.permanent_hazard_alerts": "Cảnh báo mối nguy cố định",
+  "settings.permanent_hazard_sound_on_familiar_routes": "Luôn phát âm thanh trên đường quen thuộc",
   "settings.permission_granted_no_camera_image_yet": "Đã cấp quyền, chưa có hình từ camera",
   "settings.permission_needed": "Cần cấp quyền",
   "settings.pill": "Viên thuốc",

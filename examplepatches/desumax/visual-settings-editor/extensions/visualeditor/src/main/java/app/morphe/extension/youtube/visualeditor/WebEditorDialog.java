@@ -542,6 +542,7 @@ final class WebEditorDialog extends Dialog {
                 out.put("values", values);
                 out.put("version", appVersion(activity));
                 out.put("meta", meta);
+                out.put("summaries", LiveSettings.actionSummaries());
                 out.put("confirmTitle", confirmTitle());
                 out.put("ytDark", ytDark);
                 // the colour behind everything, which the page wears from its first paint (app-pre.js)
@@ -736,6 +737,7 @@ final class WebEditorDialog extends Dialog {
             Utils.runOnMainThread(() -> {
                 java.util.Map<String, String> before = snapshot();
                 mirror.mark();
+                messagesToPage();
                 if (LiveSettings.runAction(key)) {
                     actionRan = true;
                     if (beforeAction == null) beforeAction = before;
@@ -1132,6 +1134,53 @@ final class WebEditorDialog extends Dialog {
         web.evaluateJavascript("window.__trace && __trace.mark('app', " + JSONObject.quote(what + ", sent at " + android.os.SystemClock.uptimeMillis() + " (app clock)") + ")", null);
     }
 
+    /** Morphe's own snackbar, while the editor stands in for it (Utils.snackbarPresenter; null: nothing to put back). */
+    @Nullable private Object morphePresenter;
+    private long actionAt;
+    private static final long ACTION_MESSAGE_MS = 20_000;
+
+    /**
+     * What a tapped row answers with (Select music playlists: "not signed in", no playlists) goes to the page's own
+     * message. Morphe shows it in YouTube's snackbar, which is behind the editor, so the tap looked dead. Reflection:
+     * the presenter only exists since Morphe 2.9, and without it Morphe shows a toast, which is seen.
+     */
+    private void messagesToPage() {
+        actionAt = SystemClock.uptimeMillis();
+        if (morphePresenter != null) return;
+        try {
+            java.lang.reflect.Field f = Utils.class.getDeclaredField("snackbarPresenter");
+            f.setAccessible(true);
+            final Object own = f.get(null);
+            if (own == null) return;
+            Object ours = java.lang.reflect.Proxy.newProxyInstance(f.getType().getClassLoader(), new Class<?>[]{f.getType()}, (proxy, method, args) -> {
+                if (method.getDeclaringClass() == Object.class) {
+                    if (method.getName().equals("equals")) return proxy == args[0];
+                    return method.getName().equals("hashCode") ? (Object) System.identityHashCode(proxy) : "VisualEditorMessages";
+                }
+                if (destroyed || SystemClock.uptimeMillis() - actionAt > ACTION_MESSAGE_MS) return method.invoke(own, args);
+                js("window.morpheMessage && morpheMessage(" + JSONObject.quote(String.valueOf(args[0])) + ")");
+                return true;
+            });
+            f.set(null, ours);
+            morphePresenter = own;
+        } catch (Throwable ignored) {
+            // An older Morphe: it shows its messages as toasts.
+        }
+    }
+
+    /** The editor closes: Morphe shows its messages in YouTube's snackbar again. */
+    private void messagesBack() {
+        if (morphePresenter == null) return;
+        try {
+            java.lang.reflect.Field f = Utils.class.getDeclaredField("snackbarPresenter");
+            f.setAccessible(true);
+            f.set(null, morphePresenter);
+        } catch (Throwable ignored) {
+            // Ours stays and hands every message on to Morphe's (destroyed).
+        }
+        morphePresenter = null;
+    }
+
     private void js(String code) {
         if (!destroyed) web.evaluateJavascript(code, null);
     }
@@ -1376,6 +1425,7 @@ final class WebEditorDialog extends Dialog {
         activity.getApplication().unregisterActivityLifecycleCallbacks(life);
         uncover();
         unregisterPredictiveBack();
+        messagesBack();
         mirror.revealAll(); // a Morphe dialog the page was showing is Morphe's again, never left unseen
         super.dismiss();
         if (hiddenList != null) {

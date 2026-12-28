@@ -1,3 +1,13 @@
+## [1.0.2](https://github.com/michalzembron/michal-morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* Sign in to Google News through Morphe MicroG 8.0 ([b18e8ad](https://github.com/michalzembron/michal-morphe-patches/commit/b18e8ad75517b1978353fda340698dd935e9a08b30da460e8b1f1b9f8dd290d0))
+
+### 🚀 Updated App Support
+
+* Support Google News 5.172.0.1046319940 ([f880e1e](https://github.com/michalzembron/michal-morphe-patches/commit/f880e1e5dc7e90ce3a3949c8d03726d5bffd6eef2dd7ca043468204147265b7b))
+
 ## [1.0.1](https://github.com/michalzembron/michal-morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

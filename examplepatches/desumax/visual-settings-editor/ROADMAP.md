@@ -8,22 +8,17 @@ Pending work, highest priority first. Remove items when done.
    (and back to 0), Morphe's settings opened again, and the phone unused for a while; it flips one Feed switch and puts it back.
 0. **Speed work left** (OPTIMIZATION_LEDGER.md "Priorities"): L-36, L-37, L-39, L-41, L-42, all small; prototypes in `docs/prototypes/dec26`.
    L-33, L-34, L-35, L-38 and L-40 are built on `claude/speed-fixes-dec26` and wait for Max's try.
-0. **Draw the new settings of Morphe 2.8.0** (Max, Dec 25: "needs to be reviewed on PC, let's do that later"): the last three lines of `WAITING` in
-   `editor/tools/regress/checks/08.js`, among them five Liquid glass cards.
+0. **Max reviews the 87 new previews one by one** (https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq; branch `claude/new-setting-previews` in both repos; his first six corrections are done, v286): correct what he sends back, then merge it. It contains
+   `claude/parts-table`.
 0. **Close pull request 50** once `claude/preview-pass-dec25` is on `main`: its catalogue lost 39 rows and is replaced.
-0. **Previews follow the settings:** the maintainer's answer on the refactor proposal (one model of YouTube's screen
-   parts for live scenes and stories); review the 68 single look-alikes in the engine's `records/follow.json` "maybe".
+0. **Previews follow the settings:** merge `claude/parts-table` (both repos) once Max has tried it. Coverage plan
+   (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey), agreed Dec 27: all six batches are done. What batch 6 left out is in STATUS.md.
 0. **Animation engine:** review the 106 decisions that differ from the editor's table, in small batches (`ENGINE_ON` switches a story on).
 1. **Review the refilmed Comment font color film** (maintainer): its value pills now carry their colour.
 2. **Check the Discord First line / Second line pickers** in the preview (Video title, Channel name, Title · Channel,
    Custom). Possible follow-up: placeholder chips inside the Custom text dialog.
 3. **Still New, not yet reviewed**: Show unblurred thumbnails, Glass thumbnail badges, Scrub thumbnails to preview (dev.10, drawn Dec 11 evening), caption pickers and about notes, AI search type, Flying comments translation provider /
    DeepL key, Unwatched videos screen / about, All bookmarks screen.
-3a. **Draw the 55 new settings of Morphe 2.7.0** (keyboard shortcuts, glass player controls, launcher actions,
-   music playlists, restore home feed, transcript search...): the list is `WAITING` in
-   `editor/tools/regress/checks/08.js` (dec10-every-new-morphe-setting...); take a setting off it when its story is drawn.
-3b. **In the app on Morphe 2.7 the custom theme colours cannot be set**: they have no row there (the theme list's own
-   dialog picks them), and `LiveSettings.meta` lists only settings with a row.
 4. **Flaky check** `glide-end-no-pop` ("the glide never ended" once in a full run; passes alone).
 5. **Engine findings backlog**: codecheck's known false positives (fallback-only toasts, opening < 800 ms on older stories).
 6. **Release**: only through the release thread, after the round's items are approved.

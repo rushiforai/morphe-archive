@@ -6,11 +6,12 @@ Gemini is a launcher. Its native assistant/chat implementation is in the **Googl
 
 ## Input versions and variants
 
-The latest supported pair is **Google 17.86.10.ve.arm64 or 17.86.10.sa.arm64 (standalone beta APK)** and **Gemini 1.0.411.1041356000.0-release (444)**. Gemini 444 has three different minimum Android versions under the same version code. On Android 12 (API 31), use the Google standalone APK for Android 11+ with the Android 9+ or 10+ variant of Gemini 444. The 12L+ input cannot be installed on API 31. [Exact supported versions and codes](versions/README.md)
+Use **Gemini 1.0.411.1041356000.0-release (444)** with a Google APK listed for your patch version. **Google 17.86.11.sa.arm64** requires 0.3.36 or later. With 0.3.35, choose 17.86.10.ve or 17.86.10.sa (beta), or 17.84.16.ve or 17.84.16.sa (stable). Gemini 444 has three different minimum Android versions under the same version code. On Android 12 (API 31), use the Google standalone APK for Android 11+ with the Android 9+ or 10+ variant of Gemini 444. The 12L+ input cannot be installed on API 31. [Exact supported versions and codes](versions/README.md)
 
 | Component | Current local build input / tested version | Minimum Android |
 | --- | --- | --- |
-| Google app, default standalone input | `17.86.10.ve.arm64` / versionCode `301855468` | API 30 |
+| Google app, [standalone stable APK](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-86-11-release/google-app-17-86-11-sa-arm64-3-android-apk-download/) | `17.86.11.sa.arm64` / versionCode `301855509` | API 30 |
+| Google app, default standalone input (beta) | `17.86.10.ve.arm64` / versionCode `301855468` | API 30 |
 | Google app, standalone beta | `17.86.10.sa.arm64` / versionCode `301855473` | API 30 |
 | Google app, standalone beta | `17.85.20.ve.arm64` / versionCode `301853776` | API 30 |
 | Google app, standalone beta | `17.85.20.sa.arm64` / versionCode `301853781` | API 30 |
@@ -32,8 +33,6 @@ No root operation or de-Googled ROM is required by the install procedure. The Is
 The Google 17.82.19.ve.arm64 standalone APK requires Android 11 or later. [Download and variant details](testing/apps-2026-12-12.md)
 
 The Google 17.82.15.ve.arm64 standalone APK requires Android 11 or later. The recorded arm64/mdpi split bundle requires Android 12L or later. Gemini 1.0.1029085851 has recorded API 28 and 32 bases. [Downloads and variant details](testing/apps-2026-12-10.md)
-
-The standalone Google 17.82.15.sa.arm64 APK (versionCode 301847841) also supports Android 11 and later. [Download and variant details](testing/google-17.82.15-sa.md)
 
 ## Morphe Manager configuration
 

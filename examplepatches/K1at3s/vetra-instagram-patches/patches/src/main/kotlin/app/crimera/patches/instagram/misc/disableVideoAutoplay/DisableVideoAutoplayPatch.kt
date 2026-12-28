@@ -35,18 +35,21 @@ val disableVideoAutoplayPatch =
         compatibleWith(COMPATIBILITY_INSTAGRAM)
 
         execute {
-            DisableVideoAutoplayMethodFingerprint.method.apply {
-                addInstructions(
-                    0,
-                    """
-                    $PREF_CALL_DESCRIPTOR->disableVideoAutoplay()Z
-                    move-result v0
-                    if-eqz v0, :piko
-                    return v0
-                    """.trimIndent(),
-                    ExternalLabel("piko", getInstruction(0)),
-                )
+            val method = runCatching { DisableVideoAutoplayMethodFingerprint.method }.getOrNull() ?: run {
+                // 459+: original autoplay-disable gate removed/renamed; setting stays visible, hook unavailable.
                 enableSettings("disableVideoAutoplay")
+                return@execute
             }
+            method.addInstructions(
+                0,
+                """
+                $PREF_CALL_DESCRIPTOR->disableVideoAutoplay()Z
+                move-result v0
+                if-eqz v0, :piko
+                return v0
+                """.trimIndent(),
+                ExternalLabel("piko", method.getInstruction(0)),
+            )
+            enableSettings("disableVideoAutoplay")
         }
     }

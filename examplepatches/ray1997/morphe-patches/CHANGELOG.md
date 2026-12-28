@@ -1,3 +1,16 @@
+## [3.20.0](https://github.com/ray1997/morphe-patches/compare/v3.19.0...v3.20.0) (2026-12-27)
+
+### ✨ New Features
+
+* **Lose Weight App for Men - Self-hosted sync:** require an explicit storage server URL ([939787c](https://github.com/ray1997/morphe-patches/commit/939787cfb2a23867b2d9fd452fb6a5dc4d236030))
+* **Lose Weight App for Men - Sync without sign-in:** sync the cloud backup without a Google account ([6e2b566](https://github.com/ray1997/morphe-patches/commit/6e2b5661bd48f84cff0021098a1d0e7dc2d98668))
+
+## [3.19.0](https://github.com/ray1997/morphe-patches/compare/v3.18.0...v3.19.0) (2026-12-27)
+
+### ✨ New Features
+
+* **Lose Weight App for Men - Self-hosted sync:** point the cloud backup at a self-hosted server ([ad9662f](https://github.com/ray1997/morphe-patches/commit/ad9662f5073ce8b7bff288c56cdcb4a1d8334233))
+
 ## [3.18.0](https://github.com/ray1997/morphe-patches/compare/v3.17.0...v3.18.0) (2026-12-13)
 
 ### ✨ New Features

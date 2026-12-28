@@ -162,6 +162,10 @@ SHA-1 is in the patched DEX. Whether the API key is restricted, and push deliver
 
 ## Verification
 
+`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, 7.8, signed in): every check passes. It covers the
+missing upsell cards on Home and Sleep, as far as they show without scrolling, and the subscriber-only **Set a Bedtime
+Reminder** card. The unpatched app was not run, because replacing the installed app would erase its data.
+
 7.8, `patches-1.23.0.mpp`, Morphe CLI 2.8.0, applied with `--validate`: 6 of 23,489 classes mutable, no
 `ERROR` line, and all six hooks confirmed in the patched APK. Clean install on a physical Pixel 9 (Android 17,
 2026-12-23), signed in:

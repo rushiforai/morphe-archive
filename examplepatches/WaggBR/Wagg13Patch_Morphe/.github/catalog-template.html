@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wagg13 Patch Catalogue</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f4;--card:#fff;--ink:#16211c;--dim:#5b6b63;--line:#d5ded8;--hi:#0f7a4a}
+@media(prefers-color-scheme:dark){:root{--bg:#101714;--card:#19231e;--ink:#e6efe9;--dim:#93a69b;--line:#2b3a32;--hi:#4fd892}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:860px;padding:24px 16px;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+h1{font-size:2rem;line-height:1.1;margin:0 0 16px}
+a{color:var(--hi)}
+input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:12px 20px}
+.bar{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;background:var(--bg)}
+input{flex:1 1 240px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:20px 8px;margin:20px 0}
+.app{align-self:start;font:inherit;color:inherit;background:none;border:0;border-radius:16px;padding:8px 4px;cursor:pointer;overflow-wrap:anywhere}
+.app:hover{background:var(--card)}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+img{display:block;margin:0 auto 8px}
+small{display:block;color:var(--dim)}
+dialog{width:min(560px,100%);max-height:85dvh;margin:auto auto 0;border:1px solid var(--line);border-radius:24px 24px 0 0;background:var(--card);color:inherit;padding:20px}
+dialog::backdrop{background:#0008}
+li{margin-bottom:12px}
+</style>
+</head>
+<body>
+<h1>Find your app</h1>
+<div class="bar">
+<input id="q" type="search" placeholder="App, package or patch" aria-label="Search by app, package or patch">
+<select id="cat" aria-label="Category"><option value="">All categories</option></select>
+</div>
+<p id="count" role="status"></p>
+<div id="grid"></div>
+<p><a id="repo">Back to the repository</a></p>
+<dialog id="sheet"></dialog>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const el = (tag, text, parent) => {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (parent) parent.append(node);
+  return node;
+};
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const icon = (app, parent) => {
+  if (!app.icon) return;
+  const img = el('img', '', parent);
+  Object.assign(img, {src: data.assets + app.icon, width: 56, height: 56, alt: '', loading: 'lazy'});
+};
+$('repo').href = data.repo;
+new Set(data.apps.map(a => a.category)).forEach(c => el('option', c, $('cat')));
+
+function open(app) {
+  const sheet = $('sheet');
+  sheet.replaceChildren();
+  el('button', 'Close', el('form', '', sheet)).parentNode.method = 'dialog';
+  el('h2', app.name, sheet);
+  el('small', app.package, sheet);
+  el('p', app.versions.length ? 'Supported: ' + app.versions.join(', ') : '', sheet);
+  const list = el('ul', '', sheet);
+  app.patches.forEach(([name, description]) => {
+    const item = el('li', '', list);
+    el('strong', name, item);
+    el('small', description, item);
+  });
+  sheet.showModal();
+}
+
+const cards = data.apps.map(app => {
+  const card = el('button', '', $('grid'));
+  card.className = 'app';
+  icon(app, card);
+  el('strong', app.name, card);
+  el('small', app.versions.slice(0, 2).join(' ← '), card);
+  el('small', app.tags, card);
+  card.onclick = () => open(app);
+  const text = norm([app.name, app.package, ...app.patches.map(p => p[0])].join(' '));
+  return {card, text, category: app.category, isApp: app.package !== "" };
+});
+
+function filter() {
+  const q = norm($('q').value.trim());
+  const category = $('cat').value;
+  let shown = 0;
+  cards.forEach(c => {
+    c.card.hidden = !(c.text.includes(q) && (!category || c.category === category));
+    shown += !c.card.hidden && c.isApp;
+  });
+  $('count').textContent = shown ? shown + (shown === 1 ? ' app' : ' apps') : (cards.some(c => !c.card.hidden) ? 'Universal patches' : 'No app found. Try another name or category.');
+}
+$('q').oninput = $('cat').onchange = filter;
+filter();
+</script>
+</body>
+</html>

@@ -210,9 +210,14 @@ def compare_versions(left: str, right: str) -> int:
         return 0
     shorter_is_left = len(a) < len(b)
     rest = (b if shorter_is_left else a)[min(len(a), len(b)):]
-    # A plain release outranks its own suffix ("3.1.1" > "3.1.1-ad_mob"), but
-    # any extra numeric segment is a real increment ("2.8.1" > "2.8").
-    if all(token[0] == 0 for token in rest):
+    # Skip trailing-zero numeric segments that version_key() dropped from the
+    # shorter side (so "1.0" vs "1.0-alpha1" inspects "alpha", not ".0").
+    # A suffix starting with letters ranks below the plain release
+    # ("3.1.1" > "3.1.1-ad_mob", "1.0" > "1.0-alpha1"), while any extra
+    # non-zero numeric segment is a real increment ("2.8.1" > "2.8",
+    # "1.0.1-alpha1" > "1.0").
+    first = next((token for token in rest if token != (1, 0, "")), None)
+    if first is not None and first[0] == 0:
         return 1 if shorter_is_left else -1
     return -1 if shorter_is_left else 1
 
@@ -364,6 +369,10 @@ def _cookie_expired(cookie: dict, now: float) -> bool:
     return isinstance(expiry, (int, float)) and expiry > 0 and expiry <= now
 
 
+def _host_matches_domain(host: str, domain: str) -> bool:
+    return host == domain or host.endswith("." + domain)
+
+
 class ApkmirrorSession:
     """Cookie and User-Agent cache shared by every APKMirror lookup.
 
@@ -474,14 +483,14 @@ class ApkmirrorSession:
 
     def cookie_header(self, url: str) -> str:
         host = (urllib.parse.urlsplit(url).hostname or "").lower()
-        if not host.endswith("apkmirror.com"):
+        if not _host_matches_domain(host, "apkmirror.com"):
             return ""
         now = time.time()
         pairs: list[str] = []
         with self._lock:
             for cookie in self._cookies.values():
                 domain = str(cookie.get("domain") or "").lstrip(".").lower()
-                if domain and not host.endswith(domain):
+                if domain and not _host_matches_domain(host, domain):
                     continue
                 if _cookie_expired(cookie, now):
                     continue
@@ -1016,8 +1025,8 @@ def gh(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def find_report_issues() -> tuple[dict[str, dict], list[dict]]:
-    """Return open per-app issues by package, plus any legacy tracking issue."""
+def find_report_issues() -> tuple[dict[str, dict], list[dict]] | None:
+    """Return open per-app issues by package and legacy tracking issues, or None on failure."""
     listed = gh(
         "issue", "list",
         "--state", "open",
@@ -1026,7 +1035,7 @@ def find_report_issues() -> tuple[dict[str, dict], list[dict]]:
     )
     if listed.returncode != 0:
         print(f"gh issue list failed: {listed.stderr.strip()}", file=sys.stderr)
-        return {}, []
+        return None
     issues: dict[str, dict] = {}
     legacy: list[dict] = []
     for issue in json.loads(listed.stdout or "[]"):
@@ -1281,12 +1290,6 @@ def main(argv: list[str]) -> int:
     if server and repository and run_id:
         run_url = f"{server}/{repository}/actions/runs/{run_id}"
 
-    issues, legacy = ({}, []) if args.dry_run else find_report_issues()
-    previous = {
-        package: parse_previous_latest(issue.get("body") or "").get(package, "")
-        for package, issue in issues.items()
-    }
-
     if args.dry_run:
         updates = [result for result in results if result.status == STATUS_UPDATE]
         print()
@@ -1297,6 +1300,21 @@ def main(argv: list[str]) -> int:
             print()
         close_flaresolverr_session()
         return 0
+
+    lookup = find_report_issues()
+    if lookup is None:
+        print(
+            "Skipping issue updates and Discord notification because existing issues could not be listed.",
+            file=sys.stderr,
+        )
+        close_flaresolverr_session()
+        return 0
+
+    issues, legacy = lookup
+    previous = {
+        package: parse_previous_latest(issue.get("body") or "").get(package, "")
+        for package, issue in issues.items()
+    }
 
     if not args.no_issue:
         publish_issues(results, bundle_version, generated, run_url, issues, legacy)

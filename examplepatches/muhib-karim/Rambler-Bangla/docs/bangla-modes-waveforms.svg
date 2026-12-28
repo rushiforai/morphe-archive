@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="460" viewBox="0 0 1280 460" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v44.1.0 — 3-Mode Bangla Voice Engine &amp; 56 Zero-Alloc Waveforms</title>
-  <desc id="desc">Two-column showcase of Rambler Bangla v44.1.0: Left column displays clean Pure Bangla, Mixed abc to Bangla, and untouched English dictation chat bubbles; Right column displays 6 signature zero-allocation waveform and orb border animations (out of 56 total styles in our Visual Voice Animations Studio: 15 Full-Area Matrix/Plasma/3D Sphere animations, Perplexity Liquid, Gemini Aurora, Claude Spark, Siri Aura, Liquid Glass, and Dot Scope).</desc>
+  <title id="title">Rambler Bangla v44.4.12 — Three Bangla typing modes &amp; voice visuals</title>
+  <desc id="desc">Two-column showcase of Rambler Bangla v44.4.12: clean Pure Bangla, mixed Bangla-English, and untouched English dictation examples alongside signature voice visualizer styles.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -37,21 +37,21 @@
   <rect x="0.75" y="0.75" width="1278.5" height="458.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
 
   <!-- Header -->
-  <text x="36" y="40" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#FBBF24" letter-spacing="1.4">ON-DEVICE BANGLA ENGINE &amp; VISUALIZERS</text>
-  <text x="36" y="72" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="27" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">3-Mode Zero-Hallucination Bangla &amp; 56 Live Full-Area Waveforms</text>
+  <text x="36" y="40" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#FBBF24" letter-spacing="1.4">BUILT FOR EVERYDAY BANGLA</text>
+  <text x="36" y="72" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="27" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Three ways to type Bangla — exactly how you speak</text>
 
   <!-- ==================== LEFT COLUMN: 3-MODE ENGINE ==================== -->
   <g>
     <rect x="36" y="96" width="592" height="336" rx="18" fill="url(#panel)" stroke="#1E3A5F" stroke-width="1.3"/>
-    <text x="58" y="128" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.5" font-weight="800" fill="#F8FAFC">3 Keyboards · 3 Exact Modes</text>
-    <text x="606" y="128" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#34D399">&lt;1 ms · Zero Cloud API</text>
+    <text x="58" y="128" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15.5" font-weight="800" fill="#F8FAFC">3 keyboards · 3 natural modes</text>
+    <text x="606" y="128" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#34D399">Fast · No cloud API</text>
 
     <!-- Mode 0: Pure Bangla -->
     <g transform="translate(56 146)">
       <rect width="552" height="84" rx="14" fill="#071122" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2"/>
       <rect x="14" y="14" width="110" height="24" rx="12" fill="#2A1E0A" stroke="#F59E0B" stroke-opacity="0.65"/>
       <text x="69" y="30" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="700" fill="#FCD34D">বাংলা · Pure</text>
-      <text x="136" y="30" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">150k BD Lexicon · RBLM v5 · Spoken ITN &amp; Auto-Punct</text>
+      <text x="136" y="30" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">Clean Bangla spelling · punctuation · Bengali digits</text>
       <text x="16" y="64" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="19.5" font-weight="700" fill="#F8FAFC">আজকে ৩টা ৩০ মিনিটে অফিসের মিটিং আছে।</text>
     </g>
 
@@ -60,7 +60,7 @@
       <rect width="552" height="84" rx="14" fill="#071122" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.2"/>
       <rect x="14" y="14" width="110" height="24" rx="12" fill="#07261E" stroke="#34D399" stroke-opacity="0.65"/>
       <text x="69" y="30" text-anchor="middle" font-family="'Google Sans Text', 'Noto Sans Bengali', 'DejaVu Sans', sans-serif" font-size="11.2" font-weight="700" fill="#6EE7B7">abc → বাংলা</text>
-      <text x="136" y="30" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">RBCS v2 Viterbi CRF · Keeps English, Brands &amp; Acronyms</text>
+      <text x="136" y="30" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">Keeps English words, brands &amp; names in place</text>
       <text x="16" y="64" font-family="'Google Sans Text', 'Noto Sans Bengali', 'DejaVu Sans', sans-serif" font-size="19" font-weight="700" fill="#F8FAFC">আজকে অফিসের <tspan fill="#7DD3FC">GitHub update test</tspan> করবো।</text>
     </g>
 
@@ -69,16 +69,16 @@
       <rect width="552" height="76" rx="14" fill="#071122" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.2"/>
       <rect x="14" y="12" width="110" height="24" rx="12" fill="#0A223B" stroke="#38BDF8" stroke-opacity="0.65"/>
       <text x="69" y="28" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.2" font-weight="700" fill="#7DD3FC">English (US)</text>
-      <text x="136" y="28" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">Strict Bypass · 0.00% False Positives on Pure English</text>
-      <text x="16" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18.5" font-weight="700" fill="#E2E8F0">Ship the v40.16 release today.</text>
+      <text x="136" y="28" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#94A3B8">Leaves English and phonetic Latin untouched</text>
+      <text x="16" y="59" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18.5" font-weight="700" fill="#E2E8F0">Ship the next release today.</text>
     </g>
   </g>
 
   <!-- ==================== RIGHT COLUMN: 56 WAVEFORMS & ORB BORDERS ==================== -->
   <g>
     <rect x="652" y="96" width="592" height="336" rx="18" fill="url(#panel)" stroke="#1E3A5F" stroke-width="1.3"/>
-    <text x="672" y="128" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14.5" font-weight="800" fill="#F8FAFC">56 Waveforms &amp; Orb Borders</text>
-    <text x="1224" y="128" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.8" font-weight="700" fill="#7DD3FC">29 Listening · 27 Processing · Full-Area Studio</text>
+    <text x="672" y="128" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14.5" font-weight="800" fill="#F8FAFC">Voice visuals for every mood</text>
+    <text x="1224" y="128" text-anchor="end" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.8" font-weight="700" fill="#7DD3FC">Listening · Processing · Full-area studio</text>
 
     <g>
       <rect x="672" y="146" width="268" height="82" rx="12" fill="#060E1C" stroke="#1E3A5F"/>

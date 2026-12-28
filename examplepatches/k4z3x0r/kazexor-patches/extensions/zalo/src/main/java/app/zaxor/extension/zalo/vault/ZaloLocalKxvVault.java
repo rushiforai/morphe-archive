@@ -167,7 +167,7 @@ public final class ZaloLocalKxvVault {
         return listEntries(ctx, false).size();
     }
 
-    /** Opens the Aurora X0R v5.0 Local AES-256 Vault Studio with real/decoy PIN separation. */
+    /** Opens the Aurora Local AES-256 Vault Studio with real/decoy PIN separation. */
     public static void openStudio(Activity activity, boolean darkMode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean vi = ZaloEnv.isVietnamese(Patch.BIOMETRIC_APP_LOCK, activity);

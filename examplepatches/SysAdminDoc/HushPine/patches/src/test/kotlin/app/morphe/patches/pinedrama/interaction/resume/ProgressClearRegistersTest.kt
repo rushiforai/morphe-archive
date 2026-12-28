@@ -32,9 +32,9 @@ import org.junit.Test
  * mid-method write.
  */
 class ProgressClearRegistersTest {
-    private val holder = "LX/0LkP;"
-    private val record = "LX/02aI;"
-    private val lazy = "LX/0jGz;"
+    private val holder = "LX/0LkL;"
+    private val record = "LX/02aG;"
+    private val lazy = "LX/0NLi;"
 
     @Test
     fun `the three registers are the ones the put names`() {

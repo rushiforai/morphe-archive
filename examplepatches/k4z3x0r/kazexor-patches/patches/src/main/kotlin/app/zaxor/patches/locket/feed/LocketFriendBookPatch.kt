@@ -33,8 +33,7 @@ private val displayModels = listOf(
 )
 
 val locketFriendBookPatch = bytecodePatch(
-    // Unpublished until nicknames are checked across every screen that shows a friend.
-    name = null,
+    name = "Locket Friend Nicknames",
     description = "Give friends private nicknames and open their original avatar.",
     default = true,
 ) {

@@ -7,6 +7,10 @@ typedef struct {
   void (*scorecard)(int current_hole);
   // The phone has no active round (or no UDisc Pro access).
   void (*no_round)(void);
+  // Players changed positions; see ScorecardHooks. A scorecard event follows.
+  void (*players_moved)(const uint8_t *new_index);
+  // A score that hadn't reached the phone was dropped, because its player or round is gone.
+  void (*score_dropped)(void);
   // The unsent state changed (see comm_has_unsent).
   void (*status_changed)(void);
 } CommHandlers;

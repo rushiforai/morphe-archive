@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.19.0** (`main`) · **42 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.20.0** (`main`) · **43 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -12,7 +12,7 @@
 |---|---|
 | **120 refresh rate** | Lifts the 60 Hz limit Maps puts on itself, on the app and on the map, so it can run at your screen's full refresh rate (such as 120 Hz). Uses more battery, most of all while navigating. Off by default: switch it on on the Customization screen. |
 | **Account sheet cleanup** | Removes the "More from this app" label from the account sheet, and keeps the sheet open when you come back from Settings or Customization or tap "Your profile", instead of dropping back to the map. |
-| **Add microG-RE support** | Enables Google sign-in through microG-RE (MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support. |
+| **Add microG-RE support** | Enables Google sign-in through microG-RE 8.0.0 or newer by Morphe. Not for root installs; for original microG, use Add original microG support. |
 | **Add original microG support** | Signs in through original microG on ROMs with signature spoofing. Keeps Maps' own package name; allow signature spoofing for it. |
 | **Android Auto Car App Library** | Adds a Car App Library service so Android Auto lists Maps as a navigation app and shows Maps' own car UI on it. Sends directions to supported vehicle displays. Adds speed and alert overlays from Waze Mod, the stock VIETMAP LIVE 3.4.3 widget, or WYN, plus xADAS distance and an optional flashing border when speeding on Android Auto. Off by default. |
 | **Any media app** | Navigation's Default media app (Settings &gt; Navigation) offers every music and podcast app that works with Android Auto, such as Poweramp, also where Google switches media controls off. YouTube Music and Spotify only connect to Google's own Maps. |
@@ -22,6 +22,7 @@
 | **Bypass Play Services checks** | Makes Maps' bundled Play services signature and availability checks always pass, so it runs re-signed and with Play services disabled or absent, and lets it load tiles, search and routing by sending Google's own package and certificate in the identity headers the Maps backend checks. Where Play services rejects the re-signed app, Maps degrades instead of crashing. Also skips Google's "isn't Play Protect certified" page, and with no Play services at all uses Android's own Cronet so the map still loads. |
 | **Change app name** | Sets the launcher and in-app app name.<br><sub>Options: App name</sub> |
 | **Change package name** | Installs alongside stock Google Maps under its own package name. On by default, because stock Maps comes built into most phones and cannot be replaced by a patched copy.<br><sub>Options: Package name, Update Ungoogled Maps with microG-RE</sub> |
+| **Clean navigation map** | Adds a Customization &gt; UI toggle (off by default) that places a one-tap button (configurable to any corner, bottom right by default) to hide place icons/names and surrounding street names during active turn-by-turn navigation while keeping the current street pill, upcoming turn road name, route, traffic, and Maps' default saved places. Automatically restores full labels when navigation ends. |
 | **Customization screen** | Adds a Customization row under Settings on the account sheet and at the top of Settings, with switches for the patches here that can be turned back off inside the app. |
 | **Debug log export** | Adds a row in Customization to save the last five minutes of Maps logs as a ZIP file. |
 | **Follow playing media** | Navigation's media controls show what any app is playing (needs notification access). |
@@ -52,7 +53,7 @@
 
 | Patch | Details |
 |---|---|
-| **Add microG-RE support for Waze** | Signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore) instead of Google Play services. Not for root installs; for original microG, use Add original microG support for Waze. |
+| **Add microG-RE support for Waze** | Signs in to your Google account through Morphe MicroG-RE 8.0.0 or newer instead of Google Play services. Not for root installs; for original microG, use Add original microG support for Waze. |
 | **Add original microG support for Waze** | Signs in through original microG on ROMs with signature spoofing. Keeps Waze's own package name; allow signature spoofing for it. |
 | **Patched YouTube Music** | Adds installed Morphe or ReVanced YouTube Music builds that expose the Waze audio SDK. |
 | **Waze Mod** | Adds the Waze Mod to Waze: its alert lists, speed signs, HUD link, settings and more. |
@@ -65,7 +66,7 @@
 
 | Patch | Details |
 |---|---|
-| **Add microG-RE support for WYN** | Uses official MicroG-RE for Google sign-in, location and Firebase push. Requires MicroG-RE 7.4.0 or newer signed by Morphe. |
+| **Add microG-RE support for WYN** | Uses official MicroG-RE for Google sign-in, location and Firebase push. Requires MicroG-RE 8.0.0 or newer signed by Morphe. |
 | **Add original microG support for WYN** | Uses system microG on ROMs that permit signature spoofing for WYN. Keeps the com.wynauto.wyn package name. |
 | **WYN Allow Mock GPS** | Lets WYN process Android mock GPS fixes for route and alert testing. |
 | **WYN No Ads** | Stops Google Mobile Ads and AppLovin ad requests. Rewarded ads are unavailable. |

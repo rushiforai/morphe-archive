@@ -261,6 +261,7 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
             }
             if (!waitingOrListening) {
                 clear(frame);
+                RamblerPauseResumeRuntime.returnToPausedIfStopped();
                 if (!widgetRoot
                         && !pauseTransitionInProgress
                         && RamblerPauseResumeRuntime.isPausedOrPausing()

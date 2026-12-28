@@ -89,11 +89,14 @@ internal fun insertSafeReturnVoidHook(
                 "${method.definingClass}->${method.name}; use entry-point capture + 0-arg exit hook instead.",
         )
     }
-    val insns = method.implementation?.instructions?.toList() ?: return 0
+    val insns = method.implementation?.instructions?.toList().orEmpty()
     val returnIndices = insns.indices.filter { insns[it].opcode == Opcode.RETURN_VOID }.reversed()
     for (retIdx in returnIndices) {
         method.replaceInstruction(retIdx, invokeInstruction)
         method.addInstruction(retIdx + 1, "return-void")
+    }
+    if (System.getProperty("kazexor.anchorCoverage") == "true") {
+        println("PROBE returnVoid $patchLabel n=${returnIndices.size}")
     }
     return returnIndices.size
 }

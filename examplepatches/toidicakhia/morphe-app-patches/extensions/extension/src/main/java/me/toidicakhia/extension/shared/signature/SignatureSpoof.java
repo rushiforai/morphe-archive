@@ -15,8 +15,13 @@ import android.os.Parcelable;
 import android.util.Base64;
 import android.util.Log;
 
+import java.io.ByteArrayInputStream;
 import java.lang.reflect.Field;
+import java.security.PublicKey;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 
 /**
@@ -134,12 +139,23 @@ public final class SignatureSpoof {
             }
         }
         if (!matches(signingInfo.getApkContentsSigners()) && Build.VERSION.SDK_INT >= 35) {
+            Collection<PublicKey> publicKeys = signingInfo.getPublicKeys();
+            try {
+                CertificateFactory factory = CertificateFactory.getInstance("X.509");
+                Certificate cert = factory.generateCertificate(new ByteArrayInputStream(original.toByteArray()));
+                PublicKey key = cert.getPublicKey();
+                if (key != null) {
+                    publicKeys = Collections.singleton(key);
+                }
+            } catch (Exception ex) {
+                Log.w(TAG, "Could not extract original public key for SigningInfo", ex);
+            }
             // Both signer collections get the original certificate, which also keeps this
             // independent of their order in the constructor.
             info.signingInfo = new SigningInfo(
                     signingInfo.getSchemeVersion(),
                     Collections.singletonList(original),
-                    signingInfo.getPublicKeys(),
+                    publicKeys,
                     Collections.singletonList(original)
             );
         }

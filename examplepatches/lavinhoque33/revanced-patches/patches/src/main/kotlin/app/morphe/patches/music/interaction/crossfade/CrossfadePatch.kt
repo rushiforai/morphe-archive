@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14.
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.music.interaction.crossfade
@@ -13,6 +14,7 @@ package app.morphe.patches.music.interaction.crossfade
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.methodCall
@@ -59,6 +61,9 @@ import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/music/patches/CrossfadeManager;"
+
+private const val STREAM_INTERFACE =
+    $$"Lapp/morphe/extension/music/patches/crossfade/PlaybackStreams$Source;"
 
 private const val COORDINATOR_INTERFACE =
     $$"Lapp/morphe/extension/music/patches/CrossfadeManager$PlayerCoordinatorAccess;"
@@ -194,7 +199,7 @@ private fun MutableClass.addBridge(
             null,
             null,
             MutableMethodImplementation(registers),
-        ).toMutable().apply { addInstructions(0, smali) }
+        ).toMutable().apply { addInstructionsWithLabels(0, smali) }
     )
 }
 
@@ -326,7 +331,7 @@ val crossfadePatch = bytecodePatch(
             }
             check(navigationEntries.isNotEmpty()) { "Native NEXT navigation has no executable dispatcher" }
             navigationEntries.forEach {
-                it.addInstruction(0, "invoke-static {}, $EXTENSION_CLASS->onQueueCommand()V")
+                it.addInstruction(0, "invoke-static {}, $EXTENSION_CLASS->onNavigationCommand()V")
             }
 
 
@@ -433,7 +438,32 @@ val crossfadePatch = bytecodePatch(
                 }
             }
 
-            stopVideo.addInstructions(
+            // Keep the complete native close body (including its locks and try regions) behind a typed
+            // bridge. Both holder fields are read here in the same class that already reads them in close.
+            val (buffers, holders) = streamBuffers
+            val original = streamClose.cloneMutable(name = "patch_closeStream")
+            val guarded = streamClose.cloneMutable(clearImplementation = true, registerCount = 3)
+            val closeTarget = "$EXTENSION_CLASS->closeStream(${STREAM_INTERFACE}Ljava/lang/Object;Ljava/lang/Object;)V"
+            guarded.addInstructions(
+                0,
+                """
+                    iget-object v0, p0, $buffers
+                    iget-object v1, v0, ${holders[1]}
+                    iget-object v0, v0, ${holders[0]}
+                    invoke-static {p0, v0, v1}, $closeTarget
+                    return-void
+                """
+            )
+            streamOwner.interfaces.add(STREAM_INTERFACE)
+            streamOwner.methods.remove(streamClose)
+            streamOwner.methods.add(original)
+            streamOwner.methods.add(guarded)
+            sampleRead.addInstruction(
+                0,
+                "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS->readSample(Ljava/lang/Object;)V"
+            )
+
+            stopVideo.addInstructionsWithLabels(
                 0,
                 """
                     invoke-static { p0, p1 }, $EXTENSION_CLASS->onBeforeStopVideo(Ljava/lang/Object;I)Z
@@ -448,7 +478,7 @@ val crossfadePatch = bytecodePatch(
             dismiss.addInstruction(0, "invoke-static {}, $EXTENSION_CLASS->onQueueDismissed()V")
             watchWhileDismissed.installMiniplayerDismissalHook()
 
-            playNext.addInstructions(
+            playNext.addInstructionsWithLabels(
                 0,
                 """
                     invoke-static { p0 }, $EXTENSION_CLASS->onBeforePlayNext(Ljava/lang/Object;)Z
@@ -742,7 +772,7 @@ val crossfadePatch = bytecodePatch(
 
             // The graph preflights both ABIs: direct collector cleanup (9.15) and inlined post (9.40).
             if (collectorRelease != null) {
-                collectorRelease.addInstructions(
+                collectorRelease.addInstructionsWithLabels(
                     0,
                     """
                         sget-boolean v0, $EXTENSION_CLASS->suppressCwhU:Z

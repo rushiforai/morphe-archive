@@ -5,6 +5,8 @@
  */
 package app.zaxor.patches.zalo
 
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.Method
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -22,6 +24,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -325,16 +329,15 @@ internal val callRecordingPatch = patch {
         var voipProfileField: String? = null
         var endCallMethodName: String? = null
         classDefForEach { cls ->
-            if (voipManagerClass != null) return@classDefForEach
-            val staticGetter = cls.methods.firstOrNull { g ->
+            val staticGetter = cls.methods.singleOrNull { g ->
                 AccessFlags.STATIC.isSet(g.accessFlags) &&
                     g.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
                     g.returnType == cls.type
             } ?: return@classDefForEach
-            val profField = cls.fields.firstOrNull { f ->
+            val profField = cls.fields.singleOrNull { f ->
                 f.type == "Lcom/zing/zalo/control/ContactProfile;"
             } ?: return@classDefForEach
-            val endMethod = cls.methods.firstOrNull { m ->
+            val endMethod = cls.methods.singleOrNull { m ->
                 m.returnType == "V" &&
                     m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Landroid/content/Intent;") &&
                     m.implementation?.instructions?.any { ins ->
@@ -343,6 +346,7 @@ internal val callRecordingPatch = patch {
                     } == true
             }
             if (endMethod != null) {
+                check(voipManagerClass == null) { "Ambiguous VoIP manager" }
                 voipManagerClass = cls.type
                 voipManagerGetter = staticGetter.name
                 voipProfileField = profField.name
@@ -361,17 +365,40 @@ internal val callRecordingPatch = patch {
         bakeStringStub(SMART_CALL_SHIELD, "bakedVoipProfileField", resolvedVoipProf)
         bakeStringStub(SMART_CALL_SHIELD, "bakedEndCallMethod", resolvedEndMethod)
 
-        val callModelGetter = callbackCls.methods.single { it.name == "c" && it.parameterTypes.isEmpty() }
+        val callbackGetter = callbackCls.methods.single {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == callbackCls.type
+        }
+        val callModelGetter = callbackCls.methods.single {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() &&
+                it.returnType.startsWith("L") && it.returnType != "Ljava/lang/String;"
+        }
         val callModel = classDefBy(callModelGetter.returnType)
-        check(callModel.methods.any { it.name == "v" && it.parameterTypes.isEmpty() && it.returnType == "Z" })
-        check(callModel.fields.any { it.type == "J" })
+        val displayName = callModel.methods.singleOrNull(::isPeerDisplayName)
+            ?: error("Call recording: expected one display formatter that reads the peer UID")
+        val nameCode = displayName.implementation!!.instructions.toList()
+        val peerUid = nameCode.filter { it.opcode == Opcode.IGET_WIDE }.map {
+            (it as ReferenceInstruction).reference as FieldReference
+        }.distinct().single { it.definingClass == callModel.type && it.type == "J" }
+        val formatter = nameCode.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.single {
+            it.definingClass == callModel.type && it.returnType == "Ljava/lang/String;" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "I")
+        }
+        val fallback = callModel.methods.single { it.name == formatter.name && it.parameterTypes == formatter.parameterTypes }
+            .implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.distinct().single {
+                it.definingClass == callModel.type && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+            }
+        bakeStringStub(CALL_RECORDER, "bakedCallbackGetter", callbackGetter.name)
+        bakeStringStub(CALL_RECORDER, "bakedModelGetter", callModelGetter.name)
+        bakeStringStub(CALL_RECORDER, "bakedPeerUid", peerUid.name)
+        bakeStringStub(CALL_RECORDER, "bakedDisplayName", displayName.name)
+        bakeStringStub(CALL_RECORDER, "bakedFallbackName", fallback.name)
+        bakeStringStub(CALL_RECORDER, "bakedConnected", callModel.methods.single { isCallFlag(it, 5L) }.name)
+        bakeStringStub(CALL_RECORDER, "bakedVideo", callModel.methods.single { isCallFlag(it, 1L) }.name)
 
         // Structurally resolve & bake Zalo's chat message entity and send-file DI pipeline for RecordingSender.
         val messageType = ZaloVoipAndMessageAnchor.resolveMessageEntityClass()
         val messageCls = mutableClassDefBy(messageType)
-        val setSendState = messageCls.methods.singleOrNull {
-            it.name == "a7" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I")
-        } ?: messageCls.methods.single { m ->
+        val setSendState = messageCls.methods.single { m ->
             m.returnType == "V" &&
                 m.parameterTypes.map(CharSequence::toString) == listOf("I") &&
                 m.implementation?.instructions?.let { insns ->
@@ -383,27 +410,30 @@ internal val callRecordingPatch = patch {
                         insns.none { it.toString().contains("JSONObject") }
                 } == true
         }
-        check(messageCls.fields.any { it.name == "b" && it.type == ZALO_MESSAGE_ID })
-        check(classDefBy(ZALO_MESSAGE_ID).fields.any { it.name == "a" && it.type == "Ljava/lang/String;" })
-
-        val mainAppGet = classDefBy(ZALO_MAIN_APP_CLASS).methods.single {
-            it.name == "a" && it.parameterTypes.size == 1 && it.returnType == "Ljava/lang/Object;"
+        val messageId = messageCls.fields.single { it.type == ZALO_MESSAGE_ID && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        val idCtor = classDefBy(ZALO_MESSAGE_ID).methods.single {
+            it.name == "<init>" && it.parameterList() == List(4) { "Ljava/lang/String;" }
+        }.implementation!!
+        val clientId = idCtor.instructions.filterIsInstance<TwoRegisterInstruction>().single { ins ->
+            ins.opcode == Opcode.IPUT_OBJECT && ins.registerA == idCtor.registerCount - 4 &&
+                ((ins as ReferenceInstruction).reference as FieldReference).type == "Ljava/lang/String;"
         }
+        bakeStringStub(RECORDING_SENDER, "bakedMessageId", messageId.name)
+        bakeStringStub(RECORDING_SENDER, "bakedClientId", ((clientId as ReferenceInstruction).reference as FieldReference).name)
+        val mainAppGet = classDefBy(ZALO_MAIN_APP_CLASS).methods.single {
+            it.parameterTypes.size == 1 && it.returnType == "Ljava/lang/Object;" && !AccessFlags.STATIC.isSet(it.accessFlags)
+        }
+        bakeStringStub(RECORDING_SENDER, "bakedDiGet", mainAppGet.name)
         val kClassType = mainAppGet.parameterTypes.single().toString()
-        var kClassOfType: String? = null
+        val kClassFactories = mutableListOf<Pair<String, String>>()
         val fileInfoCandidates = mutableListOf<String>()
         val queueParamsCandidates = mutableListOf<String>()
-        val useCaseCandidates = mutableListOf<Pair<String, String>>()
 
         classDefForEach { cls ->
-            if (cls.methods.any { m ->
-                    AccessFlags.STATIC.isSet(m.accessFlags) && m.name == "a" &&
-                        m.returnType == kClassType &&
-                        m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Class;")
-                }
-            ) {
-                kClassOfType = cls.type
-            }
+            cls.methods.filter { m ->
+                AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == kClassType &&
+                    m.parameterList() == listOf("Ljava/lang/Class;") && constructs(m, kClassType)
+            }.forEach { kClassFactories += cls.type to it.name }
             if (cls.methods.any { m ->
                     m.name == "<init>" && m.returnType == "V" &&
                         m.parameterTypes.map(CharSequence::toString) == listOf(
@@ -421,28 +451,11 @@ internal val callRecordingPatch = patch {
             ) {
                 queueParamsCandidates += cls.type
             }
-            val factoryField = cls.fields.firstOrNull { it.name == "s" && it.type.startsWith("L") }
-            val queueField = cls.fields.firstOrNull { it.name == "t" && it.type.startsWith("L") }
-            if (factoryField != null && queueField != null) {
-                val factoryCls = classDefByOrNull(factoryField.type)
-                val queueCls = classDefByOrNull(queueField.type)
-                val hasFactoryBuild = factoryCls?.methods?.any { m ->
-                    m.name == "C" && m.returnType == "Ljava/lang/Object;" &&
-                        m.parameterTypes.map(CharSequence::toString) ==
-                            listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;")
-                } == true
-                val queueSend = queueCls?.methods?.singleOrNull { m ->
-                    m.name == "d" && m.returnType == "V" && m.parameterTypes.size == 2 &&
-                        m.parameterTypes[0].toString() == "Ljava/lang/Object;" &&
-                        m.parameterTypes[1].toString().startsWith("L")
-                }
-                if (hasFactoryBuild && queueSend != null) {
-                    useCaseCandidates += cls.type to queueSend.parameterTypes[1].toString()
-                }
-            }
         }
 
-        val resolvedKClassOf = checkNotNull(kClassOfType) { "Kotlin KClass factory for $kClassType not found" }
+        val (resolvedKClassOf, factoryMethod) = kClassFactories.singleOrNull()
+            ?: error("RecordingSender: expected one KClass constructor bridge, got ${kClassFactories.size}")
+        bakeStringStub(RECORDING_SENDER, "bakedKClassMethod", factoryMethod)
         val factoryPairs = mutableListOf<Pair<String, String>>()
         classDefForEach { cls ->
             for (fi in fileInfoCandidates) {
@@ -464,9 +477,27 @@ internal val callRecordingPatch = patch {
                     } == true
                 }
             }
-        val useCasePair = useCaseCandidates.distinct().singleOrNull()
-        if (useCasePair != null) {
-            val (sendFileUseCaseType, sendCallbackType) = useCasePair
+        run {
+            val factories = mutableMapOf<String, String>()
+            classDefForEach { cls ->
+                cls.methods.singleOrNull { isFactoryBuild(it, factoryParamsType) }?.let { factories[cls.type] = it.name }
+            }
+            val found = mutableListOf<List<String>>()
+            classDefForEach { cls ->
+                if (cls.methods.none { constructs(it, factoryParamsType) }) return@classDefForEach
+                val factory = cls.fields.singleOrNull { it.type in factories } ?: return@classDefForEach
+                val (queue, send) = cls.fields.mapNotNull { field ->
+                    classDefByOrNull(field.type)?.methods?.singleOrNull(::isQueueSend)?.let { field to it }
+                }.singleOrNull() ?: return@classDefForEach
+                found += listOf(cls.type, send.parameterTypes[1].toString(), factory.name, queue.name, factories.getValue(factory.type), send.name)
+            }
+            val route = found.singleOrNull()
+                ?: error("RecordingSender: expected one file send route, got ${found.size}")
+            val (sendFileUseCaseType, sendCallbackType, factoryField, queueField, build) = route
+            bakeStringStub(RECORDING_SENDER, "bakedFactoryField", factoryField)
+            bakeStringStub(RECORDING_SENDER, "bakedQueueField", queueField)
+            bakeStringStub(RECORDING_SENDER, "bakedFactoryBuild", build)
+            bakeStringStub(RECORDING_SENDER, "bakedQueueSend", route[5])
             bakeStringStub(RECORDING_SENDER, "bakedKClassOf", descToBinary(resolvedKClassOf))
             bakeStringStub(RECORDING_SENDER, "bakedKClass", descToBinary(kClassType))
             bakeStringStub(RECORDING_SENDER, "bakedSendFileUseCase", descToBinary(sendFileUseCaseType))
@@ -515,7 +546,9 @@ internal val callRecordingPatch = patch {
         registerHooks(PatchId.CALL_RECORDING, makeCall, incoming, callState, videoState,
             serviceDestroy, minimize)
 
-        applyGroupCallRecording()
+        applyGroupCallRecording(classDefBy(resolvedVoipMgr).methods.single {
+            it.name == resolvedEndMethod && it.parameterList() == listOf("Landroid/content/Context;", "Landroid/content/Intent;")
+        })
         // Hot paths (every message / every video frame): crash attribution only, no hit breadcrumb.
         registerTouched(PatchId.CALL_RECORDING, setSendState)
         registerTouched(PatchId.CALL_RECORDING, renderFrame)
@@ -524,7 +557,7 @@ internal val callRecordingPatch = patch {
 }
 
 /** Group call recording: Java audio switch, audio taps, record button on GroupCallActivity, group lifecycle. */
-private fun applyGroupCallRecording() {
+private fun applyGroupCallRecording(endCall: Method) {
     check(LowLatencyOutputFingerprint.matchAll(1..1).size == 1)
     check(OpenSlBlacklistFingerprint.matchAll(1..1).size == 1)
     check(PlayoutInitFingerprint.matchAll(1..1).size == 1)
@@ -546,43 +579,61 @@ private fun applyGroupCallRecording() {
     val groupCallback = GroupCallConfirmedFingerprint.method.definingClass
     check(groupCallback == GroupCallJoinMeetingSuccessFingerprint.method.definingClass)
     check(groupCallback == GroupCallEndFingerprint.method.definingClass)
-    val groupModelType = classDefBy(groupCallback).methods.single {
-        it.name == "a" && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
-    }.returnType
-    check(hasField(groupModelType, "H", "I"))
-    check(hasField(groupModelType, "j", "Ljava/lang/String;"))
-    check(hasField(groupModelType, "J", "Z"))
-
-    var groupCallbackHolderType: String? = null
-    var groupPeerHolderType: String? = null
+    val endCode = endCall.implementation!!.instructions.toList()
+    fun List<Instruction>.fieldsOf(owner: String, opcode: Opcode) = filter { it.opcode == opcode }
+        .map { (it as ReferenceInstruction).reference as FieldReference }.filter { it.definingClass == owner }.distinct()
+    val flag = endCode.fieldsOf(endCall.definingClass, Opcode.SGET_BOOLEAN).single()
+    val holder = endCode.filter { it.opcode == Opcode.SGET_OBJECT }.map {
+        (it as ReferenceInstruction).reference as FieldReference
+    }.single { it.type == groupCallback }
+    val model = endCode.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.distinct().single {
+        it.definingClass == groupCallback && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
+    }
+    val state = classDefBy(model.returnType).methods.single { isCallFlag(it, 5L) }
+        .implementation!!.instructions.toList().fieldsOf(model.returnType, Opcode.IGET).single()
+    val outgoing = GroupCallJoinMeetingSuccessFingerprint.method.implementation!!.instructions.toList()
+        .fieldsOf(model.returnType, Opcode.IGET_BOOLEAN).single()
+    val groupName = endCode.zipWithNext().mapNotNull { (load, call) ->
+        val field = (load as? ReferenceInstruction)?.reference as? FieldReference ?: return@mapNotNull null
+        val target = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        field.takeIf { load.opcode == Opcode.IGET_OBJECT && it.definingClass == model.returnType &&
+            it.type == "Ljava/lang/String;" && target.returnType == it.type &&
+            target.parameterTypes.map(CharSequence::toString) == listOf(it.type, "Z") }
+    }.single()
+    val peers = mutableListOf<Triple<String, String, String>>()
     classDefForEach { cls ->
-        if (cls.fields.any { f -> f.name == "a" && f.type == groupCallback && AccessFlags.STATIC.isSet(f.accessFlags) }) {
-            groupCallbackHolderType = cls.type
-        }
-        val hasSingleton = cls.methods.any { m ->
-            m.name == "a" && m.parameterTypes.isEmpty() && m.returnType == cls.type && AccessFlags.STATIC.isSet(m.accessFlags)
-        }
-        val hasInCall = cls.methods.any { m ->
-            m.name == "b" && m.parameterTypes.isEmpty() && m.returnType == "Z" &&
+        val getters = cls.methods.filter { it.parameterTypes.isEmpty() && it.returnType == cls.type && AccessFlags.STATIC.isSet(it.accessFlags) }
+        if (getters.isEmpty()) return@classDefForEach
+        cls.methods.filter { m ->
+            m.parameterTypes.isEmpty() && m.returnType == "Z" && !AccessFlags.STATIC.isSet(m.accessFlags) &&
                 m.implementation?.instructions?.any { ins ->
                     ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.name == "group_call_peer_is_in_call"
                 } == true
-        }
-        if (hasSingleton && hasInCall) {
-            groupPeerHolderType = cls.type
-        }
+        }.forEach { peers += Triple(cls.type, getters.single().name, it.name) }
     }
-    val resolvedGroupHolder = checkNotNull(groupCallbackHolderType) { "GroupCallback holder for $groupCallback not found" }
-    val resolvedGroupPeerHolder = checkNotNull(groupPeerHolderType) { "GroupCallPeerJNI in-call holder not found" }
-    bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupCallbackHolder", resolvedGroupHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
-    bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupPeerHolder", resolvedGroupPeerHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
+    val (peer, getter, inCall) = peers.single()
+    fun binary(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
+    fun bind(name: String, value: String) = bakeStringStub(GROUP_CALL_RECORDER, name, value)
+    bind("bakedGroupFlagClass", binary(flag.definingClass))
+    bind("bakedGroupFlag", flag.name)
+    bind("bakedGroupCallbackHolder", binary(holder.definingClass))
+    bind("bakedGroupCallbackField", holder.name)
+    bind("bakedGroupModel", model.name)
+    bind("bakedGroupState", state.name)
+    bind("bakedGroupName", groupName.name)
+    bind("bakedGroupOutgoing", outgoing.name)
+    bind("bakedGroupPeerHolder", binary(peer))
+    bind("bakedGroupPeerGetter", getter)
+    bind("bakedGroupPeerInCall", inCall)
 
     // Structurally resolve GroupInfo singleton holder + groupName / groupId fields (zero R8 pins).
-    var groupInfoType: String? = null
-    var groupInfoNameField: String? = null
-    var groupInfoIdField: String? = null
+    val infoCandidates = mutableSetOf<Triple<String, String, String>>()
+    val infoHolders = mutableMapOf<String, MutableList<Pair<String, String>>>()
     classDefForEach { cls ->
-        if (groupInfoType != null) return@classDefForEach
+        cls.fields.filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            AccessFlags.FINAL.isSet(it.accessFlags) && it.type.startsWith("L") }.forEach {
+            infoHolders.getOrPut(it.type) { mutableListOf() }.add(cls.type to it.name)
+        }
         for (m in cls.methods) {
             val insns = m.implementation?.instructions?.toList() ?: continue
             var foundId: String? = null
@@ -599,31 +650,16 @@ private fun applyGroupCallRecording() {
                 }
             }
             if (foundId != null && foundName != null) {
-                groupInfoType = cls.type
-                groupInfoIdField = foundId
-                groupInfoNameField = foundName
-                break
+                infoCandidates += Triple(cls.type, foundName, foundId)
             }
         }
     }
-    if (groupInfoType != null) {
-        var groupInfoHolderType: String? = null
-        classDefForEach { cls ->
-            if (groupInfoHolderType != null) return@classDefForEach
-            if (cls.fields.any { f -> f.name == "a" && f.type == groupInfoType && AccessFlags.STATIC.isSet(f.accessFlags) }) {
-                groupInfoHolderType = cls.type
-            }
-        }
-        val resolvedGroupInfoHolder = groupInfoHolderType
-        val resolvedGroupNameField = groupInfoNameField
-        val resolvedGroupIdField = groupInfoIdField
-        if (resolvedGroupInfoHolder != null && resolvedGroupNameField != null && resolvedGroupIdField != null) {
-            bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupInfoHolder",
-                resolvedGroupInfoHolder.removePrefix("L").removeSuffix(";").replace('/', '.'))
-            bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupInfoNameField", resolvedGroupNameField)
-            bakeStringStub(GROUP_CALL_RECORDER, "bakedGroupInfoIdField", resolvedGroupIdField)
-        }
-    }
+    val (infoType, nameField, idField) = infoCandidates.single { infoHolders[it.first]?.size == 1 }
+    val (infoOwner, infoField) = infoHolders.getValue(infoType).single()
+    bind("bakedGroupInfoHolder", binary(infoOwner))
+    bind("bakedGroupInfoField", infoField)
+    bind("bakedGroupInfoNameField", nameField)
+    bind("bakedGroupInfoIdField", idField)
 
     check(hasField(AUDIO_TRACK, "byteBuffer", BYTE_BUFFER))
     check(hasField(AUDIO_RECORD, "byteBuffer", BYTE_BUFFER))
@@ -737,4 +773,49 @@ private fun applyGroupCallRecording() {
     // Audio threads (every 10 ms): crash attribution only, no hit breadcrumb.
     registerTouched(PatchId.CALL_RECORDING, trackRun)
     registerTouched(PatchId.CALL_RECORDING, recordRun)
+}
+
+private fun Method.parameterList() = parameterTypes.map(CharSequence::toString)
+
+internal fun isFactoryBuild(method: Method, paramsType: String) =
+    method.returnType == "Ljava/lang/Object;" &&
+        method.parameterList() == listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;") &&
+        method.implementation?.instructions?.any {
+            it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == paramsType
+        } == true
+
+internal fun constructs(method: Method, type: String) =
+    method.implementation?.instructions?.any {
+        it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == type
+    } == true
+
+internal fun isQueueSend(method: Method) =
+    !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterList().let {
+        it.size == 2 && it[0] == "Ljava/lang/Object;" && it[1].startsWith("L")
+    }
+
+/** A no-argument flag comparing one call-model integer to an enum value. */
+internal fun isCallFlag(method: Method, value: Long): Boolean {
+    if (method.returnType != "Z" || method.parameterTypes.isNotEmpty() || AccessFlags.STATIC.isSet(method.accessFlags)) return false
+    val code = method.implementation?.instructions?.toList() ?: return false
+    if (code.size !in 6..7 || code[0].opcode != Opcode.IGET || code[2].opcode != Opcode.IF_NE) return false
+    if ((code[1] as? WideLiteralInstruction)?.wideLiteral != value) return false
+    return code.drop(3).map { it.opcode } == (if (code.size == 7) listOf(Opcode.CONST_4) else emptyList()) +
+        listOf(Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN) &&
+        (code[code.lastIndex - 1] as? WideLiteralInstruction)?.wideLiteral == 0L
+}
+
+/** Other Context-to-string methods format call duration and status without reading the peer UID. */
+internal fun isPeerDisplayName(method: Method): Boolean {
+    if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Ljava/lang/String;" ||
+        method.parameterList() != listOf("Landroid/content/Context;")) return false
+    val code = method.implementation?.instructions ?: return false
+    return code.any {
+        val field = (it as? ReferenceInstruction)?.reference as? FieldReference
+        it.opcode == Opcode.IGET_WIDE && field?.definingClass == method.definingClass && field.type == "J"
+    } && code.any {
+        val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == method.definingClass && ref.returnType == method.returnType &&
+            ref.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "I")
+    }
 }

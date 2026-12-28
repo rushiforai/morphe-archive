@@ -55,7 +55,8 @@ final class SettingsCatalog {
                 "gps_use_only_one_of_the " +
                 "gps_speed_calibration_km_h gps_speed_calibration_add"),
         new Page("driving", "waze_config", "tune",
-                "alert_distances camera_alerts camera_sound_even_when_not_speeding running_in_the_background " +
+                "alert_distances camera_alerts camera_sound_even_when_not_speeding " +
+                "permanent_hazard_alerts permanent_hazard_sound_on_familiar_routes running_in_the_background " +
                 "keep_waze_running_longer_in_the_background keep_running_for close_waze_after_arriving " +
                 "close_after privacy block_ads block_analytics_and_crash_reports alert_distance_police " +
                 "alert_distance_speed_cameras alert_distance_hazards alert_distance_crashes " +

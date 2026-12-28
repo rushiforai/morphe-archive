@@ -137,6 +137,15 @@ public final class ReadingLattice {
         "info", "in", "io", "jp", "kr", "me", "moe", "net", "org", "uk", "us", "xyz"
     ));
 
+    private static final Set<String> READABLE_STEM_FILE_EXTENSIONS = new HashSet<>(Arrays.asList(
+        "aab", "aac", "apk", "avi", "avif", "bak", "bash", "bat", "bin", "bmp", "bz2", "cc", "cfg", "cjs", "class", "cmd", "conf", "cpp", "crt", "cs", "css", "csv", "cxx", "dart", "db", "deb", "dex", "diff", "dll", "dmg", "doc", "docx", "env", "epub", "exe", "fbx", "flac", "gif", "gradle", "gz", "heic", "hpp", "htm", "html", "ico", "img", "ini", "ipa", "ipynb", "iso", "jar", "java", "jpeg", "jpg", "js", "json", "jsx", "key", "kt", "kts", "lock", "log", "lua", "md", "mjs", "mkv", "mov", "msi", "obj", "ogg", "opus", "otf", "patch", "pdf", "pem", "php", "pl", "pm", "png", "ppt", "pptx", "ps1", "psd", "pub", "py", "rar", "rb", "rs", "rtf", "scala", "scss", "sh", "sql", "sqlite", "srt", "stl", "svelte", "svg", "swift", "tar", "tex", "tif", "tiff", "tmp", "toml", "ts", "tsv", "tsx", "ttf", "txt", "vue", "war", "wasm", "wav", "webm", "webp", "wmv", "woff", "xls", "xlsx", "xml", "xz", "yaml", "yml", "zig", "zip", "zsh", "zst"));
+    private static final int MAX_READABLE_DOMAIN_STEM = 16;
+
+    static boolean isKnownReadableStemSuffix(String s) {
+        return DOMAIN_SUFFIXES.contains(s)
+            || READABLE_STEM_FILE_EXTENSIONS.contains(s) || DIGIT_EXTENSIONS.contains(s);
+    }
+
     /** Extensions with a digit in them: a particle right after one is Japanese (song.mp3を). */
     private static final Set<String> DIGIT_EXTENSIONS = new HashSet<>(Arrays.asList(
         "3g2", "3gp", "3mf", "7z", "bz2", "db3", "f4v", "h264", "h265", "jp2", "m2ts", "m3u", "m3u8", "m4a", "m4b",
@@ -685,7 +694,10 @@ public final class ReadingLattice {
             Lexeme lx = lexemes[p];
             int to = lx.forcedEnd;
             if (to < 0 && followsDomainDot(unit, sk)) {
-                int suffix = dotSuffixEnd(prepared, learning, units, unit, pending);
+                LatticeNode word = node.previous;
+                int suffix = word != null && endsJapanese(word)
+                    ? readableStemSuffixEnd(prepared, units, unit, pending)
+                    : dotSuffixEnd(prepared, learning, units, unit, pending);
                 if (suffix > p) to = suffix;
             }
             if (to > p) {
@@ -705,7 +717,7 @@ public final class ReadingLattice {
                 offerEdge(node, sk, new LatticeEdge(p, lx.domainEnd, true, "", false, false, false, false),
                     KNOWN_ENGLISH_COST + READABLE_DOMAIN_LETTER_COST * letterCount);
             }
-            if (keepsHalfWidthSymbol(unit, sk)) {
+            if (keepsHalfWidthSymbol(unit, sk, node)) {
                 offerEdge(node, sk, new LatticeEdge(p, p + 1, true, "", false, false, false, false), 0.0);
                 return;
             }
@@ -716,17 +728,28 @@ public final class ReadingLattice {
             for (WeightedEdge we : english) offerEdge(node, sk, we.edge, we.cost);
         }
 
+        /** After Japanese, an English word that reads as Japanese too (yo, no, kana): the end of a sentence. */
+        private boolean endsJapanese(LatticeNode node) {
+            if (node == null || node.edge == null || !node.edge.english) return false;
+            LatticeNode before = node.previous;
+            if (before == null || before.edge == null || before.edge.english || before.edge.neutral
+                || before.edge.end <= before.edge.start) return false;
+            String w = text.substring(node.edge.start, node.edge.end);
+            return !w.isEmpty() && Chars.allAsciiLower(w) && isReadableName(w);
+        }
+
         private boolean followsDomainDot(int unit, int sk) {
             boolean prevEn = (sk & 16) != 0;
             return unit > 0 && englishLevel && !kanaInput && ".".equals(units.get(unit - 1).raw) && prevEn;
         }
 
-        private boolean keepsHalfWidthSymbol(int unit, int sk) {
+        private boolean keepsHalfWidthSymbol(int unit, int sk, LatticeNode word) {
             boolean allEn = (sk & 8) != 0;
             boolean prevEn = (sk & 16) != 0;
             if (unit < 0 || kanaInput || !isAsciiSymbol(units.get(unit)) || !prevEn) return false;
             boolean cond = allEn || (".".equals(units.get(unit).raw)
-                && dotSuffixEnd(prepared, learning, units, unit + 1, pending) > unit + 1);
+                && (endsJapanese(word) ? readableStemSuffixEnd(prepared, units, unit + 1, pending)
+                    : dotSuffixEnd(prepared, learning, units, unit + 1, pending)) > unit + 1);
             return cond && keepsPunctuationAfterEnglish(units, unit, pending, punctuateAfterEnglish);
         }
 
@@ -1268,7 +1291,10 @@ public final class ReadingLattice {
         if (words.isKnownEnglishWord(learning, stem) && !words.isLowercaseJapaneseProperNoun(learning, stem)) {
             return -1;
         }
-        int suffix = dotSuffixEnd(prepared, learning, units, dot + 1, pending);
+        boolean readableStem = isReadableName(Chars.toLowerAscii(stem));
+        if (readableStem && stem.length() > MAX_READABLE_DOMAIN_STEM) return -1;
+        int suffix = readableStem || stem.length() > MAX_READABLE_DOMAIN_STEM ? readableStemSuffixEnd(prepared, units, dot + 1, pending)
+            : dotSuffixEnd(prepared, learning, units, dot + 1, pending);
         return (suffix > afterDotOffset && afterDotOffset < full.length() && !Chars.isAsciiDigit(full.charAt(afterDotOffset)))
             ? suffix : -1;
     }
@@ -1303,6 +1329,39 @@ public final class ReadingLattice {
             String rest = label.substring(k);
             for (String p : TRAILING_PARTICLES) {
                 if (rest.startsWith(p) && (rest.length() == p.length() || isReadableName(rest.substring(p.length())))) return k;
+            }
+        }
+        return -1;
+    }
+
+    /** After a stem that reads as Japanese only a real domain or extension makes a name. */
+    private int readableStemSuffixEnd(Prepared prepared, List<RomajiDetector.CompositionUnit> units, int start, String pending) {
+        int n = units.size();
+        int end = suffixPartsEnd(units, start);
+        while (end + 1 < n && (".".equals(units.get(end).raw) || "/".equals(units.get(end).raw) || "-".equals(units.get(end).raw))
+            && isSuffixPart(units.get(end + 1))) {
+            end = suffixPartsEnd(units, end + 1);
+        }
+        String lower = Chars.toLowerAscii(prepared.rawRange(start, end) + (end == n ? pending : ""));
+        int rawEnd = prepared.rawOffsets[end] + (end == n ? pending.length() : 0);
+        int slash = lower.indexOf('/');
+        String host = slash < 0 ? lower : lower.substring(0, slash);
+        String[] labels = host.split("\\.", -1);
+        if (labels.length > 3) return -1;
+        for (int i = 0; i + 1 < labels.length; i++) {
+            if (labels[i].isEmpty() || labels[i].length() > 12) return -1;
+        }
+        String last = labels[labels.length - 1];
+        if (isKnownReadableStemSuffix(last)) return rawEnd;
+        if (slash >= 0) return -1;
+        if (isReadableName(last)) return -1;  // netto is ねっと, not .net + と
+        for (int k = Math.min(7, last.length() - 1); k >= 2; k--) {
+            if (!isKnownReadableStemSuffix(last.substring(0, k))) continue;
+            String rest = last.substring(k);
+            for (String p : TRAILING_PARTICLES) {
+                if (rest.startsWith(p) && (rest.length() == p.length() || isReadableName(rest.substring(p.length())))) {
+                    return prepared.rawOffsets[start] + host.length() - last.length() + k;
+                }
             }
         }
         return -1;

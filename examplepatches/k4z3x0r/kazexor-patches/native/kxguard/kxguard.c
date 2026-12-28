@@ -4,7 +4,7 @@
  */
 /*
  * native/kxguard/kxguard.c
- * Clean-room KazeXor Guard Engine (libkxguard.so) for Android API 26+ (AArch64 / 16 KB ELF).
+ * Independent KazeXor Guard Engine (libkxguard.so) for Android API 26+ (AArch64 / 16 KB ELF).
  *
  * Keeps non-root re-signed host builds alive without touching DRM/Widevine L1:
  * - Zero third-party inline hooking libraries.
@@ -375,11 +375,25 @@ typedef struct {
     int         is_near;
 } kx_hook_job_t;
 
-static int kx_prepare_hook_slot(kx_hook_job_t *job, uint8_t *slot_ptr) {
+static int kx_ensure_target_readable(const void *addr, size_t len, size_t page_sz) {
+    const uintptr_t start = (uintptr_t)addr;
+    const uintptr_t page_start = start & ~(page_sz - 1u);
+    const uintptr_t page_end = (start + len + page_sz - 1u) & ~(page_sz - 1u);
+    const size_t span = page_end - page_start;
+    return mprotect((void *)page_start, span, KX_PROT_READ | KX_PROT_EXEC) == 0;
+}
+
+static int kx_prepare_hook_slot(kx_hook_job_t *job, uint8_t *slot_ptr, size_t page_sz) {
     uint32_t *target = (uint32_t *)job->target;
     const uint64_t target_va = (uint64_t)(uintptr_t)target;
     const uint64_t bridge_va = (uint64_t)(uintptr_t)slot_ptr;
     const uint64_t tramp_va  = bridge_va + 0x20u;
+
+    /* 0. Android 10 (API 29) maps libc .text as Execute-Only Memory (XOM).
+     * Ensure target prologue bytes are readable (RX) before inspecting them. */
+    if (!kx_ensure_target_readable(job->target, 16u, page_sz)) {
+        return 0;
+    }
 
     /* 1. Build incoming bridge at slot+0x00 (BTI c -> LDR x16 -> BR x16 -> handler). */
     kx_a64_emitter_t br;
@@ -518,7 +532,7 @@ int JNI_OnLoad(void *vm, void *reserved) {
         if (jobs[i].target == NULL) {
             continue;
         }
-        prepared[i] = kx_prepare_hook_slot(&jobs[i], slab + (i * KX_SLOT_BYTES));
+        prepared[i] = kx_prepare_hook_slot(&jobs[i], slab + (i * KX_SLOT_BYTES), page_sz);
     }
 
     /* Strictly flip trampoline slab RW -> RX BEFORE any libc detour becomes live. */

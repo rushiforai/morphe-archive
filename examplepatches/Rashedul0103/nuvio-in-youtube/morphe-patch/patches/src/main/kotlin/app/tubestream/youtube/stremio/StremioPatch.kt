@@ -22,7 +22,16 @@ internal val stremioResourcePatch = resourcePatch(
                 ?: return@use
             val doc = appNode.ownerDocument
 
-            fun addActivity(className: String, configChanges: String, theme: String, pip: Boolean = false) {
+            fun addActivity(
+                className: String,
+                configChanges: String,
+                theme: String,
+                pip: Boolean = false,
+                exported: Boolean = false,
+                excludeFromRecents: Boolean = false,
+                noHistory: Boolean = false,
+                taskAffinity: String? = null
+            ) {
                 val exists = (0 until appNode.childNodes.length).any { idx ->
                     val node = appNode.childNodes.item(idx)
                     node.attributes?.getNamedItem("android:name")?.nodeValue == className
@@ -31,11 +40,14 @@ internal val stremioResourcePatch = resourcePatch(
 
                 val activity = doc.createElement("activity")
                 activity.setAttribute("android:name", className)
-                activity.setAttribute("android:exported", "false")
+                activity.setAttribute("android:exported", if (exported) "true" else "false")
                 activity.setAttribute("android:hardwareAccelerated", "true")
                 activity.setAttribute("android:configChanges", configChanges)
                 activity.setAttribute("android:theme", theme)
                 if (pip) activity.setAttribute("android:supportsPictureInPicture", "true")
+                if (excludeFromRecents) activity.setAttribute("android:excludeFromRecents", "true")
+                if (noHistory) activity.setAttribute("android:noHistory", "true")
+                if (taskAffinity != null) activity.setAttribute("android:taskAffinity", taskAffinity)
                 appNode.appendChild(activity)
             }
 
@@ -49,6 +61,15 @@ internal val stremioResourcePatch = resourcePatch(
                 "orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode",
                 "@android:style/Theme.Black.NoTitleBar.Fullscreen",
                 pip = true
+            )
+            addActivity(
+                "app.tubestream.extension.stremio.TubeStreamShortcutActivity",
+                "orientation|screenSize|keyboardHidden|uiMode",
+                "@android:style/Theme.Translucent.NoTitleBar",
+                exported = true,
+                excludeFromRecents = true,
+                noHistory = true,
+                taskAffinity = ""
             )
         }
 
@@ -64,7 +85,7 @@ internal val stremioResourcePatch = resourcePatch(
                 el.textContent = value
                 resources.appendChild(el)
             }
-            addString("tubestream_tab_label", "Stremio")
+            addString("tubestream_tab_label", "TubeStream")
             addString("tubestream_addon_error", "Addon unavailable. YouTube playback is unaffected.")
         }
     }
@@ -72,8 +93,8 @@ internal val stremioResourcePatch = resourcePatch(
 
 @Suppress("unused")
 val stremioIntegrationPatch = bytecodePatch(
-    name = "Stremio inside YouTube",
-    description = "Stremio addon browser with Nuvio UI, Media3 ExoPlayer, caching, and backup/restore.",
+    name = "TubeStream inside YouTube",
+    description = "Stremio addon browser with TubeStream UI, Media3 ExoPlayer, caching, and backup/restore.",
     default = true
 ) {
     compatibleWith(

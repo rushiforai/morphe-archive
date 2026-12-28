@@ -152,4 +152,69 @@ public class LocketAccountFilesTest {
         assertEquals("UID:abc", LocketAccounts.label(entry));
         assertEquals("Work", LocketAccounts.label(entry.put("nickname", "Work")));
     }
+
+    @Test
+    void onlyOtherSignedInAccountsAreOfferedOnTheWelcomeScreen() throws Exception {
+        JSONObject index = files.index();
+        JSONObject signedIn = LocketAccounts.add(index).put("uid", "u1");
+        LocketAccounts.add(index);
+        JSONObject open = LocketAccounts.add(index).put("uid", "u2");
+        index.put("active", open.getString("id"));
+        assertEquals(java.util.Collections.singletonList(signedIn), LocketAccounts.savedLogins(index));
+    }
+
+    @Test
+    void addingAnAccountOpensTheChosenFlowOnly() {
+        assertEquals("in", LocketAccountWelcome.pick(LocketAccountWelcome.START_LOG_IN, "in", "up"));
+        assertEquals("up", LocketAccountWelcome.pick(LocketAccountWelcome.START_REGISTER, "in", "up"));
+        assertEquals(null, LocketAccountWelcome.pick(null, "in", "up"));
+    }
+
+    @Test
+    void aCancelledSignUpIsReusedButASavedLoginNeverIs() throws Exception {
+        JSONObject index = files.index();
+        JSONObject active = LocketAccounts.add(index);
+        JSONObject saved = LocketAccounts.add(index).put("uid", "u1");
+        index.put("active", active.getString("id"));
+        JSONObject fresh = LocketAccounts.unused(index);
+        assertFalse(fresh == active || fresh == saved);
+        assertEquals(fresh, LocketAccounts.unused(index));
+        assertEquals(3, index.getJSONArray("accounts").length());
+    }
+
+    @Test
+    void collidingFilesAndDirectoriesMergeCleanlyOnRetry() throws Exception {
+        put("locket_accounts/a1/shared_prefs/auth.xml", "stale");
+        put("locket_accounts/a1/files/datastore/kept.pb", "kept");
+        put("locket_accounts/a1/files/datastore/sub/item.pb", "stale-item");
+        put("files/datastore/sub/item.pb", "fresh-item");
+        put("files/datastore/new.pb", "new-item");
+        put("locket_accounts/a1/databases/firestore/child", "old-dir-entry");
+
+        files.requestSwitch("a1", "a2");
+        assertTrue(files.applyPending());
+
+        assertEquals("first", get("locket_accounts/a1/shared_prefs/auth.xml"));
+        assertEquals("kept", get("locket_accounts/a1/files/datastore/kept.pb"));
+        assertEquals("first-widget", get("locket_accounts/a1/files/datastore/widget.pb"));
+        assertEquals("fresh-item", get("locket_accounts/a1/files/datastore/sub/item.pb"));
+        assertEquals("new-item", get("locket_accounts/a1/files/datastore/new.pb"));
+        assertEquals("first-db", get("locket_accounts/a1/databases/firestore"));
+        assertFalse(new File(data, "files/datastore").exists());
+        assertFalse(new File(data, "shared_prefs/auth.xml").exists());
+        assertFalse(new File(data, "databases/firestore").exists());
+        assertEquals("settings", get("shared_prefs/morphe_extra.xml"));
+        assertEquals("lut", get("files/locket_luts/a.cube"));
+    }
+
+    @Test
+    void collidingDirectoryReplacesExistingFileOnRetry() throws Exception {
+        put("locket_accounts/a1/files/datastore", "stale-file");
+
+        files.requestSwitch("a1", "a2");
+        assertTrue(files.applyPending());
+
+        assertEquals("first-widget", get("locket_accounts/a1/files/datastore/widget.pb"));
+        assertFalse(new File(data, "files/datastore").exists());
+    }
 }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosStorageHygieneEngine.java
-// Java / Android API 26+ / Scoped-Storage 3-Zone SHA-256 Duplicate, Heavy-Video & Aging-Screenshot Cleaner with API 30+ System Trash
+// Java / Android API 26+ / Scoped-Storage SHA-256 Duplicate, Heavy-Video & Aging-Screenshot Cleaner with API 30+ System Trash
 
 package app.zaxor.extension.photos;
 
@@ -157,78 +157,26 @@ public final class PhotosStorageHygieneEngine {
         }
     }
 
-    private static String computeThreeZoneStreamHash(ContentResolver cr, Uri uri, long expectedSize) {
-        if (cr == null || uri == null || expectedSize <= 0L) return "";
-        // Fast seekable FileChannel path (Head + Mid + Tail 4 KB) avoids reading multi-MB files
-        if (expectedSize > FULL_STREAM_THRESHOLD) {
-            try (AssetFileDescriptor afd = cr.openAssetFileDescriptor(uri, "r")) {
-                if (afd != null && afd.getDeclaredLength() >= expectedSize && afd.getStartOffset() == 0L) {
-                    try (FileInputStream fis = afd.createInputStream()) {
-                        FileChannel ch = fis.getChannel();
-                        long actualSize = ch.size();
-                        if (actualSize >= FULL_STREAM_THRESHOLD) {
-                            MessageDigest md = MessageDigest.getInstance("SHA-256");
-                            ByteBuffer buf = ByteBuffer.allocate(ZONE_SAMPLE_BYTES);
-                            readZone(ch, 0L, buf, md);
-                            long midPos = Math.max(ZONE_SAMPLE_BYTES, (actualSize - ZONE_SAMPLE_BYTES) / 2L);
-                            readZone(ch, midPos, buf, md);
-                            readZone(ch, actualSize - ZONE_SAMPLE_BYTES, buf, md);
-                            updateLongBE(md, actualSize);
-                            return toHex(md.digest());
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
+    // Size is only a prefilter. Sample matches alone must never mark a file for trash.
+    static String exactStreamHash(InputStream in, long expectedSize) throws Exception {
+        if (in == null || expectedSize <= 0) return "";
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] block = new byte[65536];
+        long total = 0;
+        int n;
+        while ((n = in.read(block)) != -1) {
+            if (n == 0 || n > expectedSize - total || Thread.currentThread().isInterrupted()) return "";
+            digest.update(block, 0, n);
+            total += n;
         }
-        // Fallback: streaming Head + Tail rolling buffer + total byte count
-        try (InputStream in = cr.openInputStream(uri)) {
-            if (in == null) return "";
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] buf = new byte[8192];
-            long total = 0L;
-            byte[] tailRing = new byte[ZONE_SAMPLE_BYTES];
-            int tailLen = 0;
-            int n;
-            while ((n = in.read(buf)) != -1) {
-                if (n == 0) continue;
-                if (total < ZONE_SAMPLE_BYTES) {
-                    int headTake = (int) Math.min(n, ZONE_SAMPLE_BYTES - total);
-                    md.update(buf, 0, headTake);
-                }
-                if (n >= ZONE_SAMPLE_BYTES) {
-                    System.arraycopy(buf, n - ZONE_SAMPLE_BYTES, tailRing, 0, ZONE_SAMPLE_BYTES);
-                    tailLen = ZONE_SAMPLE_BYTES;
-                } else {
-                    int keep = Math.min(tailLen, ZONE_SAMPLE_BYTES - n);
-                    if (keep > 0) {
-                        System.arraycopy(tailRing, tailLen - keep, tailRing, 0, keep);
-                    }
-                    System.arraycopy(buf, 0, tailRing, keep, n);
-                    tailLen = keep + n;
-                }
-                total += n;
-            }
-            if (tailLen > 0) {
-                md.update(tailRing, 0, tailLen);
-            }
-            updateLongBE(md, total > 0L ? total : expectedSize);
-            return toHex(md.digest());
-        } catch (Throwable ignored) {
-            return "";
-        }
+        return total == expectedSize ? toHex(digest.digest()) : "";
     }
 
-    private static void readZone(FileChannel ch, long offset, ByteBuffer buf, MessageDigest md) throws Exception {
-        buf.clear();
-        ch.position(offset);
-        while (buf.hasRemaining()) {
-            int r = ch.read(buf);
-            if (r <= 0) break;
-        }
-        buf.flip();
-        if (buf.hasRemaining()) {
-            md.update(buf);
+    private static String exactMediaHash(ContentResolver cr, Uri uri, long expectedSize) {
+        try (InputStream in = cr.openInputStream(uri)) {
+            return exactStreamHash(in, expectedSize);
+        } catch (Exception unavailable) {
+            return "";
         }
     }
 
@@ -362,7 +310,7 @@ public final class PhotosStorageHygieneEngine {
         for (List<MediaCandidate> bucket : prelimBySize.values()) {
             if (bucket.size() < 2) continue;
             for (MediaCandidate raw : bucket) {
-                String fp = computeThreeZoneStreamHash(cr, raw.uri, raw.sizeBytes);
+                String fp = exactMediaHash(cr, raw.uri, raw.sizeBytes);
                 if (!fp.isEmpty()) {
                     hashed.add(new MediaCandidate(raw.id, raw.uri, raw.displayName, raw.folderName,
                             raw.sizeBytes, raw.dateModifiedSec, 0L, fp));
@@ -828,8 +776,20 @@ public final class PhotosStorageHygieneEngine {
                     Toast.LENGTH_LONG).show();
             return false;
         }
-        List<Uri> bounded = uris.size() > MAX_TRASH_BATCH ? uris.subList(0, MAX_TRASH_BATCH) : uris;
-        return Api30MediaTrash.launch(activity, bounded);
+        int left = leftOutOfTrashBatch(uris.size());
+        boolean asked = Api30MediaTrash.launch(activity, left > 0 ? uris.subList(0, MAX_TRASH_BATCH) : uris);
+        if (asked && left > 0) {
+            Toast.makeText(activity,
+                    PhotosI18n.t("Trashing " + MAX_TRASH_BATCH + " items this time. " + left + " are left, so run the cleaner again.",
+                            "Lần này chuyển " + MAX_TRASH_BATCH + " mục vào Thùng rác. Còn " + left + " mục, hãy chạy dọn lại."),
+                    Toast.LENGTH_LONG).show();
+        }
+        return asked;
+    }
+
+    /** One system prompt takes a limited list; the caller's count may be larger, so the rest must be announced. */
+    static int leftOutOfTrashBatch(int requested) {
+        return Math.max(0, requested - MAX_TRASH_BATCH);
     }
 
     private static final class Api30MediaTrash {
@@ -868,8 +828,8 @@ public final class PhotosStorageHygieneEngine {
         boolean visualPreview = PhotosSettings.isHygieneVisualPreviewEnabled();
         String previewTag = visualPreview ? PhotosI18n.t("ON", "BẬT") : PhotosI18n.t("OFF", "TẮT");
         String[] modes = {
-                PhotosI18n.t("1. Exact Duplicate Photos (3-Zone SHA-256 · Full Gallery)",
-                        "1. Quét ảnh trùng lặp (SHA-256 3 vùng · Toàn bộ thư viện)"),
+                PhotosI18n.t("1. Exact Duplicate Photos (SHA-256 · Full Gallery)",
+                        "1. Quét ảnh trùng lặp (SHA-256 · Toàn bộ thư viện)"),
                 PhotosI18n.t("2. Similar Burst & Blurry Photos (Offline dHash + Sharpness)",
                         "2. Tìm ảnh na ná, chụp liên thanh & ảnh mờ (dHash ngoại tuyến)"),
                 PhotosI18n.t("3. Heavy Videos (>= 100 MB · Largest First)",
@@ -883,14 +843,18 @@ public final class PhotosStorageHygieneEngine {
                 PhotosI18n.t("7. Auto-Expire Screenshots Rule (Current: " + expireTag + ")",
                         "7. Hẹn tự nhắc dọn Ảnh chụp màn hình cũ (Hiện tại: " + expireTag + ")"),
                 PhotosI18n.t("8. Image Previews & Select All in Hygiene Lists (Current: " + previewTag + ")",
-                        "8. Xem trước ảnh nhỏ & Chọn tất cả trong danh sách dọn (Hiện tại: " + previewTag + ")")
+                        "8. Xem trước ảnh nhỏ & Chọn tất cả trong danh sách dọn (Hiện tại: " + previewTag + ")"),
+                PhotosI18n.t("9. Local space preview", "9. Dung lượng trên máy"),
+                PhotosI18n.t("10. Review rotated photos", "10. Xem ảnh có thông tin xoay")
         };
         PhotosAuroraModal.showActions(activity,
                 PhotosI18n.t("Storage Hygiene & Trash Studio", "Dọn rác thư viện & Thùng rác"),
                 PhotosI18n.t("Offline SHA-256, dHash blur, ~2.jpg & auto-expire sweeper",
                         "Quét trùng SHA-256, ảnh mờ, bản sao ~2.jpg & ảnh màn hình hết hạn"),
                 modes, which -> {
-                    if (which == 5) {
+                    if (which == 8 || which == 9) {
+                        PhotosLocalMediaReview.open(activity, which == 9);
+                    } else if (which == 5) {
                         runEditCloneScanAsync(activity);
                     } else if (which == 6) {
                         openAutoExpireRuleSheet(activity);
@@ -1286,10 +1250,11 @@ public final class PhotosStorageHygieneEngine {
                 android.graphics.BitmapFactory.decodeStream(is, null, bounds);
             }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            if (reqPx <= 0) return null;
             int sample = 1;
             int halfW = bounds.outWidth / 2;
             int halfH = bounds.outHeight / 2;
-            while ((halfW / sample) >= reqPx && (halfH / sample) >= reqPx) {
+            while ((halfW / sample) >= reqPx || (halfH / sample) >= reqPx) {
                 sample *= 2;
             }
             android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();

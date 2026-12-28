@@ -40,6 +40,10 @@ public final class ProgrammableNgController {
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Object, Set<Integer>> MODERN_SHARED_RESPONSE_MATCHES =
             Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Map<Integer, Integer>> STORM_FLAGS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Long> RESPONSE_THREAD_IDS =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Object, String> RESPONSE_BOARDS =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<String, ProgrammableNgScript.Input> THREAD_METADATA =
@@ -87,6 +91,8 @@ public final class ProgrammableNgController {
             enabled = false;
             report("設定読込", error);
         }
+        StormNg.reload(current);
+        STORM_FLAGS.clear();
         LEGACY_RESPONSE_MATCHES.clear();
         LEGACY_SHARED_RESPONSE_MATCHES.clear();
         MODERN_RESPONSE_MATCHES.clear();
@@ -164,6 +170,7 @@ public final class ProgrammableNgController {
         button.setOnClickListener(view -> ProgrammableNgDialog.show(activity));
         parent.addView(button);
         F9NgUpdates.addSettings(parent,activity);
+        StormNg.addSettings(parent, activity);
         Button shared = new Button(activity);shared.setText("オンライン共有NG（開発中）");
         SettingsSection.searchForm(shared,()->SharedNg.settingsForm(activity),label->SharedNg.settings(activity,label));
         shared.setOnClickListener(view -> SharedNg.settings(activity));parent.addView(shared);
@@ -182,8 +189,8 @@ public final class ProgrammableNgController {
         ArrayList<ProgrammableNgScript.Input> inputs = new ArrayList<>(values.size());
         for (Object value : values) inputs.add(threadInput(value, board));
         lastTitles = inputs;
-        if ((!enabled && !SharedNg.enabled()) || values.isEmpty()) return result;
-        boolean[] matches = evaluateBodies(inputs);
+        if ((!enabled && !SharedNg.enabled() && !StormNg.enabled(true)) || values.isEmpty()) return result;
+        boolean[] matches = evaluateTitles(inputs);
         try {
             for (int index = matches.length - 1; index >= 0; index--) {
                 if (matches[index]) ((List<?>) result).remove(index);
@@ -223,8 +230,8 @@ public final class ProgrammableNgController {
                 inputs.add(threadInput(data, board));
             }
             lastTitles = inputs;
-            if (!enabled && !SharedNg.enabled()) return candidates;
-            boolean[] matches = evaluateBodies(inputs);
+            if (!enabled && !SharedNg.enabled() && !StormNg.enabled(true)) return candidates;
+            boolean[] matches = evaluateTitles(inputs);
             ArrayList kept = new ArrayList();
             ArrayList excluded = new ArrayList();
             for (int index = 0; index < candidates.size(); index++) {
@@ -252,17 +259,20 @@ public final class ProgrammableNgController {
         HiddenNgUnread.begin(adapter);
         HiddenIdNg.prepare(adapter);
         try{previewSource=new java.lang.ref.WeakReference<>(field(adapter,"K"));previewBoard=boardUrl(field(field(adapter,"M"),"f"));}catch(Exception ignored){}
+        STORM_FLAGS.remove(adapter);
         LEGACY_RESPONSE_MATCHES.put(adapter, Collections.emptySet());
         LEGACY_SHARED_RESPONSE_MATCHES.put(adapter, Collections.emptySet());
         if (context == null || !bodyRulesEnabled()) return;
         try {
             Object state = field(adapter, "M");
-            String board = boardUrl(field(state, "f"));
+            Object address = field(state, "f");
+            String board = boardUrl(address);
+            Long stormThread = stormThreadId(address);
             if (board == null) return;
             lastBoardUrl = board;
             Object responseList = field(adapter, "K");
             List<?> responses = originalResponses(responseList);
-            if(!enabled&&SharedNg.enabled()){
+            if(!enabled&&SharedNg.enabled()&&!StormNg.enabled(false)){
                 Set<Integer> shared=SharedNg.matchNativeRows(responses,board);
                 if(shared!=null){lastBodies=Collections.emptyList();LEGACY_RESPONSE_MATCHES.put(adapter,shared);LEGACY_SHARED_RESPONSE_MATCHES.put(adapter,shared);return;}
             }
@@ -275,6 +285,7 @@ public final class ProgrammableNgController {
                 Map<String, Object> values = baseValues("body", board);
                 values.put("responseNumber", number);
                 values.put("responseId", field(response, "h"));
+                values.put("threadId", stormThread);
                 values.put("threadTitle", title == null ? "" : title);
                 values.put("name", plain(stringField(response, "n")));
                 values.put("mail", field(response, "j"));
@@ -283,7 +294,7 @@ public final class ProgrammableNgController {
                 numbers.add(number);
             }
             lastBodies = inputs;
-            if (!enabled && !SharedNg.enabled()) return;
+            if (!bodyRulesEnabled()) return;
             ProgrammableNgRuleSet active = rules;
             boolean[] sharedMatches = new boolean[inputs.size()];
             boolean[] matches = evaluateBodies(inputs,sharedMatches);
@@ -293,8 +304,9 @@ public final class ProgrammableNgController {
                 if (matches[index]) matched.add(numbers.get(index));
                 if (sharedMatches[index]) sharedMatched.add(numbers.get(index));
             }
+            rememberStormFlags(adapter, inputs, numbers);
             synchronized (LEGACY_RESPONSE_MATCHES) {
-                if ((enabled || SharedNg.enabled()) && active == rules) {
+                if (bodyRulesEnabled() && active == rules) {
                     LEGACY_RESPONSE_MATCHES.put(adapter, matched);
                     LEGACY_SHARED_RESPONSE_MATCHES.put(adapter, sharedMatched);
                 }
@@ -307,9 +319,10 @@ public final class ProgrammableNgController {
     /** Adds the standard NGWord bit while preserving every flag ChMate already produced. */
     public static int mergeLegacyResponseFlags(Object adapter, Object response, int original) {
         original = RedIdAutoNg.merge(response, HiddenIdNg.merge(adapter, response, original));
-        if (!enabled && !SharedNg.enabled()) return observeResponseFlags(adapter,response,"o",original);
+        if (!bodyRulesEnabled()) return observeResponseFlags(adapter,response,"o",original);
         try {
             if (!LEGACY_RESPONSE_MATCHES.containsKey(adapter)) prepareLegacyResponses(adapter);
+            if (StormNg.enabled(false)) original |= stormFlags(adapter, ((Number) field(response, "o")).intValue());
             Set<Integer> matches = LEGACY_RESPONSE_MATCHES.get(adapter);
             if (matches != null && matches.contains(((Number) field(response, "o")).intValue())) {
                 int number=((Number)field(response,"o")).intValue();
@@ -356,7 +369,11 @@ public final class ProgrammableNgController {
             List<?> responses = originalResponses(field(result, "a"));
             if (responses.isEmpty()) return;
             RESPONSE_BOARDS.remove(responses.get(0));
-            String board = boardUrl(field(result, "d"));
+            Object address = field(result, "d");
+            String board = boardUrl(address);
+            Long threadId = stormThreadId(address);
+            if (threadId == null) RESPONSE_THREAD_IDS.remove(responses.get(0));
+            else RESPONSE_THREAD_IDS.put(responses.get(0), threadId);
             previewSource=new java.lang.ref.WeakReference<>(field(result,"a"));previewBoard=board;
             if (board != null) RESPONSE_BOARDS.put(responses.get(0), board);
         } catch (ReflectiveOperationException | RuntimeException error) { report("レスの板情報", error); }
@@ -372,8 +389,9 @@ public final class ProgrammableNgController {
         try {
             List<?> responses = originalResponses(pending);
             String board = responses.isEmpty() ? null : RESPONSE_BOARDS.get(responses.get(0));
+            Long stormThread = responses.isEmpty() ? null : RESPONSE_THREAD_IDS.get(responses.get(0));
             if (board == null) board = UNKNOWN_BOARD;
-            if(!enabled&&SharedNg.enabled()){
+            if(!enabled&&SharedNg.enabled()&&!StormNg.enabled(false)){
                 Set<Integer> shared=SharedNg.matchNativeRows(responses,board);
                 if(shared!=null){
                     lastBodies=Collections.emptyList();Map map=null;
@@ -387,25 +405,27 @@ public final class ProgrammableNgController {
             ArrayList<Integer> numbers = new ArrayList<>(responses.size());
             for (Object response : responses) {
                 ResponseData data = responseData(response);
-                inputs.add(data.input(board, ""));
+                inputs.add(data.input(board, "", stormThread));
                 numbers.add(data.number);
             }
             lastBodies = inputs;
-            if ((!enabled && !SharedNg.enabled()) || inputs.isEmpty()) return originalMap;
+            if (inputs.isEmpty()) return originalMap;
             ProgrammableNgRuleSet active = rules;
             boolean[] sharedMatches = new boolean[inputs.size()];
             boolean[] matches = evaluateBodies(inputs,sharedMatches);
+            int[] storm = StormNg.enabled(false) ? StormNg.flags(inputs) : null;
             Map map = null;
             for (int index = 0; index < matches.length; index++) {
-                if (!matches[index]) continue;
+                int extra = storm == null ? 0 : storm[index];
+                if (!matches[index] && extra == 0) continue;
                 if (map == null) map = new LinkedHashMap(originalMap);
                 Integer number = numbers.get(index);
                 Object previous = map.get(number);
                 int original = previous instanceof Number ? ((Number) previous).intValue() : 0;
-                int combined=original|0x10|(sharedMatches[index]?0x1000:0);
+                int combined=original|extra|(matches[index]?0x10:0)|(sharedMatches[index]?0x1000:0);
                 map.put(number,FirstResponseNg.visibleFlags(number,combined));
             }
-            return (!enabled && !SharedNg.enabled()) || active != rules || map == null ? originalMap : map;
+            return !bodyRulesEnabled() || active != rules || map == null ? originalMap : map;
         } catch (Exception error) {
             report("レス一覧", error);
             return originalMap;
@@ -418,14 +438,17 @@ public final class ProgrammableNgController {
         HiddenNgUnread.begin(owner);
         HiddenIdNg.prepare(owner);
         try{previewSource=new java.lang.ref.WeakReference<>(field(owner,"J"));previewBoard=boardUrl(field(field(owner,"E"),"j"));}catch(Exception ignored){}
+        STORM_FLAGS.remove(owner);
         MODERN_RESPONSE_MATCHES.put(owner, Collections.emptySet());
         MODERN_SHARED_RESPONSE_MATCHES.put(owner, Collections.emptySet());
         if (context == null || !bodyRulesEnabled()) return;
         try {
-            String board = boardUrl(field(field(owner, "E"), "j"));
+            Object address = field(field(owner, "E"), "j");
+            String board = boardUrl(address);
+            Long stormThread = stormThreadId(address);
             if (board == null) return;
             List<?> responses = originalResponses(field(owner, "J"));
-            if(!enabled&&SharedNg.enabled()){
+            if(!enabled&&SharedNg.enabled()&&!StormNg.enabled(false)){
                 Set<Integer> shared=SharedNg.matchNativeRows(responses,board);
                 if(shared!=null){lastBodies=Collections.emptyList();MODERN_RESPONSE_MATCHES.put(owner,shared);MODERN_SHARED_RESPONSE_MATCHES.put(owner,shared);return;}
             }
@@ -433,10 +456,10 @@ public final class ProgrammableNgController {
             ArrayList<Integer> numbers = new ArrayList<>(responses.size());
             for (Object response : responses) {
                 ResponseData data = responseData(response);
-                inputs.add(data.input(board, "")); numbers.add(data.number);
+                inputs.add(data.input(board, "", stormThread)); numbers.add(data.number);
             }
             lastBodies = inputs;
-            if (!enabled && !SharedNg.enabled()) return;
+            if (!bodyRulesEnabled()) return;
             ProgrammableNgRuleSet active = rules;
             boolean[] sharedMatches = new boolean[inputs.size()];
             boolean[] matches = evaluateBodies(inputs,sharedMatches);
@@ -445,8 +468,9 @@ public final class ProgrammableNgController {
                 if(matches[i])matched.add(numbers.get(i));
                 if(sharedMatches[i])sharedMatched.add(numbers.get(i));
             }
+            rememberStormFlags(owner, inputs, numbers);
             synchronized (MODERN_RESPONSE_MATCHES) {
-                if ((enabled || SharedNg.enabled()) && active == rules) {
+                if (bodyRulesEnabled() && active == rules) {
                     MODERN_RESPONSE_MATCHES.put(owner, matched);
                     MODERN_SHARED_RESPONSE_MATCHES.put(owner,sharedMatched);
                 }
@@ -457,13 +481,14 @@ public final class ProgrammableNgController {
     /** Adds the same NGWord bit at the per-response boundary used by 226 dev. */
     public static int mergeModernResponseFlags(Object owner, Object response, int original) {
         original = RedIdAutoNg.merge(response, HiddenIdNg.merge(owner, response, original));
-        if ((!enabled && !SharedNg.enabled()) || context == null || response == null) return observeResponseFlags(owner,response,"l",original);
+        if (!bodyRulesEnabled() || context == null || response == null) return observeResponseFlags(owner,response,"l",original);
         try {
             if (!MODERN_RESPONSE_MATCHES.containsKey(owner)) prepareModernResponses(owner);
             Set<Integer> matches = MODERN_RESPONSE_MATCHES.get(owner);
             // This boundary only needs the response number. Constructing ResponseData
             // here also parsed the whole body/name again for every native flag query.
             int number=((Number)field(response,"l")).intValue();
+            if (StormNg.enabled(false)) original |= stormFlags(owner, number);
             Set<Integer> shared=MODERN_SHARED_RESPONSE_MATCHES.get(owner);
             int flags=matches != null && matches.contains(number) ? original | 0x10 : original;
             if(shared!=null&&shared.contains(number))flags|=0x1000;
@@ -510,10 +535,13 @@ public final class ProgrammableNgController {
             body = plain(stringField(response, bodyField));
         }
 
-        ProgrammableNgScript.Input input(String board, String title) {
+        ProgrammableNgScript.Input input(String board, String title) { return input(board, title, null); }
+
+        ProgrammableNgScript.Input input(String board, String title, Long threadId) {
             Map<String, Object> values = baseValues("body", board);
             values.put("responseNumber", number);
             values.put("responseId", responseId);
+            values.put("threadId", threadId);
             values.put("threadTitle", title);
             values.put("name", name);
             values.put("mail", mail);
@@ -688,6 +716,7 @@ public final class ProgrammableNgController {
         return inputs;
     }
     static void sharedNgChanged(){
+        STORM_FLAGS.clear();
         LEGACY_RESPONSE_MATCHES.clear();LEGACY_SHARED_RESPONSE_MATCHES.clear();
         MODERN_RESPONSE_MATCHES.clear();MODERN_SHARED_RESPONSE_MATCHES.clear();
     }
@@ -745,10 +774,50 @@ public final class ProgrammableNgController {
         boolean[] result=enabled?rules.evaluate(inputs):new boolean[inputs.size()];
         boolean[] shared=SharedNg.match(inputs);for(int i=0;i<result.length;i++){if(sharedMatches!=null)sharedMatches[i]=shared[i];result[i]|=shared[i];}return result;
     }
-    static boolean[] notificationMatches(List<ProgrammableNgScript.Input> inputs){
-        return evaluateBodies(inputs);
+    private static boolean[] evaluateTitles(List<ProgrammableNgScript.Input> inputs) {
+        boolean[] result = evaluateBodies(inputs);
+        if (StormNg.enabled(true)) {
+            int[] storm = StormNg.flags(inputs);
+            for (int i = 0; i < result.length; i++) result[i] |= storm[i] != 0;
+        }
+        return result;
     }
-    private static boolean bodyRulesEnabled(){return SharedNg.enabled()||programmableBodyRulesEnabled();}
+
+    static boolean[] notificationMatches(List<ProgrammableNgScript.Input> inputs){
+        boolean[] result = evaluateBodies(inputs);
+        if (StormNg.enabled(false)) {
+            int[] storm = StormNg.flags(inputs);
+            for (int i = 0; i < result.length; i++) result[i] |= storm[i] != 0;
+        }
+        return result;
+    }
+    private static boolean bodyRulesEnabled(){return SharedNg.enabled()||programmableBodyRulesEnabled()||StormNg.enabled(false);}
+
+    private static void rememberStormFlags(Object owner, List<ProgrammableNgScript.Input> inputs, List<Integer> numbers) {
+        if (!StormNg.enabled(false)) return;
+        int[] flags = StormNg.flags(inputs);
+        Map<Integer, Integer> matched = new LinkedHashMap<>();
+        for (int i = 0; i < flags.length; i++) if (flags[i] != 0) matched.put(numbers.get(i), flags[i]);
+        STORM_FLAGS.put(owner, matched);
+    }
+
+    private static int stormFlags(Object owner, int number) {
+        Map<Integer, Integer> flags = STORM_FLAGS.get(owner);
+        Integer value = flags == null ? null : flags.get(number);
+        return value == null ? 0 : value;
+    }
+
+    private static Long stormThreadId(Object address) {
+        if (!StormNg.enabled(false) || address == null) return null;
+        try {
+            String version = RuntimeVersion.get(context);
+            String method = version.contains("191") ? "d" : version.contains("226") ? "e" : "c";
+            Object url = address.getClass().getMethod(method, int.class).invoke(address, 1);
+            return StormNg.threadId(String.valueOf(url));
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return StormNg.threadId(address.toString());
+        }
+    }
     static boolean programmableBodyRulesEnabled(){
         if(!enabled)return false;
         for(ProgrammableNgRuleSet.Rule rule:rules.rules)if(rule.enabled&&"body".equals(rule.target))return true;

@@ -215,7 +215,7 @@ internal val liquidGlassNavigationBarPatch = patch {
         //    (J7/E7, structurally matched as ()V methods calling getChatLabelTabHeight() + setPadding)
         //    otherwise slam recycler_view_msgList.paddingTop back to headerHeight or 0 on Ưu tiên/Khác
         //    switches and ChatView exits, wiping Full-Bleed / InboxFilter top clearance for 1+ frames.
-        MessagesViewChatLabelHeightFingerprint.methodOrNull?.let { heightMethod ->
+        MessagesViewChatLabelHeightFingerprint.method.let { heightMethod ->
             val messagesClass = mutableClassDefBy(ZALO_MESSAGES_VIEW)
             messagesClass.methods.filter { m ->
                 m.returnType == "V" &&

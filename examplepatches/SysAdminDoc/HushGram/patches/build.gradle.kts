@@ -845,6 +845,10 @@ tasks.withType<Test>().configureEach {
     // Whole-fixture proofs need more than Gradle's default 512 MiB test-worker heap.
     maxHeapSize = "4g"
     jvmArgs("-XX:ActiveProcessorCount=2")
+    // A patches JVM now runs up to 50 classes. Its live heap stays at 0.5 to 1.3 GB, but G1 keeps
+    // whatever it grew to, and reached the whole 4 GB within 30 minutes (2026-12-27), which pages on
+    // a machine short of memory. G1 gives back free heap at each Remark past these ratios.
+    jvmArgs("-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=30")
     // The fixture tests skip when this is unset and read the folder when it is set. What the
     // folder holds is the input, not its name: a run whose APK was swapped, re-signed or deleted
     // under the same path has to run again, not come back up to date or out of the build cache
@@ -1045,12 +1049,13 @@ val patchAreaTasks = patchTestAreas.map { area ->
         reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/test/$area"))
         binaryResultsDirectory.set(layout.buildDirectory.dir("test-binary-results/$area"))
         // A patcher Fingerprint is a static object that keeps its last match, and the match keeps the
-        // method it found and the dex it came from. Every class that patches a fixture build leaves
-        // its fingerprints holding that build, so one JVM for a whole area grows until it runs out
-        // of heap (the 0.0.22 release gate's direct area, 56 classes, failed 20 cases that way, and
-        // still 3 with a fork every 20, while NativePreviewChatsTest passes on its own). A fresh JVM
-        // every 10 classes lets those builds go.
-        forkEvery = 10L
+        // method it found and the classes it came from. Once every class that patched a fixture build
+        // left its fingerprints holding that build, and one JVM for a whole area ran out of heap (the
+        // 0.0.22 release gate's direct area, 56 classes), so a fresh JVM came every 10 classes. The
+        // tests' PatchContexts now ends each class's run when the next class starts, and fixture
+        // classes are detached from their dex, so a JVM keeps nothing from the classes before. Every
+        // fork reads its fixtures and warms up again, so 50 classes share one.
+        forkEvery = 50L
         inputs.property("sourceTopology", "$areaMainTopology\n$areaTestTopology")
         val selectedPatterns = providers.provider {
             (tasks.named<Test>("test").get().filter as DefaultTestFilter).commandLineIncludePatterns.toList()

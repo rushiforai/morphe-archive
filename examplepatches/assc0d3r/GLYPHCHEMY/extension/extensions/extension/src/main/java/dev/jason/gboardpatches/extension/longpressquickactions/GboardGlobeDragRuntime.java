@@ -467,6 +467,7 @@ public final class GboardGlobeDragRuntime {
     }
 
     static boolean sendControlChord(InputConnection connection, int keyCode, long now) {
+        GboardEditorActions.cancelPendingSelectionAction();
         int ctrlMetaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
         boolean ctrlDownAttempted = false;
         boolean keyDownAttempted = false;

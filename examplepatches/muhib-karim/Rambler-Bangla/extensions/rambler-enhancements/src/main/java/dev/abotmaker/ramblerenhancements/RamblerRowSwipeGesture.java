@@ -17,14 +17,19 @@ public final class RamblerRowSwipeGesture {
     private int state = STATE_IDLE, pointerId = -1;
     private float startX, startY, lastX, keyWidthPx, keyHeightPx;
     private long downTimeMs;
-    private boolean spacebarMode, hasLeftTouchSlop;
+    private boolean spacebarMode, spacebarRidmikFullWidth, hasLeftTouchSlop;
 
     public void begin(int id, float x, float y, long downTime, float keyWidth, float keyHeight) {
         startTracking(id, x, y, downTime, keyWidth, keyHeight, false);
     }
 
     public void beginSpacebar(int id, float x, float y, long downTime, float keyWidth, float keyHeight) {
+        beginSpacebar(id, x, y, downTime, keyWidth, keyHeight, false);
+    }
+
+    public void beginSpacebar(int id, float x, float y, long downTime, float keyWidth, float keyHeight, boolean ridmikFullWidth) {
         startTracking(id, x, y, downTime, keyWidth, keyHeight, true);
+        spacebarRidmikFullWidth = ridmikFullWidth;
     }
 
     private void startTracking(int id, float x, float y, long downTime, float keyWidth, float keyHeight, boolean spacebar) {
@@ -53,9 +58,10 @@ public final class RamblerRowSwipeGesture {
         if (eventTime > 0L && downTimeMs > 0L && eventTime >= downTimeMs) {
             long elapsed = eventTime - downTimeMs;
             long effectiveLp = longPressTimeout > 0L ? Math.min(longPressTimeout, DEFAULT_LONG_PRESS_TIMEOUT_MS) : DEFAULT_LONG_PRESS_TIMEOUT_MS;
-            // Ridmik/AOSP spacebar slides may take as long as the finger stays down; only a held
-            // finger past long-press cancels the swipe so long-press actions stay intact.
-            if ((!spacebarMode && elapsed > MAX_SWIPE_DURATION_MS) || ((withinSlop || !hasLeftTouchSlop) && elapsed >= effectiveLp)) {
+            // Quick mode keeps the 600ms flick cap; Ridmik full-width slides may take as long as
+            // the finger stays down. A stationary hold past long-press still cancels either mode.
+            if (((!spacebarMode || !spacebarRidmikFullWidth) && elapsed > MAX_SWIPE_DURATION_MS)
+                    || ((withinSlop || !hasLeftTouchSlop) && elapsed >= effectiveLp)) {
                 disqualify(); return MoveOutcome.PASS_THROUGH;
             }
         }
@@ -69,11 +75,12 @@ public final class RamblerRowSwipeGesture {
             disqualify(); return MoveOutcome.PASS_THROUGH;
         }
         float triggerDistance = spacebarMode
-                ? (keyWidthPx > 0f ? keyWidthPx * SPACEBAR_TRIGGER_WIDTH_RATIO : SPACEBAR_TRIGGER_MIN_DP * safeDensity)
+                ? ((spacebarRidmikFullWidth && keyWidthPx > 0f)
+                        ? keyWidthPx * SPACEBAR_TRIGGER_WIDTH_RATIO : SPACEBAR_TRIGGER_MIN_DP * safeDensity)
                 : Math.max(TRIGGER_MIN_DP * safeDensity, keyWidthPx * TRIGGER_KEY_WIDTHS);
         if (absDx >= triggerDistance && absDx >= absDy * triggerRatio) {
             state = STATE_CONSUMED;
-            if (spacebarMode) return MoveOutcome.SWALLOW_CONSUMED;
+            if (spacebarMode && spacebarRidmikFullWidth) return MoveOutcome.SWALLOW_CONSUMED;
             return dx < 0f ? MoveOutcome.TRIGGER_LEFT : MoveOutcome.TRIGGER_RIGHT;
         }
         if (absDx > safeSlop && absDx >= absDy * holdRatio) {
@@ -85,7 +92,7 @@ public final class RamblerRowSwipeGesture {
 
     public boolean isConsumed() { return state == STATE_CONSUMED; }
     /** Spacebar swipes commit the language switch on finger-up, matching Ridmik's LatinIME behaviour. */
-    public boolean isSpacebarSwipeReady() { return spacebarMode && state == STATE_CONSUMED; }
+    public boolean isSpacebarSwipeReady() { return spacebarMode && spacebarRidmikFullWidth && state == STATE_CONSUMED; }
     public int spacebarSwipeDirection() { return lastX < startX ? -1 : (lastX > startX ? 1 : 0); }
     public boolean isDisqualified() { return state == STATE_DISQUALIFIED; }
     public boolean isTrackingOrHolding() { return state == STATE_TRACKING || state == STATE_HOLDING; }
@@ -96,6 +103,6 @@ public final class RamblerRowSwipeGesture {
         pointerId = -1;
         startX = startY = lastX = keyWidthPx = keyHeightPx = 0f;
         downTimeMs = 0L;
-        spacebarMode = hasLeftTouchSlop = false;
+        spacebarMode = spacebarRidmikFullWidth = hasLeftTouchSlop = false;
     }
 }

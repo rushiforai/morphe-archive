@@ -48,6 +48,7 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
 
 dependencies {
     compileOnly(libs.annotation)
+    compileOnly(libs.kotlin.stdlib)
     testImplementation("junit:junit:4.13.2")
 }
 

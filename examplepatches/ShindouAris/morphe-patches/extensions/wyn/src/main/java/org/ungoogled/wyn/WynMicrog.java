@@ -14,7 +14,7 @@ import java.security.NoSuchAlgorithmException;
 
 /** Google Play Services client availability for the official MicroG-RE package. */
 public final class WynMicrog {
-    private static final String PACKAGE = "app.revanced.android.gms";
+    private static final String PACKAGE = "app.morphe.android.gms";
     private static final String SIGNER_SHA256 = "0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7";
     private static final int SUCCESS = 0;
     private static final int SERVICE_MISSING = 1;

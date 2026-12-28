@@ -1,3 +1,7 @@
+/*
+ * Copyright 2026 HushPine contributors
+ * https://github.com/SysAdminDoc/HushPine
+ */
 package app.morphe.extension.pinedrama.wellbeing;
 
 import android.app.Activity;

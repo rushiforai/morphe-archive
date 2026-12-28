@@ -177,7 +177,8 @@ public final class CustomizationActivity extends Activity {
                 Shapes.lightMapPatched(), "Light map",
                 Shapes.highRefreshPatched(), "120 refresh rate",
                 Shapes.phoneSpeedLimitPatched(), "Speed limit on phone",
-                Shapes.turnPreviewPatched(), "Turn preview card"));
+                Shapes.turnPreviewPatched(), "Turn preview card",
+                Shapes.cleanNavPatched(), "Clean navigation map"));
         section(body, PAGE_HIDE, names(
                 Shapes.hideAdsPatched(), "Sponsored content",
                 Shapes.hideExplorePatched(), "Explore sheet",
@@ -648,6 +649,27 @@ public final class CustomizationActivity extends Activity {
                 styleSub.setText(Vi.t(TurnPreview.STYLE_LABELS[TurnPreview.styleIndex(TurnPreview.style(this))]));
             });
         }
+        if (Shapes.cleanNavPatched()) {
+            Switch clean = new Switch(this);
+            clean.setChecked(CleanNav.enabled(this));
+            body.addView(toggleRow("Clean navigation map",
+                    "Adds a button in navigation to hide place pins and surrounding street names while keeping the current and upcoming turn street names.",
+                    clean));
+            LinearLayout posRow = rowBase("Position", CleanNav.POSITION_LABELS[CleanNav.position(this)]);
+            TextView posSub = (TextView) ((LinearLayout) posRow.getChildAt(0)).getChildAt(1);
+            posRow.setVisibility(clean.isChecked() ? View.VISIBLE : View.GONE);
+            posRow.setOnClickListener(v -> choose("Position", CleanNav.POSITION_LABELS,
+                    CleanNav.position(this), which -> {
+                        CleanNav.setPosition(this, which);
+                        posSub.setText(Vi.t(CleanNav.POSITION_LABELS[which]));
+                    }));
+            body.addView(posRow);
+            clean.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+                CleanNav.setEnabled(this, on);
+                posRow.setVisibility(on ? View.VISIBLE : View.GONE);
+                posSub.setText(Vi.t(CleanNav.POSITION_LABELS[CleanNav.position(this)]));
+            });
+        }
         if (Shapes.rectShapesPatched()) {
             Switch rect = new Switch(this);
             rect.setChecked(Shapes.enabled(this));
@@ -763,7 +785,7 @@ public final class CustomizationActivity extends Activity {
         if (Shapes.locationSourcePatched()) {
             // OsmAnd-style single choice. Every source is always listed; the two Play services ones
             // are greyed out and unselectable while they cannot answer. com.google.android.gms is
-            // Google's or original microG; app.revanced.android.gms is microG-RE (issue #76).
+            // Google's or original microG; app.morphe.android.gms is microG-RE (issue #76).
             final String[] sources = {Shapes.SOURCE_ANDROID, Shapes.SOURCE_GOOGLE, Shapes.SOURCE_MICROG};
             final String[] options = {"Android location API", "Google Play Services or microG", "microG-RE"};
             final boolean[] usable = new boolean[sources.length];

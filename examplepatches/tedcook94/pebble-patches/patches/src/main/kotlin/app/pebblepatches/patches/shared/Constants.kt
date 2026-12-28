@@ -17,4 +17,14 @@ object Constants {
             AppTarget(version = "24.3.4"),
         ),
     )
+
+    val COMPATIBILITY_PDGA_LIVE = Compatibility(
+        name = "PDGA Live",
+        packageName = "com.pdga.mobile",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x008E6F,
+        targets = listOf(
+            AppTarget(version = "1.10.1"),
+        ),
+    )
 }

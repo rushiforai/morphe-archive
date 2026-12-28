@@ -41,7 +41,7 @@ import org.w3c.dom.Element
 /**
  * The launcher icon's restyle, on the decoded shape of PineDrama's icon.
  *
- * <p>On 48.3.3 the application's icon and round icon are both `@mipmap/c`, whose
+ * <p>On 48.3.4 the application's icon and round icon are both `@mipmap/c`, whose
  * mipmap-anydpi-v26 configuration is an adaptive icon with a background and a foreground and no
  * themed layer. The background (b5l) is a color element and the foreground (b5m) is a WebP of the
  * mascot at five densities. Read off the fixture with `aapt2 dump xmltree`.

@@ -272,9 +272,17 @@ public final class MozkeyBridge {
 
     private static native void nativeRequestCallback(boolean on);
 
+    /** Package-private test hooks when native is not loaded; each read consumes once. */
+    static boolean testEnterCommit;
+    static int testCommitCursor = -1;
+
     /** True once after Enter committed a sentence (the engine turned that Enter into SUBMIT). */
     static boolean takeEnterCommit() {
-        if (!bound) return false;
+        if (!bound) {
+            boolean v = testEnterCommit;
+            testEnterCommit = false;
+            return v;
+        }
         try {
             return nativeTakeEnterCommit();
         } catch (Throwable t) {
@@ -289,7 +297,11 @@ public final class MozkeyBridge {
      * editor's cursor goes in the committed text (UTF-16), or -1.
      */
     static int takeCommitCursor() {
-        if (!bound) return -1;
+        if (!bound) {
+            int v = testCommitCursor;
+            testCommitCursor = -1;
+            return v;
+        }
         try {
             return nativeTakeCommitCursor();
         } catch (Throwable t) {
@@ -337,9 +349,12 @@ public final class MozkeyBridge {
 
     private static native int nativeInputMode();
 
+    /** Package-private test override used only when the native engine is not bound. */
+    static String testSegments = "";
+
     /** Current sentence: per segment "value TAB reading TAB focused". */
     static String segments() {
-        return bound ? utf8(nativeSegments()) : "";
+        return bound ? utf8(nativeSegments()) : testSegments;
     }
 
     /** Per segment "value TAB reading TAB gap TAB candidates(0x1f-separated)"; empty if not analyzable. */
@@ -662,14 +677,25 @@ public final class MozkeyBridge {
         if (bound) nativeRequestSubmit(on);
     }
 
+    /** Package-private test override used only when the native engine is not bound. */
+    static int testDisplayCursor = -1;
+
     /** Where Gboard's cursor is inside the sentence just rendered, or -1 for its end. */
     static int displayCursor() {
-        return bound ? nativeDisplayCursor() : -1;
+        return bound ? nativeDisplayCursor() : testDisplayCursor;
     }
 
-    /** Delay (ms) before running Zenz on the three-layer suffix, or -1 if none. */
+    /** Package-private test overrides used only when the native engine is not bound. */
+    static int testThreeZenzDelay = -1;
+    static boolean testThreeZenzApplied = false;
+
+    /** Delay (ms) before running Zenz on the three-layer suffix, -2 to cancel, or -1 if none. */
     static int takeThreeZenzDelay() {
-        if (!bound) return -1;
+        if (!bound) {
+            int d = testThreeZenzDelay;
+            testThreeZenzDelay = -1;
+            return d;
+        }
         try {
             return nativeTakeThreeZenzDelay();
         } catch (UnsatisfiedLinkError e) {
@@ -687,9 +713,40 @@ public final class MozkeyBridge {
         }
     }
 
+    /**
+     * Atomically arms the callback poke for a staged three-layer Zenz result, only while the
+     * result is still valid (returns false if superseded by a keystroke or cursor move).
+     */
+    static boolean armThreeZenzCallback() {
+        if (!bound) return false;
+        try {
+            return nativeArmThreeZenzCallback();
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
+    /** True once after a three-layer Zenz rewrite applied, so SegmentStrip skips chosen. */
+    static boolean takeThreeZenzApplied() {
+        if (!bound) {
+            boolean v = testThreeZenzApplied;
+            testThreeZenzApplied = false;
+            return v;
+        }
+        try {
+            return nativeTakeThreeZenzApplied();
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
     private static native int nativeTakeThreeZenzDelay();
 
     private static native boolean nativeRunThreeZenz();
+
+    private static native boolean nativeArmThreeZenzCallback();
+
+    private static native boolean nativeTakeThreeZenzApplied();
 
     /**
      * -1 / 1 when an arrow key fixed the sentence at its left / right edge, 2 when Backspace did

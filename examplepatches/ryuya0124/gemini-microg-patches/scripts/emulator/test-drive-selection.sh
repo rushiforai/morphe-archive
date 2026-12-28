@@ -16,7 +16,7 @@ trap cleanup EXIT
 mkdir "$work/classes" "$work/dex"
 ext="$ROOT/extensions/src/main/java/app/geminipatch/extension"
 "$ROOT/scripts/lib/generate-labels.sh" "$work/labels"
-javac --release 8 -Xlint:-options -cp "$sdk" -d "$work/classes" "$ext"/Drive{Access,Catalog,Selection,Style}.java "$work/labels/DriveText.java" "$ROOT/scripts/emulator/DriveSelectionProbe.java"
+javac --release 8 -Xlint:-options -cp "$sdk" -d "$work/classes" "$ext/MicrogConfig.java" "$ext"/Drive{Access,Catalog,Selection,Style}.java "$work/labels/DriveText.java" "$ROOT/scripts/emulator/DriveSelectionProbe.java"
 "$JAVA" -cp "$ROOT/tools/r8.jar" com.android.tools.r8.D8 --min-api 31 --lib "$sdk" --classpath "$work/classes" \
     --output "$work/dex" "$work/classes/app/geminipatch/extension/DriveSelectionProbe.class"
 device shell "mkdir '$remote'"

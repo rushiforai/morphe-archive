@@ -5,7 +5,8 @@ import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
 import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, prefValues, state, defaults, isHideKey,
-  parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
+  rowOf, parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES,
+  toggleHTML } from "./core.js";
 import { SCREEN_TOP, LAYOUT, RELATED, MISC_GROUP, NEXT_TO, SAME_SLOT } from "./list-layout.js";
 import { OFF_LIST } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
@@ -50,9 +51,11 @@ function rowTitle(k) {
 // drop-down open (.sreset in list.css, every such card)
 const soleList = par => !underMain(par) && PREF[par] && PREF[par].type === "boolean" ? (KIDS[par] || []).find(x => isListBox(x) && DIRECT_PARENT[x] === par && !rowTitle(x)) : undefined;
 const lresetHTML = (k, dis) => { const same = String(state[k] ?? "") === String(defaults[k] ?? "") || JSON.stringify(listItems(k)) === JSON.stringify(listItems(k, defaults[k])); return `<button class="resetbtn lreset" data-lreset="${k}" ${same || dis ? "disabled" : ""} title="Restore the default list" aria-label="Restore the default list">${I("reset")}Reset</button>`; };
-function rowHTML(k, live) {
+// (pop: the settings of the pop-up the row is drawn in, borrowPopup. What locks one of them is a row of the same pop-up,
+// so none is drawn locked there, and none leads anywhere: "it has a more button in this popup that does nothing")
+function rowHTML(k, live, pop) {
   const p = PREF[k]; const a = A[k];
-  const under = underMain(k), dis = !under && !parentsOk(k); // (under a tab's main switch: drawn as usable, greyed by markUnder)
+  const under = underMain(k), dis = !under && !parentsOk(k) && !(pop && pop.has(k)); // (under a tab's main switch: drawn as usable, greyed by markUnder)
   const isBool = p.type === "boolean";
   // an info row Morphe still stores a value for (a picked file, a channel whitelist) keeps its editor
   // (Morphe draws these with its own slider, picker or list dialog; any one with a value type has an editor here)
@@ -92,7 +95,7 @@ function rowHTML(k, live) {
   if (sbColor(k) && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
   const more = under && underNeed.get(k); // (what else it needs)
   const blk = dis ? blockerOf(k) : null;
-  const bp = dis ? null : borrowedParent(k);
+  const bp = dis || pop ? null : borrowedParent(k);
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
   // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
@@ -147,7 +150,10 @@ const SB_SUM = "What SponsorBlock does with this kind of segment", SB_SAYS = "Wh
 const GROUP_MIN = 2;
 const parentNeed = k => { const P = PARENT_OF[k]; if (!P || PREF[P]?.type !== "boolean") return null; return (PREF[k].parents || []).find(x => x.key === P) || { key: P, mode: "" }; }; // (a Morphe availability rule names it too: DeepL API key)
 const lockedByParent = k => !!PREF[k] && !parentsOk(k) && !!parentNeed(k) && blockerOf(k) === PARENT_OF[k];
-const groupLocked = k => lockedByParent(k) && KIDS[PARENT_OF[k]].filter(lockedByParent).length >= GROUP_MIN;
+// (and their notice is only there where the setting that unlocks them is: the New tab lists Discord's new settings
+// without Discord Rich Presence, and they had neither line nor button, Dec 27)
+const listsKey = k => [...MEMBERS[section].live, ...MEMBERS[section].misc].includes(k);
+const groupLocked = k => lockedByParent(k) && listsKey(PARENT_OF[k]) && KIDS[PARENT_OF[k]].filter(lockedByParent).length >= GROUP_MIN;
 function groupNotice(par, order) {
   const ks = order.filter(x => PARENT_OF[x] === par && groupLocked(x)); if (!ks.length) return "";
   // (a lock still closing on them, holdRelocks: the notice comes in once it has shut and the cards have folded, as a
@@ -265,7 +271,7 @@ function byPosition(keys, pos) {
 // related settings together, in their RELATED order (list-layout.js)
 function relate(list, rest) {
   for (const g of RELATED) {
-    const ks = g.filter(k => !PARENT_OF[k] && (list.includes(k) || rest.includes(k))); if (ks.length < 2) continue;
+    const ks = [...new Set(g.map(rowOf))].filter(k => !PARENT_OF[k] && (list.includes(k) || rest.includes(k))); if (ks.length < 2) continue;
     const at = Math.min(...ks.map(k => list.indexOf(k)).filter(i => i >= 0)), into = isFinite(at) ? list : rest;
     const where = isFinite(at) ? at : Math.min(...ks.map(k => rest.indexOf(k)));
     ks.forEach(k => [list, rest].forEach(l => { const i = l.indexOf(k); if (i >= 0) l.splice(i, 1); }));
@@ -380,7 +386,7 @@ function planList(sec, unreviewed, pos) {
     if (lay) {
       // screens with a lot of related settings get small captions so it is clear what belongs together
       // a caption can take settings without a preview too: they leave "More settings" for it
-      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, ks.filter(x => ordered.includes(x) || rest.includes(x))]);
+      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, [...new Set(ks.map(rowOf))].filter(x => ordered.includes(x) || rest.includes(x))]);
       caps.forEach(([, inSec]) => inSec.forEach(x => { const i = rest.indexOf(x); if (i >= 0) rest.splice(i, 1); }));
       caps.forEach(([, inSec]) => inSec.forEach(x => used.add(x)));
       // settings not in a caption join the related ones (see placeDependents); only the rest go first
@@ -814,26 +820,26 @@ export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, s
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
   titleTwins: () => titleTwins, titleTwinsOf: () => titleTwinsOf, twinTitled: () => twinTitled,
   OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS, GROUP_MIN: () => GROUP_MIN,
-  parentNeed: () => parentNeed, lockedByParent: () => lockedByParent, groupLocked: () => groupLocked,
-  groupNotice: () => groupNotice, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace, placeContext: () => placeContext, overRaw: () => overRaw,
-  overMemo: () => overMemo, overMemoOf: () => overMemoOf, overOf: () => overOf, overFor: () => overFor,
-  SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
-  keepTogether: () => keepTogether, condMemo: () => condMemo, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan,
-  markUnder: () => markUnder, planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP,
-  keyWordsOf: () => keyWordsOf, keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN,
-  entryKeys: () => entryKeys, noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst,
-  relockHold: () => relockHold, relockRedraw: () => relockRedraw, relockHeld: () => relockHeld,
-  holdRelocks: () => holdRelocks, relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet,
-  relockWoke: () => relockWoke, renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead,
-  duoGoing: () => duoGoing, duoId: () => duoId, duoPlaces: () => duoPlaces, duoGlide: () => duoGlide,
-  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
-  drawnState: () => drawnState, syncLocked: () => syncLocked },
+  parentNeed: () => parentNeed, lockedByParent: () => lockedByParent, listsKey: () => listsKey,
+  groupLocked: () => groupLocked, groupNotice: () => groupNotice, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace,
+  placeContext: () => placeContext, overRaw: () => overRaw, overMemo: () => overMemo, overMemoOf: () => overMemoOf,
+  overOf: () => overOf, overFor: () => overFor, SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, stagePositions: () => stagePositions,
+  byPosition: () => byPosition, relate: () => relate, keepTogether: () => keepTogether, condMemo: () => condMemo,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan, markUnder: () => markUnder,
+  planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf,
+  keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys,
+  noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
+  relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
+  relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet, relockWoke: () => relockWoke,
+  renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead, duoGoing: () => duoGoing, duoId: () => duoId,
+  duoPlaces: () => duoPlaces, duoGlide: () => duoGlide, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph,
+  lastGone: () => lastGone, drawnState: () => drawnState, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), titleTwins: v => (titleTwins = v),
   titleTwinsOf: v => (titleTwinsOf = v), groupNotice: v => (groupNotice = v), subTwins: v => (subTwins = v),
   subTwinsOf: v => (subTwinsOf = v), overMemoOf: v => (overMemoOf = v), SHARE_WORD: v => (SHARE_WORD = v),

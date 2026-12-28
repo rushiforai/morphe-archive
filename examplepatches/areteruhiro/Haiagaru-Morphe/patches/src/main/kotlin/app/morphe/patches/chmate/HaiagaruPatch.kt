@@ -1027,7 +1027,9 @@ internal val chMateCompatibility = Compatibility(
         ),
         AppTarget(
             version = "0.8.10.226 dev",
-            minSdk = 23
+            isExperimental = true,
+            minSdk = 23,
+            description = "非推奨の互換対象。通常の一覧では隠し、Morpheのエキスパート設定で表示します。"
         ),
         AppTarget(
             version = "0.8.10.242 dev",
@@ -5881,7 +5883,7 @@ private fun Document.addOpenUrlFilter(
 @Suppress("unused")
 val haiagaruPatch = resourcePatch(
     name = "Haiagaru",
-    description = "Haiagaruの機能と設定を追加します。対応:191／226／242 dev。基本機能は追加ダウンロード不要です。絵文字フォント・191画像判定修正・VPNは必要なものだけGitHubから保存し、各オプションのファイル選択で指定してください。未選択なら端末標準の絵文字と本体の画像判定を維持します。初めての方向け手順・配布元: $OPTIONAL_ASSET_GUIDE",
+    description = "Haiagaruの機能と設定を追加します。対応:191／226／242 dev。基本機能は追加ダウンロード不要です。Stormバックアップ復元・絵文字フォント・191画像判定修正・VPNは必要なものだけ追加ライブラリを選択してください。初めての方向け手順・配布元: $OPTIONAL_ASSET_GUIDE",
 ) {
     compatibleWith(chMateCompatibility)
     dependsOn(haiagaruBytecodePatch)
@@ -5920,11 +5922,29 @@ val haiagaruPatch = resourcePatch(
         allowedExtensions = listOf("zip", "apk"),
     )
 
+    val stormRealmLibraryFile = filePathOption(
+        key = "stormRealmLibraryFile", default = "", title = "Stormバックアップ復元用ライブラリを選択（任意）",
+        description = "したらばStormバックアップの復元を使う場合だけ必要です。haiagaru-storm-realm-runtime.zipを保存して、展開せず選択してください: $OPTIONAL_ASSET_STORM_REALM_URL 未選択の場合、他のHaiagaru機能は使えますがStormバックアップは復元できません。手順: $OPTIONAL_ASSET_GUIDE",
+        allowedExtensions = listOf("zip"),
+    )
+
     execute {
         val replaceImageNgTflite = when (imageNgTfliteFix.value.orEmpty().trim().lowercase(Locale.ROOT)) {
             "true", "1", "yes", "on" -> true
             "false", "0", "no", "off" -> false
             else -> throw PatchException("imageNgTfliteFixは true / false を指定してください")
+        }
+        if (stormRealmLibraryFile.value.orEmpty().isNotBlank()) {
+            val libraries = optionalLibraries(
+                stormRealmLibraryFile.value.orEmpty(), STORM_REALM_LIBRARY_SHA256,
+                "librealm-jni.so.xz", "haiagaru-storm-realm-runtime.zip", ::decodeStormRealmLibrary,
+            )
+            libraries.forEach { (abi, bytes) ->
+                val target = get("lib/$abi/librealm-jni.so")
+                check(!target.exists()) { "Realm runtime already present: $abi" }
+                target.parentFile.mkdirs()
+                target.writeBytes(bytes)
+            }
         }
         val uiResources = get("assets/haiagaru-ui-res.apk")
         uiResources.parentFile.mkdirs()

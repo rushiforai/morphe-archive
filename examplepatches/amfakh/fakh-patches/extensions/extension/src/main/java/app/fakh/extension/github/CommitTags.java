@@ -106,7 +106,8 @@ public final class CommitTags {
     public static String text(String commitId) {
         if (commitId == null || !Features.on("fakh_commit_tags")) return null;
         SharedPreferences saved = saved();
-        return saved == null ? null : saved.getString(commitId, null);
+        String tags = saved == null ? null : saved.getString(commitId, null);
+        return tags == null ? null : "\u00a0" + tags + "\u00a0";
     }
 
     /**

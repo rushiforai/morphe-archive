@@ -83,7 +83,7 @@ val qolEnhancementsPatch = bytecodePatch(
 		GameSceneGameOverFingerprint.callBeforeEveryReturn("invoke-static { }, $EXTENSION_PACKAGE/GameEvents;->onGameOver()V")
 
 		GameSceneCreateFingerprint.callWithThisBeforeReturns("$EXTENSION_PACKAGE/GameEvents;->onSceneCreated(Ljava/lang/Object;)V")
-		CellSelectorClickFingerprint.skipWhen("invoke-static { p0, p1 }, $EXTENSION_PACKAGE/ToolbarTaps;->ignoreTap(Ljava/lang/Object;Ljava/lang/Object;)Z")
+		CellSelectorClickFingerprint.skipWhen("invoke-static { p0, p1 }, $EXTENSION_PACKAGE/ScreenBlocks;->ignoreTap(Ljava/lang/Object;Ljava/lang/Object;)Z")
 		hookInfoWindows()
 		WndJournalItemConstructorFingerprint.method.addInstruction(0, "invoke-static/range { p2 .. p2 }, $BESTIARY_CLASS->beforeJournalItem(Ljava/lang/String;)V")
 		WndJournalItemConstructorFingerprint.callWithThisBeforeReturns("$BESTIARY_CLASS->afterJournalItem($ITEM_TYPE)V")

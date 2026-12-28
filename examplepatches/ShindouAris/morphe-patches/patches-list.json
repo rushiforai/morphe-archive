@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "patches": [
     {
       "name": "120 refresh rate",
@@ -58,7 +58,7 @@
     },
     {
       "name": "Add microG-RE support",
-      "description": "Enables Google sign-in through microG-RE (MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support.",
+      "description": "Enables Google sign-in through microG-RE 8.0.0 or newer by Morphe. Not for root installs; for original microG, use Add original microG support.",
       "default": false,
       "category": "microG-RE",
       "compatiblePackages": [
@@ -85,7 +85,7 @@
     },
     {
       "name": "Add microG-RE support for WYN",
-      "description": "Uses official MicroG-RE for Google sign-in, location and Firebase push. Requires MicroG-RE 7.4.0 or newer signed by Morphe.",
+      "description": "Uses official MicroG-RE for Google sign-in, location and Firebase push. Requires MicroG-RE 8.0.0 or newer signed by Morphe.",
       "default": false,
       "category": "microG-RE",
       "compatiblePackages": [
@@ -112,7 +112,7 @@
     },
     {
       "name": "Add microG-RE support for Waze",
-      "description": "Signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore) instead of Google Play services. Not for root installs; for original microG, use Add original microG support for Waze.",
+      "description": "Signs in to your Google account through Morphe MicroG-RE 8.0.0 or newer instead of Google Play services. Not for root installs; for original microG, use Add original microG support for Waze.",
       "default": false,
       "category": "microG-RE",
       "compatiblePackages": [
@@ -462,6 +462,33 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Clean navigation map",
+      "description": "Adds a Customization > UI toggle (off by default) that places a one-tap button (configurable to any corner, bottom right by default) to hide place icons/names and surrounding street names during active turn-by-turn navigation while keeping the current street pill, upcoming turn road name, route, traffic, and Maps' default saved places. Automatically restores full labels when navigation ends.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.44.06.1006895251",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Customization screen",

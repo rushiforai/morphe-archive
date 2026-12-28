@@ -1,0 +1,470 @@
+{
+  "session": "booking-7181-survey",
+  "package": "com.booking",
+  "goal": "Tìm các tùy chỉnh cục bộ an toàn có thể vá bằng Morphe",
+  "closed": true,
+  "areas": [
+    {
+      "name": "bộ nhớ và dung lượng lưu trữ",
+      "kind": "góc nhìn",
+      "hint": "cache, database, media",
+      "status": "surveyed",
+      "evidence": "q method ImageCacheFileSystemInteractor.removeFile affects rides data. No global deletion."
+    },
+    {
+      "name": "cài đặt ẩn và cờ thử nghiệm có sẵn trong app",
+      "kind": "góc nhìn",
+      "hint": "boolean flag, kzx_device prefs",
+      "status": "surveyed",
+      "evidence": "AppIndexExperimentsExtKt.getVariant and trackStage control compact search layout. Preserve experiment values."
+    },
+    {
+      "name": "dùng ngoại tuyến và mạng yếu",
+      "kind": "góc nhìn",
+      "hint": "retry, cache",
+      "status": "surveyed",
+      "evidence": "FlexDbEmergencyCallStorage stores called trip legs. Preserve offline calls. PropertyContent.getUri checks NetworkUtils before shortening."
+    },
+    {
+      "name": "khác biệt giữa các phiên bản",
+      "kind": "góc nhìn",
+      "hint": "kzx compare CŨ MỚI",
+      "status": "surveyed",
+      "evidence": "71.8 archived inventory vs 71.8.1: 177580 to 177858 classes, 683921 to 684921 methods. No older DEX comparison available."
+    },
+    {
+      "name": "khả năng tiếp cận",
+      "kind": "góc nhìn",
+      "hint": "cỡ chữ, contentDescription, cử chỉ",
+      "status": "surveyed",
+      "evidence": "AccessibilityUtils.areSystemAnimationsEnabled and isDisplayInversionEnabled. BUI pressAnimation scales controls independently."
+    },
+    {
+      "name": "khởi động và độ trễ",
+      "kind": "góc nhìn",
+      "hint": "kzx_device trace; perf cần quyền verify",
+      "status": "surveyed",
+      "evidence": "q match booking_app_startup returns V unique BookingApplication.onCreate c38000441823ab0a14d6. Skip-full-init return at 001c. Preserve consent. Static only, no latency measurement."
+    },
+    {
+      "name": "media và chia sẻ",
+      "kind": "góc nhìn",
+      "hint": "intent, export, định dạng",
+      "status": "surveyed",
+      "evidence": "71.8.1/morphe-candidates.json: two distinct property builders, gallery PropertyGridGalleryActivity.launchHorizontalGalleryForResult"
+    },
+    {
+      "name": "pin, wakelock, công việc nền",
+      "kind": "góc nhìn",
+      "hint": "service, receiver, JobScheduler",
+      "status": "surveyed",
+      "evidence": "q callers PowerManager$WakeLock.acquire found no direct Booking callers among returned methods. Manifest exposes WorkManager, flight checks and push retry jobs. No blanket suppression. No power measurements."
+    },
+    {
+      "name": "quyền riêng tư và dữ liệu cục bộ",
+      "kind": "góc nhìn",
+      "hint": "quyền, prefs, clipboard",
+      "status": "surveyed",
+      "evidence": "PropertyContent.call appends age, req_age, room1, dates before shortening. Preserve search data and other clipboard channels."
+    },
+    {
+      "name": "thông báo",
+      "kind": "góc nhìn",
+      "hint": "channel, receiver",
+      "status": "surveyed",
+      "evidence": "q body NotificationChannelBlockStateChangedReceiver.onReceive enqueues at 0027 and q match android.settings.CHANNEL_NOTIFICATION_SETTINGS finds one method cf6e9196f87ed790f5b7. OS channel settings already supported."
+    },
+    {
+      "name": "tuỳ biến giao diện",
+      "kind": "góc nhìn",
+      "hint": "theme, layout, resource",
+      "status": "surveyed",
+      "evidence": "RecentSearchTwoRowCarouselContainer.buildCompose takes ten before mapping items. SettingsActivity.content hosts Compose."
+    },
+    {
+      "name": "tính năng người dùng đang có",
+      "kind": "góc nhìn",
+      "hint": "màn hình, menu, hành động",
+      "status": "surveyed",
+      "evidence": "ReviewListFilterContentKt has ReviewSortSelect, TopicFilterContent and MultiChoiceFilterContent. SabaOpenSearchFiltersCreatorFactory already routes filters. Avoid duplicate buttons."
+    },
+    {
+      "name": "điều hướng và thao tác lặp",
+      "kind": "góc nhìn",
+      "hint": "activity, tab, số lần chạm",
+      "status": "surveyed",
+      "evidence": "HotelMapActivity handles onCameraMoved and onMarkerClicked. WishlistMapActivity has its own onCreate. Different navigation targets."
+    },
+    {
+      "name": "độ phủ của patch hiện có",
+      "kind": "góc nhìn",
+      "hint": "kzx kb dup, patches-list.json",
+      "status": "surveyed",
+      "evidence": "No active Booking module in dev, historical registry after #341. kb dup results historical only for stay details and recent searches."
+    },
+    {
+      "name": "com/booking/android",
+      "kind": "gói mã",
+      "hint": "2366 lớp",
+      "status": "surveyed",
+      "evidence": "q body LoadingDialogFragment.onCreateView 0011/0017 message and cancel flags. Preserve cancel/dismiss. PaymentCurrencyConfigurationModel and OfflineModificationPayNowAction excluded as transaction state."
+    },
+    {
+      "name": "com/booking/apollo",
+      "kind": "gói mã",
+      "hint": "10823 lớp",
+      "status": "surveyed",
+      "evidence": "q class generated + q body RidesLegalNoticeBannerQuery.document 0005 requests title, message and link. HcContactCsDisclaimerStatusQuery and PropertyThemeParkBenefitsQuery are remote data, not safe UI controls. Keep legal notices."
+    },
+    {
+      "name": "com/booking/attractions",
+      "kind": "gói mã",
+      "hint": "4684 lớp",
+      "status": "surveyed",
+      "evidence": "AttractionsActivity. q match SEND+TEXT in AttractionDetailsShareWebIntentKt 1 ee5f5b652b9420cc7d61. q body 0006 URI, 000c callback, 001b text, 0025 chooser. No Activity parameter for dialog. Preview host separately. Native channel already shares URL only. Skip voucher copying and calendar changes."
+    },
+    {
+      "name": "com/booking/bookingprocess",
+      "kind": "gói mã",
+      "hint": "3291 lớp",
+      "status": "surveyed",
+      "evidence": "q match BpBS1BookingSummary V 1 7a74cf04e2e00f337ae0. q body 009c theme, 00a0 spacing4x, 00a9 padding, 00af testTag. BS2 separate. Offer larger spacing at BS1 only. Preserve policy alerts, payment and booking actions."
+    },
+    {
+      "name": "com/booking/bui",
+      "kind": "gói mã",
+      "hint": "2065 lớp",
+      "status": "surveyed",
+      "evidence": "q callers pressAnimation 4 button/chip/checkbox/radio callers. q body lambda 0023 scale, 0037 animate, 0045 ScaleKt.scale. ScreenReader and SwitchAccess config must remain platform-driven."
+    },
+    {
+      "name": "com/booking/cars",
+      "kind": "gói mã",
+      "hint": "5366 lớp",
+      "status": "surveyed",
+      "evidence": "CarsFunnelActivity. q match BookingSummaryScreenKt with BookingSummaryFeatureInput,Function1,Composer,I 1 596214ec95293dea05e8. q body 005b WithBookingSummaryViewModel and PageRoot 015d sheet. Scope to rental summary. Avoid changing extras and insurance. No specific row confirmed."
+    },
+    {
+      "name": "com/booking/flights",
+      "kind": "gói mã",
+      "hint": "6941 lớp",
+      "status": "surveyed",
+      "evidence": "q body ShareAFlight coroutine URL 0016, append 001d/0022/0025 then TEXT 0040 and chooser 005a. q match TEXT+TITLE (Object)Object ead466cd07073327d66a. Preserve callback ShareAFlightBroadcastReceiver. Exclude fares, booking and itinerary changes."
+    },
+    {
+      "name": "com/booking/identity",
+      "kind": "gói mã",
+      "hint": "5246 lớp",
+      "status": "surveyed",
+      "evidence": "Manifest ProfileActivity. AccountAccessibilityKt.AccountAccessibility 002b sheet delegate. UpdateAccessibilityPreferenceUseCase is account state. AuthLoadingError and StepUp UI excluded."
+    },
+    {
+      "name": "com/booking/payment",
+      "kind": "gói mã",
+      "hint": "2676 lớp",
+      "status": "surveyed",
+      "evidence": "q body ScreenReaderFocusArrivingAtInputDelegate.sendAccessibilityEvent 000e posts View work then 0011 invokes super. Keep focus, RadioButtonAccessibilityDelegate and BuiInputTextAccessibilityDelegate intact."
+    },
+    {
+      "name": "com/booking/postbooking",
+      "kind": "gói mã",
+      "hint": "2234 lớp",
+      "status": "surveyed",
+      "evidence": "CheckInGuideActivity loadCacheFirst separate. q body PostBookingIntentHelperKt.shareLinkToProperty 0073 checkin, 0080 checkout, 00b2 rooms, 00c9 build, 00f7 dialog. q match booking_confirmation+/app_link/hotel/ V 1 a102fe5cea1e8ba62c70. Warn before property share includes dates or room counts. Preserve check-in cache and directions."
+    },
+    {
+      "name": "com/booking/rides",
+      "kind": "gói mã",
+      "hint": "4688 lớp",
+      "status": "surveyed",
+      "evidence": "q match PriceBreakdownKt V 1 24a93a34dfa7cf626767, q body 005f text, 0071 button, 0098 BuiActionBarContainer. No isolated amount hook. Reject combined price and checkout action bar. Leave checkout, route and cached pickup details intact."
+    },
+    {
+      "name": "com/booking/saba",
+      "kind": "gói mã",
+      "hint": "3953 lớp",
+      "status": "surveyed",
+      "evidence": "q match EXTRA_PAYLOAD+TEXT V 1 edf47205184e369e09fb. q body OpenShareSheetFactory.openAndroidShareSheet 001f title, 0024 text, 002b payload, 0040 chooser. Product context not guaranteed. Reject generic edits. Keep clipboard actions and accessibility handlers intact."
+    },
+    {
+      "name": "com/booking/type",
+      "kind": "gói mã",
+      "hint": "6069 lớp",
+      "status": "surveyed",
+      "evidence": "q body AreaMeasurementUnit.<clinit> has square meters/feet/unknown. CardLabel and FrontierThemesInput are schema data. Display formatting belongs outside generated adapters."
+    },
+    {
+      "name": "com/google/android",
+      "kind": "gói mã",
+      "hint": "14515 lớp",
+      "status": "surveyed",
+      "evidence": "Manifest maps, Wallet, GMS. q body Material InsetsAnimationCallback.onEnd 0003 restores translationY; global suppression risks keyboard overlap. Keep Wallet and offline sender internals unchanged."
+    },
+    {
+      "name": "com/stripe/android",
+      "kind": "gói mã",
+      "hint": "8675 lớp",
+      "status": "surveyed",
+      "evidence": "q body CurrencySelectorOptions.<init> 0006-000c writes options, selectedCode and exchangeRateText. Preserve amounts, NFC scanning and payment sheet UI. No generic changes inside vendor SDK."
+    },
+    {
+      "name": "thành phần activity",
+      "kind": "manifest",
+      "hint": "306 mục",
+      "status": "surveyed",
+      "evidence": "32257 manifest 306 activities, com.booking.search taskAffinity. q match NEXT_INTENT + Bundle -> HomeActivity.onCreate ca6a2d2f40110f120f75, consent and history paths exit early."
+    },
+    {
+      "name": "thành phần activity-alias",
+      "kind": "manifest",
+      "hint": "5 mục",
+      "status": "surveyed",
+      "evidence": "aapt dump xmltree manifest lines 680–692 and 785. Four WXEntry/Pay aliases point to com.booking.login.WXEntryActivity, API35 Flights alias points to FlightsDeeplinkActivityDecoder. Preserve class names, verify routing on clone."
+    },
+    {
+      "name": "thành phần provider",
+      "kind": "manifest",
+      "hint": "9 mục",
+      "status": "surveyed",
+      "evidence": "aapt xmltree lists 9 com.booking.* authorities. q body PhotoUtils.createContentUriForFile, PrivacyDMAExportHelper exportDMA callable and Klarna ShareDelegate use getPackageName plus suffix. Do not rewrite class names."
+    },
+    {
+      "name": "thành phần receiver",
+      "kind": "manifest",
+      "hint": "26 mục",
+      "status": "surveyed",
+      "evidence": "aapt xmltree 26 receivers. ExternalAppBroadcastReceiver requires com.booking.permission.AFFILIATE_ID_RESPONSE. Also rename declared C2D_MESSAGE, RECEIVER and DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION and their uses for clone. Preserve platform permissions."
+    },
+    {
+      "name": "thành phần service",
+      "kind": "manifest",
+      "hint": "36 mục",
+      "status": "surveyed",
+      "evidence": "aapt xmltree 36 services including push, photo upload, cloud sync, work manager. q method CloudSyncJobIntentService.onHandleWork and PhotoUploadJobService.onStartJob confirm separate code paths."
+    }
+  ],
+  "open": [],
+  "candidates": [
+    {
+      "id": 19,
+      "title": "Booking Reduced Press Motion",
+      "value": 5,
+      "feasibility": 5,
+      "risk": 2,
+      "status": "validated",
+      "score": 13,
+      "area": "com/booking/bui",
+      "body": "Offer a local option to suppress only BUI press scale, preserving the input Modifier, semantics and tap action.",
+      "evidence": "classes.dex q match AnimationModifierKt.pressAnimation 4c1ce8791921089c2422. q callers 4. Lambda reads press state and returns ScaleKt.scale at 0045.",
+      "reason": "Static feasibility only. Single 4c1ce8791921089c2422. 4 direct callers, lambda applies scale only. Device semantics, tap and appearance pending."
+    },
+    {
+      "id": 17,
+      "title": "Booking Recent Search Limit",
+      "value": 5,
+      "feasibility": 4,
+      "risk": 2,
+      "status": "validated",
+      "score": 12,
+      "area": "tuỳ biến giao diện",
+      "body": "Limit home search cards without modifying history",
+      "evidence": "RecentSearchTwoRowCarouselContainer.buildCompose 00dd take(10)",
+      "reason": "Unique buildCompose descriptor and take(10) site in classes.dex. Does not mutate stored searches."
+    },
+    {
+      "id": 16,
+      "title": "Booking Stay Details Privacy",
+      "value": 5,
+      "feasibility": 4,
+      "risk": 2,
+      "status": "validated",
+      "score": 12,
+      "area": "quyền riêng tư và dữ liệu cục bộ",
+      "body": "Strip optional stay dates and party fields locally before property URLs are shortened",
+      "evidence": "f2eae1e29bbf8849a845 and a102fe5cea1e8ba62c70",
+      "reason": "Two unique selectors in morphe-candidates.json, each produces exactly one property Uri before dispatch"
+    },
+    {
+      "id": 12,
+      "title": "Booking Isolated Travel Profile",
+      "value": 5,
+      "feasibility": 4,
+      "risk": 3,
+      "status": "validated",
+      "score": 11,
+      "area": "thành phần provider",
+      "body": "Cài bản thử riêng cạnh bản gốc. Tách chín authority, bốn quyền cục bộ và taskAffinity, bảo toàn tên lớp và targetActivity.",
+      "evidence": "aapt dump xmltree AndroidManifest.xml 32257. q body PhotoUtils.createContentUriForFile 0006,0012 uses getPackageName plus .common.files. PrivacyDMAExportHelper and Klarna ShareDelegate use the same construction.",
+      "reason": "Khả thi tĩnh cho manifest 32257, đã kiểm tra các authority động và quyền cục bộ. Chưa kiểm chứng cài đặt, callback hay định tuyến thật."
+    },
+    {
+      "id": 18,
+      "title": "Flight Offer Link Without Intro",
+      "value": 4,
+      "feasibility": 5,
+      "risk": 2,
+      "status": "validated",
+      "score": 11,
+      "area": "com/booking/flights",
+      "body": "Remove only boilerplate from explicitly shared flight offer. Preserve original URL, chooser callback, title and fallback. Exclude itinerary exports and currency changes.",
+      "evidence": "q match TEXT+TITLE (Object)Object ead466cd07073327d66a, q body ShareAFlight coroutine 0016 URL, 001d description, 0022 space, 0025 URL, 0040 extra.TEXT, 005a chooser. Manifest ShareAFlightBroadcastReceiver.",
+      "reason": "Static only. q match TEXT+TITLE (Object)Object ead466cd07073327d66a, q body ShareAFlight coroutine 0016 URL, 001d description, 0022 space, 0025 URL, 0040 extra.TEXT, 005a chooser. Manifest ShareAFlightBroadcastReceiver. Remove only boilerplate from explicitly shared flight offer. Preserve original URL, chooser callback, title and fallback. Exclude itinerary exports and currency changes."
+    },
+    {
+      "id": 30,
+      "title": "Confirmation Stay Details Warning",
+      "value": 4,
+      "feasibility": 4,
+      "risk": 2,
+      "status": "validated",
+      "score": 10,
+      "area": "com/booking/postbooking",
+      "body": "Warn before property share includes dates or room counts. Preserve check-in cache and directions.",
+      "evidence": "CheckInGuideActivity loadCacheFirst separate. q body PostBookingIntentHelperKt.shareLinkToProperty 0073 checkin, 0080 checkout, 00b2 rooms, 00c9 build, 00f7 dialog. q match booking_confirmation+/app_link/hotel/ V 1 a102fe5cea1e8ba62c70.",
+      "reason": "Static only. CheckInGuideActivity loadCacheFirst separate. q body PostBookingIntentHelperKt.shareLinkToProperty 0073 checkin, 0080 checkout, 00b2 rooms, 00c9 build, 00f7 dialog. q match booking_confirmation+/app_link/hotel/ V 1 a102fe5cea1e8ba62c70. Warn before property share includes dates or room counts. Preserve check-in cache and directions."
+    },
+    {
+      "id": 20,
+      "title": "Booking Loading Status Readability",
+      "value": 3,
+      "feasibility": 4,
+      "risk": 2,
+      "status": "planned",
+      "score": 8,
+      "area": "com/booking/android",
+      "body": "Improve readability of a nonempty loading message, preserving all dismissal and cancel choices.",
+      "evidence": "q match EXTRA_LOADING_MESSAGE + EXTRA_CANCELABLE returns View a357171a5eeabd87865d. Verify text sizing and fallback on device.",
+      "reason": "Single View factory a357171a5eeabd87865d, text view needs layout and font-scale testing."
+    },
+    {
+      "id": 21,
+      "title": "Booking Area Unit Companion",
+      "value": 3,
+      "feasibility": 2,
+      "risk": 2,
+      "status": "rejected",
+      "score": 6,
+      "area": "com/booking/type",
+      "body": "Dual unit display only at a room area renderer. Never edit generated network enum values.",
+      "evidence": "AreaMeasurementUnit.<clinit> contains SQUARE_METER, SQUARE_FEET and UNKNOWN__. Renderer not verified and historical Travel Studio includes a converter.",
+      "reason": "No verified unit renderer. Generated enums are not an appropriate hook and historical converter overlaps."
+    },
+    {
+      "id": 13,
+      "title": "Booking Notification Channel Shortcut",
+      "value": 1,
+      "feasibility": 5,
+      "risk": 1,
+      "status": "rejected",
+      "score": 6,
+      "area": "thông báo",
+      "body": "Mở cấu hình kênh, đã có sẵn trong app nên loại.",
+      "evidence": "q match android.settings.CHANNEL_NOTIFICATION_SETTINGS returns V one result cf6e9196f87ed790f5b7, openSystemNotificationChannelSettings uses current package.",
+      "reason": "Đã có sẵn luồng mở tùy chỉnh từng kênh theo package và channel id."
+    },
+    {
+      "id": 27,
+      "title": "Stay Summary Readable Spacing",
+      "value": 3,
+      "feasibility": 3,
+      "risk": 3,
+      "status": "planned",
+      "score": 6,
+      "area": "com/booking/bookingprocess",
+      "body": "Offer larger spacing at BS1 only. Preserve policy alerts, payment and booking actions.",
+      "evidence": "q match BpBS1BookingSummary V 1 7a74cf04e2e00f337ae0. q body 009c theme, 00a0 spacing4x, 00a9 padding, 00af testTag. BS2 separate.",
+      "reason": "Static only. q match BpBS1BookingSummary V 1 7a74cf04e2e00f337ae0. q body 009c theme, 00a0 spacing4x, 00a9 padding, 00af testTag. BS2 separate. Offer larger spacing at BS1 only. Preserve policy alerts, payment and booking actions."
+    },
+    {
+      "id": 26,
+      "title": "Attraction Link Destination Preview",
+      "value": 3,
+      "feasibility": 2,
+      "risk": 3,
+      "status": "planned",
+      "score": 5,
+      "area": "com/booking/attractions",
+      "body": "Preview host separately. Native channel already shares URL only. Skip voucher copying and calendar changes.",
+      "evidence": "AttractionsActivity. q match SEND+TEXT in AttractionDetailsShareWebIntentKt 1 ee5f5b652b9420cc7d61. q body 0006 URI, 000c callback, 001b text, 0025 chooser. No Activity parameter for dialog.",
+      "reason": "Static only. AttractionsActivity. q match SEND+TEXT in AttractionDetailsShareWebIntentKt 1 ee5f5b652b9420cc7d61. q body 0006 URI, 000c callback, 001b text, 0025 chooser. No Activity parameter for dialog. Preview host separately. Native channel already shares URL only. Skip voucher copying and calendar changes."
+    },
+    {
+      "id": 22,
+      "title": "Booking Accessibility Preferences Shortcut",
+      "value": 3,
+      "feasibility": 2,
+      "risk": 3,
+      "status": "rejected",
+      "score": 5,
+      "area": "com/booking/identity",
+      "body": "Quick navigation to the existing accessibility UI without modifying account values.",
+      "evidence": "AccountAccessibilityKt.AccountAccessibility dfdc28ff0814950bc205 uses BuiSheetLayout; no safe standalone navigation route validated.",
+      "reason": "Unique composable but no independent navigation contract. Existing profile sheet should remain unchanged."
+    },
+    {
+      "id": 15,
+      "title": "Booking Warm Start Diagnostics",
+      "value": 2,
+      "feasibility": 3,
+      "risk": 2,
+      "status": "rejected",
+      "score": 5,
+      "area": "khởi động và độ trễ",
+      "body": "Đo riêng nhánh khởi động đầy đủ để kiểm tra ảnh hưởng của extension, ưu tiên phép đo bên ngoài để tránh thêm thao tác khởi động.",
+      "evidence": "q match booking_app_startup returns V unique c38000441823ab0a14d6. BookingApplication.onCreate skips full init at 001c, HomeActivity has consent and history exits.",
+      "reason": "Dùng phép đo thiết bị riêng, không cần chèn instrumentation vào đường khởi động."
+    },
+    {
+      "id": 28,
+      "title": "Rental Summary Reading Mode",
+      "value": 3,
+      "feasibility": 2,
+      "risk": 4,
+      "status": "planned",
+      "score": 4,
+      "area": "com/booking/cars",
+      "body": "Scope to rental summary. Avoid changing extras and insurance. No specific row confirmed.",
+      "evidence": "CarsFunnelActivity. q match BookingSummaryScreenKt with BookingSummaryFeatureInput,Function1,Composer,I 1 596214ec95293dea05e8. q body 005b WithBookingSummaryViewModel and PageRoot 015d sheet.",
+      "reason": "Static only. CarsFunnelActivity. q match BookingSummaryScreenKt with BookingSummaryFeatureInput,Function1,Composer,I 1 596214ec95293dea05e8. q body 005b WithBookingSummaryViewModel and PageRoot 015d sheet. Scope to rental summary. Avoid changing extras and insurance. No specific row confirmed."
+    },
+    {
+      "id": 29,
+      "title": "Ride Cost Bar Restyling",
+      "value": 2,
+      "feasibility": 2,
+      "risk": 5,
+      "status": "rejected",
+      "score": 1,
+      "area": "com/booking/rides",
+      "body": "Reject combined price and checkout action bar. Leave checkout, route and cached pickup details intact.",
+      "evidence": "q match PriceBreakdownKt V 1 24a93a34dfa7cf626767, q body 005f text, 0071 button, 0098 BuiActionBarContainer. No isolated amount hook.",
+      "reason": "Static only. q match PriceBreakdownKt V 1 24a93a34dfa7cf626767, q body 005f text, 0071 button, 0098 BuiActionBarContainer. No isolated amount hook. Reject combined price and checkout action bar. Leave checkout, route and cached pickup details intact."
+    },
+    {
+      "id": 31,
+      "title": "Global Share Payload Rewrite",
+      "value": 1,
+      "feasibility": 2,
+      "risk": 5,
+      "status": "rejected",
+      "score": -1,
+      "area": "com/booking/saba",
+      "body": "Reject generic edits. Keep clipboard actions and accessibility handlers intact.",
+      "evidence": "q match EXTRA_PAYLOAD+TEXT V 1 edf47205184e369e09fb. q body OpenShareSheetFactory.openAndroidShareSheet 001f title, 0024 text, 002b payload, 0040 chooser. Product context not guaranteed.",
+      "reason": "Static only. q match EXTRA_PAYLOAD+TEXT V 1 edf47205184e369e09fb. q body OpenShareSheetFactory.openAndroidShareSheet 001f title, 0024 text, 002b payload, 0040 chooser. Product context not guaranteed. Reject generic edits. Keep clipboard actions and accessibility handlers intact."
+    },
+    {
+      "id": 14,
+      "title": "Booking Universal Background Job Pause",
+      "value": 1,
+      "feasibility": 1,
+      "risk": 5,
+      "status": "rejected",
+      "score": -2,
+      "area": "pin, wakelock, công việc nền",
+      "body": "Loại dừng đồng loạt tác vụ nền vì có thể ảnh hưởng cập nhật nhận phòng, tải ảnh và thông báo hành trình.",
+      "evidence": "Manifest PhotoUploadJobService, CloudSyncJobIntentService, HandlePushWhenNetworkAvailable. q method finds onStartJob, onHandleWork and execute respectively.",
+      "reason": "Dừng đồng loạt ảnh hưởng đồng bộ, tải ảnh và thông báo chuyến đi."
+    }
+  ]
+}

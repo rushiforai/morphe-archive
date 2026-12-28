@@ -24,11 +24,19 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * for the held message in one method, then cuts it into the row under the message (the first few plus More) and the
  * More sheet's list. The extension reorders the whole list just before that cut, so both parts follow the saved order.
  * The More sheet sorts its list again when Messenger's own sheet order is on, so the extension puts its order back there.
+ *
+ * Messenger makes More only when the list doesn't fit the row, and then More takes at least two actions. A voice message's
+ * Save and Copy transcript rows live only in the More sheet, so when they'd show and everything fits, the extension adds
+ * copies of the last action and the row is cut one past the real ones; the sheet drops the copies as it reads its list
+ * (#428).
  */
 internal const val MESSAGE_ACTIONS = "message_actions"
 internal const val MESSAGE_ACTIONS_MORE = "message_actions_more"
 internal const val MESSAGE_ACTIONS_HOST = "Lapp/hushmessenger/extension/MessageActions;"
-internal const val MESSAGE_ACTIONS_ARRANGE = "$MESSAGE_ACTIONS_HOST->arrange(Ljava/util/List;I)Ljava/util/List;"
+internal const val MESSAGE_ACTIONS_ARRANGE = "$MESSAGE_ACTIONS_HOST->arrange(Ljava/util/List;II)Ljava/util/List;"
+internal const val MESSAGE_ACTIONS_HOLD = "$MESSAGE_ACTIONS_HOST->hold(Ljava/lang/Object;)V"
+internal const val MESSAGE_ACTIONS_WIDTH = "$MESSAGE_ACTIONS_HOST->width(Ljava/util/List;I)I"
+internal const val MESSAGE_ACTIONS_SHEET = "$MESSAGE_ACTIONS_HOST->sheet(Ljava/util/List;)Ljava/util/List;"
 internal const val MESSAGE_ACTIONS_REORDER = "$MESSAGE_ACTIONS_HOST->more(Ljava/util/List;Ljava/util/List;)Ljava/util/List;"
 
 /** The key the held message's action list is logged under, which only the method that builds it names. */
@@ -64,8 +72,8 @@ private fun Method.actionCovered(index: Int): Boolean {
     return implementation!!.tryBlocks.any { address >= it.startCodeAddress && address < it.startCodeAddress + it.codeUnitCount }
 }
 
-private class ActionsBarSite(val at: Int, val list: Int, val scratch: Int, val held: Int, val sizeCall: String, val sizeOnInterface: Boolean,
-    val rowCall: String, val sentCall: String)
+private class ActionsBarSite(val at: Int, val list: Int, val scratch: Int, val max: Int, val held: Int, val sizeCall: String,
+    val sizeOnInterface: Boolean, val rowCall: String, val sentCall: String)
 
 /**
  * The method that builds a held message's actions: an instance method of (held message, EnumMap) that names
@@ -73,7 +81,8 @@ private class ActionsBarSite(val at: Int, val list: Int, val scratch: Int, val h
  * result, its size, and a compare against how many fit in the row. The size's result register is free at the size call,
  * the held message is still in its parameter register, and the message's own sent flag is the boolean read off it as
  * held.row().call(), the row getter declared on the held message's own type. 586 cast the message to its row type and
- * read a field instead.
+ * read a field instead. What the size is compared against is how many fit in the row, and past the compare 591 reads it
+ * only to cut the row and to tell the row how many it holds, so the hook can lower it for a list it padded.
  */
 private fun Method.actionsBarSite(): ActionsBarSite? {
     if (AccessFlags.STATIC.isSet(accessFlags) || !returnType.startsWith("L") || parameterTypes.size != 2 ||
@@ -92,9 +101,10 @@ private fun Method.actionsBarSite(): ActionsBarSite? {
     val scratch = result.registerA
     val compare = code.getOrNull(at + 2) as? TwoRegisterInstruction ?: return null
     if (code[at + 2].opcode != Opcode.IF_LE || compare.registerA != scratch) return null
-    if (list > 15 || scratch > 15 || list == scratch || actionCovered(at)) return null
+    val max = compare.registerB
+    if (list > 15 || scratch > 15 || max > 15 || setOf(list, scratch, max).size != 3 || actionCovered(at)) return null
     val held = parameterRegister(1)
-    if (code.any { it.actionWrites(held) }) return null
+    if (held == max || code.any { it.actionWrites(held) }) return null
 
     // The held message itself, or a copy of it made straight from its parameter or from one earlier copy of it.
     fun holdsHeld(register: Int, at: Int, hops: Int = 2): Boolean {
@@ -125,10 +135,10 @@ private fun Method.actionsBarSite(): ActionsBarSite? {
         null
     }
     val sent = reads.distinct().singleOrNull() ?: return null
-    return ActionsBarSite(at, list, scratch, held, size.actionRef().toString(), size.opcode == Opcode.INVOKE_INTERFACE, sent.first, sent.second)
+    return ActionsBarSite(at, list, scratch, max, held, size.actionRef().toString(), size.opcode == Opcode.INVOKE_INTERFACE, sent.first, sent.second)
 }
 
-private class ActionsMoreSite(val at: Int, val list: Int, val scratch: Int, val sheet: Int, val field: String)
+private class ActionsMoreSite(val read: Int, val at: Int, val list: Int, val scratch: Int, val sheet: Int, val field: String)
 
 /**
  * The held message's More sheet, the one method that names [MORE_SHEET_TAG]. It reads the list it was handed off its
@@ -136,7 +146,8 @@ private class ActionsMoreSite(val at: Int, val list: Int, val scratch: Int, val 
  * builder, right after the sorted list's result, and only the skip lands there by a branch. The sort adds everything to
  * one list builder and hands it to a static `build(builder)`, which on armeabi-v7a takes the last items along with it,
  * `build(builder, rest)`. The row builder's register is free before it's made, and the register the field was read
- * through still holds the sheet there, so the handed list can be read again.
+ * through still holds the sheet there, so the handed list can be read again. Nothing jumps between the read and its
+ * branch, so the list can be swapped there for both ways on.
  */
 private fun Method.actionsMoreSite(): ActionsMoreSite? {
     if (!isMoreSheetShape()) return null
@@ -167,7 +178,8 @@ private fun Method.actionsMoreSite(): ActionsMoreSite? {
         code[it] is OffsetInstruction && code[it].opcode != Opcode.PACKED_SWITCH && code[it].opcode != Opcode.SPARSE_SWITCH && code.branchTarget(it) == at
     }
     if (landings != 1 || at in jumpTargets(branches = false) || actionCovered(at)) return null
-    return ActionsMoreSite(at, list, scratch, sheet, code[read].actionRef().toString())
+    if (read + 1 in jumpTargets() || actionCovered(read + 1)) return null
+    return ActionsMoreSite(read, at, list, scratch, sheet, code[read].actionRef().toString())
 }
 
 /** The method that builds a held message's actions, or none when this build has no single one that reads as expected. */
@@ -187,10 +199,11 @@ internal fun MutableMethod.validateMessageActionsMore() {
 }
 
 /**
- * Hands the full list to the extension on its way to the cut, with 1 for a message you sent and 0 for one you got.
- * Messenger reads the same flag off every held message at the top of the method, so the row is never null here. The
- * size call is a branch target, so its slot becomes the first step and every way in runs the hook. The list goes back
- * as an ImmutableList, the type the rest of the method reads it as.
+ * Hands the full list to the extension on its way to the cut, with 1 for a message you sent and 0 for one you got, and
+ * how many fit in the row. The held message goes first, for the rows only the More sheet gets. Messenger reads the same
+ * flag off every held message at the top of the method, so the row is never null here. The size call is a branch
+ * target, so its slot becomes the first step and every way in runs the hook. The list goes back as an ImmutableList,
+ * the type the rest of the method reads it as, and the row's count comes back from the extension too.
  */
 internal fun MutableMethod.injectMessageActions() {
     validateMessageActions()
@@ -198,23 +211,28 @@ internal fun MutableMethod.injectMessageActions() {
     val s = site.scratch
     val l = site.list
     val size = if (site.sizeOnInterface) "invoke-interface" else "invoke-virtual"
+    val m = site.max
     replaceInstruction(site.at, "move-object/from16 v$s, v${site.held}")
     addInstructions(site.at + 1, """
+        invoke-static {v$s}, $MESSAGE_ACTIONS_HOLD
         invoke-interface {v$s}, ${site.rowCall}
         move-result-object v$s
         invoke-interface {v$s}, ${site.sentCall}
         move-result v$s
-        invoke-static {v$l, v$s}, $MESSAGE_ACTIONS_ARRANGE
+        invoke-static {v$l, v$s, v$m}, $MESSAGE_ACTIONS_ARRANGE
         move-result-object v$l
         invoke-static {v$l}, $ACTIONS_COPY
         move-result-object v$l
+        invoke-static {v$l, v$m}, $MESSAGE_ACTIONS_WIDTH
+        move-result v$m
         $size {v$l}, ${site.sizeCall}
     """.trimIndent())
 }
 
 /**
  * When Messenger sorts the More sheet's list itself, hands the sorted list and the list the sheet was given to the
- * extension, which puts back the saved order. The skip lands past the hook, since its list is the one handed in.
+ * extension, which puts back the saved order. The skip lands past the hook, since its list is the one handed in. Before
+ * either way, the list just read goes through the extension, which takes out the copies it added to keep More.
  */
 internal fun MutableMethod.injectMessageActionsMore() {
     validateMessageActionsMore()
@@ -222,6 +240,12 @@ internal fun MutableMethod.injectMessageActionsMore() {
     addInstructions(site.at, """
         iget-object v${site.scratch}, v${site.sheet}, ${site.field}
         invoke-static {v${site.list}, v${site.scratch}}, $MESSAGE_ACTIONS_REORDER
+        move-result-object v${site.list}
+        invoke-static {v${site.list}}, $ACTIONS_COPY
+        move-result-object v${site.list}
+    """.trimIndent())
+    addInstructions(site.read + 1, """
+        invoke-static {v${site.list}}, $MESSAGE_ACTIONS_SHEET
         move-result-object v${site.list}
         invoke-static {v${site.list}}, $ACTIONS_COPY
         move-result-object v${site.list}

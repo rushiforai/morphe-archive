@@ -150,6 +150,7 @@ export async function fetchAddonManifest(rawUrl: string): Promise<InstalledAddon
 
 const CATALOG_CACHE_PREFIX = 'tubestream_cat_cache_';
 const CATALOG_STALE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_CATALOG_CACHE_KEYS = 30;
 
 // Hash the full manifest URL so addons that reuse a manifest ID cannot collide.
 // The raw URL may contain provider/debrid tokens, so it must not become a localStorage key.
@@ -180,9 +181,39 @@ function readCatalogCache(key: string): StremioMetaPreview[] | null {
   }
 }
 
+function pruneCatalogCache(targetKey: string): void {
+  const now = Date.now();
+  const entries: Array<{ key: string; ts: number }> = [];
+  for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+    const key = localStorage.key(i);
+    if (!key || !key.startsWith(CATALOG_CACHE_PREFIX) || key === targetKey) continue;
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? (JSON.parse(raw) as { ts?: number }) : null;
+      const ts = Number(parsed?.ts);
+      if (!Number.isFinite(ts) || now - ts > CATALOG_STALE_MAX_AGE_MS) {
+        localStorage.removeItem(key);
+      } else {
+        entries.push({ key, ts });
+      }
+    } catch {
+      localStorage.removeItem(key);
+    }
+  }
+  if (entries.length >= MAX_CATALOG_CACHE_KEYS) {
+    entries.sort((a, b) => a.ts - b.ts);
+    const removeCount = entries.length - MAX_CATALOG_CACHE_KEYS + 1;
+    for (let i = 0; i < removeCount; i += 1) {
+      localStorage.removeItem(entries[i].key);
+    }
+  }
+}
+
 function writeCatalogCache(key: string, items: StremioMetaPreview[]): void {
   try {
-    localStorage.setItem(`${CATALOG_CACHE_PREFIX}${key}`, JSON.stringify({ ts: Date.now(), items: items.slice(0, 40) }));
+    const storageKey = `${CATALOG_CACHE_PREFIX}${key}`;
+    pruneCatalogCache(storageKey);
+    localStorage.setItem(storageKey, JSON.stringify({ ts: Date.now(), items: items.slice(0, 40) }));
   } catch {
     // Ignore quota errors
   }
@@ -277,11 +308,13 @@ export async function fetchMetaFromAddons(
   return { meta: null, errors };
 }
 
-function parseQuality(text: string): string {
+export function parseStreamQuality(text: string): string {
   if (/2160p|4k|uhd/i.test(text)) return '4K';
   if (/1080p|fhd/i.test(text)) return '1080p';
-  if (/720p|\bhd\b/i.test(text)) return '720p';
-  if (/480p|\bsd\b/i.test(text)) return '480p';
+  if (/720p/i.test(text)) return '720p';
+  if (/576p/i.test(text)) return '576p';
+  if (/480p/i.test(text)) return '480p';
+  if (/360p/i.test(text)) return '360p';
   return 'Auto';
 }
 
@@ -299,6 +332,125 @@ export function parseMediaTags(text: string): string[] {
   return tags.slice(0, 4);
 }
 
+// Match full names case-insensitively, delimited tags case-insensitively, and ambiguous
+// short codes (BEN/BAN, MAL, PUN, ARA, POR, CHI, INDO) only when written in ALL-CAPS.
+const STREAM_LANG_RULES: ReadonlyArray<[string, RegExp, RegExp?]> = [
+  ['en', /(?<![a-z])(?:english|eng)(?![a-z])|[\[\(\{\|\/]\s*en\s*[\]\)\}\|\/]/i],
+  [
+    'bn',
+    /(?<![a-z])(?:bengali|bangla)(?![a-z])|[\[\(\{\|\/]\s*(?:bn|ben|ban)\s*[\]\)\}\|\/]/i,
+    /(?<![A-Za-z])(?:BEN|BAN)(?![A-Za-z])/,
+  ],
+  ['hi', /(?<![a-z])(?:hindi|hin)(?![a-z])|[\[\(\{\|\/]\s*hi\s*[\]\)\}\|\/]/i],
+  ['ta', /(?<![a-z])(?:tamil|tam)(?![a-z])|[\[\(\{\|\/]\s*ta\s*[\]\)\}\|\/]/i],
+  ['te', /(?<![a-z])(?:telugu|tel)(?![a-z])|[\[\(\{\|\/]\s*te\s*[\]\)\}\|\/]/i],
+  [
+    'ml',
+    /(?<![a-z])malayalam(?![a-z])|[\[\(\{\|\/]\s*(?:ml|mal)\s*[\]\)\}\|\/]/i,
+    /(?<![A-Za-z])MAL(?![A-Za-z])/,
+  ],
+  ['kn', /(?<![a-z])(?:kannada|kan)(?![a-z])|[\[\(\{\|\/]\s*kn\s*[\]\)\}\|\/]/i],
+  [
+    'pa',
+    /(?<![a-z])punjabi(?![a-z])|[\[\(\{\|\/]\s*(?:pa|pun)\s*[\]\)\}\|\/]/i,
+    /(?<![A-Za-z])PUN(?![A-Za-z])/,
+  ],
+  ['ur', /(?<![a-z])(?:urdu|urd)(?![a-z])|[\[\(\{\|\/]\s*ur\s*[\]\)\}\|\/]/i],
+  [
+    'ar',
+    /(?<![a-z])arabic(?![a-z])|[\[\(\{\|\/]\s*(?:ar|ara)\s*[\]\)\}\|\/]/i,
+    /(?<![A-Za-z])ARA(?![A-Za-z])/,
+  ],
+  ['tr', /(?<![a-z])(?:turkish|tur)(?![a-z])|[\[\(\{\|\/]\s*tr\s*[\]\)\}\|\/]/i],
+  ['ja', /(?<![a-z])(?:japanese|jpn|jap)(?![a-z])|[\[\(\{\|\/]\s*ja\s*[\]\)\}\|\/]/i],
+  ['ko', /(?<![a-z])(?:korean|kor)(?![a-z])|[\[\(\{\|\/]\s*ko\s*[\]\)\}\|\/]/i],
+  ['es', /(?<![a-z])(?:spanish|espanol|español|latino|spa|esp)(?![a-z])|[\[\(\{\|\/]\s*es\s*[\]\)\}\|\/]/i],
+  ['fr', /(?<![a-z])(?:french|francais|français|fre|fra)(?![a-z])|[\[\(\{\|\/]\s*fr\s*[\]\)\}\|\/]/i],
+  ['de', /(?<![a-z])(?:german|deutsch|ger|deu)(?![a-z])|[\[\(\{\|\/]\s*de\s*[\]\)\}\|\/]/i],
+  ['it', /(?<![a-z])(?:italian|italiano|ita)(?![a-z])|[\[\(\{\|\/]\s*it\s*[\]\)\}\|\/]/i],
+  [
+    'pt',
+    /(?<![a-z])(?:portuguese|portugues|português|brazilian|pt[\s._-]?br)(?![a-z])|[\[\(\{\|\/]\s*(?:pt|por)\s*[\]\)\}\|\/]/i,
+    /(?<![A-Za-z])POR(?![A-Za-z])/,
+  ],
+  ['ru', /(?<![a-z])(?:russian|rus)(?![a-z])|[\[\(\{\|\/]\s*ru\s*[\]\)\}\|\/]/i],
+  [
+    'zh',
+    /(?<![a-z])(?:chinese|mandarin|cantonese|zho|cmn)(?![a-z])|[\[\(\{\|\/]\s*(?:zh|chi)\s*[\]\)\}\|\/]/i,
+    /(?<![A-Za-z])CHI(?![A-Za-z])/,
+  ],
+  [
+    'id',
+    /(?<![a-z])(?:indonesian|bahasa\s+indonesia)(?![a-z])|[\[\(\{\|\/]\s*(?:id|indo)\s*[\]\)\}\|\/]/i,
+    /(?<![A-Za-z])INDO(?![A-Za-z])/,
+  ],
+  ['th', /(?<![a-z])(?:thai|tha)(?![a-z])|[\[\(\{\|\/]\s*th\s*[\]\)\}\|\/]/i],
+  ['vi', /(?<![a-z])(?:vietnamese|vie)(?![a-z])|[\[\(\{\|\/]\s*vi\s*[\]\)\}\|\/]/i],
+  ['fa', /(?<![a-z])(?:persian|farsi|fas)(?![a-z])|[\[\(\{\|\/]\s*fa\s*[\]\)\}\|\/]/i],
+  ['multi', /(?<![a-z])(?:dual[\s._-]*audio|multi[\s._-]*audio|multi[\s._-]*lang|multi(?![\s._-]*sub))(?![a-z])/i],
+];
+
+export function detectStreamLanguages(text: string): string[] {
+  if (!text) return [];
+  const found: string[] = [];
+  const add = (code: string) => {
+    if (!found.includes(code)) found.push(code);
+  };
+  for (const [code, regex, capsRegex] of STREAM_LANG_RULES) {
+    if (regex.test(text) || (capsRegex && capsRegex.test(text))) add(code);
+  }
+  if (text.includes('🇺🇸') || text.includes('🇬🇧')) add('en');
+  if (text.includes('🇧🇩')) add('bn');
+  if (text.includes('🇵🇰')) add('ur');
+  if (text.includes('🇸🇦')) add('ar');
+  if (text.includes('🇹🇷')) add('tr');
+  if (text.includes('🇯🇵')) add('ja');
+  if (text.includes('🇰🇷')) add('ko');
+  if (text.includes('🇪🇸') || text.includes('🇲🇽')) add('es');
+  if (text.includes('🇫🇷')) add('fr');
+  if (text.includes('🇩🇪')) add('de');
+  if (text.includes('🇮🇹')) add('it');
+  if (text.includes('🇵🇹') || text.includes('🇧🇷')) add('pt');
+  if (text.includes('🇷🇺')) add('ru');
+  if (text.includes('🇨🇳') || text.includes('🇹🇼') || text.includes('🇭🇰')) add('zh');
+  if (text.includes('🇮🇩')) add('id');
+  if (text.includes('🇹🇭')) add('th');
+  if (text.includes('🇻🇳')) add('vi');
+  if (text.includes('🇮🇷')) add('fa');
+  if (
+    text.includes('🇮🇳') &&
+    !['hi', 'bn', 'ta', 'te', 'ml', 'kn', 'pa', 'ur'].some((c) => found.includes(c))
+  ) {
+    add('hi');
+  }
+  return found;
+}
+
+const MIN_VIDEO_BYTES = 20 * 1024 * 1024;
+const SIZE_PATTERN_SRC =
+  '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:[.,]\\d+)?)\\s*(GiB|MiB|GB|MB|gb|mb)(?![A-Za-z/])';
+const SIZE_MARKED_RE = new RegExp(`💾\\s*${SIZE_PATTERN_SRC}`, 'g');
+const SIZE_ANY_RE = new RegExp(SIZE_PATTERN_SRC, 'g');
+
+function firstSizeMatch(pattern: RegExp, text: string): { bytes: number; label: string } | null {
+  pattern.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const rawNum = match[1];
+    const normalized = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(rawNum)
+      ? rawNum.replace(/,/g, '')
+      : rawNum.replace(',', '.');
+    const value = Number.parseFloat(normalized);
+    if (!Number.isFinite(value) || value <= 0) continue;
+    const isGig = match[2].toUpperCase().startsWith('G');
+    const bytes = value * (isGig ? 1024 ** 3 : 1024 ** 2);
+    if (bytes >= MIN_VIDEO_BYTES) {
+      return { bytes, label: formatBytes(bytes) };
+    }
+  }
+  return null;
+}
+
 function formatBytes(bytes?: number): string {
   if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return '';
   const gb = bytes / (1024 ** 3);
@@ -307,22 +459,17 @@ function formatBytes(bytes?: number): string {
   return `${Math.round(mb)} MB`;
 }
 
-function parseSizeBytes(text: string, videoSize?: number): number | undefined {
-  if (videoSize && Number.isFinite(videoSize) && videoSize > 0) return videoSize;
-  const match = text.match(/(\d+(?:\.\d+)?)\s*(GB|MB|GiB|MiB)/i);
-  if (!match) return undefined;
-  const value = Number.parseFloat(match[1]);
-  if (!Number.isFinite(value) || value <= 0) return undefined;
-  const unit = match[2].toUpperCase();
-  if (unit === 'GB' || unit === 'GIB') return value * 1024 ** 3;
-  return value * 1024 ** 2;
+export function parseStreamSizeBytes(text: string, videoSize?: number): number | undefined {
+  if (videoSize && Number.isFinite(videoSize) && videoSize >= MIN_VIDEO_BYTES) return videoSize;
+  const marked = firstSizeMatch(SIZE_MARKED_RE, text);
+  if (marked) return marked.bytes;
+  const any = firstSizeMatch(SIZE_ANY_RE, text);
+  return any ? any.bytes : undefined;
 }
 
 function parseSizeLabel(text: string, videoSize?: number): string {
-  if (videoSize && videoSize > 0) return formatBytes(videoSize);
-  const match = text.match(/(\d+(?:\.\d+)?)\s*(GB|MB|GiB|MiB)/i);
-  if (match) return `${match[1]} ${match[2].replace('iB', 'B').toUpperCase()}`;
-  return '';
+  const bytes = parseStreamSizeBytes(text, videoSize);
+  return bytes ? formatBytes(bytes) : '';
 }
 
 export interface StreamFetchResult {
@@ -356,14 +503,14 @@ export async function fetchStreamsFromAddons(
         );
         const list = Array.isArray(data?.streams) ? data.streams : [];
         for (const item of list) {
-          // Strict HTTP/HTTPS direct link only (includes debrid direct HTTP links).
-          // Torrents (infoHash) and magnet/external/non-HTTP entries are intentionally excluded.
+          // Strict HTTP/HTTPS direct link only (debrid addons may include infoHash alongside a playable HTTP URL).
+          // Link-less torrents (infoHash) and magnet/external/non-HTTP entries are intentionally excluded.
           const url = typeof item.url === 'string' ? item.url.trim() : '';
           const hasInfoHash = Boolean(item.infoHash && String(item.infoHash).trim());
-          const isDirectHttp = /^https?:\/\//i.test(url) && !hasInfoHash;
+          const isDirectHttp = /^https?:\/\//i.test(url);
           if (!isDirectHttp) {
             skippedNonHttpCount += 1;
-            if (hasInfoHash) skippedTorrentsCount += 1;
+            if (hasInfoHash || /^magnet:/i.test(url)) skippedTorrentsCount += 1;
             else skippedExternalCount += 1;
             continue;
           }
@@ -379,13 +526,14 @@ export async function fetchStreamsFromAddons(
             addonName: addon.manifest.name,
             url,
             title: titleLine,
-            quality: parseQuality(combinedText),
+            quality: parseStreamQuality(combinedText),
             sizeLabel: parseSizeLabel(combinedText, item.behaviorHints?.videoSize),
-            sizeBytes: parseSizeBytes(combinedText, item.behaviorHints?.videoSize),
+            sizeBytes: parseStreamSizeBytes(combinedText, item.behaviorHints?.videoSize),
             tags: parseMediaTags(combinedText),
             sourceLabel: (item.name || addon.manifest.name).replace(/\n+/g, ' ').trim(),
             filename: item.behaviorHints?.filename,
             notWebReady: item.behaviorHints?.notWebReady,
+            languages: detectStreamLanguages(combinedText),
             raw: item,
           });
         }
@@ -399,7 +547,15 @@ export async function fetchStreamsFromAddons(
   );
 
   // Order highest quality first while preserving addon grouping
-  const rank: Record<string, number> = { '4K': 4, '1080p': 3, '720p': 2, '480p': 1, Auto: 0 };
+  const rank: Record<string, number> = {
+    '4K': 5,
+    '1080p': 4,
+    '720p': 3,
+    '576p': 2,
+    '480p': 2,
+    '360p': 1,
+    Auto: 0,
+  };
   streams.sort((a, b) => (rank[b.quality] ?? 0) - (rank[a.quality] ?? 0));
 
   return { streams, skippedNonHttpCount, skippedTorrentsCount, skippedExternalCount, addonErrors };

@@ -120,12 +120,20 @@ public final class GboardSettingsGroupingTest {
                 "new GboardZhuyinBottomRowWeightSettingsFeature(context)",
                 "new GboardSymbolFooterOrderSettingsFeature(context)",
                 "new GboardEmojiKitchenBrowseSettingsFeature(context)",
-                "new GboardEmojiSizeSettingsFeature(context)",
-                "new GboardAccessPointsMenuSettingsFeature(context)",
                 "new GboardSplitKeyboardSettingsFeature(context)",
                 "new GboardAccessibilityLayoutSettingsFeature(context)",
                 "new GboardRoundedKeyboardSettingsFeature(context)",
-                "new GboardAccessPointCountSettingsFeature(context)");
+                "new GboardToolbarRoundChipsSettingsFeature(context)",
+                "new GboardSmoothSuggestionsSettingsFeature(context)",
+                "new GboardAccessPointCountSettingsFeature(context)",
+                "new GboardCustomThemeSettingsFeature(context)",
+                "new GboardFrostedGlassSettingsFeature(context)",
+                "new GboardExpressiveKeyboardFeature(context)",
+                "new GboardSecondToolbarSettingsFeature(context)",
+                "new GboardHideLongPressAccentsSettingsFeature(context)",
+                "new GboardShowAllEmojiSettingsFeature(context)",
+                "new GboardKeyEffectsSettingsFeature(context)",
+                "new GboardCustomSoundsSettingsFeature(context)");
         Assert.assertFalse(registrySource.contains("GboardKeyboardSettingsGroupFeature"));
         String more = readSource("src/main/java/dev/jason/gboardpatches/extension/settings/GboardMoreSettingsGroupFeature.java");
         assertInOrder(more, "new GboardLanFtpSettingsFeature(context)",

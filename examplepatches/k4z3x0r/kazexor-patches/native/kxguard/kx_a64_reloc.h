@@ -4,7 +4,7 @@
  */
 /*
  * native/kxguard/kx_a64_reloc.h
- * Clean-room KazeXor ARMv8-A / ARMv8.5-A AArch64 instruction encoder & relocator.
+ * Independent KazeXor ARMv8-A / ARMv8.5-A AArch64 instruction encoder & relocator.
  *
  * Design principles:
  * - Zero third-party hooking library code.

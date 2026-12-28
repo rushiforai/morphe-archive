@@ -67,7 +67,7 @@ function lockLensBuild() {
   let room = ULK_LENS_MAX - [...ulkLens].filter(L => L.c.isConnected).length;
   for (const P of plans) for (const [d, dw, dh] of (room >= P.doors.length ? (room -= P.doors.length, P.doors) : [])) { // (both doors of a card, or neither)
     const c = P.host.cloneNode(true);
-    c.querySelectorAll(".lk7, glide-layer, .glayer, .lqbub").forEach(e => e.remove()); c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    c.querySelectorAll(".lk7, glide-layer, .glayer, .lqbub, .lqgl").forEach(e => e.remove()); c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
     c.removeAttribute("id"); c.classList.add("lkcopy"); c.classList.remove("gliding", "glanding", "lqhold", "lensing", "lqflat"); c.setAttribute("aria-hidden", "true"); c.inert = true;
     c.style.width = P.w + "px"; c.style.height = P.h + "px"; c.style.color = P.col;
     d.prepend(c);

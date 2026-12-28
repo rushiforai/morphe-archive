@@ -109,7 +109,7 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
+                    sget-object v1, Liq60;->PLATINUM:Liq60;
                     const v2, 0x7fffffff
                     invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
                     move-result-object v2
@@ -125,7 +125,7 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
+                    sget-object v1, Liq60;->PLATINUM:Liq60;
                     const v2, 0x7fffffff
                     invoke-static {v2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
                     move-result-object v2
@@ -141,7 +141,7 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
+                    sget-object v1, Liq60;->PLATINUM:Liq60;
                     sget-object v2, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
                     ${linkedHashMapOf("v1", "v2")}
                     return-object v0
@@ -155,10 +155,10 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
-                    new-instance v2, Lcom/life360/android/core/models/AvailablePlaceAlerts${'$'}LimitedAlerts;
+                    sget-object v1, Liq60;->PLATINUM:Liq60;
+                    new-instance v2, Lsd3;
                     const v3, 0x7fffffff
-                    invoke-direct {v2, v3}, Lcom/life360/android/core/models/AvailablePlaceAlerts${'$'}LimitedAlerts;-><init>(I)V
+                    invoke-direct {v2, v3}, Lsd3;-><init>(I)V
                     ${linkedHashMapOf("v1", "v2")}
                     return-object v0
                 """.trimIndent(),
@@ -171,10 +171,10 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
-                    new-instance v2, Lcom/life360/android/core/models/AvailablePlaceAlerts${'$'}LimitedAlerts;
+                    sget-object v1, Liq60;->PLATINUM:Liq60;
+                    new-instance v2, Lsd3;
                     const v3, 0x7fffffff
-                    invoke-direct {v2, v3}, Lcom/life360/android/core/models/AvailablePlaceAlerts${'$'}LimitedAlerts;-><init>(I)V
+                    invoke-direct {v2, v3}, Lsd3;-><init>(I)V
                     ${linkedHashMapOf("v1", "v2")}
                     return-object v0
                 """.trimIndent(),
@@ -191,10 +191,10 @@ val life360UnlockPremiumPatch = bytecodePatch(
                 addInstructions(
                     0,
                     """
-                        new-instance v0, Lcom/life360/android/core/models/ReimbursementValue;
+                        new-instance v0, Lho10;
                         const v1, 0xc350
-                        sget-object v2, Lcom/life360/android/core/models/PremiumFeature${'$'}MembershipCurrency;->USD:Lcom/life360/android/core/models/PremiumFeature${'$'}MembershipCurrency;
-                        invoke-direct {v0, v1, v2}, Lcom/life360/android/core/models/ReimbursementValue;-><init>(ILcom/life360/android/core/models/PremiumFeature${'$'}MembershipCurrency;)V
+                        sget-object v2, Lewz;->USD:Lewz;
+                        invoke-direct {v0, v1, v2}, Lho10;-><init>(ILewz;)V
                         return-object v0
                     """.trimIndent(),
                 )
@@ -206,7 +206,7 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v0, Lcom/life360/android/core/models/RoadsideAssistanceValue${'$'}UnlimitedDistance;->INSTANCE:Lcom/life360/android/core/models/RoadsideAssistanceValue${'$'}UnlimitedDistance;
+                    sget-object v0, Lh130;->a:Lh130;
                     return-object v0
                 """.trimIndent(),
             )
@@ -218,9 +218,9 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    new-instance v0, Lcom/life360/android/core/models/PremiumFeature${'$'}SOS${'$'}EmergencyDispatch;
+                    new-instance v0, Liwz;
                     const/4 v1, 0x0
-                    invoke-direct {v0, v1}, Lcom/life360/android/core/models/PremiumFeature${'$'}SOS${'$'}EmergencyDispatch;-><init>(Z)V
+                    invoke-direct {v0, v1}, Liwz;-><init>(Z)V
                     return-object v0
                 """.trimIndent(),
             )
@@ -231,7 +231,7 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v0, Lcom/life360/android/core/models/PremiumFeature${'$'}TileDevicePackage${'$'}StarterPack;->INSTANCE:Lcom/life360/android/core/models/PremiumFeature${'$'}TileDevicePackage${'$'}StarterPack;
+                    sget-object v0, Lowz;->a:Lowz;
                     return-object v0
                 """.trimIndent(),
             )
@@ -247,11 +247,11 @@ val life360UnlockPremiumPatch = bytecodePatch(
                 addInstructions(
                     0,
                     """
-                        sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
-                        new-instance v2, Lcom/life360/android/core/models/ReimbursementValue;
+                        sget-object v1, Liq60;->PLATINUM:Liq60;
+                        new-instance v2, Lho10;
                         const v3, 0xc350
-                        sget-object v4, Lcom/life360/android/core/models/PremiumFeature${'$'}MembershipCurrency;->USD:Lcom/life360/android/core/models/PremiumFeature${'$'}MembershipCurrency;
-                        invoke-direct {v2, v3, v4}, Lcom/life360/android/core/models/ReimbursementValue;-><init>(ILcom/life360/android/core/models/PremiumFeature${'$'}MembershipCurrency;)V
+                        sget-object v4, Lewz;->USD:Lewz;
+                        invoke-direct {v2, v3, v4}, Lho10;-><init>(ILewz;)V
                         ${linkedHashMapOf("v1", "v2")}
                         return-object v0
                     """.trimIndent(),
@@ -265,8 +265,8 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
-                    sget-object v2, Lcom/life360/android/core/models/RoadsideAssistanceValue${'$'}UnlimitedDistance;->INSTANCE:Lcom/life360/android/core/models/RoadsideAssistanceValue${'$'}UnlimitedDistance;
+                    sget-object v1, Liq60;->PLATINUM:Liq60;
+                    sget-object v2, Lh130;->a:Lh130;
                     ${linkedHashMapOf("v1", "v2")}
                     return-object v0
                 """.trimIndent(),
@@ -279,8 +279,8 @@ val life360UnlockPremiumPatch = bytecodePatch(
             addInstructions(
                 0,
                 """
-                    sget-object v1, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
-                    sget-object v2, Lcom/life360/android/core/models/PremiumFeature${'$'}TileDevicePackage${'$'}StarterPack;->INSTANCE:Lcom/life360/android/core/models/PremiumFeature${'$'}TileDevicePackage${'$'}StarterPack;
+                    sget-object v1, Liq60;->PLATINUM:Liq60;
+                    sget-object v2, Lowz;->a:Lowz;
                     ${linkedHashMapOf("v1", "v2")}
                     return-object v0
                 """.trimIndent(),
@@ -297,7 +297,7 @@ val life360UnlockPremiumPatch = bytecodePatch(
                 addInstructions(
                     0,
                     """
-                        sget-object v0, Lcom/life360/android/core/models/Sku;->PLATINUM:Lcom/life360/android/core/models/Sku;
+                        sget-object v0, Liq60;->PLATINUM:Liq60;
                         return-object v0
                     """.trimIndent(),
                 )
@@ -412,21 +412,23 @@ val life360UnlockPremiumPatch = bytecodePatch(
                 0,
                 """
                     new-instance v0, Lcom/life360/inapppurchase/AvailableProductIds;
-                    const-string v1, "premium_4999_monthly_1"
-                    invoke-static {v1}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
+                    const-string v7, "premium_4999_monthly_1"
+                    invoke-static {v7}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
                     move-result-object v1
-                    const-string v2, "premium_4999_yearly_1"
-                    invoke-static {v2}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
+                    const-string v7, "premium_4999_yearly_1"
+                    invoke-static {v7}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
                     move-result-object v2
                     const/4 v3, 0x1
                     const/4 v4, 0x1
-                    const-string v5, "premium_4999_monthly_1"
-                    invoke-static {v5}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
-                    move-result-object v5
-                    const-string v6, "premium_4999_yearly_1"
-                    invoke-static {v6}, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
-                    move-result-object v6
-                    invoke-direct/range {v0 .. v6}, Lcom/life360/inapppurchase/AvailableProductIds;-><init>(Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;)V
+                    move-object v5, v1
+                    move-object v6, v2
+                    const/4 v7, 0x0
+                    invoke-static {v7}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+                    move-result-object v7
+                    const/4 v8, 0x0
+                    invoke-static {v8}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+                    move-result-object v8
+                    invoke-direct/range {v0 .. v8}, Lcom/life360/inapppurchase/AvailableProductIds;-><init>(Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;)V
                     return-object v0
                 """.trimIndent(),
             )

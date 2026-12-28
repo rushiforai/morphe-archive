@@ -146,4 +146,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">यह डिवाइस क्लिक हैप्टिक्स सपोर्ट नहीं करता; Gboard अपना मूल कंपन जारी रखता है</string>
     <string name="gboard_patches_shift_case_selection_only_summary">केवल टेक्स्ट हाइलाइट होने पर केस बदलें ताकि टाइप करते समय Shift सामान्य रूप से काम करे</string>
     <string name="gboard_patches_shift_case_selection_only_title">केवल चयनित टेक्स्ट के लिए</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Gemini लंबे दबाव शॉर्टकट के लिए API कुंजी और प्रॉम्प्ट सेट करें</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Gemini API कुंजी</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Gemini API कुंजी सेट या बदलने के लिए टैप करें</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">सहेजी गई · बदलने के लिए टैप करें</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">अपनी Gemini API कुंजी पेस्ट करें</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">क्रिया 1 प्रॉम्प्ट (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">चुने या संपादित टेक्स्ट के लिए प्रॉम्प्ट। टेक्स्ट और निर्देश अलग करने के लिए --- का उपयोग करें।</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">क्रिया 2 प्रॉम्प्ट (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">क्लिपबोर्ड या संपादित टेक्स्ट से जवाब के लिए प्रॉम्प्ट।</string>
 </resources>

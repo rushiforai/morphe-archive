@@ -44,11 +44,26 @@ public final class GboardAccessPointVisibilityRuntimeTest {
         assertEquals("translate", ((Point) filtered.get(1)).b);
     }
 
-    @Test public void hidingEveryItemFallsBackToTheFullListSoTheToolbarNeverEmpties() {
+    @Test public void hidingEveryItemReturnsAnEmptyList() {
         GboardAccessPointVisibilityRuntime.setHidden(preferences, "sticker", true);
         GboardAccessPointVisibilityRuntime.setHidden(preferences, "translate", true);
         List<Object> points = Arrays.asList(new Point("sticker"), new Point("translate"));
-        assertEquals(points, GboardAccessPointVisibilityRuntime.filterAccessPoints(points, preferences));
+        assertTrue(GboardAccessPointVisibilityRuntime.filterAccessPoints(points, preferences).isEmpty());
+    }
+
+    @Test public void hidingAllButOneItemKeepsOnlyTheRemainingItem() {
+        assertTrue(GboardAccessPointVisibilityRuntime.setHidden(preferences, "sticker", true));
+        assertTrue(GboardAccessPointVisibilityRuntime.setHidden(preferences, "translate", true));
+        List<Object> filtered = GboardAccessPointVisibilityRuntime.filterAccessPoints(
+                Arrays.asList(new Point("web_search"), new Point("sticker"), new Point("resize"), new Point("translate")), preferences);
+        assertEquals(Arrays.asList("web_search", "resize"), Arrays.asList(((Point) filtered.get(0)).b, ((Point) filtered.get(1)).b));
+    }
+
+    @Test public void refreshControllerReplaysTheFilteredListIntoTheActiveController() {
+        FakeController controller = new FakeController();
+        GboardAccessPointVisibilityRuntime.refreshController(controller);
+        assertEquals(1, controller.updateCount);
+        assertEquals("sticker", controller.lastToken);
     }
 
     @Test public void unknownItemsAndNullListsStaySafe() {
@@ -108,5 +123,17 @@ public final class GboardAccessPointVisibilityRuntimeTest {
     private static final class Point {
         final String b;
         Point(String token) { this.b = token; }
+    }
+
+    static final class FakeController {
+        final Object j = new Object();
+        int updateCount;
+        String lastToken;
+        public List<Object> w() { return Collections.singletonList(new Point("sticker")); }
+        public void E(List<?> list) {
+            updateCount++;
+            lastToken = list.isEmpty() ? null : ((Point) list.get(0)).b;
+        }
+        public void G() { throw new AssertionError("E(List) should be used when the panel field exists"); }
     }
 }

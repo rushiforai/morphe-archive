@@ -1,3 +1,44 @@
+## [2.36.1](https://github.com/amfakh/fakh-patches/compare/v2.36.0...v2.36.1) (2026-12-28)
+
+### Bug Fixes
+
+* **APKPure:** fix splash ad skipping with large register counts ([6191da9](https://github.com/amfakh/fakh-patches/commit/6191da9))
+* **GitHub:** add spacing around commit tag labels ([3a070ed](https://github.com/amfakh/fakh-patches/commit/3a070ed))
+* **GitHub:** align Liquid Glass navigation icons ([0005198](https://github.com/amfakh/fakh-patches/commit/0005198)), Closes #67
+
+### Updated App Support
+
+* **Warung Life Simulator:** add support for `2.0` ([7335422](https://github.com/amfakh/fakh-patches/commit/7335422)), Closes #64
+
+## [2.36.0](https://github.com/amfakh/fakh-patches/compare/v2.35.1...v2.36.0) (2026-12-27)
+
+### New Apps
+
+* **IQAir AirVisual** is now supported, version `7.5.0-8.10` ([60063d2](https://github.com/amfakh/fakh-patches/commit/60063d256fd06e30c11825e76a183c53cb502c2b))
+* **The Weather Channel** is now supported, version `16.33.0` ([2e9d1d3](https://github.com/amfakh/fakh-patches/commit/2e9d1d334466e260e791f4c3717ebec5e1e9f496))
+
+### New Features
+
+* **IQAir AirVisual:** add Disable Play license check, GmsCore support, Hide rating popup, and optional Hide Devices tab and Hide Shop tab ([60063d2](https://github.com/amfakh/fakh-patches/commit/60063d256fd06e30c11825e76a183c53cb502c2b))
+* **The Weather Channel:** add Compact navigation bar, Disable analytics, Hide Upgrade tab, Hide ads, Hide news and promotion notifications, Hide special offer banner, Hide sponsored content, Pitch black and Premium unlock ([2e9d1d3](https://github.com/amfakh/fakh-patches/commit/2e9d1d334466e260e791f4c3717ebec5e1e9f496))
+* **GitHub:** add SVG preview and monospace font selection ([5744cc2](https://github.com/amfakh/fakh-patches/commit/5744cc2e6d16fce8569f9ef71f75ef44b43c130c))
+* **KOMPAS.com:** add Compact navigation bar ([3f4002f](https://github.com/amfakh/fakh-patches/commit/3f4002f1c50bdf875a4dd4edfdb38a773aba7626))
+* `GmsCore support` now defaults to Morphe MicroG 8.0; select ReVanced for legacy MicroG ([ea64c1d](https://github.com/amfakh/fakh-patches/commit/ea64c1df184f5796b4b122ec722ed2a2f38ac9ad))
+
+### Bug Fixes
+
+* **GitHub:** rename Pinch to zoom images to Enable zoom on images ([dde9f90](https://github.com/amfakh/fakh-patches/commit/dde9f9082114237ee9d2afa0db38f9d5302cf56d))
+* **Muslim Pro:** fix Premium unlock view handling ([d6747af](https://github.com/amfakh/fakh-patches/commit/d6747afb5e80713d94b0a86f6baee8c8b69ce9c9))
+* Smart Life and Tuya Smart hide nearby permission popups and fix navigation padding ([3524dca](https://github.com/amfakh/fakh-patches/commit/3524dca873e9cc2d56fcd81010ced1415e07abf9))
+
+### Updated App Support
+
+* **APKPure:** add support for `3.20.8607` ([3524dca](https://github.com/amfakh/fakh-patches/commit/3524dca873e9cc2d56fcd81010ced1415e07abf9))
+* **LinkedIn:** add support for `4.1.1289` ([3524dca](https://github.com/amfakh/fakh-patches/commit/3524dca873e9cc2d56fcd81010ced1415e07abf9))
+* **Mazii: Japanese Dictionary:** add support for `6.8.69` ([3524dca](https://github.com/amfakh/fakh-patches/commit/3524dca873e9cc2d56fcd81010ced1415e07abf9))
+* **Smart Life:** add support for `7.14.6` ([3524dca](https://github.com/amfakh/fakh-patches/commit/3524dca873e9cc2d56fcd81010ced1415e07abf9))
+* **Tuya Smart:** add support for `7.14.6` ([3524dca](https://github.com/amfakh/fakh-patches/commit/3524dca873e9cc2d56fcd81010ced1415e07abf9))
+
 ## [2.35.1](https://github.com/amfakh/fakh-patches/compare/v2.35.0...v2.35.1) (2026-12-24)
 
 ### Bug Fixes

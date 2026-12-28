@@ -22,6 +22,7 @@ class WiFiKeyNewPatchesTest {
         wifiKeyBlockKeySharePatch,
         wifiKeyDisableAdSdkComponentsPatch,
         wifiKeyHardenExportedComponentsPatch,
+        wifiKeySavePasswordToSystemPatch,
     )
 
     @Test
@@ -53,6 +54,7 @@ class WiFiKeyNewPatchesTest {
             wifiKeyBlockKeySharePatch,
             wifiKeyDisableAdSdkComponentsPatch,
             wifiKeyHardenExportedComponentsPatch,
+            wifiKeySavePasswordToSystemPatch,
         ).forEach { patch ->
             assertTrue(patch.default, "Expected ${patch.name} to be on by default")
         }
@@ -71,5 +73,6 @@ class WiFiKeyNewPatchesTest {
         assertTrue(names.contains("Harden exported components"))
         assertTrue(names.contains("Follow system dark mode"))
         assertTrue(names.contains("Disable background daemon"))
+        assertTrue(names.contains("Save Wi-Fi passwords to system settings"))
     }
 }

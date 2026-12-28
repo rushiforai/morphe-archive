@@ -17,13 +17,27 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
+internal fun isRunnableSubmit(ref: MethodReference): Boolean {
+    val types = ref.parameterTypes.map(CharSequence::toString)
+    return types == listOf("Ljava/lang/Runnable;") ||
+        (types.size == 3 && types[1] == "Ljava/lang/Runnable;" && types[2] == "I")
+}
+
+/** The no-argument singleton getter that feeds the runnable built at [site]. */
+internal fun singletonGetterIndex(code: List<Instruction>, site: Int): Int? =
+    (site - 1 downTo maxOf(site - 6, 0)).firstOrNull { i ->
+        val ref = code[i].methodRef()
+        code[i].opcode == Opcode.INVOKE_STATIC && ref != null && ref.parameterTypes.isEmpty() &&
+            ref.returnType == ref.definingClass
+    }
+
 /** Recognize the two opposing buttons' commands without invoking a UI toggle. */
 private fun Instruction?.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction?.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun String.binaryName() = removePrefix("L").removeSuffix(";").replace('/', '.')
 
 internal fun resolveMuteBinding(): String {
-    val activity = classDefByOrNull("Lzm/voip/ui/incall/ZmInCallActivity;") ?: return ""
+    val activity = classDefByOrNull("Lzm/voip/ui/incall/ZmInCallActivity;") ?: error("Call mute: in-call activity missing")
     val peer = ZaloVoipAndMessageAnchor.resolvePeerHolderChain()
     val matches = activity.methods.mapNotNull { method ->
         if (method.returnType != "V" || method.parameterTypes.map { it.toString() } != listOf("I")) return@mapNotNull null
@@ -32,21 +46,31 @@ internal fun resolveMuteBinding(): String {
             val ctor = code[i].methodRef()
             code[i].opcode == Opcode.INVOKE_DIRECT && ctor?.name == "<init>" &&
                 ctor.parameterTypes.joinToString("") == "Ljava/lang/Object;ZI" &&
-                code.getOrNull(i + 1)?.methodRef()?.parameterTypes?.joinToString("") == "Ljava/lang/Runnable;" &&
+                code.getOrNull(i + 1)?.methodRef()?.let(::isRunnableSubmit) == true &&
                 code.getOrNull(i + 3)?.opcode == Opcode.IPUT_BOOLEAN
         }
         if (pairs.size != 2) return@mapNotNull null
         val (off, on) = pairs
         val ctor = code[on].methodRef() ?: return@mapNotNull null
         val send = code[on + 1].methodRef() ?: return@mapNotNull null
-        val getter = code.getOrNull(on - 4).methodRef() ?: return@mapNotNull null
+        val getterAt = singletonGetterIndex(code, on) ?: return@mapNotNull null
+        val offGetterAt = singletonGetterIndex(code, off) ?: return@mapNotNull null
+        val getter = code[getterAt].methodRef() ?: return@mapNotNull null
         if (code[off].methodRef() != ctor || code[off + 1].methodRef() != send ||
-            code.getOrNull(off - 4).methodRef() != getter || getter.parameterTypes.isNotEmpty() ||
-            getter.returnType != getter.definingClass || code[on - 4].opcode != Opcode.INVOKE_STATIC ||
+            code[offGetterAt].methodRef() != getter ||
             code[on + 1].opcode != Opcode.INVOKE_STATIC || send.returnType != "V" ||
             code[off + 3].fieldRef() != code[on + 3].fieldRef()) return@mapNotNull null
         val zero = code[off] as? FiveRegisterInstruction ?: return@mapNotNull null
         val one = code[on] as? FiveRegisterInstruction ?: return@mapNotNull null
+        // send(Enum, Runnable, int): both buttons pass the same enum constant.
+        val queue = if (send.parameterTypes.size == 1) emptyList() else {
+            val type = send.parameterTypes[0].toString()
+            fun constant(at: Int) = code.subList(maxOf(at - 4, 0), at).mapNotNull { it.fieldRef() }
+                .lastOrNull { it.definingClass == type && it.type == type }
+            val value = constant(on) ?: return@mapNotNull null
+            if (constant(off) != value) return@mapNotNull null
+            listOf(type.binaryName(), value.name)
+        }
         fun hasLiteral(reg: Int, value: Int) = code.take(off).any {
             it.opcode == Opcode.CONST_4 && (it as? OneRegisterInstruction)?.registerA == reg &&
                 (it as? NarrowLiteralInstruction)?.narrowLiteral == value
@@ -75,10 +99,11 @@ internal fun resolveMuteBinding(): String {
         val binding = listOf(getter.definingClass.binaryName(), getter.name, muted.name, ctor.definingClass.binaryName(),
             send.definingClass.binaryName(), send.name, active.definingClass.binaryName(), peer.holderGetter.name,
             active.name, peer.peerField.name, peer.pointerField.name, group.definingClass.binaryName(), group.name,
-            code[on + 3].fieldRef()?.name ?: return@mapNotNull null).joinToString(",")
+            code[on + 3].fieldRef()?.name ?: return@mapNotNull null).plus(queue).joinToString(",")
         Triple(method, pairs, binding)
     }
-    val (method, sites, binding) = matches.singleOrNull() ?: return ""
+    val (method, sites, binding) = matches.singleOrNull()
+        ?: error("Call mute: expected one manual mute route, got ${matches.size}")
     val target = mutableClassDefBy(activity.type).methods.single {
         it.name == method.name && it.returnType == method.returnType && it.parameterTypes == method.parameterTypes
     }

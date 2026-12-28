@@ -3,7 +3,9 @@
 import "./screens-icons.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { AV, V } from "../core.js";
-import { scen, device, scStretch, situation, buzz, at, fingerTo, tapF, miniSeek, miniTime, miniVideo } from "./kit.js";
+import { PARTS } from "../parts.js";
+import { scen, part7, device, scStretch, situation, buzz, at, fingerTo, tapF, miniSeek, miniTime,
+  miniVideo } from "./kit.js";
 import { keepPillIn } from "./fullscreen.js";
 import { pageRows, cmt7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chips7, tgt7, short7, nav7, fingerOn, hidePage, feed7, player7,
@@ -19,9 +21,9 @@ hidePage("comments", "hide_comments_visit_the_community_section", "Comments unde
 // GONE); the Emoji button sits in the input bar and collapses (width 0, INVISIBLE); the Thanks button sits beside it and
 // is set GONE, so the input field widens into its room
 {
-  const head = shop => `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7px;flex:1">Top chat</b>${shop ? tgt7(ico7("shop"), 1) : ""}${ico7("tune")}${ico7("close")}</div>`;
+  const head = shop => `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7px;flex:1">Top chat</b>${shop ? tgt7(ico7("shop"), 1) : ""}${part7("", ico7("tune"))}${ico7("close")}</div>`;
   const msgs = chat7([[1, "ola", "so pretty"], [2, "mia", "green!!"], [3, "ken", "😍"], [4, "ida", "what wood is that?"]]);
-  const bar = (emoji, thanks) => `<div style="display:flex;gap:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[6]};flex:none"></span><div style="flex:1;min-width:0;height:10px;border-radius:5px;background:#272727;font-size:5.5px;line-height:10px;padding:0 4px;color:#aaa">Chat…</div>${emoji ? tgt7(ico7("emoji", 8), 1) : ico7("emoji", 8)}${thanks ? tgt7(ico7("dollar", 8), 1) : ico7("dollar", 8)}</div>`;
+  const bar = (emoji, thanks) => `<div style="display:flex;gap:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[6]};flex:none"></span><div style="flex:1;min-width:0;height:10px;border-radius:5px;background:#272727;font-size:5.5px;line-height:10px;padding:0 4px;color:#aaa">Chat…</div>${emoji ? tgt7(ico7("emoji", 8), 1) : part7(PARTS.liveChat.emoji, ico7("emoji", 8))}${thanks ? tgt7(ico7("dollar", 8), 1) : ico7("dollar", 8)}</div>`;
   hidePage("comments", "hide_live_chat_shop_button", "Live chat", () => player7(5) + head(true) + msgs + bar(false, false));
   hidePage("comments", "hide_live_chat_emoji_button", "Live chat", () => player7(5) + head(false) + msgs + bar(true, false));
   hidePage("comments", "hide_live_chat_thanks_button", "Live chat", () => player7(5) + head(false) + msgs + bar(false, true));

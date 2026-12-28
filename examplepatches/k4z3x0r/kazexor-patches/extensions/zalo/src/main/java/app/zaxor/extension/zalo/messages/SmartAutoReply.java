@@ -4,6 +4,7 @@
  */
 package app.zaxor.extension.zalo.messages;
 
+import app.zaxor.aurora.AuroraI18n;
 import android.app.Notification;
 import android.app.RemoteInput;
 import android.content.Context;
@@ -141,41 +142,36 @@ public final class SmartAutoReply {
         }
     }
 
-    /** Opens the Aurora v5.0 Schedule-Linked Auto-Reply Profile Studio Glass Sheet. */
+    /** Opens the Aurora Schedule-Linked Auto-Reply Profile Studio Glass Sheet. */
     public static void openProfileStudio(android.app.Activity activity, boolean darkMode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        boolean vi = ZaloEnv.isVietnamese(Patch.SMART_AUTO_REPLY, activity);
         int cur = activeProfile(activity);
         boolean linked = isLinkedToQuietSchedule(activity);
         String[] options = {
-            vi ? "Mẫu tự soạn (Mặc định)\nDùng nội dung bạn tự nhập trong cài đặt Auto-Reply"
-                : "Custom Message (Default)\nUses your own custom auto-reply text",
-            vi ? "Đang lái xe (Driving)\nBáo đang di chuyển, tới nơi sẽ nhắn lại ngay"
-                : "Driving Mode\nAuto-notifies contacts that you are on the road",
-            vi ? "Ngoài giờ làm việc (After Work)\nBáo lịch sự sẽ phản hồi vào sáng mai"
-                : "After Work Hours\nPolite notice that you will reply next morning",
-            vi ? "Đang trong cuộc họp (In Meeting)\nBáo ngắn gọn sẽ trả lời ngay khi xong họp"
-                : "In a Meeting\nBrief notice that you will reply right after",
-            vi ? "Nghỉ cuối tuần (Weekend)\nTạm gác tin công việc tới thứ 2 (luôn chừa VIP)"
-                : "Weekend Break\nPolite Monday follow-up (always skips VIPs)",
-            vi ? ("Gắn Lịch Im Lặng & Bỏ qua VIP (" + (linked ? "Đang BẬT" : "Đang TẮT") + ")\nKhông bao giờ gửi trả lời tự động cho gia đình/VIP")
-                : ("Link Quiet Schedule & Skip VIPs (" + (linked ? "ON" : "OFF") + ")\nNever sends robotic auto-replies to VIP family contacts")
+            AuroraI18n.localize("Custom Message (Default)\nUses your own custom auto-reply text", "Mẫu tự soạn (Mặc định)\nDùng nội dung bạn tự nhập trong cài đặt Auto-Reply"),
+            AuroraI18n.localize("Driving Mode\nAuto-notifies contacts that you are on the road", "Đang lái xe (Driving)\nBáo đang di chuyển, tới nơi sẽ nhắn lại ngay"),
+            AuroraI18n.localize("After Work Hours\nPolite notice that you will reply next morning", "Ngoài giờ làm việc (After Work)\nBáo lịch sự sẽ phản hồi vào sáng mai"),
+            AuroraI18n.localize("In a Meeting\nBrief notice that you will reply right after", "Đang trong cuộc họp (In Meeting)\nBáo ngắn gọn sẽ trả lời ngay khi xong họp"),
+            AuroraI18n.localize("Weekend Break\nPolite Monday follow-up (always skips VIPs)", "Nghỉ cuối tuần (Weekend)\nTạm gác tin công việc tới thứ 2 (luôn chừa VIP)"),
+            AuroraI18n.localize("Link Quiet Schedule & Skip VIPs (%s)\nNever auto-reply to VIP contacts",
+                "Gắn Lịch Im Lặng & Bỏ qua VIP (%s)\nKhông tự động trả lời liên hệ VIP")
+                .replace("%s", linked ? AuroraI18n.localize("ON", "BẬT") : AuroraI18n.localize("OFF", "TẮT"))
         };
         app.zaxor.extension.zalo.ui.ZaloUi.showGlassSingleChoice(activity,
-            vi ? "Kịch Bản Auto-Reply Theo Ngữ Cảnh" : "Context-Aware Auto-Reply Profiles",
-            vi ? "Tự động nối Lịch Im Lặng & né danh sách VIP" : "Schedule-linked & automatic VIP bypass",
+            AuroraI18n.localize("Context-Aware Auto-Reply Profiles", "Kịch Bản Auto-Reply Theo Ngữ Cảnh"),
+            AuroraI18n.localize("Schedule-linked & automatic VIP bypass", "Tự động nối Lịch Im Lặng & né danh sách VIP"),
             options, cur, which -> {
                 if (which == 5) {
                     setLinkedToQuietSchedule(activity, !linked);
                     android.widget.Toast.makeText(activity, !linked
-                        ? (vi ? "Đã bật tự né VIP & gắn Lịch Im Lặng" : "VIP skip & Quiet Schedule link ON")
-                        : (vi ? "Đã tắt liên kết Lịch Im Lặng" : "Quiet Schedule link OFF"),
+                        ? (AuroraI18n.localize("VIP skip & Quiet Schedule link ON", "Đã bật tự né VIP & gắn Lịch Im Lặng"))
+                        : (AuroraI18n.localize("Quiet Schedule link OFF", "Đã tắt liên kết Lịch Im Lặng")),
                         android.widget.Toast.LENGTH_SHORT).show();
                 } else {
                     setActiveProfile(activity, which);
                     setEnabled(activity, true);
                     android.widget.Toast.makeText(activity,
-                        vi ? "Đã kích hoạt kịch bản Auto-Reply!" : "Auto-Reply profile activated!",
+                        AuroraI18n.localize("Auto-Reply profile activated!", "Đã kích hoạt kịch bản Auto-Reply!"),
                         android.widget.Toast.LENGTH_SHORT).show();
                 }
             });
@@ -212,6 +208,7 @@ public final class SmartAutoReply {
         LAST_REPLIED_AT_MS.clear();
         SESSION_REPLY_COUNTS.clear();
         SENT_COUNT.set(0);
+        AiChat.reset();
     }
 
     /** Pure eligibility check (unit-tested directly). */
@@ -258,7 +255,7 @@ public final class SmartAutoReply {
         try {
             if (notification == null || myuBuilder == null) return;
             Context context = ZaloEnv.appContext(Patch.SMART_AUTO_REPLY);
-            if (!isEnabled(context)) return;
+            if (context == null) return;
 
             String convId = extractConvId(myuBuilder);
             String ownAccount = ZaloEnv.currentAccount(Patch.SMART_AUTO_REPLY);
@@ -269,8 +266,16 @@ public final class SmartAutoReply {
                 || ReadOnlyChats.isChatLocked(context, convId);
             if (protectedChat) return;
 
+            Notification.Action replyAction = findReplyAction(notification);
+            if (replyAction == null) return;
+            // An AI chat replaces the fixed away reply there, whether or not the away switch is on.
             Bundle extras = notification.extras;
             String extraType = extras != null ? extras.getString("EXTRA_KEY_TYPE") : null;
+            if (shouldReply(true, true, convId, ownAccount, notification.category, extraType,
+                    notification.flags, -1L, 0L, 1)
+                    && AiChat.onNotification(context, convId, notification, replyAction)) return;
+            if (!isEnabled(context)) return;
+
             // Never send robotic auto-replies to VIP family/partner contacts configured in Work Quiet Schedule.
             if (isLinkedToQuietSchedule(context) && extras != null) {
                 CharSequence titleCs = extras.getCharSequence(Notification.EXTRA_TITLE);
@@ -280,9 +285,6 @@ public final class SmartAutoReply {
                     return;
                 }
             }
-            Notification.Action replyAction = findReplyAction(notification);
-            if (replyAction == null) return;
-
             long now = SystemClock.elapsedRealtime();
             int cooldown = cooldownMinutes(context);
             boolean groups = includeGroups(context);
@@ -357,17 +359,7 @@ public final class SmartAutoReply {
     private static void dispatchRemoteInputReply(
             Context context, Notification.Action action, String message, String convId, long reservedAt, int cooldownMin) {
         try {
-            RemoteInput[] inputs = action.getRemoteInputs();
-            if (inputs == null || inputs.length == 0) return;
-            Intent fillIn = new Intent();
-            Bundle results = new Bundle();
-            for (RemoteInput input : inputs) {
-                if (input != null && input.getResultKey() != null) {
-                    results.putCharSequence(input.getResultKey(), message);
-                }
-            }
-            RemoteInput.addResultsToIntent(inputs, fillIn, results);
-            action.actionIntent.send(context, 0, fillIn);
+            send(context, action, message);
             SENT_COUNT.incrementAndGet();
             Hits.smartAutoReply();
             ZaxorLog.i(Patch.SMART_AUTO_REPLY, TAG, "sent auto-reply via RemoteInput");
@@ -382,6 +374,20 @@ public final class SmartAutoReply {
             SESSION_REPLY_COUNTS.computeIfPresent(convId, (k, v) -> v <= 1 ? null : (v - 1));
             ZaxorLog.w(Patch.SMART_AUTO_REPLY, TAG, "RemoteInput auto-reply dispatch failed", failure);
         }
+    }
+
+    static void send(Context context, Notification.Action action, String message)
+            throws android.app.PendingIntent.CanceledException {
+        RemoteInput[] inputs = action.getRemoteInputs();
+        Intent fillIn = new Intent();
+        Bundle results = new Bundle();
+        for (RemoteInput input : inputs) {
+            if (input != null && input.getResultKey() != null) {
+                results.putCharSequence(input.getResultKey(), message);
+            }
+        }
+        RemoteInput.addResultsToIntent(inputs, fillIn, results);
+        action.actionIntent.send(context, 0, fillIn);
     }
 
     private static String extractConvId(Object myuBuilder) {

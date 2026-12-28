@@ -7,6 +7,11 @@
 
 package app.zaxor.patches.locket.feed
 
+import app.zaxor.patches.locket.shared.installAutoSaveHook
+import app.zaxor.patches.locket.shared.installDeletedMomentsGuardHook
+import app.zaxor.patches.locket.shared.installGoldBadgeHook
+import app.zaxor.patches.locket.shared.installGoldEntitlementHook
+import app.zaxor.patches.locket.shared.installHistoryReactionFixHook
 import app.zaxor.patches.locket.shared.installHistoryVideoSoundHook
 import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.locket.settings.locketAuroraHubPatch
@@ -25,9 +30,11 @@ val locketLocalGoldSuitePatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_GOLD)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.GOLD_SUITE)
+        installGoldBadgeHook()
+        installGoldEntitlementHook()
     }
 }
 
@@ -127,6 +134,7 @@ val locketMomentRecallVaultPatch = bytecodePatch(
     dependsOn(locketAuroraHubPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.RECALL_VAULT)
+        installDeletedMomentsGuardHook()
     }
 }
 
@@ -173,9 +181,23 @@ val locketCaptionPhrasesPatch = bytecodePatch(
 }
 
 @Suppress("unused")
+val locketAutoSavePatch = bytecodePatch(
+    name = "Locket Auto-Save Moments",
+    description = "Save new photos and videos from friends to the gallery, once each.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_GOLD)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        installAutoSaveHook()
+        markLocketFeatureApplied(LocketFeatureId.AUTO_SAVE)
+    }
+}
+
+@Suppress("unused")
 val locketHistoryVideoSoundPatch = bytecodePatch(
-    // Unpublished until playback is checked on a device: several history players may be alive at once.
-    name = null,
+    name = "Locket History Video Sound",
     description = "Play videos in history with sound instead of muted.",
     default = true,
 ) {
@@ -185,5 +207,48 @@ val locketHistoryVideoSoundPatch = bytecodePatch(
     execute {
         markLocketFeatureApplied(LocketFeatureId.HISTORY_SOUND)
         installHistoryVideoSoundHook()
+    }
+}
+
+@Suppress("unused")
+val locketFixHistoryReactionsPatch = bytecodePatch(
+    name = "Locket Fix History Reactions",
+    description = "Include the from_memory flag on reactions sent from History so recipients receive them.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_GOLD)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.HISTORY_REACTION_FIX)
+        installHistoryReactionFixHook()
+    }
+}
+
+@Suppress("unused")
+val locketFixHistorySwipePatch = bytecodePatch(
+    name = "Locket Fix History Swipe Stall",
+    description = "Disable overscroll stretch on History pagers and scroll containers so rapid swipes stay smooth.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_GOLD)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.HISTORY_SWIPE_FIX)
+    }
+}
+
+@Suppress("unused")
+val locketStreakSilencerPatch = bytecodePatch(
+    name = "Locket Streak Silencer",
+    description = "Silence daily streak reminder nudges and streak notification prompts.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_GOLD)
+    dependsOn(locketConfigReaderPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.STREAK_SILENCER)
     }
 }

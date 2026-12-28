@@ -8,8 +8,10 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -73,9 +75,102 @@ internal val hideZStyleBusinessPatch = patch {
         val personalMethod = TabMeRowsFingerprint.method
         installPersonalRowsFilter(checkNotNull(personalMethod.implementation))
 
-        registerHooks(PatchId.HIDE_ZSTYLE_AND_ZBUSINESS, chatMethod, personalMethod, profileVisit)
+        // 3. Server-driven zStyle entries, absent from older builds.
+        val serverDriven = installServerDrivenGates()
+        val profileDecor = installProfileDecorGate()
+
+        registerHooks(PatchId.HIDE_ZSTYLE_AND_ZBUSINESS, chatMethod, personalMethod, profileVisit, profileDecor, *serverDriven)
         attachZaxorSettings("attachZStyleBusiness")
     }
+}
+
+private const val FULL_ZINSTANT_KEY = "features@tabme@fullzins@enable"
+private const val PROMO_ROWS_KEY = "features@tabme@dynamicZinstants"
+
+private object TabMeFullZinstantFingerprint : Fingerprint(
+    definingClass = TAB_ME_VIEW,
+    returnType = "Z",
+    filters = listOf(string(FULL_ZINSTANT_KEY)),
+)
+
+private object TabMePromoRowsFingerprint : Fingerprint(
+    filters = listOf(string(PROMO_ROWS_KEY), string("sections")),
+)
+
+/** Gate of the header button that opens the zStyle profile themes. */
+private object SwitchProfileGateFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = emptyList(),
+    filters = listOf(string("SWITCH_PROFILE_UI_TEMPLATE_")),
+)
+
+/** Header builder of the own profile: also adds the zStyle avatar-decor button, behind its own flag. */
+private object ProfileDecorEntryFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/social/presentation/profile/own_profile/MyProfileView;",
+    returnType = "V",
+    custom = { method, _ ->
+        method.parameterTypes.singleOrNull()?.toString()?.endsWith("/ActionBarMenu;") == true &&
+            method.implementation?.instructions?.count { it.opcode == Opcode.SGET_BOOLEAN } == 1
+    },
+)
+
+private fun installProfileDecorGate(): MutableMethod {
+    val method = ProfileDecorEntryFingerprint.matchAll(1..1).single().method
+    val code = method.implementation!!.instructions.toList()
+    val read = code.indexOfFirst { it.opcode == Opcode.SGET_BOOLEAN }
+    val value = (code[read] as OneRegisterInstruction).registerA
+    method.addInstructions(read + 1, """
+        invoke-static/range {v$value .. v$value}, $ZAXOR_EXTRAS->filterZStyleVisitEnabled(Z)Z
+        move-result v$value
+    """.trimIndent())
+    return method
+}
+
+private fun MutableMethod.filterResultAfter(key: String, opcode: Opcode, filter: String) {
+    val code = implementation!!.instructions.toList()
+    val start = code.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == key
+    }
+    val result = (start until code.size).first { code[it].opcode == opcode }
+    val value = (code[result] as OneRegisterInstruction).registerA
+    val move = if (opcode == Opcode.MOVE_RESULT) "move-result" else "move-result-object"
+    addInstructions(result + 1, """
+        invoke-static/range {v$value .. v$value}, $ZAXOR_EXTRAS->$filter
+        $move v$value
+    """.trimIndent())
+}
+
+private fun installServerDrivenGates(): Array<MutableMethod> {
+    val hooked = mutableListOf<MutableMethod>()
+    TabMeFullZinstantFingerprint.matchAll(1..1).forEach {
+        it.method.filterResultAfter(FULL_ZINSTANT_KEY, Opcode.MOVE_RESULT, "filterTabMeFullZinstant(I)I")
+        hooked += it.method
+    }
+    TabMePromoRowsFingerprint.matchAll(1..1).forEach {
+        it.method.filterResultAfter(
+            "sections", Opcode.MOVE_RESULT_OBJECT,
+            "filterTabMePromoSections(Lorg/json/JSONObject;)Lorg/json/JSONObject;",
+        )
+        hooked += it.method
+    }
+    SwitchProfileGateFingerprint.matchAll(1..1).forEach { match ->
+        val method = match.method
+        val code = method.implementation!!.instructions.toList()
+        code.indices.reversed().filter { code[it].opcode == Opcode.RETURN }.forEach { index ->
+            val value = (code[index] as OneRegisterInstruction).registerA
+            // Replace rather than insert so branches that target the return still run the filter.
+            method.replaceInstruction(
+                index,
+                "invoke-static/range {v$value .. v$value}, $ZAXOR_EXTRAS->filterZStyleVisitEnabled(Z)Z",
+            )
+            method.addInstructions(index + 1, """
+                move-result v$value
+                return v$value
+            """.trimIndent())
+        }
+        hooked += method
+    }
+    return hooked.toTypedArray()
 }
 
 private const val VISIT_ENABLE_KEY = "social@profile@visit_profile_zstyle@enable"
@@ -107,7 +202,7 @@ private object ZStyleVisitPromoReversedFingerprint : Fingerprint(
     ),
 )
 
-private fun installProfileVisitGate(): app.morphe.patcher.util.proxy.mutableTypes.MutableMethod {
+private fun installProfileVisitGate(): MutableMethod {
     val source = ZStyleVisitConfigFingerprint.matchAll(1..1).single().originalMethod
     val code = source.implementation!!.instructions.toList()
     fun indexOfKey(key: String) = code.indices.single {

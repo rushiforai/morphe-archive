@@ -57,6 +57,10 @@ private val locketHubManifestPatch = resourcePatch {
 
             act.appendChild(filter)
             appNode.appendChild(act)
+            val receiver = doc.createElement("receiver")
+            receiver.setAttribute("android:name", "app.zaxor.extension.locket.LocketWidgetTap")
+            receiver.setAttribute("android:exported", "false")
+            appNode.appendChild(receiver)
             for (name in listOf("LocketArchiveActivity", "LocketStudioActivity", "LocketMonthlyZipActivity")) {
                 val tool = doc.createElement("activity")
                 tool.setAttribute("android:name", "app.zaxor.extension.locket.$name")
@@ -71,7 +75,7 @@ private val locketHubManifestPatch = resourcePatch {
 @Suppress("unused")
 val locketAuroraHubPatch = bytecodePatch(
     name = "Locket Aurora Control Hub",
-    description = "Installs an exclusive native Settings entry, dynamic launcher shortcut, Aurora v6.0 Hub (222+ languages & .kxprof backup), and opt-in floating pill (default OFF).",
+    description = "Installs an exclusive native Settings entry, dynamic launcher shortcut, Aurora v7.0 Hub (222+ languages & .kxprof backup), and opt-in floating pill (default OFF).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

@@ -733,4 +733,308 @@ class XiaomiDirectMapSupportTest {
         val missing = findConnectedStateField(insns.subList(0, 3), stateFlowReadIdx = 1)
         assertEquals(null, missing)
     }
+
+    private fun buildMethodRef(definingClass: String, name: String, params: List<String>, returnType: String) =
+        ImmutableMethodReference(definingClass, name, params, returnType)
+
+    private fun buildHelperClass(
+        includeLeafString: Boolean = true,
+        includeWrapperString: Boolean = true,
+        wrapperCallsLeaf: Boolean = true,
+    ): ImmutableClassDef {
+        val helperParams = listOf("Landroid/content/Context;", "Lx/VelaTr;", "Lx/Settings;")
+        val helperParamDefs = helperParams.map { ImmutableMethodParameter(it, emptySet(), null) }
+        val leafRef = buildMethodRef("Lx/Helper;", "m", helperParams, "I")
+        val leafInsns = buildList {
+            if (includeLeafString) {
+                add(ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("vela_direct_install")))
+            }
+            add(ImmutableInstruction11n(Opcode.CONST_4, 0, 0))
+            add(ImmutableInstruction11x(Opcode.RETURN, 0))
+        }
+        val wrapperInsns = buildList {
+            add(
+                ImmutableInstruction22c(
+                    Opcode.IGET_OBJECT,
+                    0,
+                    4,
+                    ImmutableFieldReference("Lx/VelaTr;", "N", "Lx/Host;"),
+                ),
+            )
+            if (includeWrapperString) {
+                add(ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("com.xiaomi.wearable")))
+                add(ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("HOST_UNAVAILABLE")))
+            }
+            if (wrapperCallsLeaf) {
+                add(ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 3, 4, 5, 0, 0, leafRef))
+                add(ImmutableInstruction11x(Opcode.MOVE_RESULT, 0))
+            } else {
+                add(ImmutableInstruction11n(Opcode.CONST_4, 0, 0))
+            }
+            add(ImmutableInstruction11x(Opcode.RETURN, 0))
+        }
+        return ImmutableClassDef(
+            "Lx/Helper;",
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            emptyList(),
+            null,
+            emptySet(),
+            emptyList(),
+            listOf(
+                ImmutableMethod(
+                    "Lx/Helper;",
+                    "m",
+                    helperParamDefs,
+                    "I",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(6, leafInsns, emptyList(), emptyList()),
+                ),
+                ImmutableMethod(
+                    "Lx/Helper;",
+                    "i",
+                    helperParamDefs,
+                    "I",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(6, wrapperInsns, emptyList(), emptyList()),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `resolveControllerVersionAndHostMethods resolves outlined helper wrapper mirroring G Navigation 3_1`() {
+        val helperParams = listOf("Landroid/content/Context;", "Lx/VelaTr;", "Lx/Settings;")
+        val leafRef = buildMethodRef("Lx/Helper;", "m", helperParams, "I")
+        val wrapperRef = buildMethodRef("Lx/Helper;", "i", helperParams, "I")
+        val helperClass = buildHelperClass()
+        val controllerClass = ImmutableClassDef(
+            "Lx/MapCtrl;",
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            emptyList(),
+            null,
+            emptySet(),
+            emptyList(),
+            listOf(
+                ImmutableMethod(
+                    "Lx/MapCtrl;",
+                    "v",
+                    emptyList(),
+                    "I",
+                    AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(
+                        4,
+                        listOf(
+                            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 1, 2, 0, 0, leafRef),
+                            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                            ImmutableInstruction11x(Opcode.RETURN, 0),
+                        ),
+                        emptyList(),
+                        emptyList(),
+                    ),
+                ),
+                ImmutableMethod(
+                    "Lx/MapCtrl;",
+                    "e",
+                    emptyList(),
+                    "I",
+                    AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(
+                        4,
+                        listOf(
+                            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 1, 2, 0, 0, wrapperRef),
+                            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                            ImmutableInstruction11x(Opcode.RETURN, 0),
+                        ),
+                        emptyList(),
+                        emptyList(),
+                    ),
+                ),
+            ),
+        )
+        val classes = mapOf(helperClass.type to helperClass, controllerClass.type to controllerClass)
+
+        val resolved = resolveControllerVersionAndHostMethods(controllerClass, "Lx/VelaTr;") { classes[it] }
+
+        assertEquals("v", resolved.ctrlCachedVerMethod.name)
+        assertEquals("e", resolved.ctrlVersionMethod.name)
+        val lookupStrings = resolved.cachedVerLookupInsns
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        assertTrue("vela_direct_install" in lookupStrings)
+        val hostStrings = resolved.hostCheckInsns
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        assertEquals(listOf("com.xiaomi.wearable", "HOST_UNAVAILABLE"), hostStrings)
+        val hostFieldRead = resolved.hostCheckInsns
+            .filter { it.opcode == Opcode.IGET_OBJECT }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .firstOrNull { it.definingClass == "Lx/VelaTr;" }
+        assertNotNull(hostFieldRead)
+        assertEquals("N", hostFieldRead.name)
+        assertEquals("Lx/Host;", hostFieldRead.type)
+    }
+
+    @Test
+    fun `resolveControllerVersionAndHostMethods resolves inline wearable caller mirroring G Navigation 3_0`() {
+        val helperParams = listOf("Landroid/content/Context;", "Lx/VelaTr;", "Lx/Settings;")
+        val leafRef = buildMethodRef("Lx/Helper;", "m", helperParams, "I")
+        val helperClass = buildHelperClass()
+        val controllerClass = ImmutableClassDef(
+            "Lx/MapCtrl;",
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            emptyList(),
+            null,
+            emptySet(),
+            emptyList(),
+            listOf(
+                ImmutableMethod(
+                    "Lx/MapCtrl;",
+                    "v",
+                    emptyList(),
+                    "I",
+                    AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(
+                        4,
+                        listOf(
+                            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 1, 2, 0, 0, leafRef),
+                            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                            ImmutableInstruction11x(Opcode.RETURN, 0),
+                        ),
+                        emptyList(),
+                        emptyList(),
+                    ),
+                ),
+                ImmutableMethod(
+                    "Lx/MapCtrl;",
+                    "e",
+                    emptyList(),
+                    "I",
+                    AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(
+                        4,
+                        listOf(
+                            ImmutableInstruction22c(
+                                Opcode.IGET_OBJECT,
+                                1,
+                                3,
+                                ImmutableFieldReference("Lx/VelaTr;", "N", "Lx/Host;"),
+                            ),
+                            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("com.xiaomi.wearable")),
+                            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 1, 2, 0, 0, leafRef),
+                            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                            ImmutableInstruction11x(Opcode.RETURN, 0),
+                        ),
+                        emptyList(),
+                        emptyList(),
+                    ),
+                ),
+            ),
+        )
+        val classes = mapOf(helperClass.type to helperClass, controllerClass.type to controllerClass)
+
+        val resolved = resolveControllerVersionAndHostMethods(controllerClass, "Lx/VelaTr;") { classes[it] }
+
+        assertEquals("v", resolved.ctrlCachedVerMethod.name)
+        assertEquals("e", resolved.ctrlVersionMethod.name)
+        val hostFieldRead = resolved.hostCheckInsns
+            .filter { it.opcode == Opcode.IGET_OBJECT }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .firstOrNull { it.definingClass == "Lx/VelaTr;" }
+        assertNotNull(hostFieldRead)
+        assertEquals("N", hostFieldRead.name)
+    }
+
+    @Test
+    fun `resolveControllerVersionAndHostMethods throws when helper or wearable wrapper is missing`() {
+        val helperParams = listOf("Landroid/content/Context;", "Lx/VelaTr;", "Lx/Settings;")
+        val leafRef = buildMethodRef("Lx/Helper;", "m", helperParams, "I")
+        val wrapperRef = buildMethodRef("Lx/Helper;", "i", helperParams, "I")
+        val controllerClass = ImmutableClassDef(
+            "Lx/MapCtrl;",
+            AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;",
+            emptyList(),
+            null,
+            emptySet(),
+            emptyList(),
+            listOf(
+                ImmutableMethod(
+                    "Lx/MapCtrl;",
+                    "v",
+                    emptyList(),
+                    "I",
+                    AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(
+                        4,
+                        listOf(
+                            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 1, 2, 0, 0, leafRef),
+                            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                            ImmutableInstruction11x(Opcode.RETURN, 0),
+                        ),
+                        emptyList(),
+                        emptyList(),
+                    ),
+                ),
+                ImmutableMethod(
+                    "Lx/MapCtrl;",
+                    "e",
+                    emptyList(),
+                    "I",
+                    AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    ImmutableMethodImplementation(
+                        4,
+                        listOf(
+                            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 1, 2, 0, 0, wrapperRef),
+                            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                            ImmutableInstruction11x(Opcode.RETURN, 0),
+                        ),
+                        emptyList(),
+                        emptyList(),
+                    ),
+                ),
+            ),
+        )
+
+        val noLeafHelper = buildHelperClass(includeLeafString = false)
+        assertFailsWith<PatchException> {
+            resolveControllerVersionAndHostMethods(controllerClass, "Lx/VelaTr;") {
+                mapOf(noLeafHelper.type to noLeafHelper)[it]
+            }
+        }
+
+        val noWrapperStringHelper = buildHelperClass(includeWrapperString = false)
+        assertFailsWith<PatchException> {
+            resolveControllerVersionAndHostMethods(controllerClass, "Lx/VelaTr;") {
+                mapOf(noWrapperStringHelper.type to noWrapperStringHelper)[it]
+            }
+        }
+
+        val disconnectedWrapperHelper = buildHelperClass(wrapperCallsLeaf = false)
+        assertFailsWith<PatchException> {
+            resolveControllerVersionAndHostMethods(controllerClass, "Lx/VelaTr;") {
+                mapOf(disconnectedWrapperHelper.type to disconnectedWrapperHelper)[it]
+            }
+        }
+
+        assertFailsWith<PatchException> {
+            resolveControllerVersionAndHostMethods(controllerClass, "Lx/VelaTr;") { null }
+        }
+    }
 }

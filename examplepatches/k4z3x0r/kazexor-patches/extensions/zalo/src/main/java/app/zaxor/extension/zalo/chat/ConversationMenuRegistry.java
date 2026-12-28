@@ -234,7 +234,7 @@ public final class ConversationMenuRegistry {
         if (scope == null || scope.menu.get() != menuView || contributor == null) {
             throw new IllegalStateException("No active conversation menu build");
         }
-        Object item = ctor.newInstance(itemId, icon, title, true, null, normalType, 0);
+        Object item = ctor.newInstance(itemId, icon, title, false, null, normalType, 0);
         trackItem(item, scope, contributor, itemId);
         return item;
     }

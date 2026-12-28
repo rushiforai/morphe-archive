@@ -5,7 +5,7 @@ import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, setPrefs, rowless, store, defaults, shownTitle, ROW_TOGGLES,
   tapFeel } from "./core.js";
-import { ORDER_KEYS, defaultOrderList, orderList } from "./btnorder.js";
+import { LAYOUT_KEY, ORDER_KEYS, orderValue, defaultOrderList, orderList } from "./btnorder.js";
 import { SCN } from "./stories/kit.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
@@ -285,14 +285,15 @@ function menuFilterDialog() {
 // place. OK saves the order when it changed (from no order, it always saves), Cancel keeps the old one, Reset goes
 // back to YouTube's order. The bar in the preview is drawn in the saved order (btnorder.js inOrder).
 function orderDialog(k) {
-  const row = b => `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
-  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
+  // (Button positions: the bottom row's heading is a row of the list too, so a button dragged past it changes rows)
+  const row = b => b.line ? `<div class="ordrow ordhead" data-id="${esc(b.id)}">${esc(b.label)}</div>` : `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>${k === LAYOUT_KEY ? `<div class="ordrow ordhead">Top of the player</div>` : ""}<div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
     <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs)
   // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
-  const before = state[k], was = String(before ?? ""), now = () => [...list.children].map(r => r.dataset.id).join(",");
+  const before = state[k], was = String(before ?? ""), now = () => orderValue([...list.children].map(r => r.dataset.id));
   let moved = false;
   const list = $("ordList"), save = v => { setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
-  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && now() === defaultOrderList(k).map(b => b.id).join(","));
+  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && now() === orderValue(defaultOrderList(k).map(b => b.id)));
   setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
   dragSort(list); list.addEventListener("ordmoved", () => { resetChk(); moved = true; colorLive(k, now(), before); });
   $("odOk").onclick = () => save(now());

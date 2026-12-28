@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0 or later.
  * Modified by lavinhoque33, 2026-12-03.
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.music.patches.crossfade;
 
@@ -17,6 +18,16 @@ public class FadeIntentTest {
         intent.onPlayWhenReady(false, 1_000);
         assertTrue(intent.consumePause(1_100));
         assertFalse("one request, one pause", intent.consumePause(1_101));
+    }
+
+    @Test public void mutedPauseCancelsDelayedAudioButPreservesTheNextResumeRamp() {
+        intent.armSeek(1_000);
+        intent.onPlayWhenReady(false, 1_005);
+        intent.onMutedPause();
+        assertFalse(intent.consumePause(1_010));
+        assertFalse(intent.consumeSeekPause(1_010));
+        intent.onPlayWhenReady(true, 2_000);
+        assertTrue(intent.consumeResume(2_010));
     }
 
     @Test public void pauseThatReachesTheTrackTooLateIsPlain() {

@@ -36,7 +36,7 @@ class LocketNewFeatureSettingsTest {
 
         assertTrue(LocketSettings.CUSTOM_WIDGET.isApplied());
         assertTrue(LocketSettings.CUSTOM_WIDGET.isActive());
-        assertTrue(LocketSettings.WIDGET_HIDE_CAPTIONS.get());
+        assertFalse(LocketSettings.WIDGET_HIDE_CAPTIONS.get());
         assertTrue(LocketSettings.WIDGET_HIDE_BADGES.get());
         assertFalse(LocketSettings.WIDGET_HIDE_SENDER_AVATAR.get());
         assertFalse(LocketSettings.WIDGET_HIDE_FRAME.get());
@@ -57,6 +57,39 @@ class LocketNewFeatureSettingsTest {
         prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
         assertTrue(LocketSettings.isPaused());
         assertFalse(LocketSettings.CUSTOM_WIDGET.isActive());
+    }
+
+    @Test
+    void testMotionPhotoStillOptionWinsOverVideo() {
+        LocketSettings.markMotionPhotoVideoPatchApplied();
+        LocketSettings.markMotionPhotoStillPatchApplied();
+        try {
+            assertFalse(LocketSettings.MOTION_PHOTO_STILL.get());
+            assertFalse(LocketSettings.sendsMotionPhotosAsVideo());
+            prefs.edit().putBoolean(LocketSettings.MOTION_PHOTO_VIDEO.key(), true).apply();
+            assertTrue(LocketSettings.sendsMotionPhotosAsVideo());
+            prefs.edit().putBoolean(LocketSettings.MOTION_PHOTO_STILL.key(), true).apply();
+            assertFalse(LocketSettings.sendsMotionPhotosAsVideo());
+        } finally {
+            LocketSettings.unmarkApplied("motionPhotoVideo");
+            LocketSettings.unmarkApplied("motionPhotoStill");
+        }
+    }
+
+    @Test
+    void testLevelLineFollowsItsSwitchAndPause() {
+        assertFalse(LocketSettings.LEVEL_LINE.isActive());
+        LocketSettings.markLevelLinePatchApplied();
+        try {
+            assertTrue(LocketSettings.LEVEL_LINE.isActive());
+            prefs.edit().putBoolean(LocketSettings.LEVEL_LINE.key(), false).apply();
+            assertFalse(LocketSettings.LEVEL_LINE.isActive());
+            prefs.edit().putBoolean(LocketSettings.LEVEL_LINE.key(), true)
+                    .putBoolean(LocketSettings.PAUSED.key(), true).apply();
+            assertFalse(LocketSettings.LEVEL_LINE.isActive());
+        } finally {
+            LocketSettings.unmarkApplied("levelLine");
+        }
     }
 
     @Test

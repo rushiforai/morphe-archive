@@ -127,7 +127,7 @@ if (INAPP) {
   // Text read from Morphe's rows is cleaned before it is used: Morphe marks a new setting by appending
   // an invisible character (U+2060, with a dot drawn on it) to its title and to its screen's title,
   // which would end up in titles, in search and in the "Hide X" / "Show X" reading of the clean design.
-  const cleanText = s => typeof s === "string" ? s.replace(/[\u200b-\u200d\u2060-\u2064\ufeff\ufffc]/g, "").trim() : s;
+  const cleanText = ext.cleanText = s => typeof s === "string" ? s.replace(/[\u200b-\u200d\u2060-\u2064\ufeff\ufffc]/g, "").trim() : s;
   for (const m of Object.values(LIVE.meta || {})) {
     if (!m || typeof m !== "object") continue;
     for (const f of ["title", "summary", "summaryOn", "summaryOff", "screenTitle", "subScreenTitle"]) if (typeof m[f] === "string") m[f] = cleanText(m[f]);

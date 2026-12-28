@@ -31,7 +31,7 @@ public final class StremioClient {
     private static final int CONNECT_TIMEOUT_MS = 3500;
     private static final int READ_TIMEOUT_MS = 6000;
     private static final int STREAM_CONNECT_TIMEOUT_MS = 5000;
-    private static final int STREAM_READ_TIMEOUT_MS = 30000;
+    private static final int STREAM_READ_TIMEOUT_MS = 60000; // scrapers are slow on a cold episode
     private static final long TTL_MANIFEST_MS = 60L * 60L * 1000L;
     private static final long TTL_CATALOG_MS = 15L * 60L * 1000L;
     private static final long TTL_META_MS = 60L * 60L * 1000L;
@@ -49,11 +49,11 @@ public final class StremioClient {
     }
 
     private static final LruCache<String, MemEntry> MEM_CACHE = new LruCache<>(48);
-    private static final java.util.concurrent.ConcurrentHashMap<String, String> COLLECTIONS_RAW_CACHE =
-        new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.concurrent.ConcurrentHashMap<String, Long> COLLECTIONS_MISS_CACHE =
-        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final LruCache<String, String> COLLECTIONS_RAW_CACHE = new LruCache<>(24);
+    private static final LruCache<String, Long> COLLECTIONS_MISS_CACHE = new LruCache<>(64);
     private static final long COLLECTIONS_MISS_TTL_MS = 30L * 60L * 1000L;
+    private static final int PROBE_CONNECT_TIMEOUT_MS = 2500;
+    private static final int PROBE_READ_TIMEOUT_MS = 3500;
     private File cacheDir;
     private volatile boolean cacheDirReady = false;
     private volatile long expireBeforeMs = 0L;
@@ -61,8 +61,9 @@ public final class StremioClient {
     /** Makes the next requests go to the network; saved copies remain the offline fallback. */
     public void expireCached() {
         expireBeforeMs = System.currentTimeMillis();
-        COLLECTIONS_RAW_CACHE.clear();
-        COLLECTIONS_MISS_CACHE.clear();
+        STREAM_CACHE.evictAll();
+        COLLECTIONS_RAW_CACHE.evictAll();
+        COLLECTIONS_MISS_CACHE.evictAll();
     }
 
     public StremioClient() {}
@@ -76,8 +77,9 @@ public final class StremioClient {
 
     public static void clearCache(Context context) {
         MEM_CACHE.evictAll();
-        COLLECTIONS_RAW_CACHE.clear();
-        COLLECTIONS_MISS_CACHE.clear();
+        STREAM_CACHE.evictAll();
+        COLLECTIONS_RAW_CACHE.evictAll();
+        COLLECTIONS_MISS_CACHE.evictAll();
         try {
             File dir = new File(context.getCacheDir(), CACHE_DIR);
             File[] files = dir.listFiles();
@@ -130,8 +132,13 @@ public final class StremioClient {
         public final String tags;
         public final long sizeBytes;
         public final String proxyHeadersJson;
+        public final String languages;
 
         public StreamCandidate(String addonName, String title, String url, String quality, String tags, long sizeBytes, String proxyHeadersJson) {
+            this(addonName, title, url, quality, tags, sizeBytes, proxyHeadersJson, "");
+        }
+
+        public StreamCandidate(String addonName, String title, String url, String quality, String tags, long sizeBytes, String proxyHeadersJson, String languages) {
             this.addonName = addonName;
             this.title = title;
             this.url = url;
@@ -139,6 +146,7 @@ public final class StremioClient {
             this.tags = tags != null ? tags : "";
             this.sizeBytes = sizeBytes;
             this.proxyHeadersJson = proxyHeadersJson != null ? proxyHeadersJson : "";
+            this.languages = languages != null ? languages : "";
         }
 
         public String formattedSize() {
@@ -151,6 +159,8 @@ public final class StremioClient {
 
     public static final class StreamBatch {
         public final List<StreamCandidate> httpStreams = new ArrayList<>();
+        /** Web pages the addon links to; they open in a browser, not in the player. */
+        public final List<StreamCandidate> externalStreams = new ArrayList<>();
         public int skippedNonHttp = 0;
         public int skippedTorrents = 0;
         public int skippedExternal = 0;
@@ -243,11 +253,24 @@ public final class StremioClient {
         }
     }
 
+    /** A later page of a catalog, using the Stremio "skip" extra. */
+    public Result<JSONObject> fetchCatalogPage(String baseUrl, String type, String catalogId, int skip) {
+        try {
+            String path = String.format(java.util.Locale.US, "/catalog/%s/%s/skip=%d.json",
+                encodeSegment(type), encodeSegment(catalogId), skip);
+            return getJsonCached(buildResourceUrl(baseUrl, path), TTL_CATALOG_MS);
+        } catch (Throwable t) {
+            return Result.fail("Catalog request failed.");
+        }
+    }
+
     public Result<JSONObject> fetchMeta(String baseUrl, String type, String id) {
         try {
             String encodedType = encodeSegment(type);
             String encodedId = encodeSegment(id);
-            return getJsonCached(buildResourceUrl(baseUrl, String.format("/meta/%s/%s.json", encodedType, encodedId)), TTL_META_MS);
+            // Long series have large episode lists, so allow more time than for catalogs
+            return getJsonCached(buildResourceUrl(baseUrl, String.format("/meta/%s/%s.json", encodedType, encodedId)),
+                TTL_META_MS, STREAM_CONNECT_TIMEOUT_MS, 15000);
         } catch (Throwable t) {
             return Result.fail("Details request failed.");
         }
@@ -286,14 +309,18 @@ public final class StremioClient {
             }
         }
         if (baseUrl != null && !baseUrl.trim().isEmpty()) {
-            candidates.add(buildResourceUrl(baseUrl, "/collections.json"));
-            candidates.add(buildResourceUrl(baseUrl, "/nuvio/collections.json"));
-            candidates.add(buildResourceUrl(baseUrl, "/collection.json"));
+            for (String suffix : new String[]{"/collections.json", "/nuvio/collections.json", "/collection.json"}) {
+                String u = buildResourceUrl(baseUrl, suffix);
+                if (!candidates.contains(u)) candidates.add(u);
+            }
         }
 
+        String deadBaseHost = null;
         for (String url : candidates) {
             if (url == null || url.isEmpty()) continue;
-            Result<String> res = fetchRawJsonUrl(url);
+            String candHost = safeHostOf(url);
+            if (deadBaseHost != null && deadBaseHost.equalsIgnoreCase(candHost)) continue;
+            Result<String> res = fetchRawJsonUrl(url, PROBE_CONNECT_TIMEOUT_MS, PROBE_READ_TIMEOUT_MS);
             if (res != null && res.data != null) {
                 String body = res.data.trim();
                 if (body.startsWith("{") || body.startsWith("[")) {
@@ -303,10 +330,27 @@ public final class StremioClient {
                         return Result.ok(body);
                     }
                 }
+            } else if (res != null && res.error != null && isUnreachableError(res.error)) {
+                // Avoid waiting through multiple sequential timeouts on the same dead host
+                deadBaseHost = candHost;
             }
         }
         COLLECTIONS_MISS_CACHE.put(key, System.currentTimeMillis());
         return Result.fail("No collections found.");
+    }
+
+    private static String safeHostOf(String url) {
+        try {
+            return new URL(url).getHost();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static boolean isUnreachableError(String err) {
+        return err.contains("timed out")
+            || err.contains("Blocked ")
+            || err.contains("Could not fetch collections URL");
     }
 
     private static boolean looksLikeCollectionsPayload(String body) {
@@ -326,6 +370,10 @@ public final class StremioClient {
 
     /** Fetches an arbitrary HTTP/HTTPS JSON URL (object or array wrapped into {collections:[...]}). */
     public Result<String> fetchRawJsonUrl(String url) {
+        return fetchRawJsonUrl(url, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+    }
+
+    private Result<String> fetchRawJsonUrl(String url, int connectTimeoutMs, int readTimeoutMs) {
         if (url == null) return Result.fail("Invalid URL.");
         String trimmed = url.trim();
         if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
@@ -337,13 +385,15 @@ public final class StremioClient {
             boolean reusable = false;
             try {
                 URL parsed = new URL(current);
+                // Throws when offline or the name is unknown, which is reported as unreachable below
+                java.net.InetAddress.getByName(parsed.getHost());
                 if (!isSafeRedirectTarget(parsed)) {
                     return Result.fail("Blocked private or reserved network address.");
                 }
                 conn = (HttpURLConnection) parsed.openConnection();
                 conn.setRequestMethod("GET");
-                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                conn.setReadTimeout(READ_TIMEOUT_MS);
+                conn.setConnectTimeout(connectTimeoutMs);
+                conn.setReadTimeout(readTimeoutMs);
                 conn.setInstanceFollowRedirects(false);
                 conn.setRequestProperty("Accept", "application/json");
                 conn.setRequestProperty("User-Agent", "TubeStream-Stremio/1.0");
@@ -390,16 +440,44 @@ public final class StremioClient {
         return Result.fail("Too many redirects.");
     }
 
+    // Debrid links expire, so a source list is only reused for a few minutes
+    private static final long TTL_STREAMS_MS = 5L * 60L * 1000L;
+    private static final long TTL_SHORT_LIST_MS = 30L * 1000L;
+    private static final LruCache<String, StreamEntry> STREAM_CACHE = new LruCache<>(24);
+
+    private static final class StreamEntry {
+        final StreamBatch batch;
+        final long storedAtMs = System.currentTimeMillis();
+        StreamEntry(StreamBatch batch) { this.batch = batch; }
+    }
+
+    /** For Retry, Reload and pull-to-refresh, which must ask the addons again. */
+    public static void clearStreamCache() {
+        STREAM_CACHE.evictAll();
+    }
+
     public Result<StreamBatch> fetchHttpStreams(String baseUrl, String addonName, String type, String videoId) {
         try {
             String encodedType = encodeSegment(type);
-            String encodedId = encodeSegment(videoId);
-            // Never cache stream responses (debrid URLs often expire); use longer timeout for cold scraping/TLS
+            // A colon is legal in a path, and some addons do not decode "%3A" in episode ids
+            String encodedId = encodeSegment(videoId).replace("%3A", ":");
+            String url_ = buildResourceUrl(baseUrl, String.format("/stream/%s/%s.json", encodedType, encodedId));
+            StreamEntry saved = STREAM_CACHE.get(url_);
+            // A short list is often a scraper's first, partial answer, so it is not kept for long
+            if (saved != null && System.currentTimeMillis() - saved.storedAtMs
+                    < (saved.batch.httpStreams.size() < 5 ? TTL_SHORT_LIST_MS : TTL_STREAMS_MS)) {
+                return Result.ok(saved.batch);
+            }
             Result<JSONObject> res = getJson(
-                buildResourceUrl(baseUrl, String.format("/stream/%s/%s.json", encodedType, encodedId)),
+                url_,
                 STREAM_CONNECT_TIMEOUT_MS,
                 STREAM_READ_TIMEOUT_MS
             );
+            // Some hosts refuse clients they do not recognise
+            if (res.error != null && res.error.contains("HTTP 403")) {
+                res = getJson(url_, STREAM_CONNECT_TIMEOUT_MS, STREAM_READ_TIMEOUT_MS,
+                    YouTubeStyledPlayerActivity.BROWSER_AGENT);
+            }
             if (res.error != null || res.data == null) return Result.fail(res.error);
 
             StreamBatch batch = new StreamBatch();
@@ -410,7 +488,19 @@ public final class StremioClient {
                 JSONObject obj = streams.optJSONObject(i);
                 if (obj == null) continue;
                 String url = obj.optString("url", "").trim();
-                if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                if (!isWebLink(url)) {
+                    String page = obj.optString("externalUrl", "").trim();
+                    String ytId = obj.optString("ytId", "").trim();
+                    if (!isWebLink(page) && ytId.matches("[A-Za-z0-9_-]{6,20}")) {
+                        page = "https://www.youtube.com/watch?v=" + ytId;
+                    }
+                    if (isWebLink(page)) {
+                        String name = (obj.optString("name", "") + " " + obj.optString("title",
+                            obj.optString("description", ""))).replace("\n", " · ").trim();
+                        batch.externalStreams.add(new StreamCandidate(addonName,
+                            name.isEmpty() ? "Web link" : name, page, detectQuality(name), "", 0L, ""));
+                        continue;
+                    }
                     // Debrid addons may send infoHash with a playable link, so only link-less ones are torrents
                     if (!obj.optString("infoHash", "").trim().isEmpty() || url.startsWith("magnet:")) {
                         batch.skippedTorrents++;
@@ -441,13 +531,73 @@ public final class StremioClient {
                     detectQuality(combinedMeta),
                     detectMediaTags(combinedMeta),
                     size,
-                    headersJson
+                    headersJson,
+                    detectLanguages(combinedMeta)
                 ));
             }
+            if (!batch.httpStreams.isEmpty() || !batch.externalStreams.isEmpty()) STREAM_CACHE.put(url_, new StreamEntry(batch));
             return Result.ok(batch);
         } catch (Throwable t) {
             return Result.fail("Stream lookup failed.");
         }
+    }
+
+    /**
+     * Asks a second time when an addon fails or answers with nothing: scraper addons often do
+     * on the first, cold request and answer properly moments later.
+     */
+    public Result<StreamBatch> fetchHttpStreamsWithRetry(String baseUrl, String addonName, String type, String videoId) {
+        long startedMs = System.currentTimeMillis();
+        Result<StreamBatch> first = fetchHttpStreams(baseUrl, addonName, type, videoId);
+        boolean answered = first.data != null
+            && (!first.data.httpStreams.isEmpty() || !first.data.externalStreams.isEmpty()
+                    || first.data.skippedNonHttp > 0);
+        // Only retry empty 200 responses (cold scrapers) or transient network/5xx failures
+        // A slow first answer leaves no room for a second one inside the caller's time limit
+        if (answered || isNonRetryableStreamError(first.error)
+                || System.currentTimeMillis() - startedMs > 10_000L) return first;
+        try {
+            Thread.sleep(1500L);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return first;
+        }
+        Result<StreamBatch> second = fetchHttpStreams(baseUrl, addonName, type, videoId);
+        return second.data != null ? second : first;
+    }
+
+    private static boolean isNonRetryableStreamError(String err) {
+        if (err == null || err.isEmpty()) return false;
+        String lower = err.toLowerCase(java.util.Locale.US);
+        return lower.contains("timed out")
+            || lower.contains("blocked ")
+            || lower.contains("invalid ")
+            || lower.contains("too many redirects")
+            || lower.contains("exceeded ")
+            || lower.contains("http 4");
+    }
+
+    private static boolean isWebLink(String url) {
+        return url.regionMatches(true, 0, "https://", 0, 8) || url.regionMatches(true, 0, "http://", 0, 7);
+    }
+
+    private static final java.util.regex.Pattern EPISODE_ID = java.util.regex.Pattern.compile(":(\\d+):(\\d+)$");
+    private static final java.util.regex.Pattern EPISODE_LABEL = java.util.regex.Pattern.compile("^S(\\d+)E(\\d+)");
+
+    /**
+     * The same title or episode under its IMDb id, for addons that don't accept the catalog's id.
+     * The season and episode come from the id, or else from a label such as "S1E2 · Title".
+     */
+    public static String imdbVideoId(String imdbId, String type, String videoId, String episodeLabel) {
+        if (imdbId == null || !imdbId.startsWith("tt") || videoId == null || videoId.startsWith("tt")) return null;
+        if (!"series".equals(type)) return imdbId;
+        java.util.regex.Matcher m = EPISODE_ID.matcher(videoId);
+        if (!m.find()) {
+            if (episodeLabel == null) return null;
+            m = EPISODE_LABEL.matcher(episodeLabel);
+            if (!m.find()) return null;
+        }
+        return imdbId + ":" + m.group(1) + ":" + m.group(2);
     }
 
     public Result<List<SubtitleCandidate>> fetchSubtitles(String baseUrl, String addonName, String type, String videoId) {
@@ -523,6 +673,10 @@ public final class StremioClient {
     }
 
     private Result<JSONObject> getJsonCached(String url, long ttlMs) {
+        return getJsonCached(url, ttlMs, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+    }
+
+    private Result<JSONObject> getJsonCached(String url, long ttlMs, int connectTimeoutMs, int readTimeoutMs) {
         long now = System.currentTimeMillis();
         MemEntry mem = MEM_CACHE.get(url);
         if (mem != null && mem.storedAtMs >= expireBeforeMs && (now - mem.storedAtMs) < ttlMs) {
@@ -539,7 +693,7 @@ public final class StremioClient {
                 }
             }
         }
-        Result<JSONObject> fresh = getJson(url);
+        Result<JSONObject> fresh = getJson(url, connectTimeoutMs, readTimeoutMs);
         if (fresh.data != null) {
             MEM_CACHE.put(url, new MemEntry(fresh.data, System.currentTimeMillis()));
             if (f != null) writeCacheFile(f, fresh.data.toString());
@@ -618,25 +772,46 @@ public final class StremioClient {
                 if (isRestrictedAddress(address)) return false;
             }
             return true;
+        } catch (java.net.UnknownHostException uhe) {
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
     }
+
+    private static boolean isRestrictedIpv4(int a, int b, int c) {
+        return a == 0 || a == 10 || a == 127
+            || (a == 100 && b >= 64 && b <= 127)
+            || (a == 169 && b == 254) || (a == 172 && b >= 16 && b <= 31)
+            || (a == 192 && (b == 0 || b == 168))
+            || (a == 198 && (b == 18 || b == 19 || (b == 51 && c == 100)))
+            || (a == 203 && b == 0 && c == 113) || a >= 224;
+    }
+
     private static boolean isRestrictedAddress(java.net.InetAddress address) {
         if (address.isAnyLocalAddress() || address.isLoopbackAddress()
             || address.isLinkLocalAddress() || address.isSiteLocalAddress()
             || address.isMulticastAddress()) return true;
         byte[] bytes = address.getAddress();
         if (bytes.length == 4) {
-            int a = bytes[0] & 255, b = bytes[1] & 255, c = bytes[2] & 255;
-            return a == 0 || a == 10 || a == 127
-                || (a == 100 && b >= 64 && b <= 127)
-                || (a == 169 && b == 254) || (a == 172 && b >= 16 && b <= 31)
-                || (a == 192 && (b == 0 || b == 168))
-                || (a == 198 && (b == 18 || b == 19 || (b == 51 && c == 100)))
-                || (a == 203 && b == 0 && c == 113) || a >= 224;
+            return isRestrictedIpv4(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255);
         }
         if (bytes.length == 16) {
+            // Allow RFC 6052 NAT64/DNS64 (64:ff9b::/96) on IPv6-only mobile networks if embedded IPv4 is public
+            boolean isNat64 = (bytes[0] & 255) == 0x00 && (bytes[1] & 255) == 0x64
+                && (bytes[2] & 255) == 0xff && (bytes[3] & 255) == 0x9b
+                && bytes[4] == 0 && bytes[5] == 0 && bytes[6] == 0 && bytes[7] == 0
+                && bytes[8] == 0 && bytes[9] == 0 && bytes[10] == 0 && bytes[11] == 0;
+            if (isNat64) {
+                return isRestrictedIpv4(bytes[12] & 255, bytes[13] & 255, bytes[14] & 255);
+            }
+            // Check embedded IPv4 inside IPv4-mapped IPv6 (::ffff:a.b.c.d)
+            boolean isMappedV4 = bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0 && bytes[3] == 0
+                && bytes[4] == 0 && bytes[5] == 0 && bytes[6] == 0 && bytes[7] == 0
+                && bytes[8] == 0 && bytes[9] == 0 && (bytes[10] & 255) == 0xff && (bytes[11] & 255) == 0xff;
+            if (isMappedV4) {
+                return isRestrictedIpv4(bytes[12] & 255, bytes[13] & 255, bytes[14] & 255);
+            }
             int first = ((bytes[0] & 255) << 8) | (bytes[1] & 255);
             return (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80
                 || (first & 0xff00) == 0xff00 || first < 0x2000 || first > 0x3fff
@@ -651,6 +826,10 @@ public final class StremioClient {
     }
 
     private Result<JSONObject> getJson(String targetUrl, int connectTimeoutMs, int readTimeoutMs) {
+        return getJson(targetUrl, connectTimeoutMs, readTimeoutMs, "TubeStream-Stremio/1.0");
+    }
+
+    private Result<JSONObject> getJson(String targetUrl, int connectTimeoutMs, int readTimeoutMs, String userAgent) {
         String current = targetUrl;
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
             if (!current.startsWith("https://") && !current.startsWith("http://")) {
@@ -659,13 +838,19 @@ public final class StremioClient {
             HttpURLConnection conn = null;
             boolean reusable = false;
             try {
-                conn = (HttpURLConnection) new URL(current).openConnection();
+                URL parsed = new URL(current);
+                // Throws when offline or the name is unknown, which is reported as unreachable below
+                java.net.InetAddress.getByName(parsed.getHost());
+                if (!isSafeRedirectTarget(parsed)) {
+                    return Result.fail("Blocked private or reserved network address.");
+                }
+                conn = (HttpURLConnection) parsed.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setConnectTimeout(connectTimeoutMs);
                 conn.setReadTimeout(readTimeoutMs);
                 conn.setInstanceFollowRedirects(false);
                 conn.setRequestProperty("Accept", "application/json");
-                conn.setRequestProperty("User-Agent", "TubeStream-Stremio/1.0");
+                conn.setRequestProperty("User-Agent", userAgent);
 
                 int code = conn.getResponseCode();
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
@@ -732,12 +917,20 @@ public final class StremioClient {
         return base + cleanPath + queryPart;
     }
 
+    // Site names such as "4KHDHub" must not count, so a stated resolution wins over a bare "4K"
+    private static final java.util.regex.Pattern WORD_4K =
+        java.util.regex.Pattern.compile("(?<![a-z0-9])(?:4k|uhd|2160)(?![a-z0-9])");
+
     private static String detectQuality(String label) {
-        String lower = label.toLowerCase();
-        if (lower.contains("2160p") || lower.contains("4k") || lower.contains("uhd")) return "4K";
-        if (lower.contains("1080p") || lower.contains("fhd")) return "1080p";
+        String lower = label.toLowerCase(java.util.Locale.US);
+        if (lower.contains("2160p")) return "4K";
+        if (lower.contains("1080p")) return "1080p";
         if (lower.contains("720p")) return "720p";
+        if (lower.contains("576p")) return "576p";
         if (lower.contains("480p")) return "480p";
+        if (lower.contains("360p")) return "360p";
+        if (WORD_4K.matcher(lower).find()) return "4K";
+        if (lower.contains("fhd")) return "1080p";
         return "Auto";
     }
 
@@ -759,6 +952,90 @@ public final class StremioClient {
         for (int i = 0; i < tags.size(); i++) {
             if (i > 0) sb.append(" · ");
             sb.append(tags.get(i));
+        }
+        return sb.toString();
+    }
+
+    private static final String[][] STREAM_LANG_PATTERNS = {
+        {"en", "(?i)(?<![a-z])(?:english|eng)(?![a-z])|[\\[\\(\\{\\|/]\\s*en\\s*[\\]\\)\\}\\|/]"},
+        {"bn", "(?i)(?<![a-z])(?:bengali|bangla)(?![a-z])|[\\[\\(\\{\\|/]\\s*(?:bn|ben|ban)\\s*[\\]\\)\\}\\|/]|(?-i)(?<![A-Za-z])(?:BEN|BAN)(?![A-Za-z])"},
+        {"hi", "(?i)(?<![a-z])(?:hindi|hin)(?![a-z])|[\\[\\(\\{\\|/]\\s*hi\\s*[\\]\\)\\}\\|/]"},
+        {"ta", "(?i)(?<![a-z])(?:tamil|tam)(?![a-z])|[\\[\\(\\{\\|/]\\s*ta\\s*[\\]\\)\\}\\|/]"},
+        {"te", "(?i)(?<![a-z])(?:telugu|tel)(?![a-z])|[\\[\\(\\{\\|/]\\s*te\\s*[\\]\\)\\}\\|/]"},
+        {"ml", "(?i)(?<![a-z])malayalam(?![a-z])|[\\[\\(\\{\\|/]\\s*(?:ml|mal)\\s*[\\]\\)\\}\\|/]|(?-i)(?<![A-Za-z])MAL(?![A-Za-z])"},
+        {"kn", "(?i)(?<![a-z])(?:kannada|kan)(?![a-z])|[\\[\\(\\{\\|/]\\s*kn\\s*[\\]\\)\\}\\|/]"},
+        {"pa", "(?i)(?<![a-z])punjabi(?![a-z])|[\\[\\(\\{\\|/]\\s*(?:pa|pun)\\s*[\\]\\)\\}\\|/]|(?-i)(?<![A-Za-z])PUN(?![A-Za-z])"},
+        {"ur", "(?i)(?<![a-z])(?:urdu|urd)(?![a-z])|[\\[\\(\\{\\|/]\\s*ur\\s*[\\]\\)\\}\\|/]"},
+        {"ar", "(?i)(?<![a-z])arabic(?![a-z])|[\\[\\(\\{\\|/]\\s*(?:ar|ara)\\s*[\\]\\)\\}\\|/]|(?-i)(?<![A-Za-z])ARA(?![A-Za-z])"},
+        {"tr", "(?i)(?<![a-z])(?:turkish|tur)(?![a-z])|[\\[\\(\\{\\|/]\\s*tr\\s*[\\]\\)\\}\\|/]"},
+        {"ja", "(?i)(?<![a-z])(?:japanese|jpn|jap)(?![a-z])|[\\[\\(\\{\\|/]\\s*ja\\s*[\\]\\)\\}\\|/]"},
+        {"ko", "(?i)(?<![a-z])(?:korean|kor)(?![a-z])|[\\[\\(\\{\\|/]\\s*ko\\s*[\\]\\)\\}\\|/]"},
+        {"es", "(?i)(?<![a-z])(?:spanish|espanol|español|latino|spa|esp)(?![a-z])|[\\[\\(\\{\\|/]\\s*es\\s*[\\]\\)\\}\\|/]"},
+        {"fr", "(?i)(?<![a-z])(?:french|francais|français|fre|fra)(?![a-z])|[\\[\\(\\{\\|/]\\s*fr\\s*[\\]\\)\\}\\|/]"},
+        {"de", "(?i)(?<![a-z])(?:german|deutsch|ger|deu)(?![a-z])|[\\[\\(\\{\\|/]\\s*de\\s*[\\]\\)\\}\\|/]"},
+        {"it", "(?i)(?<![a-z])(?:italian|italiano|ita)(?![a-z])|[\\[\\(\\{\\|/]\\s*it\\s*[\\]\\)\\}\\|/]"},
+        {"pt", "(?i)(?<![a-z])(?:portuguese|portugues|português|brazilian|pt[\\s._-]?br)(?![a-z])|[\\[\\(\\{\\|/]\\s*(?:pt|por)\\s*[\\]\\)\\}\\|/]|(?-i)(?<![A-Za-z])POR(?![A-Za-z])"},
+        {"ru", "(?i)(?<![a-z])(?:russian|rus)(?![a-z])|[\\[\\(\\{\\|/]\\s*ru\\s*[\\]\\)\\}\\|/]"},
+        {"zh", "(?i)(?<![a-z])(?:chinese|mandarin|cantonese|zho|cmn)(?![a-z])|[\\[\\(\\{\\|/]\\s*(?:zh|chi)\\s*[\\]\\)\\}\\|/]|(?-i)(?<![A-Za-z])CHI(?![A-Za-z])"},
+        {"id", "(?i)(?<![a-z])(?:indonesian|bahasa\\s+indonesia)(?![a-z])|[\\[\\(\\{\\|/]\\s*(?:id|indo)\\s*[\\]\\)\\}\\|/]|(?-i)(?<![A-Za-z])INDO(?![A-Za-z])"},
+        {"th", "(?i)(?<![a-z])(?:thai|tha)(?![a-z])|[\\[\\(\\{\\|/]\\s*th\\s*[\\]\\)\\}\\|/]"},
+        {"vi", "(?i)(?<![a-z])(?:vietnamese|vie)(?![a-z])|[\\[\\(\\{\\|/]\\s*vi\\s*[\\]\\)\\}\\|/]"},
+        {"fa", "(?i)(?<![a-z])(?:persian|farsi|fas)(?![a-z])|[\\[\\(\\{\\|/]\\s*fa\\s*[\\]\\)\\}\\|/]"},
+        {"multi", "(?i)(?<![a-z])(?:dual[\\s._-]*audio|multi[\\s._-]*audio|multi[\\s._-]*lang|multi(?![\\s._-]*sub))(?![a-z])"},
+    };
+    private static final java.util.regex.Pattern[] COMPILED_LANG_PATTERNS;
+    static {
+        COMPILED_LANG_PATTERNS = new java.util.regex.Pattern[STREAM_LANG_PATTERNS.length];
+        for (int i = 0; i < STREAM_LANG_PATTERNS.length; i++) {
+            COMPILED_LANG_PATTERNS[i] = java.util.regex.Pattern.compile(STREAM_LANG_PATTERNS[i][1]);
+        }
+    }
+
+    // "English subtitles" says nothing about the audio
+    private static final java.util.regex.Pattern SUBTITLE_MENTION = java.util.regex.Pattern.compile(
+        "(?i)(?<![a-z])(?:english|eng|hindi|bengali|bangla|arabic|french|spanish|multi)"
+            + "[\\s._-]*(?:soft|hard)?[\\s._-]*sub(?:s|bed|titles?)?(?![a-z])");
+
+    public static String detectLanguages(String label) {
+        if (label == null || label.isEmpty()) return "";
+        label = SUBTITLE_MENTION.matcher(label).replaceAll(" ");
+        List<String> found = new ArrayList<>();
+        for (int i = 0; i < STREAM_LANG_PATTERNS.length; i++) {
+            if (COMPILED_LANG_PATTERNS[i].matcher(label).find()) {
+                String code = STREAM_LANG_PATTERNS[i][0];
+                if (!found.contains(code)) found.add(code);
+            }
+        }
+        // Emoji flags commonly attached by stream addons
+        if ((label.contains("\uD83C\uDDFA\uD83C\uDDF8") || label.contains("\uD83C\uDDEC\uD83C\uDDE7")) && !found.contains("en")) found.add("en");
+        if (label.contains("\uD83C\uDDE7\uD83C\uDDE9") && !found.contains("bn")) found.add("bn");
+        if (label.contains("\uD83C\uDDF5\uD83C\uDDF0") && !found.contains("ur")) found.add("ur");
+        if (label.contains("\uD83C\uDDF8\uD83C\uDDE6") && !found.contains("ar")) found.add("ar");
+        if (label.contains("\uD83C\uDDF9\uD83C\uDDF7") && !found.contains("tr")) found.add("tr");
+        if (label.contains("\uD83C\uDDEF\uD83C\uDDF5") && !found.contains("ja")) found.add("ja");
+        if (label.contains("\uD83C\uDDF0\uD83C\uDDF7") && !found.contains("ko")) found.add("ko");
+        if ((label.contains("\uD83C\uDDEA\uD83C\uDDF8") || label.contains("\uD83C\uDDF2\uD83C\uDDFD")) && !found.contains("es")) found.add("es");
+        if (label.contains("\uD83C\uDDEB\uD83C\uDDF7") && !found.contains("fr")) found.add("fr");
+        if (label.contains("\uD83C\uDDE9\uD83C\uDDEA") && !found.contains("de")) found.add("de");
+        if (label.contains("\uD83C\uDDEE\uD83C\uDDF9") && !found.contains("it")) found.add("it");
+        if ((label.contains("\uD83C\uDDF5\uD83C\uDDF9") || label.contains("\uD83C\uDDE7\uD83C\uDDF7")) && !found.contains("pt")) found.add("pt");
+        if (label.contains("\uD83C\uDDF7\uD83C\uDDFA") && !found.contains("ru")) found.add("ru");
+        if ((label.contains("\uD83C\uDDE8\uD83C\uDDF3") || label.contains("\uD83C\uDDF9\uD83C\uDDFC") || label.contains("\uD83C\uDDED\uD83C\uDDF0")) && !found.contains("zh")) found.add("zh");
+        if (label.contains("\uD83C\uDDEE\uD83C\uDDE9") && !found.contains("id")) found.add("id");
+        if (label.contains("\uD83C\uDDF9\uD83C\uDDED") && !found.contains("th")) found.add("th");
+        if (label.contains("\uD83C\uDDFB\uD83C\uDDF3") && !found.contains("vi")) found.add("vi");
+        if (label.contains("\uD83C\uDDEE\uD83C\uDDF7") && !found.contains("fa")) found.add("fa");
+        // Map India flag to Hindi only if no more specific Indian language was already matched
+        if (label.contains("\uD83C\uDDEE\uD83C\uDDF3")
+            && !found.contains("hi") && !found.contains("bn") && !found.contains("ta")
+            && !found.contains("te") && !found.contains("ml") && !found.contains("kn")
+            && !found.contains("pa") && !found.contains("ur")) {
+            found.add("hi");
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < found.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(found.get(i));
         }
         return sb.toString();
     }

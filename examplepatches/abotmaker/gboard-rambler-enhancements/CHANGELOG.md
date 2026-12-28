@@ -1,5 +1,182 @@
 # Changelog
 
+## [4.1.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.0...v4.1.0) (2026-12-28)
+
+**See your words as you talk, use more than one AI key, and patch with the newest Morphe version again.** Your settings stay the same when you update. It's still a good idea to save a backup first under **Backup & restore**.
+
+### ✨ New Features
+
+* **Gboard - Live preview (experimental):** See your words above the keyboard while you talk, as a floating pill or a docked bar. Rambler still writes the final text
+* **Gboard - More than one API key:** Add up to 5 keys for the same AI service. When one hits its limit, the next one is used
+* **Gboard - Several backup services:** Pick more than one and choose their order. They step in when your main service is rate limited, down, too slow or can't be reached, and the keyboard tells you which one was used
+* **Gboard - AI service for each prompt:** Let a prompt use a different service, for example Groq for quick fixes and Gemini for longer rewrites
+* **Gboard - Restore default settings:** Put all switches and options back to how they started, under **Backup & restore**. Your words, writing styles, prompts, shortcuts, AI service, history and stats stay
+* **Gboard - How to enable:** Live preview is off at first. Turn it on under **Rambler Enhancements -> Dictating -> Live transcription preview**. Keys and backup services are under **AI service**. For a prompt, open it and choose under **AI service for this prompt**
+
+### ✨ Improvements
+
+* **Gboard - Ready as soon as you add a key:** Adding your first AI service now also turns on **Quick actions** and puts the button on your toolbar. If you turned them off or arranged the toolbar yourself, nothing moves
+* **Gboard - See who does your edits:** **AI Rewrite & saved prompts** now shows whether your own AI service or Google's AI is used
+* **Gboard - Minimize keyboard:** Shrinking and opening the keyboard while you talk is smoother and faster
+* **Gboard - Fewer and clearer messages:** Messages say what really happened and name the AI service that failed. If you keep typing while the AI is working, the change is skipped quietly
+* **Gboard - Problem report:** When voice typing stops with an error, the report now says why. It still never includes your text
+* **Gboard - Removed:** **Use Gboard if my service fails** is gone from AI Rewrite. If your AI service fails, your text stays as it was. Pick a backup service if you want one
+
+### 🐛 Bug Fixes
+
+* **Gboard - Patching:** Works with the newest Morphe patcher again. It stopped at **Rambler Cursor-Aware Editing** with "Helper assembler already supplied exception metadata". If you also use GboardWu, that one needs its own update (5.3.0-dev.2 or newer) for the new patcher
+* **Gboard - Pause:** Keep your words when you switch to another app or text box, or lose your connection while paused
+* **Gboard - Saved prompts:** Fix your own buttons, such as "Translate to English", only polishing the text in the older AI Rewrite panel, which GboardSamsung uses
+* **Gboard - Using it with GboardWu:** Pick only the GboardWu patches you want. Before, the app wouldn't install unless **Package Rename** was on too
+* **Gboard - Using it with GboardSamsung:** Fix its "Cursor control" taking over when you hold the space bar to talk. Keep **Samsung Spacebar Gestures** unchecked
+* **Gboard - Small voice bar:** Match the bar to dark and black themes. It could stay white with icons you couldn't see
+* **Gboard - Messages you never saw:** Messages now show even if the keyboard isn't allowed to send notifications
+* **Gboard - Restoring a backup:** Fix your API key being saved under the wrong AI service. Backups never hold keys, so you may need to add that key again
+
+If **Package Rename** is on in GboardWu, nothing changes for you. If you turned it off on purpose to keep Google's app ID (root, or a phone that skips signature checks), turn off **App Name & ID** or type Google's ID there before you update.
+
+## [4.0.1-dev.10](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.9...v4.0.1-dev.10) (2026-12-28)
+
+**This is a test version.** The new settings were opened on a real phone with Gboard 18.8.3 and GboardWu, but switching to another key or backup has only passed automatic tests so far. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **Gboard - More than one API key:** Add up to 5 keys for the same AI service. When one hits its limit, the next one is used. Keys from the same account often share one limit, so a backup service usually helps more
+* **Gboard - Several backup services:** Pick more than one and choose their order. They step in when your main service is rate limited, down, too slow or can't be reached
+* **Gboard - AI service for each prompt:** Let a prompt use a different service, for example Groq for quick fixes and Gemini for longer rewrites. If it isn't available, your usual service is used
+* **Gboard - How to enable:** Keys and backups are under **Rambler Enhancements -> AI service**. For a prompt, open it and choose under **AI service for this prompt**. Your current settings stay as they are
+
+### ✨ Improvements
+
+* **Gboard - Clearer backup message:** When a backup takes over, the keyboard says which service failed and which one was used. This now also shows for translation and custom prompts right after dictation
+* **Gboard - Backup services are easier to find:** They have their own button in the **AI service** window instead of being under **Advanced**
+
+## [4.0.1-dev.9](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.8...v4.0.1-dev.9) (2026-12-27)
+
+**This is a test version.** Patching was tested with the new and older Morphe patchers on Gboard 18.8.3, but the new messages haven't been tried on a phone yet. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Patching:** Works with the newest Morphe Manager pre-release (2.14.0-dev.1) again. Patching stopped with an error at **Rambler Cursor-Aware Editing**
+* **Gboard - Quick actions:** Tell you why when a tap can't change the text. Before, the buttons could just disappear
+
+### ✨ Improvements
+
+* **Gboard - Fewer messages:** If you keep typing or send your message while the AI is still working on it, the change is skipped quietly. Timeouts and similar errors stay quiet then too
+* **Gboard - Quick actions:** No more "Applied" or "Restored original" message after every tap, because you can already see the text change
+* **Gboard - Clearer messages:** They now say what really happened, instead of always blaming the cursor
+
+## [4.0.1-dev.8](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.7...v4.0.1-dev.8) (2026-12-27)
+
+**This is a test version.** The new animation was tried on a real phone with Gboard 18.8.3 and GboardWu, and the GboardWu fixes were tested on an emulator. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ Improvements
+
+* **Gboard - Minimize keyboard:** Shrinking and opening the keyboard while you talk is smoother and faster. The dictation row now slides down and becomes the small bar, and rides gently back up with the keyboard when you open it again
+* **Gboard - Live preview:** The preview no longer hangs over the keys for a moment when you open the keyboard again
+
+### 🐛 Bug Fixes
+
+* **Gboard - Using it with GboardWu:** Pick only the GboardWu patches you want, for example just the clipboard one. Before, the app wouldn't install unless **Package Rename** was on too
+* **Gboard - Using it with GboardWu:** Rambler and AI Rewrite keep working when you add a few GboardWu patches later. Your settings stay too
+* **Gboard - Using it with GboardWu:** The keyboard also starts when GboardWu's **Add Gboard Signature Bypass** is off
+* **Gboard - Live preview:** Close the preview's connection as soon as you cancel. It could stay open in the background for a while
+
+If **Package Rename** is on, nothing changes for you. If you turned it off on purpose to keep Google's app ID (root, or a phone that skips signature checks), turn off **App Name & ID** or type Google's ID there before you update.
+
+## [4.0.1-dev.7](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.6...v4.0.1-dev.7) (2026-12-27)
+
+**This is a test version.** The pause fixes were tested on an emulator, and the build was tried on a real phone with Gboard 18.8.3 and GboardWu. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ Improvements
+
+* **Gboard - Problem report:** When voice typing stops with an error, the report now says why, for example no connection, a microphone problem or Google's usage limit. This makes it easier to help you
+* **Gboard - Send and search by voice:** The settings now explain when **Send by voice** works, and what to try if **Search by voice** does nothing
+
+### 🐛 Bug Fixes
+
+* **Gboard - Pause:** Keep your words when you pause and go to another app or text box. Sometimes they were deleted without telling you
+* **Gboard - Pause:** If your connection drops while you pause, you now see Gboard's retry button. Before, it looked paused as normal but that part was missing from your text
+* **Gboard - Pause:** If you carry on after a pause but say nothing, or leave the app, the paused bar comes back with your earlier words. Before, they could turn up in your next dictation
+
+## [4.0.1-dev.6](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.5...v4.0.1-dev.6) (2026-12-27)
+
+**This is a test version.** It has been tested on a real phone with Gboard 18.8.3 and GboardWu. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Live preview:** Fix the preview floating in the middle of the screen when the keyboard is minimized. It now sits right above the small voice bar and follows it when you open the keyboard again
+* **Gboard - Live preview:** Stop the preview from covering your text and the buttons when Gboard shows the small voice bar next to the cursor
+* **Gboard - Live preview:** Stop the **Docked bar** from covering the text box. Apps now move up to make room for it
+* **Gboard - Live preview:** Keep your words on screen when you pause. When you carry on, new words are added after them
+* **Gboard - Small voice bar:** Match the bar to dark and black themes even when **Minimize keyboard button** is off. It could stay white with icons you couldn't see
+
+## [4.0.1-dev.5](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.4...v4.0.1-dev.5) (2026-12-26)
+
+**This is a test version.** The new parts have been tested on an emulator, but not on a real phone yet. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ Improvements
+
+* **Gboard - Restore default settings:** Put all switches and options back to how they started, under **Backup & restore**. Your words, writing styles, prompts, shortcuts, AI service, history and stats stay
+
+### 🐛 Bug Fixes
+
+* **Gboard - Live preview:** Fix the last word staying very faint if you let go of the space bar right as it appears
+
+## [4.0.1-dev.4](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.3...v4.0.1-dev.4) (2026-12-26)
+
+**This is a test version.** It has been tested on a real phone with Gboard 18.8.3 (including with GboardWu), but not yet on Gboard 18.5.4. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ Features
+
+* **Gboard - Live transcription preview (experimental):** Opt-in live caption overlay above the keyboard while speaking, available under **Dictating → Live transcription preview** (off by default). Shows a compact voice-reactive 3-bar coral indicator as soon as the mic opens, streams live words with two-tone committed/partial contrast, and smoothly hands off to Rambler's polished output without touching the app's text box
+* **Gboard - Live preview customization:** Choose between **Floating pill** or slim edge-to-edge **Docked bar**, **2 lines** or **Compact (1 line)** (auto-collapses to 1 line in landscape), **Fast (keyboard)** vs **Multilingual (slower)** preview language mode, and whether to show the indicator while waiting. Supports Material You dynamic surface tinting, RTL/LTR scripts, backup/restore, settings search, and Russian/Ukrainian translations
+
+## [4.0.1-dev.3](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.2...v4.0.1-dev.3) (2026-12-26)
+
+**This is a test version.** It has been tested on an emulator together with GboardSamsung, but not on a real phone yet. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Holding the space bar with GboardSamsung:** Fix GboardSamsung's "Cursor control" overlay hijacking space bar hold-to-dictate even when **Samsung Spacebar Gestures** is unchecked (when **Cursor Magnifier** or **Shift Case Cycling** is selected). You can now keep those patches on while using space bar hold and slide-up hands-free (keep **Samsung Spacebar Gestures** unchecked)
+
+### ✨ Improvements
+
+* **Gboard - Cleaner AI service settings:** Remove the **Use Gboard if my service fails** fallback option in AI Rewrite. When your own AI service fails, your text stays untouched with a clear error message instead of falling back to Google's unstable server; use **Backup AI service** under **Advanced** if you want a backup
+
+## [4.0.1-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.1-dev.1...v4.0.1-dev.2) (2026-12-24)
+
+**This is a test version.** It has been tested on an emulator, including updating from 4.0.0 and 4.0.1-dev.1, but not on a real phone yet. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ Improvements
+
+* **Gboard - See who does your edits:** The top of **AI Rewrite & saved prompts** now says whether your edits use your own AI service or Google's AI. If your service is missing or paused, you can fix it there with one tap
+* **Gboard - No more silent switch to Google:** If you tap a saved prompt without an AI service, a short message now says that Google's AI is doing the edit. It only shows up now and then
+* **Gboard - Clearer messages when your AI service fails:** Messages now name the service, such as "Couldn't reach Gemini", and tell you when Google's AI is used instead
+* **Gboard - One switch for your AI service:** It is now called **Use my AI service** and lists everything it is used for. If you turn on translation, custom prompts or quick actions while it is paused, you are asked whether to turn it on
+* **Gboard - Ready as soon as you add a key:** Adding your first AI service now also turns on **Quick actions**, and offers translation and custom prompts, which stay off until you choose them. If you had quick actions off on purpose, they stay off
+* **Gboard - Quick actions on your toolbar:** The button now goes straight onto your toolbar the first time you turn quick actions on, so you no longer have to look for it in the four-dots menu. The GIF button moves to that menu to make room, or Stickers if there is no GIF button. Drag it off and it stays off. If you have arranged the toolbar yourself, nothing moves, and you get an **Add to toolbar** button instead
+* **Gboard - One tap less:** Turning on translation, custom prompts or quick actions without an AI service asks for a key as before, and now turns the feature on once you save
+
+### 🐛 Bug Fixes
+
+* **Gboard - Messages you never saw:** Android hides short messages from a keyboard that isn't allowed to send notifications, so you couldn't tell why an edit failed. They now appear in a small bubble above the keyboard instead
+* **Gboard - Adding a key:** Fix **Save** being hidden behind the keyboard while you type your key
+* **Gboard - Restoring a backup:** Fix your API key being saved under the wrong AI service when the backup used a different one. Backups never hold keys, so you may need to add the key for that service again
+
+## [4.0.1-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.0...v4.0.1-dev.1) (2026-12-24)
+
+**This is a test version.** The fix below has been tested on an emulator with GboardSamsung, but not on a real phone yet. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Your saved prompts in AI Rewrite:** Fix your own buttons, such as "Translate to English", only polishing the text instead of doing what you asked. This happened in the older AI Rewrite panel, which GboardSamsung uses by default
+* **Gboard - Switching between saved prompts:** In that same panel, fix a button sometimes not reacting to a tap, and earlier prompts being mixed into the next one
+
+### ✨ Improvements
+
+* **Gboard - More helpful reports:** A report from **Rambler Enhancements -> Help** now shows whether your prompt was sent, by its length only. It still never includes your text
+
 ## [4.0.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.2...v4.0.0) (2026-12-22)
 
 **Unlock Gboard's Rambler AI voice typing on more Android phones, with more control and extra features. It now works without GboardWu, too.** If you already use both packs, update as usual: your keyboard's name and settings stay the same. It's still a good idea to save a backup first under **Data & backup**, which is called **Backup & restore** after the update.

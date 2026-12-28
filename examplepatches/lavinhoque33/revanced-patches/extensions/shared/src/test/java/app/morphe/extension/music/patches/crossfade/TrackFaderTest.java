@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.music.patches.crossfade;
 
@@ -35,6 +36,17 @@ public class TrackFaderTest {
         timer.advanceTo(200 + TrackFader.GRACE_MS);
         assertEquals(Phase.PAUSED, fader.phase());
         assertEquals(List.of("ramp out 200", "pause"), track.calls);
+    }
+
+    @Test public void duplicateReleaseBeforeAndAfterTheRampReleasesTheNativeTrackOnlyOnce() {
+        TrackFader fader = fader(true);
+        fader.pause(200);
+        fader.release();
+        fader.release();
+        assertEquals(0, track.count("release"));
+        timer.advanceTo(1_000);
+        fader.release();
+        assertEquals(1, track.count("release"));
     }
 
     @Test public void pauseWithoutBudgetPausesAtOnce() {

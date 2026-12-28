@@ -428,7 +428,8 @@ public final class PhotosExifHudController {
             final Uri cleanUri = PhotosCleanShareProvider.scrubUriToCleanProvider(appCtx, sourceUri);
             activity.runOnUiThread(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                Uri toSend = cleanUri != null ? cleanUri : sourceUri;
+                if (cleanUri == null) return;
+                Uri toSend = cleanUri;
                 Intent share = new Intent(Intent.ACTION_SEND);
                 share.setType("image/jpeg");
                 share.putExtra(Intent.EXTRA_STREAM, toSend);

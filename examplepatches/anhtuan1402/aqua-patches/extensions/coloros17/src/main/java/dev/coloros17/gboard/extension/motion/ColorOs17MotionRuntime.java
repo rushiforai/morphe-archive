@@ -5,6 +5,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import dev.coloros17.gboard.extension.theme.ColorOs17Prefs;
+import dev.coloros17.gboard.extension.runtime.ColorOs17KeyboardRuntime;
 
 /**
  * Bytecode hook entry points invoked from:
@@ -20,6 +21,10 @@ public final class ColorOs17MotionRuntime {
         try {
             if (event == null) return;
             int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_CANCEL) {
+                ColorOs17KeyboardRuntime.onActionTouch(inputView, event);
+            }
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
                 DampedSpringEngine.get().updateLiveTouchScreenPos(event.getRawX(), event.getRawY());
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
@@ -79,3 +84,4 @@ public final class ColorOs17MotionRuntime {
         }
     }
 }
+

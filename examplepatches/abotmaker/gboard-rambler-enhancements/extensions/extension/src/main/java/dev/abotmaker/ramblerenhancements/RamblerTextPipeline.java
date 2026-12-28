@@ -199,7 +199,7 @@ public final class RamblerTextPipeline {
             RamblerFlagRuntime.onActivePackageChanged(ctx, pkg);
             RamblerLearnedFixesTracker.onFieldChanged(ctx, editorInfo);
             RamblerPostDictationByok.onFieldChanged(editorInfo);
-            RamblerPauseResumeRuntime.onFieldChanged(editorInfo);
+            RamblerPauseResumeRuntime.onFieldChanged();
         } catch (Throwable throwable) {
             logWarningSafely("onExtensionActivate hook failed", throwable);
         }

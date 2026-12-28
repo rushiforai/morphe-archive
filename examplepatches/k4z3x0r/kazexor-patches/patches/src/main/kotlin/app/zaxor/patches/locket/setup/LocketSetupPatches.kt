@@ -39,7 +39,7 @@ val locketEmailLoginUnlockerPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CORE_HUB)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.EMAIL_LOGIN)
     }

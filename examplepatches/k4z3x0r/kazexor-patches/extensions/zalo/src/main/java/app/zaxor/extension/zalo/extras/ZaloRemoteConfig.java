@@ -68,7 +68,7 @@ public final class ZaloRemoteConfig {
     public static final int FLAG_HIDDEN_SHORTCUTS = 1 << 12;
     public static final int FLAG_HIDDEN_VOICE_MEDIA = 1 << 13;
     public static final int FLAG_HIDDEN_PROFILE_TOOLS = 1 << 14;
-    public static final int FLAG_HIDDEN_BUILD_INFO = 1 << 15;
+    public static final int FLAG_HIDDEN_BUILD_INFO = 1 << 15; public static final int FLAG_SEARCH_GIF_IN_PANEL = 1 << 17;
     public static final int FLAG_HIDDEN_CHAT_UX = 1 << 5;
     public static final int FLAG_HIDDEN_MEDIA_READER = 1 << 6;
     public static final int FLAG_HIDDEN_NETWORK_CAMERA = 1 << 7;
@@ -159,7 +159,7 @@ public final class ZaloRemoteConfig {
         }
         if ((caps & CAP_HIDDEN_LAB) != 0) {
             if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_VOICE_FIRST, false)) mask |= FLAG_HIDDEN_VOICE_FIRST;
-            if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_SHORTCUTS, false)) mask |= FLAG_HIDDEN_SHORTCUTS;
+            if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_SHORTCUTS, false)) mask |= FLAG_HIDDEN_SHORTCUTS; if (ZaxorPrefs.bool(ctx, ZaxorPrefs.SEARCH_GIF_IN_PANEL, true)) mask |= FLAG_SEARCH_GIF_IN_PANEL;
             if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_VOICE_MEDIA, false)) mask |= FLAG_HIDDEN_VOICE_MEDIA;
             if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_PROFILE_TOOLS, false)) mask |= FLAG_HIDDEN_PROFILE_TOOLS;
             if (ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDDEN_BUILD_INFO, false)) mask |= FLAG_HIDDEN_BUILD_INFO;
@@ -343,7 +343,8 @@ public final class ZaloRemoteConfig {
     }
 
     private static int shortcutBoolFlag(String key) {
-        if ("ENABLE_EDIT_AFTER_PIN".equals(key) || scopedKey(key, "ENABLE_SEARCH_GIF_IN_PANEL_")
+        if (scopedKey(key, "ENABLE_SEARCH_GIF_IN_PANEL_")) return FLAG_SEARCH_GIF_IN_PANEL;
+        if ("ENABLE_EDIT_AFTER_PIN".equals(key)
                 || scopedKey(key, "ENABLE_TOOL_STORAGE_RIGHT_MENU_")) return FLAG_HIDDEN_SHORTCUTS;
         if (scopedKey(key, "ENABLE_STORY_MUSIC_")
                 || scopedKey(key, "ENABLE_PRIVACY_QUICK_SETTING_PROFILE_")) return FLAG_HIDDEN_PROFILE_TOOLS;
@@ -463,6 +464,7 @@ public final class ZaloRemoteConfig {
             | FLAG_HIDDEN_VOICE_MEDIA
             | FLAG_HIDDEN_PROFILE_TOOLS
             | FLAG_HIDDEN_BUILD_INFO
+            | FLAG_SEARCH_GIF_IN_PANEL
             | FLAG_HIDDEN_NEXTGEN_CODECS;
 
     static boolean isManagedIntKey(String k) {

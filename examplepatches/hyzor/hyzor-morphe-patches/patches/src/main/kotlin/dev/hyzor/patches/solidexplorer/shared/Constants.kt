@@ -11,13 +11,13 @@ object Constants {
     /** Solid Explorer's `Application` subclass, which owns the analytics switch. */
     const val SE_APP = "Lpl/solidexplorer/SEApp;"
 
-    // Each version names the type of its best file. This doesn't steer Morphe's download link (see the handbook).
+    // Each version names the type of its best file. `_REQUIRED` steers Morphe's download link (see the handbook).
 
     /** The latest stable. Uptodown's XAPK includes the FTP Server and cloud modules; APKMirror's APKM doesn't. */
     val SOLID_EXPLORER_STABLE = Compatibility(
         name = "Solid Explorer",
         packageName = "pl.solidexplorer2",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.XAPK_REQUIRED,
         appIconColor = 0x039BE5,
         targets = listOf(
             AppTarget(

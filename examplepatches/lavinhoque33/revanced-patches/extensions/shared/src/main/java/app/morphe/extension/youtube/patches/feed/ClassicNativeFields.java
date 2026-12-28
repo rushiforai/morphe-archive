@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ComponentType;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.VideoWithContextStyle;
 
 /**
  * The model of every native Classic video has fields that the converted videos did not have: a block of flags,
@@ -47,6 +48,7 @@ final class ClassicNativeFields {
      */
     private static final int[] FLAGS_ON = {1, 3, 29, 39, 56, 73, 76, 91, 92};
     private static final int FLAG_OFF = 4;
+    private static final int DECORATED_AVATAR = VideoWithContextStyle.SHOWDECORATEDAVATAR_FIELD_NUMBER;
 
     /**
      * Path of the inline commands to the client that the card sends, and the fields of the client that
@@ -84,14 +86,17 @@ final class ClassicNativeFields {
      * @return The data of the video with the fields of the native one that it lacks.
      */
     static byte[] withNativeFields(byte[] data) throws IOException {
-        byte[] result = RawProto.setField(data, new int[0], FLAGS_FIELD, flags());
+        ByteString source = ByteString.copyFrom(data);
+        ByteString style = RawProto.field(source, FLAGS_FIELD);
+        boolean decorated = style != null && Long.valueOf(1).equals(RawProto.varint(style, DECORATED_AVATAR));
+        byte[] result = RawProto.setField(data, new int[0], FLAGS_FIELD, flags(decorated));
         result = RawProto.setField(result, new int[0], APP_SETTINGS_FIELD,
                 APP_SETTINGS_KEY.getBytes(StandardCharsets.US_ASCII));
         result = RawProto.setVarint(result, new int[0], PLAYBACK_FLAG_FIELD, 1);
         result = RawProto.setVarint(result, new int[0], FLAG_FIELD_20, 0);
         result = RawProto.setVarint(result, new int[0], FLAG_FIELD_39, 0);
 
-        byte[] client = client(data);
+        byte[] client = client(source);
         if (client != null) {
             result = RawProto.setField(result, new int[0], CLIENT_FIELD, client);
         }
@@ -99,13 +104,16 @@ final class ClassicNativeFields {
         return result;
     }
 
-    private static byte[] flags() throws IOException {
+    private static byte[] flags(boolean decorated) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream(FLAGS_ON.length * 2 + 2);
         CodedOutputStream writer = CodedOutputStream.newInstance(out);
         for (int flag : FLAGS_ON) {
             writer.writeUInt32(flag, 1);
         }
         writer.writeUInt32(FLAG_OFF, 0);
+        if (decorated) {
+            writer.writeBool(DECORATED_AVATAR, true);
+        }
         writer.flush();
 
         return out.toByteArray();
@@ -115,8 +123,8 @@ final class ClassicNativeFields {
      * @return The client of the card, made of the client of the inline commands, or null if they have none.
      */
     @Nullable
-    private static byte[] client(byte[] data) throws IOException {
-        ByteString source = RawProto.at(ByteString.copyFrom(data), COMMAND_CLIENT_PATH);
+    private static byte[] client(ByteString data) throws IOException {
+        ByteString source = RawProto.at(data, COMMAND_CLIENT_PATH);
         if (source == null) {
             return null;
         }

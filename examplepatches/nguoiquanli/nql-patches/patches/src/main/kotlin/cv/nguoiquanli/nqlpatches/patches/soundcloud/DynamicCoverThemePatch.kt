@@ -802,10 +802,14 @@ private fun BytecodePatchContext.hookSoundCloudToolbars() {
 }
 
 private fun BytecodePatchContext.hookDialogShow() {
-    val owners = setOf(
-        "Landroid/app/Dialog;",
-        "Lcom/google/android/material/bottomsheet/BottomSheetDialog;",
-    )
+    val inheritance = buildInheritanceMap()
+    val owners = mutableSetOf("Landroid/app/Dialog;", "Lcom/google/android/material/bottomsheet/BottomSheetDialog;")
+    fun isDialogOwner(type: String): Boolean {
+        if (type in owners) return true
+        if (!implementsOrExtends(type, "Landroid/app/Dialog;", inheritance)) return false
+        owners.add(type)
+        return true
+    }
     val replacementRef = ImmutableMethodReference(
         DYNAMIC_THEME_MANAGER,
         "onDialogShow",
@@ -822,7 +826,7 @@ private fun BytecodePatchContext.hookDialogShow() {
                 val op = insn.opcode
                 if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) return@any false
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
-                ref.definingClass in owners && ref.name == "show" && ref.returnType == "V" && ref.parameterTypes.isEmpty()
+                ref.name == "show" && ref.returnType == "V" && ref.parameterTypes.isEmpty() && isDialogOwner(ref.definingClass)
             } == true
         }
         if (hit) targetTypes.add(type)
@@ -838,7 +842,7 @@ private fun BytecodePatchContext.hookDialogShow() {
                 val op = insn.opcode
                 if (op != Opcode.INVOKE_VIRTUAL && op != Opcode.INVOKE_VIRTUAL_RANGE) continue
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref.definingClass !in owners || ref.name != "show" || ref.returnType != "V" || ref.parameterTypes.isNotEmpty()) {
+                if (ref.name != "show" || ref.returnType != "V" || ref.parameterTypes.isNotEmpty() || !isDialogOwner(ref.definingClass)) {
                     continue
                 }
                 val newInsn: BuilderInstruction = if (op == Opcode.INVOKE_VIRTUAL) {
@@ -1012,6 +1016,11 @@ private fun BytecodePatchContext.hookPaletteSdkCalls() {
 
 private fun targetTypesCopy(src: List<String>): List<String> = src
 
+internal val soundCloudDialogObserver = bytecodePatch {
+    dependsOn(soundCloudMenuPatch)
+    execute { hookDialogShow() }
+}
+
 @Suppress("unused")
 val dynamicCoverThemePatch = bytecodePatch(
     name = "Dynamic cover theme",
@@ -1020,7 +1029,7 @@ val dynamicCoverThemePatch = bytecodePatch(
 ) {
     compatibleWith(soundcloud)
     category(INTERFACE)
-    dependsOn(soundCloudMenuPatch)
+    dependsOn(soundCloudMenuPatch, playerStateObserverPatch, soundCloudDialogObserver)
 
     execute {
         installSoundCloudOption("Cover")
@@ -1031,7 +1040,6 @@ val dynamicCoverThemePatch = bytecodePatch(
         hookMaterialThemeColors()
         hookSoundCloudThemeKt()
         hookSoundCloudToolbars()
-        hookDialogShow()
         hookPaletteSdkCalls()
         hookApplicationOnCreate(inheritance)
     }

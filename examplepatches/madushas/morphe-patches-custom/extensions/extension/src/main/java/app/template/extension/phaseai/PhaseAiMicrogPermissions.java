@@ -14,12 +14,12 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 
+import app.template.extension.extension.GmsCoreSupportPatch;
+
 import java.util.ArrayList;
 
 /** Explains and requests MicroG account access without requiring an ADB helper. */
 public final class PhaseAiMicrogPermissions {
-    private static final String EXTENDED = "app.revanced.gms.EXTENDED_ACCESS";
-    private static final String PROVIDER = "app.revanced.android.gms";
     private static final String PREFS = "morphe_microg_permissions";
     private static final String DECIDED = "explanation_decided_v1";
     private static final String TAG = "morphe.microg.account.permissions";
@@ -28,12 +28,17 @@ public final class PhaseAiMicrogPermissions {
     }
 
     private static String[] missingPermissions(Activity activity) {
+        String provider = GmsCoreSupportPatch.getGmsCorePackageName();
+        String extended = GmsCoreSupportPatch.getExtendedAccessPermission();
+        if (provider == null || provider.isEmpty() || extended == null || extended.isEmpty()) {
+            return new String[0];
+        }
         try {
-            if (!activity.getPackageManager().getApplicationInfo(PROVIDER, 0).enabled) {
+            if (!activity.getPackageManager().getApplicationInfo(provider, 0).enabled) {
                 return new String[0];
             }
-            PermissionInfo permission = activity.getPackageManager().getPermissionInfo(EXTENDED, 0);
-            if (!PROVIDER.equals(permission.packageName)
+            PermissionInfo permission = activity.getPackageManager().getPermissionInfo(extended, 0);
+            if (!provider.equals(permission.packageName)
                     || (permission.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE)
                     != PermissionInfo.PROTECTION_DANGEROUS) {
                 return new String[0];
@@ -42,7 +47,7 @@ public final class PhaseAiMicrogPermissions {
             return new String[0];
         }
         ArrayList<String> missing = new ArrayList<>();
-        for (String permission : new String[]{Manifest.permission.GET_ACCOUNTS, EXTENDED}) {
+        for (String permission : new String[]{Manifest.permission.GET_ACCOUNTS, extended}) {
             if (activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
                 missing.add(permission);
             }

@@ -110,7 +110,22 @@ public final class PlaybackFades {
                 || CastingPatch.isStreamingToSpeaker()) return;
 
         registerNoisyReceiver();
+        if (!play && musicMuted()) {
+            // Do not keep feeding an inaudible player. Unmuting before the delayed pause would leak audio.
+            INTENT.onMutedPause();
+            holdUntil = 0;
+            for (TrackFader fader : faders()) fader.cut();
+            return;
+        }
         INTENT.onPlayWhenReady(play, now());
+    }
+
+    private static boolean musicMuted() {
+        Context context = Utils.getContext();
+        if (context == null) return false;
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        return audio != null && (audio.isStreamMute(AudioManager.STREAM_MUSIC)
+                || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0);
     }
 
     /** Injection point: the native seek, before the player stops its renderers. */

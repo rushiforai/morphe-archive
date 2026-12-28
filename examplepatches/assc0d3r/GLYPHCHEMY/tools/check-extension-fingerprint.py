@@ -30,6 +30,7 @@ MODULES = {
     "extension": "gboard-patches.rve",
     "rambler-enhancements": "rambler-enhancements.rve",
     "gintype": "gintype.rve",
+    "voice": "gboard-voice.rve",
 }
 
 PACKAGE_RE = re.compile(r"(?m)^\s*package\s+([\w.$]+)\s*;")

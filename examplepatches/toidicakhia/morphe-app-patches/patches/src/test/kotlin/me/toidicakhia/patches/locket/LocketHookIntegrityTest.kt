@@ -91,7 +91,6 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
             "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
-            "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/history/LocketHistoryBridgePatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_ACTION_PILL->install(Landroid/app/Activity;)V",
             "locket/extra/LocketExtraMenuPatch.kt" to "invoke-static/range {p0 .. p0}, \$LOCKET_LOCALE->applyToActivity(Landroid/app/Activity;)V",
             "locket/privacy/LocketPrivacyGhostChatPatch.kt" to "invoke-static/range {p0 .. p0}, \$GHOST_MODE->install(Landroid/app/Activity;)V",

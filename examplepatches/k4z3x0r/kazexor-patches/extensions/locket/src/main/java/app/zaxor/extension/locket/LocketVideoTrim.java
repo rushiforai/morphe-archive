@@ -49,9 +49,10 @@ final class LocketVideoTrim {
 
         long timestamp(long sourceTime, boolean video, boolean sync) throws IOException {
             long previous = video ? lastVideo : lastAudio;
-            if (sourceTime < previous) throw new IOException("Reordered samples are unsupported for an exact end cut");
-            if (video) lastVideo = sourceTime;
-            else lastAudio = sourceTime;
+            if (sourceTime > previous) {
+                if (video) lastVideo = sourceTime;
+                else lastAudio = sourceTime;
+            }
             if (sourceTime < start || sourceTime >= end) return -1;
             if (video && firstVideo) {
                 if (!sync || sourceTime != start) throw new IOException("Video clip does not start on a keyframe");
@@ -133,7 +134,9 @@ final class LocketVideoTrim {
                 boolean isVideo = track == video;
                 int flags = input.getSampleFlags();
                 boolean sync = (flags & MediaExtractor.SAMPLE_FLAG_SYNC) != 0;
-                long time = window.timestamp(input.getSampleTime(), isVideo, sync);
+                long rawTime = input.getSampleTime();
+                if (isVideo && rawTime >= window.end + 2_000_000L) break;
+                long time = window.timestamp(rawTime, isVideo, sync);
                 if (time >= 0) {
                     long bytes = input.getSampleSize();
                     if ((flags & (MediaExtractor.SAMPLE_FLAG_ENCRYPTED | MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME)) != 0

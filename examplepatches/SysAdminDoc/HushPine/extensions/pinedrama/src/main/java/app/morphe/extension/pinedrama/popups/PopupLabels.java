@@ -113,7 +113,7 @@ public final class PopupLabels {
     }
 
     /**
-     * Whether a label or trigger id says anything about its popup. On 48.3.3 two labels are only a
+     * Whether a label or trigger id says anything about its popup. On 48.3.4 two labels are only a
      * number (91, the offer to save your sign-in info, and 101, the sheet that has you link an
      * account), and profile_view_did_appear is the moment a sheet waits for, not a sheet.
      */

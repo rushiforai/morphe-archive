@@ -41,7 +41,7 @@ internal const val MULTI_TAG = "Lcom/ss/android/ugc/aweme/fcpanchor/access/Video
  * Whether the feed shows its regional Report button. `ReportViewAssem` and the right area's
  * `onViewCreated` build the button only when this answers true, which only happens where the
  * server turns it on and `id_hide_report_entrance` doesn't hide it. Its class is renamed on every
- * build (`LX/0Fu7` on 48.3.3), so it's found as the one static `()Z` that reads the gate key. The
+ * build (`LX/0Fu4` on 48.3.4), so it's found as the one static `()Z` that reads the gate key. The
  * other method naming that key registers it and returns nothing.
  */
 internal fun isFeedReportButtonGate(method: Method): Boolean =
@@ -62,7 +62,7 @@ internal fun MutableMethod.hideReportButton() = guardAtEntry(
 )
 
 /**
- * The renderer's list of a video's badges. PineDrama 48.3.3 builds it in a lambda (`LX/0XOt`)
+ * The renderer's list of a video's badges. PineDrama 48.3.4 builds it in a lambda (`LX/0cWK`)
  * that copies `getAnchors()` into a new list for VideoFeedMultiTagAssem; TikTok's later static
  * `(Aweme, Z, ?, ?)List` factory is taken too, the shape Hushfeed holds for TikTok 46.9 and up.
  */

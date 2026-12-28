@@ -124,60 +124,9 @@ internal fun resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
     val (mapLauncherClassType, mapLauncherMethodName) = launcherMatches.singleOrNull()
         ?: throw PatchException("Expected unique map launcher method for $controllerType, found $launcherMatches")
 
-    // 4. Resolve controller fields & methods (`b`, `c`, `e`, `q` on v2.7-v2.9; `v`, `e`, `h` on v3.0+).
-    val inlineCachedVerMethod = controllerClass.methods.singleOrNull { m ->
-        m.parameterTypes.isEmpty() && m.returnType == "I" && m.referencesString("vela_direct_install")
-    }
-    val ctrlCachedVerMethod: Method
-    val cachedVerLookupInsns: List<Instruction>
-    val ctrlVersionMethod: Method
-    if (inlineCachedVerMethod != null) {
-        ctrlCachedVerMethod = inlineCachedVerMethod
-        cachedVerLookupInsns = ctrlCachedVerMethod.implementation?.instructions?.toList()
-            ?: throw PatchException("Missing implementation on $controllerType->${ctrlCachedVerMethod.name}")
-        ctrlVersionMethod = controllerClass.methods.singleOrNull { m ->
-            m.name != ctrlCachedVerMethod.name &&
-                m.parameterTypes.isEmpty() &&
-                m.returnType == "I" &&
-                m.implementation?.instructions?.any { insn ->
-                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                    ref != null && ref.definingClass == controllerType && ref.name == ctrlCachedVerMethod.name && ref.parameterTypes.isEmpty()
-                } == true
-        } ?: throw PatchException("Missing watch-version wrapper ()I calling ${ctrlCachedVerMethod.name} on $controllerType")
-    } else {
-        // v3.0+ extracted the "vela_direct_install" lookup into a static helper `(Context, velaType, ...)I`.
-        val helperCallers = controllerClass.methods.mapNotNull { m ->
-            if (m.parameterTypes.isNotEmpty() || m.returnType != "I") return@mapNotNull null
-            val helper = m.implementation?.instructions?.firstNotNullOfOrNull { insn ->
-                if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) return@firstNotNullOfOrNull null
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
-                if (ref.returnType != "I" ||
-                    ref.parameterTypes.size < 2 ||
-                    ref.parameterTypes[0].toString() != "Landroid/content/Context;" ||
-                    ref.parameterTypes[1].toString() != velaType
-                ) {
-                    return@firstNotNullOfOrNull null
-                }
-                val refParams = ref.parameterTypes.map { it.toString() }
-                classDefByOrNull(ref.definingClass)?.methods?.firstOrNull { hm ->
-                    hm.name == ref.name &&
-                        hm.returnType == "I" &&
-                        hm.parameterTypes.map { it.toString() } == refParams &&
-                        hm.referencesString("vela_direct_install")
-                }
-            } ?: return@mapNotNull null
-            m to helper
-        }
-        val (cachedCaller, helperMethod) = helperCallers.singleOrNull { (m, _) ->
-            !m.referencesString("com.xiaomi.wearable")
-        } ?: throw PatchException("Missing cached watch-version method ()I on $controllerType")
-        ctrlCachedVerMethod = cachedCaller
-        cachedVerLookupInsns = helperMethod.implementation?.instructions?.toList()
-            ?: throw PatchException("Missing implementation on ${helperMethod.definingClass}->${helperMethod.name}")
-        ctrlVersionMethod = helperCallers.singleOrNull { (m, _) ->
-            m.name != ctrlCachedVerMethod.name && m.referencesString("com.xiaomi.wearable")
-        }?.first ?: throw PatchException("Missing watch-version wrapper ()I calling ${helperMethod.definingClass}->${helperMethod.name} on $controllerType")
-    }
+    // 4. Resolve controller fields & methods (`v`, `e`, `h` on v3.0+).
+    val (ctrlCachedVerMethod, ctrlVersionMethod, cachedVerLookupInsns, hostCheckInsns) =
+        resolveControllerVersionAndHostMethods(controllerClass, velaType) { classDefByOrNull(it) }
     val ctrlCachedInsns = ctrlCachedVerMethod.implementation?.instructions?.toList()
         ?: throw PatchException("Missing implementation on $controllerType->${ctrlCachedVerMethod.name}")
 
@@ -210,15 +159,12 @@ internal fun resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
     val connectedStateField = findConnectedStateField(cachedVerLookupInsns, velaStateFlowReadIdx)
         ?: throw PatchException("Missing Connected state singleton read after StateFlow read for $controllerType->${ctrlCachedVerMethod.name}")
 
-    val ctrlConditionMethod = controllerClass.methods.singleOrNull { m ->
-        m.parameterTypes.isEmpty() && m.referencesString("com.xiaomi.wearable")
-    } ?: throw PatchException("Missing map eligibility method on $controllerType")
-    val velaHostField = ctrlConditionMethod.implementation?.instructions
-        ?.asSequence()
-        ?.filter { it.opcode == Opcode.IGET_OBJECT }
-        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-        ?.firstOrNull { it.definingClass == velaType }
-        ?: throw PatchException("Missing host companion field read on $velaType in $controllerType->${ctrlConditionMethod.name}")
+    val velaHostField = hostCheckInsns
+        .asSequence()
+        .filter { it.opcode == Opcode.IGET_OBJECT }
+        .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+        .firstOrNull { it.definingClass == velaType }
+        ?: throw PatchException("Missing host companion field read on $velaType for $controllerType->${ctrlVersionMethod.name}")
     val hostType = velaHostField.type
     classDefBy(hostType).methods.singleOrNull { m ->
         m.name == "<init>" &&
@@ -457,6 +403,95 @@ internal fun resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
         controllerCachedVersionMethodName = ctrlCachedVerMethod.name,
         controllerVersionMethodName = ctrlVersionMethod.name,
         controllerReadyMethodName = ctrlReadyMethod.name,
+    )
+}
+
+internal data class ControllerVersionAndHostResolution(
+    val ctrlCachedVerMethod: Method,
+    val ctrlVersionMethod: Method,
+    val cachedVerLookupInsns: List<Instruction>,
+    val hostCheckInsns: List<Instruction>,
+)
+
+internal fun resolveControllerVersionAndHostMethods(
+    controllerClass: ClassDef,
+    velaType: String,
+    lookupClass: (String) -> ClassDef?,
+): ControllerVersionAndHostResolution {
+    val controllerType = controllerClass.type
+
+    fun resolveStaticHelperCall(insn: Instruction): Method? {
+        if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+        if (ref.returnType != "I" ||
+            ref.parameterTypes.size < 2 ||
+            ref.parameterTypes[0].toString() != "Landroid/content/Context;" ||
+            ref.parameterTypes[1].toString() != velaType
+        ) {
+            return null
+        }
+        val refParams = ref.parameterTypes.map { it.toString() }
+        return lookupClass(ref.definingClass)?.methods?.firstOrNull { hm ->
+            hm.name == ref.name &&
+                hm.returnType == "I" &&
+                hm.parameterTypes.map { it.toString() } == refParams
+        }
+    }
+
+    fun Method.invokesStaticHelper(target: Method, targetParams: List<String>): Boolean =
+        implementation?.instructions?.any { insn ->
+            if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) return@any false
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
+            ref.definingClass == target.definingClass &&
+                ref.name == target.name &&
+                ref.returnType == target.returnType &&
+                ref.parameterTypes.map { it.toString() } == targetParams
+        } == true
+
+    // Locate ()I callers invoking a static helper `(Context, velaType, ...)I` referencing "vela_direct_install".
+    val helperCallers = controllerClass.methods.mapNotNull { m ->
+        if (m.parameterTypes.isNotEmpty() || m.returnType != "I") return@mapNotNull null
+        val helper = m.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+            resolveStaticHelperCall(insn)?.takeIf { it.referencesString("vela_direct_install") }
+        } ?: return@mapNotNull null
+        m to helper
+    }
+    val (ctrlCachedVerMethod, helperMethod) = helperCallers.singleOrNull { (m, _) ->
+        !m.referencesString("com.xiaomi.wearable")
+    } ?: throw PatchException("Missing cached watch-version method ()I on $controllerType")
+    val cachedVerLookupInsns = helperMethod.implementation?.instructions?.toList()
+        ?: throw PatchException("Missing implementation on ${helperMethod.definingClass}->${helperMethod.name}")
+    val helperParams = helperMethod.parameterTypes.map { it.toString() }
+
+    // v3.1 outlined the "com.xiaomi.wearable" / "HOST_UNAVAILABLE" check into a static wrapper calling helperMethod;
+    // v3.0 kept that check inline on the controller's version ()I method alongside the direct helperMethod call.
+    val versionCandidates = controllerClass.methods.mapNotNull { m ->
+        if (m.name == ctrlCachedVerMethod.name || m.parameterTypes.isNotEmpty() || m.returnType != "I") {
+            return@mapNotNull null
+        }
+        val wrapper = m.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+            resolveStaticHelperCall(insn)?.takeIf { w ->
+                w.referencesString("com.xiaomi.wearable") && w.invokesStaticHelper(helperMethod, helperParams)
+            }
+        }
+        when {
+            wrapper != null -> m to wrapper
+            m.referencesString("com.xiaomi.wearable") && m.invokesStaticHelper(helperMethod, helperParams) -> m to null
+            else -> null
+        }
+    }
+    val (ctrlVersionMethod, wrapperMethod) = versionCandidates.singleOrNull()
+        ?: throw PatchException(
+            "Missing watch-version wrapper ()I calling ${helperMethod.definingClass}->${helperMethod.name} on $controllerType",
+        )
+    val hostCheckOwner = wrapperMethod ?: ctrlVersionMethod
+    val hostCheckInsns = hostCheckOwner.implementation?.instructions?.toList()
+        ?: throw PatchException("Missing implementation on ${hostCheckOwner.definingClass}->${hostCheckOwner.name}")
+    return ControllerVersionAndHostResolution(
+        ctrlCachedVerMethod = ctrlCachedVerMethod,
+        ctrlVersionMethod = ctrlVersionMethod,
+        cachedVerLookupInsns = cachedVerLookupInsns,
+        hostCheckInsns = hostCheckInsns,
     )
 }
 

@@ -786,20 +786,20 @@ public final class RamblerFlagRuntime {
                 return isMinimizeKeyboardButtonEnabled() ? enableBoolean(rawValue) : rawValue;
 
             default:
-                if (!RamblerBaseFeatures.isBaseFlag(flagName)) {
+                if (!RamblerBaseFeatures.isBaseFlag(resolveContext(), flagName)) {
                     return rawValue;
                 }
                 rememberLiveFlag(flagInstance, flagName);
-                return RamblerBaseFeatures.shouldUnlock(resolveContext())
+                return RamblerBaseFeatures.shouldUnlock(resolveContext(), flagName)
                         ? RamblerBaseFeatures.unlockedValue(flagName, rawValue)
                         : rawValue;
         }
     }
 
-    /** Called by Gboard to learn who rewrites text. Only patched in when GboardWu is not there. */
+    /** Called by Gboard to learn who rewrites text. Does nothing while GboardWu decides that. */
     public static int rewriteHandler(int handler) {
         try {
-            return RamblerBaseFeatures.shouldUnlock(resolveContext())
+            return RamblerBaseFeatures.shouldUnlockRewrite(resolveContext())
                     ? RamblerBaseFeatures.rewriteHandler(handler)
                     : handler;
         } catch (Throwable unavailable) {

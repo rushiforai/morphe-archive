@@ -64,9 +64,11 @@ import java.util.TimeZone;
 public class ShopeeFarmActivity extends Activity {
     static final String PREF = "morphe_shopee_farm";
     static final String CHANNEL = "shopee_farm_daily";
+    static final String ACTION_AUTO_DAILY = "me.toidicakhia.shopee.FARM_AUTO_DAILY";
     static final String ACTION_REMINDER = "me.toidicakhia.shopee.FARM_REMINDER";
     static final String SHORTCUT_ID = "shopee_farm";
     static final int NOTIFY = 34917;
+    static final int NOTIFY_REMINDER = NOTIFY + 1;
     static final int PERMISSION_REMINDER = 34918;
     static final int PERMISSION_DAILY = 34919;
 
@@ -162,59 +164,83 @@ public class ShopeeFarmActivity extends Activity {
         });
     }
 
-    private static PendingIntent alarmIntent(Context context) {
-        Intent intent = new Intent(context, ShopeeFarmReceiver.class).setAction(ACTION_REMINDER);
+    private static PendingIntent alarmIntent(Context context, String action, int requestCode) {
+        Intent intent = new Intent(context, ShopeeFarmReceiver.class).setAction(action);
         return PendingIntent.getBroadcast(
                 context,
-                NOTIFY,
+                requestCode,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
+    }
+
+    private static void scheduleOne(
+            Context context,
+            AlarmManager manager,
+            boolean enabled,
+            String action,
+            int requestCode,
+            String hourKey,
+            String minuteKey
+    ) {
+        PendingIntent pending = alarmIntent(context, action, requestCode);
+        manager.cancel(pending);
+        if (!enabled || !ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
+
+        SharedPreferences p = prefs(context);
+        long now = System.currentTimeMillis();
+        TimeZone zone = ShopeeFarmDailyPolicy.zoneFor(context.getPackageName());
+        long triggerAt = ShopeeFarmDailyPolicy.next(
+                now,
+                p.getInt(hourKey, 9),
+                p.getInt(minuteKey, 0),
+                zone
+        );
+        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
     }
 
     static void schedule(Context context) {
         if (context == null) return;
         AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
         if (manager == null) return;
-        PendingIntent pending = alarmIntent(context);
-        manager.cancel(pending);
-        if (!ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
-
         SharedPreferences p = prefs(context);
-        boolean auto = p.getBoolean("autoDaily", false);
-        boolean reminder = p.getBoolean("reminder", false);
-        if (!auto && !reminder) return;
-
-        long now = System.currentTimeMillis();
-        TimeZone zone = ShopeeFarmDailyPolicy.zoneFor(context.getPackageName());
-        long triggerAt = Long.MAX_VALUE;
-        if (auto) {
-            triggerAt = Math.min(
-                    triggerAt,
-                    ShopeeFarmDailyPolicy.next(now, p.getInt("autoHour", 9), p.getInt("autoMinute", 0), zone)
-            );
-        }
-        if (reminder) {
-            triggerAt = Math.min(
-                    triggerAt,
-                    ShopeeFarmDailyPolicy.next(now, p.getInt("hour", 9), p.getInt("minute", 0), zone)
-            );
-        }
-        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+        scheduleOne(context, manager, p.getBoolean("autoDaily", false),
+                ACTION_AUTO_DAILY, NOTIFY, "autoHour", "autoMinute");
+        scheduleOne(context, manager, p.getBoolean("reminder", false),
+                ACTION_REMINDER, NOTIFY_REMINDER, "hour", "minute");
     }
 
-    static void notifyReminder(Context context) {
+    private static void rescheduleSingle(Context context, boolean isAuto) {
+        if (context == null) return;
+        AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+        if (manager == null) return;
+        SharedPreferences p = prefs(context);
+        if (isAuto) {
+            scheduleOne(context, manager, p.getBoolean("autoDaily", false),
+                    ACTION_AUTO_DAILY, NOTIFY, "autoHour", "autoMinute");
+        } else {
+            scheduleOne(context, manager, p.getBoolean("reminder", false),
+                    ACTION_REMINDER, NOTIFY_REMINDER, "hour", "minute");
+        }
+    }
+
+    static void notifyReminder(Context context, String action) {
         if (context == null) return;
         if (!ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
+        boolean isAuto = ACTION_AUTO_DAILY.equals(action);
+        boolean isReminder = ACTION_REMINDER.equals(action);
+        if (!isAuto && !isReminder) return;
+
         SharedPreferences p = prefs(context);
-        boolean auto = p.getBoolean("autoDaily", false);
-        boolean reminder = p.getBoolean("reminder", false);
-        if (!auto && !reminder) return;
+        if (isAuto ? !p.getBoolean("autoDaily", false) : !p.getBoolean("reminder", false)) {
+            rescheduleSingle(context, isAuto);
+            return;
+        }
 
         if (Build.VERSION.SDK_INT >= 33
                 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-            schedule(context);
+            rescheduleSingle(context, isAuto);
             return;
         }
         NotificationManager manager = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
@@ -224,9 +250,10 @@ public class ShopeeFarmActivity extends Activity {
                     new NotificationChannel(CHANNEL, "Daily Farm reminder", NotificationManager.IMPORTANCE_DEFAULT)
             );
         }
+        int notifyId = isAuto ? NOTIFY : NOTIFY_REMINDER;
         PendingIntent open = PendingIntent.getActivity(
                 context,
-                NOTIFY,
+                notifyId,
                 new Intent(context, ShopeeFarmActivity.class).setAction(Intent.ACTION_VIEW),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
@@ -234,7 +261,7 @@ public class ShopeeFarmActivity extends Activity {
                 ? new Notification.Builder(context, CHANNEL)
                 : new Notification.Builder(context);
         ShopeeFarmPolicy.Region region = ShopeeFarmPolicy.regionFor(context.getPackageName());
-        String message = auto
+        String message = isAuto
                 ? "Daily Farm session queued (" + region.countryName + " time). Open Shopee on your unlocked phone to run."
                 : "Check Shopee Farm and record any " + region.currency + " earned.";
         builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
@@ -242,8 +269,8 @@ public class ShopeeFarmActivity extends Activity {
                 .setContentText(message)
                 .setContentIntent(open)
                 .setAutoCancel(true);
-        manager.notify(NOTIFY, builder.build());
-        schedule(context);
+        manager.notify(notifyId, builder.build());
+        rescheduleSingle(context, isAuto);
     }
 
     @Override

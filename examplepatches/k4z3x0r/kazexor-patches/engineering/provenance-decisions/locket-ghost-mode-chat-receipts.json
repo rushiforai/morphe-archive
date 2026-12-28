@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Ghost Mode Chat Receipts",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Granular split of existing KazeXor Locket control (GHOST_CHAT_RECEIPTS)."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Independent control wiring via LocketHooks.resolveSplitFlag(LocketPatchFeature.GHOST_CHAT_RECEIPTS).",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Registered Locket Ghost Mode Chat Receipts (GHOST_CHAT_RECEIPTS) with live Hub control.",
+    "not_checked": "Individual standalone toggle isolation test on device."
+  }
+}

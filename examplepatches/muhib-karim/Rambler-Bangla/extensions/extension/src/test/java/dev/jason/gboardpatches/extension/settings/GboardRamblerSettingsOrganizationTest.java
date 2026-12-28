@@ -18,11 +18,13 @@ import java.util.*;
 import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAmoledDarkKeyboardSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAtMentionSettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardAkkhorLayoutSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardBluetoothAudioLatencySettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardFloatingVoiceToolbarSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerCustomInstructionsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardHelpFeedbackSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardAppearanceSettingsGroupFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardLayoutSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardLauncherIconSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerEnhancementsSettingsFeature;
@@ -269,6 +271,20 @@ import static org.junit.Assert.*;
         assertEquals("All OFF", feature.getEntryBadge(app));
         GboardPatchesSettingsContract.Screen screen = feature.buildScreen(new GboardPatchesSettingsTestHost(app));
         assertEquals(3, screen.getSections().size());
+    }
+    @Test public void akkhorZwnjToggleLivesUnderKeyboardLayoutsAndPersists() {
+        GboardKeyboardLayoutSettingsGroupFeature layouts = new GboardKeyboardLayoutSettingsGroupFeature(app);
+        GboardAkkhorLayoutSettingsFeature feature = findFirst(layouts.getNavigationChildren(), GboardAkkhorLayoutSettingsFeature.class);
+        assertNotNull("Akkhor ZWNJ/ZWJ settings must be inside Keyboard Layouts", feature);
+        assertTrue(feature.isAvailable(app));
+        GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
+        GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
+        GboardPatchesSettingsContract.ToggleRow toggle = (GboardPatchesSettingsContract.ToggleRow) screen.getSections().get(0).getItems().get(0);
+        assertFalse("ZWNJ/ZWJ key must be hidden by default", toggle.isChecked());
+        toggle.getToggleAction().accept(true);
+        assertTrue(GboardRamblerKeyboardPrefs.readAkkhorZwnjKeyEnabled(app));
+        toggle.getToggleAction().accept(false);
+        assertFalse(GboardRamblerKeyboardPrefs.readAkkhorZwnjKeyEnabled(app));
     }
     private static void collectUniqueFeatureClasses(List<GboardPatchesSettingsContract.Feature> features, Set<String> seenClasses) {
         for (GboardPatchesSettingsContract.Feature feature : features) {

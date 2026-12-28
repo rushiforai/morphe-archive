@@ -223,12 +223,12 @@ object Constants {
         ),
     )
 
-    // Proxyman 1.34.0 (version code 75), distributed as an XAPK with a base APK
-    // plus config.arm64_v8a, config.en, config.fr and config.xxhdpi splits
+    // Proxyman 1.35.0 (version code 76), distributed as an XAPK with a base APK
+    // plus config.arm64_v8a, config.en, config.fr and config.mdpi splits
     // (Android 12L+). The entitlement data class, its six-argument constructor
     // and both entitlement enums kept their obfuscated names, so the Unlock Pro
     // patch applies unchanged (base APK SHA-256
-    // 247bb085e624ec42d252dec099467c5be2b7d367682d1e8bf61a7682e9b8afd4).
+    // e62cd73840359668c40043ba8a9d9bfb9fee3ec0d1c30e0ce5dfb2c876902ac2).
     val PROXYMAN_COMPATIBILITY = Compatibility(
         name = "Proxyman",
         packageName = "com.proxyman.proxymanandroid",
@@ -236,8 +236,8 @@ object Constants {
         appIconColor = 0x4F46E5,
         targets = listOf(
             AppTarget(
-                version = "1.34.0",
-                versionCode = 75,
+                version = "1.35.0",
+                versionCode = 76,
                 minSdk = 32,
             ),
         ),
@@ -344,11 +344,11 @@ object Constants {
         ),
     )
 
-    // Claude 1.261223.19 (version code 26122319), distributed as an XAPK
+    // Claude 1.261225.19 (version code 26122519), distributed as an XAPK
     // split bundle with a base APK plus arm64-v8a and locale/density splits
-    // (Android 12L+). All fingerprints were verified against this exact build
+    // (Android 8.0+). All fingerprints were verified against this exact build
     // (base APK SHA-256
-    // 9544940b0d35adb05d5accdce7523643ec3a1162d05ddde8d8951965627f0f98).
+    // 8bc4db9718d4eb6847afdfb87809a26ed7a9f4c4ae9d329eac78535fc5843502).
     // Signing certificate is unchanged.
     val CLAUDE_COMPATIBILITY = Compatibility(
         name = "Claude",
@@ -360,9 +360,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "1.261223.19",
-                versionCode = 26122319,
-                minSdk = 32,
+                version = "1.261225.19",
+                versionCode = 26122519,
+                minSdk = 26,
             ),
         ),
     )
@@ -391,7 +391,7 @@ object Constants {
         ),
     )
 
-    // G Navigation 3.0 (version code 2173), 2.9 (version code 2148), 2.8 (version code 2130), & 2.7 (version code 2106),
+    // G Navigation 3.1 (version code 2213),
     // distributed as APKS bundles with a base APK plus arm64-v8a and density splits.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
@@ -404,24 +404,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.0",
-                versionCode = 2173,
+                version = "3.1",
+                versionCode = 2213,
                 minSdk = 29,
-            ),
-            AppTarget(
-                version = "2.9",
-                versionCode = 2148,
-                minSdk = 32,
-            ),
-            AppTarget(
-                version = "2.8",
-                versionCode = 2130,
-                minSdk = 32,
-            ),
-            AppTarget(
-                version = "2.7",
-                versionCode = 2106,
-                minSdk = 32,
             ),
         ),
     )
@@ -450,10 +435,10 @@ object Constants {
         ),
     )
 
-    // Shopee 3.88.15 (version code 38815), distributed as an APKM bundle with
+    // Shopee 3.88.18 (version code 38818), distributed as an APKM bundle with
     // a base APK plus ABI, density and locale splits (Android 6.0+). All
     // fingerprints were verified against this exact build (base APK SHA-256
-    // 53c2aedd389baccb479b059430e584408bc243da3bc16c03362909bb1e827c57).
+    // d5b5ddb4e3a9e100fd96e442837554a793a26e63df11305e76a2ae0b839d1081).
     val SHOPEE_COMPATIBILITY = Compatibility(
         name = "Shopee VN",
         packageName = "com.shopee.vn",
@@ -465,16 +450,16 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.88.15",
-                versionCode = 38815,
+                version = "3.88.18",
+                versionCode = 38818,
                 minSdk = 23,
             ),
         ),
     )
 
-    // Shopee PH 3.88.15 shares version code and signing certificate with
-    // Shopee VN 3.88.15 (APKM bundle: base + config splits; base APK SHA-256
-    // 39828293324a6360ca86c50964c3eadc5b7e1ddb797fa59992b0bbcca69c7825).
+    // Shopee PH 3.88.18 shares version code and signing certificate with
+    // Shopee VN 3.88.18 (APKM bundle: base + config splits; base APK SHA-256
+    // 44b99fe38701c4f631d9694e7e0ac9a51de8f7728c8fef61a78cd3dbe349f3d0).
     val SHOPEE_PH_COMPATIBILITY = Compatibility(
         name = "Shopee PH",
         packageName = "com.shopee.ph",
@@ -486,8 +471,8 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.88.15",
-                versionCode = 38815,
+                version = "3.88.18",
+                versionCode = 38818,
                 minSdk = 23,
             ),
         ),

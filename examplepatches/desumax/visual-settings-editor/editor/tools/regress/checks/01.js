@@ -123,12 +123,12 @@ module.exports = [
   },
   {
     name: "glass-rim-travels",
-    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended (Dec 2: the travelling glass is the liquid glass, its lit rim .lqrim)",
+    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended (Dec 2: the travelling glass is the liquid glass, its lit rim .lqrim; Dec 27: Morphe's shader draws it in .lqgl)",
     async run() {
       const { p, ctx } = await open();
       await p.evaluate(() => { theme = "glass"; applyTheme(); setPicker(false); renderAll(); }); await sleep(800);
       const r = await p.evaluate(async () => { document.querySelectorAll("#tabs .tab7")[1].click(); let lit = 0, seen = 0;
-        for (let i = 0; i < 10; i++) { await new Promise(res => setTimeout(res, 40)); const rim = document.querySelector("#tabs > .lqbub > .lqrim"); if (!rim) continue; seen++; if (+getComputedStyle(rim).opacity > .3) lit++; }
+        for (let i = 0; i < 10; i++) { await new Promise(res => setTimeout(res, 40)); const s = [...liquidSessions].find(s => s.box === $("tabs")); if (!s) continue; seen++; const c = s.gl && s.gl.cv; if (s.p > .2 && (c ? c.isConnected && getComputedStyle(c).visibility === "visible" : +getComputedStyle(s.bub.lastChild).opacity > .3)) lit++; }
         return { seen, lit }; });
       ok(r.seen >= 5, `no travelling glass on the tabs (${r.seen} samples)`);
       ok(r.lit >= 3, `the travelling glass had no lit rim (${r.lit} of ${r.seen} samples)`);

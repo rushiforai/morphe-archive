@@ -58,7 +58,7 @@ account, sign-in or Play purchase is needed; the only runtime permission is audi
    Symfonium to access music and audio on this device?* → **Allow**. The card changes to
    **Granted**. Shortcut for automation:
    `adb shell pm grant app.symfonik.music.player android.permission.READ_MEDIA_AUDIO` before
-   pressing Finish.
+   opening this page. If it is already open, the app doesn't notice and **Finish** stays disabled.
 3. The **Advanced** section keeps **Scrape additional artist metadata** and **Generate missing
    thumbnails from songs** on by default. Press **Finish** (bottom right; **Back** is bottom
    left).
@@ -89,6 +89,7 @@ Port of the Symfonium "Unlock premium" patch in
 (`Serializable` before, `Object` here). The tested artifact is APKMirror's plain universal TV APK, so
 `Constants` declares `ApkFileType.APK` and `FormFactor.TV`. Version code `227964` is the TV branch;
 mobile 16.0.0 is `127962`.
+
 ## Known issues and limits
 
 - Client-side only: server-side account entitlements, sync accounts and anything Symfonium's
@@ -112,6 +113,12 @@ mobile 16.0.0 is `127962`.
 - The onboarding above completed without a crash, and **About** reads **Version 16.0.0 TV (227964)**.
 - No trial banner, purchase screen or *Your free trial will expire on:* row. `logcat` has no fatal
   exception or native library failure, and the process stays alive after leaving the app.
+
+`tools/device_test.py` on the same emulator (2026-12-27), each time from a clean install:
+
+- The patched build passes every check, including that Settings shows no trial notice.
+- The unpatched app fails that check with *Your free trial will expire on:* and a date at the top of Settings, so
+  the check proves the patch works. `z47` adds that notice, or *Infinite trial*, unless the state is licensed.
 
 Not exercised: playing local or network media (no library was set up, so the native key-check playback
 path is only verified statically), Cast/network providers, Play Billing purchase/restore, and a

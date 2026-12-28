@@ -48,9 +48,10 @@ public final class MorpheSettingsMenu {
 
         LinearLayout group = new LinearLayout(c);
         group.setTag(WRAPPER_TAG);
+        PatchMenu.followSurface(group);
         group.setOrientation(LinearLayout.VERTICAL);
         // Let the live Settings background (incl. DynamicCoverThemeManager) show through immediately
-        group.setBackgroundColor(hasVisibleBg(original) ? Color.TRANSPARENT : resolveSurfaceBg(c, night));
+        group.setBackgroundColor(night && DynamicCoverThemeManager.surfaceOverride()!=0 ? resolveSurfaceBg(c,true) : hasVisibleBg(original) ? Color.TRANSPARENT : resolveSurfaceBg(c, night));
 
         TextView entry = new TextView(c);
         entry.setText(PatchStrings.get(c, "morphe_settings_title", "Patch settings"));
@@ -165,6 +166,8 @@ public final class MorpheSettingsMenu {
 
     public static int resolveSurfaceBg(Context c, boolean dark) {
         if (!dark) return 0xFFF2F2F7;
+        int dynamic=DynamicCoverThemeManager.surfaceOverride();
+        if (dynamic!=0) return dynamic;
         if (c != null && PatchMenu.hasTheme()) {
             android.content.SharedPreferences prefs = c.getSharedPreferences("nql_soundcloud",0);
             if (prefs.contains("dark")) return prefs.getInt("dark",0xff171717);

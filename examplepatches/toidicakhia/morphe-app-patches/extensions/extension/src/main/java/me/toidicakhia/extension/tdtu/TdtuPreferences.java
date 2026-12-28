@@ -27,6 +27,7 @@ public final class TdtuPreferences {
 
     public static final String PREFERENCES_NAME = "tdtu_patches_prefs";
     public static final String PREF_KEY_PREFIX = "pref_";
+    private static final String FLUSH_MARKER_KEY = "_flush_marker";
 
     public static final PrefsProvider PROVIDER = new PrefsProvider() {
         @Override
@@ -375,7 +376,14 @@ public final class TdtuPreferences {
 
     public static boolean flush(Context context) {
         SharedPreferences prefs = context != null ? getForWrite(context) : get();
-        return prefs == null || prefs.edit().commit();
+        if (prefs == null) {
+            return true;
+        }
+        // Android SharedPreferencesImpl.commit() returns immediately without flushing queued
+        // .apply() edits if the Editor is empty, so toggle a non-pref_* marker first.
+        Boolean current = readBooleanSafe(prefs, FLUSH_MARKER_KEY);
+        boolean next = current == null || !current;
+        return prefs.edit().putBoolean(FLUSH_MARKER_KEY, next).commit();
     }
 
     public static String normalizeDefaultSemester(String raw) {

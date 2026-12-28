@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-21.
@@ -351,6 +352,17 @@ public class SnackBarDrawableTest {
         return outline.getRadius();
     }
 
+    @Test
+    @Config(instrumentedPackages = "snackbar.fixture.glass")
+    public void glassFallbackInvertsStockColorsWithoutMakingTransparentContentOpaque() {
+        exposeThemeTestAttribute();
+
+        assertEquals(0xFF000000, SnackBarPatch.toAppThemedFill(0xFFF1F1F1));
+        assertEquals(0xFFFFFFFF, SnackBarPatch.toAppThemedFill(0xFF0F0F0F));
+        assertEquals(0x702A5599, SnackBarPatch.toAppThemedFill(0x702A5599));
+        assertEquals(0, SnackBarPatch.toAppThemedFill(0));
+    }
+
     private static final int TEST_CHIP_ATTRIBUTE = android.R.attr.colorBackground;
 
     @SuppressWarnings("deprecation")
@@ -361,6 +373,8 @@ public class SnackBarDrawableTest {
             @Override
             public int getIdentifier(String name, String defType, String defPackage) {
                 if ("ytChipBackground".equals(name) && "attr".equals(defType)) return TEST_CHIP_ATTRIBUTE;
+                if ("revanced_snack_bar_color_dark".equals(name)) return android.R.color.black;
+                if ("revanced_snack_bar_color_light".equals(name)) return android.R.color.white;
                 if ("style".equals(defType)) {
                     if ("Base.Theme.YouTube.Dark".equals(name)) return android.R.style.Theme_Material;
                     if ("Base.Theme.YouTube.Light".equals(name)) return android.R.style.Theme_Material_Light;

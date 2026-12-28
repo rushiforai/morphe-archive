@@ -64,6 +64,18 @@ public final class PhotosHooks {
         }
     };
 
+    /**
+     * Android's share sheet can load more photos by itself after the sheet is open. Those come straight from
+     * Photos with their location, so the row is switched off while shares are being cleaned.
+     */
+    public static final BooleanSupplier SHARE_CAROUSEL_OFF_SUPPLIER = () -> !cleansSharedPhotos();
+
+    static boolean cleansSharedPhotos() {
+        return PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE)
+                || (PhotosSettings.isFeatureActive(PhotosPatchFeature.QUICK_SHARE_PROFILES)
+                && PhotosWave26SignatureEngine.requiresCleanCopy(PhotosSettings.getQuickShareProfile()));
+    }
+
     /** Dynamic BooleanSupplier restoring classic Made-for-You Creations cards & raw downloads. */
     public static final BooleanSupplier RESTORE_MFY_CREATIONS_SUPPLIER = new BooleanSupplier() {
         @Override
@@ -172,7 +184,7 @@ public final class PhotosHooks {
         }
     };
 
-    /** Dynamic BooleanSupplier for Best Take (fondue) & Zoom Enhance (kepler) flags when Pixel profile is active. */
+    /** Dynamic BooleanSupplier for Best Take (fondue) flags when Pixel profile is active. */
     public static final BooleanSupplier LAB_FONDUE_KEPLER_SUPPLIER = new BooleanSupplier() {
         @Override
         public boolean getAsBoolean() {
@@ -237,22 +249,6 @@ public final class PhotosHooks {
             return active;
         }
     };
-
-    /**
-     * Wraps Google Photos' stock timeline/zoom {@link BooleanSupplier} so disabling the optional
-     * Lab override never forces stock Day/Week/Month timeline zoom layout OFF (#174).
-     */
-    public static BooleanSupplier wrapTimelineFaceUiSupplier(final BooleanSupplier stock) {
-        return new BooleanSupplier() {
-            @Override
-            public boolean getAsBoolean() {
-                if (LAB_TIMELINE_FACE_UI_SUPPLIER.getAsBoolean()) {
-                    return true;
-                }
-                return stock != null && stock.getAsBoolean();
-            }
-        };
-    }
 
     /** Dynamic BooleanSupplier suppressing server-side storage/G1 promo fetches when HIDE_STORAGE_PROMOS is active. */
     public static final BooleanSupplier HIDE_PROMOS_SUPPLIER = new BooleanSupplier() {
@@ -526,16 +522,14 @@ public final class PhotosHooks {
     /**
      * Unified deterministic DCIM camera folder decision (eliminates collision between
      * ONLY_REAL_CAMERA_DCIM and ENABLE_DCIM_BACKUP_CONTROL):
-     * Returns 0 (not forced Camera -> individual toggle) when ENABLE_DCIM_BACKUP_CONTROL is active,
-     * else 1 (DCIM/Camera only) / 0 (non-Camera DCIM) when ONLY_REAL_CAMERA_DCIM is active,
-     * else -1 (delegate to stock logic).
+     * Returns 1 for the real camera folder and 0 for every other folder (individual toggle) when any of the
+     * DCIM features is active, else -1 (delegate to stock logic). Photos 8.4 uses this one answer both for the
+     * backup switch and for the Camera row, so the real camera folder must never be answered with 0.
      */
     public static int cameraFolderDecision(String rawPath) {
-        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.ENABLE_DCIM_BACKUP_CONTROL)) {
-            recordHit("dcim_backup_control");
-            return 0;
-        }
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.ONLY_REAL_CAMERA_DCIM)) {
+        if (!shouldEnableDcimBackupControl()
+                && !PhotosSettings.isFeatureActive(PhotosPatchFeature.FIX_DCIM_CLASSIFICATION)
+                && !PhotosSettings.isFeatureActive(PhotosPatchFeature.ONLY_REAL_CAMERA_DCIM)) {
             return -1;
         }
         if (rawPath == null || rawPath.isEmpty()) return 0;
@@ -545,24 +539,22 @@ public final class PhotosHooks {
         }
         boolean isRealCamera = lower.contains("/dcim/camera/")
                 || lower.endsWith("/dcim/camera")
-                || lower.equals("dcim/camera");
+                || lower.equals("dcim/camera")
+                || isChromeOsCameraVolume(lower);
         recordHit(isRealCamera ? "dcim_camera_match" : "dcim_non_camera_separated");
         return isRealCamera ? 1 : 0;
+    }
+
+    /** ChromeOS exposes the camera on its own volume, outside DCIM; stock counts it as Camera too. */
+    private static boolean isChromeOsCameraVolume(String lowerPath) {
+        String root = "/storage/0000000000000000000000000000cafef00d2019/camera";
+        return lowerPath.equals(root) || lowerPath.startsWith(root + "/");
     }
 
     public static boolean shouldEnableDcimBackupControl() {
         boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.ENABLE_DCIM_BACKUP_CONTROL);
         if (active) recordHit("dcim_backup_control");
         return active;
-    }
-
-    public static boolean filterInCameraFolderFlag(boolean originalInCamera) {
-        if (!originalInCamera) return false;
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.FIX_DCIM_CLASSIFICATION)) {
-            return true;
-        }
-        recordHit("fix_dcim_classification");
-        return false;
     }
 
     public static boolean shouldRelaxLocalMediaReadGuard() {
@@ -951,6 +943,86 @@ public final class PhotosHooks {
         return active;
     }
 
+    /** Null sends Photos to its own cropper, the fallback it already has for a missing system cropper. */
+    public static Intent cropAndSetWallpaperIntent(android.app.WallpaperManager manager, Uri uri) {
+        try {
+            return manager.getCropAndSetWallpaperIntent(uri);
+        } catch (RuntimeException rejected) {
+            if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.FIX_SET_WALLPAPER_CRASH)) throw rejected;
+            recordHit("fix_set_wallpaper_crash");
+            PhotosLogger.warn("System wallpaper cropper rejected the picture", rejected);
+            return null;
+        }
+    }
+
+    /**
+     * Photos starts its wallpaper screen by a fixed class name. Clones and trimmed installs may not have it, and
+     * the start then closes the app. The picture is offered to any other wallpaper app instead.
+     */
+    public static void startSetWallpaper(Context context, Intent intent) {
+        try {
+            context.startActivity(intent);
+        } catch (android.content.ActivityNotFoundException | SecurityException missing) {
+            if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.FIX_SET_WALLPAPER_CRASH)) throw missing;
+            recordHit("fix_set_wallpaper_crash");
+            PhotosLogger.warn("Wallpaper screen could not be started", missing);
+            Intent open = new Intent(intent).setComponent(null);
+            // This token proves the caller is Photos itself, so it must not reach another app.
+            open.removeExtra("com.google.android.apps.photos.uri.callerpermission.EXTRA_SELF_CALLER_TOKEN");
+            try {
+                context.startActivity(open);
+            } catch (android.content.ActivityNotFoundException | SecurityException none) {
+                android.widget.Toast.makeText(context, PhotosI18n.t("No app can set this wallpaper",
+                        "Không có ứng dụng nào đặt được hình nền này"), android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    /**
+     * Asks Android to run the backup job ahead of ordinary background jobs. Photos only does this when a server
+     * switch allows it. The network and charging rules already set on the job stay as they are.
+     */
+    public static void raiseBackupJobPriority(android.app.job.JobInfo.Builder job) {
+        if (android.os.Build.VERSION.SDK_INT < 33 || !PhotosSettings.isFeatureActive(PhotosPatchFeature.PRIORITY_BACKUP_JOB)) return;
+        job.setPriority(android.app.job.JobInfo.PRIORITY_HIGH);
+        recordHit("priority_backup_job");
+    }
+
+    /** Android rejects a job notification whose channel does not exist, and that closes the app. */
+    public static void setBackupJobNotification(android.app.job.JobService service, android.app.job.JobParameters job,
+            int id, android.app.Notification notification, int endPolicy) {
+        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.FIX_BACKUP_NOTIFICATION_CRASH)) {
+            try {
+                ensureNotificationChannel(service, notification.getChannelId());
+            } catch (RuntimeException failed) {
+                PhotosLogger.warn("Backup notification channel could not be created", failed);
+            }
+        }
+        service.setNotification(job, id, notification, endPolicy);
+    }
+
+    /** Low importance matches the channel Photos makes; Photos replaces the name and group on its own start-up pass. */
+    static void ensureNotificationChannel(Context context, String channelId) {
+        android.app.NotificationManager manager = context.getSystemService(android.app.NotificationManager.class);
+        if (channelId == null || manager == null || manager.getNotificationChannel(channelId) != null) return;
+        android.app.NotificationChannel channel = new android.app.NotificationChannel(channelId,
+                context.getApplicationInfo().loadLabel(context.getPackageManager()),
+                android.app.NotificationManager.IMPORTANCE_LOW);
+        channel.setShowBadge(false);
+        manager.createNotificationChannel(channel);
+        recordHit("fix_backup_notification_crash");
+    }
+
+    /** -1 tells the dispatcher to drop this request because another prompt is still open. */
+    public static int pendingPermissionCount(int pending) {
+        if (pending <= 0 || !PhotosSettings.isFeatureActive(PhotosPatchFeature.FIX_PERMISSION_OVERLAP_CRASH)) {
+            return pending;
+        }
+        // shortcut: the second request is dropped, queue it if a screen turns out to depend on its result.
+        recordHit("fix_permission_overlap_crash");
+        return -1;
+    }
+
     public static boolean shouldDisablePlayAutoUpdates() {
         boolean active = PhotosSettings.isFeatureActive(PhotosPatchFeature.DISABLE_PLAY_AUTO_UPDATES);
         if (active) recordHit("disable_play_updates");
@@ -973,13 +1045,13 @@ public final class PhotosHooks {
         }
         Context ctx = PhotosSettings.getAppContext();
         boolean profileScrub = PhotosSettings.isFeatureActive(PhotosPatchFeature.QUICK_SHARE_PROFILES)
-                && ("privacy_scrub".equals(PhotosSettings.getQuickShareProfile())
-                        || "copyright_stamp".equals(PhotosSettings.getQuickShareProfile()));
-        if (ctx != null && (PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE) || profileScrub)) {
-            if (profileScrub) recordHit("quick_share_profile_applied");
-            PhotosCleanShareProvider.scrubShareIntentStreams(ctx, intent);
+                && PhotosWave26SignatureEngine.requiresCleanCopy(PhotosSettings.getQuickShareProfile());
+        if (PhotosSettings.isFeatureActive(PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE) || profileScrub) {
+            if (PhotosCleanShareProvider.scrubShareIntentStreams(ctx, intent) && profileScrub) {
+                recordHit("quick_share_profile_applied");
+            }
         }
-        if (!PhotosSettings.isFeatureActive(PhotosPatchFeature.SANITIZE_SHARED_LINKS)) {
+        if (!profileScrub && !PhotosSettings.isFeatureActive(PhotosPatchFeature.SANITIZE_SHARED_LINKS)) {
             return;
         }
         try {

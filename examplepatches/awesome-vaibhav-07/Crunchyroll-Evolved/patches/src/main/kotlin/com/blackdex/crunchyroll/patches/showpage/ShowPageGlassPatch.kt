@@ -16,7 +16,7 @@ private val removeShowPageClasses = removeBeforeExtend(
 @Suppress("unused")
 val showPageGlassPatch = patch(
     name = "Show Page, Episodes, Season Picker & Music Glass",
-    description = "Liquid Glass Anime Details redesign: ambient bokeh poster backdrop with scroll blur, centered top-right overflow glass circle, glowing episode items, season picker dialog, ShowCta pill, and Featured Music carousel.",
+    description = "Liquid Glass Anime Details redesign: ambient bokeh poster backdrop with scroll blur, centered top-right overflow glass circle, episode Dub/Sub availability indicators (bottom-left thumbnail badge), season picker dialog, ShowCta pill, and Featured Music carousel.",
     default = true
 ) {
     category(Constants.CATEGORY_UI)

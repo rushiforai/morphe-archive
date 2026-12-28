@@ -91,6 +91,26 @@ public final class Hits {
         ZaxorLog.hit(Patch.HIDE_FEED_ADS);
     }
 
+    public static void customLocationPicker() {
+        ZaxorLog.hit(Patch.CUSTOM_LOCATION_PICKER);
+    }
+
+    public static void groupNotificationsByConversation() {
+        ZaxorLog.hit(Patch.GROUP_NOTIFICATIONS_BY_CONVERSATION);
+    }
+
+    public static void inboxTypingIndicator() {
+        ZaxorLog.hit(Patch.INBOX_TYPING_INDICATOR);
+    }
+
+    public static void callAudioRouteGuard() {
+        ZaxorLog.hit(Patch.CALL_AUDIO_ROUTE_GUARD);
+    }
+
+    public static void smartwatchCallNotice() {
+        ZaxorLog.hit(Patch.SMARTWATCH_CALL_NOTICE);
+    }
+
     public static void hideReadReceipts() {
         ZaxorLog.hit(Patch.HIDE_READ_RECEIPTS);
     }
@@ -621,6 +641,10 @@ public final class Hits {
 
     public static void localOaTimedMute() {
         ZaxorLog.hit(Patch.LOCAL_OA_TIMED_MUTE);
+    }
+
+    public static void composerIconArranger() {
+        ZaxorLog.hit(Patch.COMPOSER_ICON_ARRANGER);
     }
 
     public static void hideQuickMediaButtons() {

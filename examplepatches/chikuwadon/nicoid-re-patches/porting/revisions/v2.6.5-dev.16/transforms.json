@@ -1,0 +1,77 @@
+[
+  {
+    "module": "menu_change",
+    "entrypoint": "apply",
+    "layout": "flat",
+    "owners": {
+      "PlayerPanel310": "tls",
+      "PlayerPanel310$CenteredSend": "tls",
+      "PlayerPanel311$State": "tls",
+      "CommandPanel311": "tls"
+    }
+  },
+  {
+    "module": "player_change",
+    "entrypoint": "change_native",
+    "layout": "flat",
+    "owners": {
+      "PlayerIcons": "helper",
+      "PlayerIcons$Icon": "helper",
+      "PlayerMotion308": "helper",
+      "AmbientLight$Toggle": "helper",
+      "PopupControls193": "helper",
+      "VideoMiniPlayer": "helper",
+      "PopupReturnIcon223": "helper",
+      "CastControls218": "helper"
+    }
+  },
+  {
+    "module": "tag_change",
+    "entrypoint": "change",
+    "layout": "flat",
+    "owners": {
+      "VideoTags224": "helper",
+      "PlayerTheme": "helper"
+    }
+  },
+  {
+    "module": "info_change",
+    "entrypoint": "change",
+    "layout": "flat",
+    "owners": {
+      "VideoExtras": "helper",
+      "VideoDetails": "helper",
+      "VideoDetails$LikeIcon": "helper",
+      "VideoDetails$FollowIcon": "helper",
+      "Ui110": "helper",
+      "Ui110$Heart": "helper",
+      "ModernPosting": "helper"
+    }
+  },
+  {
+    "module": "result_change",
+    "entrypoint": "apply",
+    "layout": "tree",
+    "owners": {
+      "Registration265": "helper",
+      "ModernPosting": "helper",
+      "ModernPosting$$ExternalSyntheticLambda1": "helper",
+      "Mp3Save214": "helper",
+      "DownloadJobs115": "helper",
+      "DownloadUi115$FolderPicker": "helper",
+      "CommentDraft314$Binding": "tls",
+      "com/sauzask/nicoid/NicoidVideoFragment": "native",
+      "com/sauzask/nicoid/NicoidVideoFragment$w": "native"
+    }
+  },
+  {
+    "module": "origin_change",
+    "entrypoint": "apply",
+    "layout": "tree",
+    "owners": {
+      "com/sauzask/nicoid/NicoidVideoPlayerMenuFragment": "native",
+      "LocalPlaylists": "helper",
+      "PlayerDownloads116": "helper"
+    }
+  }
+]

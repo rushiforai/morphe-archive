@@ -45,6 +45,8 @@ public final class PostLimitRulesTest {
   ok(PostLimitRules.lineMaximum(PostLimitRules.settings("BBS_MAX_LINE_LENGTH=80"))==0,"unknown units do not invent a limit");
   ok(PostLimitRules.lineMaximum(PostLimitRules.settings("BBS_MAX_LINE_LENGTH=80\nBBS_MAX_LINE_UNIT=chars"))==80,"explicit length and units");
   ok(PostLimitRules.inspectLines("long line",new PostLimitRules.Limit(0,"文字",PostLimitRules.UTF16)).excess.isEmpty(),"unknown line cap has no warning");
+  ok(PostLimitRules.compact("本文",r,limit).equals("本文 6/3B"),"compact uses the actual count and limit in bytes");
+  ok(PostLimitRules.compact("最長",inspect("abc",0,0,null),new PostLimitRules.Limit(0,"文字",null)).equals("最長 3/?字"),"unknown compact limit remains explicit");
   System.out.println("PASS "+checks+" posting-limit unit, Unicode and line checks");
  }
 }

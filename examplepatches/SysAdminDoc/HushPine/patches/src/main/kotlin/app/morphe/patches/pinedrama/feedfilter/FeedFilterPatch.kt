@@ -1043,7 +1043,7 @@ internal fun MutableMethod.raiseFollowFeedFirstReadCount() {
  * it, so the saved post played first and the newest posts were sorted below it. While the switch
  * is on the extension answers true and the hook hands the restore a null cache, which is the path
  * PineDrama takes when nothing was saved: it logs "no_cache" and the fresh read fills the feed.
- * A restore handed the cache gets it nulled at entry; 48.3.3's list refresh, which asks the cache
+ * A restore handed the cache gets it nulled at entry; 48.3.4's list refresh, which asks the cache
  * service itself, gets each answer passed through the extension, which hands back null instead.
  */
 internal fun MutableMethod.skipSavedFollowingFirstVideo() {

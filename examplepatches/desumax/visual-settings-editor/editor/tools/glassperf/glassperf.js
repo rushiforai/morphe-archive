@@ -7,7 +7,7 @@
 //   node tools/glassperf/glassperf.js perf [--runs 5]                   real-clock cost of the same presses
 //
 // frames: on the virtual clock (as tools/equiv), the Glass design at Light and at Full, dark and light YouTube,
-// at deviceScaleFactor 1 (a computer: the copy is laid out larger, liquid.js ss) and 3 (a phone), on the web
+// at deviceScaleFactor 1 (a computer: the words' picture is drawn larger, liquid.js ss) and 3 (a phone), on the web
 // preview and the App view build. Each scenario presses a control with the mouse (down, hold, slide where the
 // control slides, up) and photographs every 16 ms frame until the glass has landed. Each frame is a SHA-256 of
 // the screenshot; compare lists the frames whose pixels differ.
@@ -157,18 +157,9 @@ async function prepare(P, sc) {
   }, [sc.setup, sc.find.toString(), sc.at || ""]);
   return r;
 }
-// the bend maps are made at idle time ahead of a press (liquidWarm); the virtual clock gives no idle time,
-// so they are made here, the same way, before the press
-const warm = P => P.page.evaluate(() => {
-  const ph = document.getElementById("phone"), seen = new Set();
-  for (const box of ph.querySelectorAll(LIQUID_CTL)) {
-    if (!box.isConnected || !box.offsetWidth || box.closest(".lenscopy")) continue;
-    const kind = liquidKind(box); if (!kind) continue; const fill = kind.fill(box); if (!fill) continue;
-    const s = { box, kind }, r = lqFillRect(s, fill), rad = Math.min(parseFloat(getComputedStyle(kind.pseudo ? box : fill, kind.pseudo || null).borderTopLeftRadius) || 0, r.w / 2, r.h / 2);
-    const key = [kind.name, Math.round(r.w), Math.round(r.h)].join(); if (seen.has(key)) continue; seen.add(key);
-    if (kind.inset) lqCapMaps(r.h, rad, lqWordInset(kind.items(box))); else lqBendMap(r.w, r.h, rad, 0);
-  }
-});
+// the shader is made ready at idle time ahead of a press (liquidWarm); the virtual clock gives no idle time, so it is
+// made here, the same way, before the press
+const warm = P => P.page.evaluate(() => glassWarm());
 
 async function frames() {
   const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "glassperf")));
@@ -273,7 +264,7 @@ async function perf() {
       const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: Number(arg("dsf", 3)), colorScheme: "dark" });
       await initPage(page, { gt, yt: "dark", design: sc.design });
       await page.addInitScript(() => {
-        // instruments: time in the glass's frame code, its filter's working area, the frame times
+        // instruments: time in the glass's frame code, its canvas's area, the frame times
         window.__gp = { js: 0, frames: 0, area: 0, dts: [], last: 0 };
         const tick = t => { const g = window.__gp; if (g.on) { if (g.last) g.dts.push(t - g.last); g.last = t; } requestAnimationFrame(tick); }; requestAnimationFrame(tick);
       });
@@ -285,7 +276,7 @@ async function perf() {
       await page.evaluate(() => {
         const real = liquidFrame, dpr = devicePixelRatio;
         window.liquidFrame = function () { const t = performance.now(); const r = real.apply(this, arguments); const g = window.__gp; g.js += performance.now() - t; g.frames++;
-          for (const s of liquidSessions) for (const [F, c] of [[s.filter, s.copy], ...(s.zc ? [[s.zc.f, s.zc.el]] : [])]) { const f = F && F.f; if (!f || !c || c.style.filter === "none" || !c.style.filter) continue; const k = lzoom(s.box) * dpr, w = +f.getAttribute("width") * k, h = +f.getAttribute("height") * k; g.area += w * h * (F.d.length === 3 ? 9 : 2); } // (the target's zoomed copy, s.zc, counts too)
+          for (const s of liquidSessions) if (s.gl) g.area += s.gl.cv.width * s.gl.cv.height;
           return r; };
       });
       await warm(P); await page.waitForTimeout(400);

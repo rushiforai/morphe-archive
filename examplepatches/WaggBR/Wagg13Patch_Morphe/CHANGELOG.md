@@ -1,3 +1,43 @@
+## [1.4.1](https://github.com/WaggBR/Wagg13Patch_Morphe/compare/v1.4.0...v1.4.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Yoosee:** fix AMOLED Black Theme compile error ([c531af4](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/c531af46c365abd6dec5e0401b6966bc612a03c7))
+
+## [1.4.0](https://github.com/WaggBR/Wagg13Patch_Morphe/compare/v1.3.0...v1.4.0) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Drivvo:** remove trailing space from Keep account BAN name ([1e9f752](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/1e9f752e5644c6d50f321862b6adc144dd948705))
+* **Hello Kitty World:** disable license check and keep free shopping ([3b44218](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/3b44218aea6c8fd9063b01370d45b1cc54945094))
+* **Instagram Instants:** update gallery helper for 457.0.0.56.73 ([9beb326](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/9beb32683a938a803f0b988fe0facd66ab4a8cc6))
+* **Pixel Launcher:** correct ROM compatibility description ([a32f44c](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/a32f44c1fe61cc150d6c1ff6389edb7dbf36bfb8))
+
+### ✨ New Features
+
+* **Lightroom:** add 12.1.03 Samsung Galaxy Store patches ([110f882](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/110f8827e497f53dcf34d5053b1e280668e171fc))
+* **Payback 3:** add Mod menu, Unlock Purchased and native guard ([cc8acfa](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/cc8acfa687a2fc35f463ef4f82516f9117b89de4))
+* **Pixel Camera:** add S25 Ultra beta compatibility and camera tuning ([88a6695](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/88a6695c4bfa5121d63dd0ac1756404fc6d79070))
+* **shared:** add an0nmods native bridge used by PvZ FREE and Payback ([5e0b197](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/5e0b197a3c0f8b867d8ac37268bce041a54f99a3))
+* **Yoosee:** add AMOLED Black Theme and update to 6.48.1 ([b228898](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/b228898e6cc9f9e4c7ffbb6ed54b9049bc236a40))
+
+## [1.4.0-dev.1](https://github.com/WaggBR/Wagg13Patch_Morphe/compare/v1.3.0...v1.4.0-dev.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Drivvo:** remove trailing space from Keep account BAN name ([1e9f752](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/1e9f752e5644c6d50f321862b6adc144dd948705))
+* **Hello Kitty World:** disable license check and keep free shopping ([3b44218](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/3b44218aea6c8fd9063b01370d45b1cc54945094))
+* **Instagram Instants:** update gallery helper for 457.0.0.56.73 ([9beb326](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/9beb32683a938a803f0b988fe0facd66ab4a8cc6))
+* **Pixel Launcher:** correct ROM compatibility description ([a32f44c](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/a32f44c1fe61cc150d6c1ff6389edb7dbf36bfb8))
+
+### ✨ New Features
+
+* **Lightroom:** add 12.1.03 Samsung Galaxy Store patches ([110f882](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/110f8827e497f53dcf34d5053b1e280668e171fc))
+* **Payback 3:** add Mod menu, Unlock Purchased and native guard ([cc8acfa](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/cc8acfa687a2fc35f463ef4f82516f9117b89de4))
+* **Pixel Camera:** add S25 Ultra beta compatibility and camera tuning ([88a6695](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/88a6695c4bfa5121d63dd0ac1756404fc6d79070))
+* **shared:** add an0nmods native bridge used by PvZ FREE and Payback ([5e0b197](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/5e0b197a3c0f8b867d8ac37268bce041a54f99a3))
+* **Yoosee:** add AMOLED Black Theme and update to 6.48.1 ([b228898](https://github.com/WaggBR/Wagg13Patch_Morphe/commit/b228898e6cc9f9e4c7ffbb6ed54b9049bc236a40))
+
 ## [1.3.0](https://github.com/WaggBR/Wagg13Patch_Morphe/compare/v1.2.0...v1.3.0) (2026-12-24)
 
 ### 🐛 Bug Fixes

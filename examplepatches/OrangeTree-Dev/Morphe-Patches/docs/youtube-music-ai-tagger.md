@@ -22,7 +22,7 @@ If an artist is wrongly listed or missing, report it to that project.
 
 ## Setup
 
-1. Patch **YouTube Music 9.30.53** and enable **YouTube Music AI Tagger** together with the official Morphe
+1. Patch **YouTube Music 9.35.54** and enable **YouTube Music AI Tagger** together with the official Morphe
    YouTube Music patches (they're needed for signing in).
 2. Install and open the app. Tags appear once the artist list has downloaded, which takes a few seconds on first launch.
 

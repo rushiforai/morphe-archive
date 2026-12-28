@@ -74,7 +74,7 @@ public final class PhotoFlagsRegistry {
         CATEGORY_TRIGGERS.put("🧭 Modern Navigation & Filters", "⚡ Triggers: \"On this device\" media filter pill & local photo isolation");
         CATEGORY_TRIGGERS.put("🎬 Create Tab & Reels Remix Hub", "⚡ Triggers: Modern AuraTab storefront, video remix recipes & Reels-style preview cards");
         CATEGORY_TRIGGERS.put("✨ Memories: Explore & Games", "⚡ Triggers: Stacked Memories Explore (Video Lane) feed & Photo Puzzle mini-game card");
-        CATEGORY_TRIGGERS.put("⭕ OneGoogle: Subscriber Avatar Rings", "⚡ Triggers: Modern Blue Gemini Aura subscriber ring around avatar");
+        CATEGORY_TRIGGERS.put("⭕ OneGoogle: Subscriber Avatar Rings", "⚡ Triggers: Blue or classic four-color Google One avatar ring");
         initFlags();
     }
 
@@ -116,8 +116,9 @@ public final class PhotoFlagsRegistry {
         register("45763041", "Memories Explore (Video Lane)", "Adds the stacked 'Explore' card in the Memories carousel for a personalized Reels-style swipeable feed of your videos (requires 50+ backed-up videos after sync).", "✨ Memories: Explore & Games", "Video Lane Explore Tile", FlagType.BOOLEAN, Boolean.TRUE, 2);
         register("45762615", "Memories Photo Puzzle (Kuma)", "Adds the interactive 'Photo Puzzle — Let's play' mini-game card to the Memories carousel.", "✨ Memories: Explore & Games", "Photo Puzzle Game Card", FlagType.BOOLEAN, Boolean.TRUE, 2);
 
-        // ⭕ OneGoogle: Subscriber Avatar Rings (1 Flag)
-        register("45781251", "Google One Blue Aura Ring (Gemini Style)", "Enables the modern blue gradient aura ring for Google One instead of the classic 4-color multi-color ring.", "⭕ OneGoogle: Subscriber Avatar Rings", "Google One Blue Ring", FlagType.BOOLEAN, Boolean.TRUE);
+        // ⭕ OneGoogle: Subscriber Avatar Rings (2 Flags)
+        register("45781251", "Show Google One Ring", "Shows the subscriber ring around your avatar. Restart Photos after changing either ring setting.", "⭕ OneGoogle: Subscriber Avatar Rings", "Google One Ring", FlagType.BOOLEAN, Boolean.TRUE);
+        register("morphe_classic_avatar_ring", "Use Classic Four-Color Ring", "With Show Google One Ring enabled, use Google's four colors instead of the blue gradient.", "⭕ OneGoogle: Subscriber Avatar Rings", "Classic Ring", FlagType.BOOLEAN, Boolean.FALSE);
     }
 
     private static void register(String key, String title, String description, String category, String triggerTarget, FlagType type, Object defaultValue) {

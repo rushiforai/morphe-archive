@@ -21,10 +21,18 @@ provided that such references:
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
 
 
+Music widgets
+=============
+
+The Music widgets patch adds the font Google Sans Flex, under the SIL Open Font License 1.1
+(patches/src/main/resources/byd-widgets/assets/google-sans-flex-OFL.txt, also added to the patched app), and draws
+Google's Material Symbols icons, under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+
 BYD Multi Patcher
 =================
 
-The left-hand player layout (extensions/extension/.../layout/PlayerLocation.java) is ported from BYD Multi Patcher
+The instrument cluster relay (extensions/extension/.../cluster/ClusterRelay.java) and the left-hand player
+layout (extensions/extension/.../layout/PlayerLocation.java) are ported from BYD Multi Patcher
 (https://github.com/AR-D-R/BYD-Multi-Patcher), which is under the MIT License:
 
 MIT License

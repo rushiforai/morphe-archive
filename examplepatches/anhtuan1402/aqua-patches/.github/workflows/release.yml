@@ -98,7 +98,6 @@ jobs:
             fi
           fi
 
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
           SHOULD_RELEASE="false"
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
@@ -117,6 +116,14 @@ jobs:
               fi
             fi
           fi
+          if [ "$SHOULD_RELEASE" != "true" ] && [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            if git rev-parse "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+              VERSION="${VERSION%.*}.$(( ${VERSION##*.} + 1 ))"
+            fi
+            VERSION="${VERSION}-beta.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+            sed -i -E "s/^version[[:space:]]*=.*/version = ${VERSION}/" gradle.properties
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
 
       - name: Build release artifacts
@@ -181,6 +188,14 @@ jobs:
             --title "v${VERSION}" \
             --notes "$NOTES" \
             --target "${{ github.ref_name }}"
+
+      - name: Archive published patch bundle
+        if: steps.version_check.outputs.should_release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-release-${{ steps.version_check.outputs.version }}
+          path: patches/build/libs/patches-${{ steps.version_check.outputs.version }}.mpp
+          retention-days: 14
 
       - name: Attest
         if: steps.version_check.outputs.should_release == 'true'

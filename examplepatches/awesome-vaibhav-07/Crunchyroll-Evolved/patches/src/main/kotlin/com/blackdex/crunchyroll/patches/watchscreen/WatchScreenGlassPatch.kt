@@ -8,7 +8,7 @@ import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
 @Suppress("unused")
 val watchScreenGlassPatch = patch(
     name = "Watch Screen Portrait Glass Details",
-    description = "Liquid Glass styling for portrait WatchScreenActivity: glowing episode header/actions card, Content Advisory warm-orange rim glow card, clean Next Episode section header, and centered All Episodes pill.",
+    description = "Liquid Glass styling for portrait WatchScreenActivity: glowing episode header/actions card, Content Advisory warm-orange rim glow card, clean Next Episode section header with dynamic Dub/Sub availability label, and centered All Episodes pill.",
     default = true
 ) {
     category(Constants.CATEGORY_UI)

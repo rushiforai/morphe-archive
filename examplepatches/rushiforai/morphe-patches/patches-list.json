@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "patches": [
     {
       "name": "AAAD Premium",
@@ -1576,87 +1576,6 @@
       "options": []
     },
     {
-      "name": "GmsCore support",
-      "description": "Adds MicroG/GmsCore support metadata for Google Photos.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.photos",
-          "name": "Google Photos",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#4285F4",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "7.98.0.1007591100",
-              "versionCodes": {
-                "ARM64_V8A": 52591199,
-                "ARMEABI_V7A": 52591199,
-                "X86_64": 52591199,
-                "X86": 52591199
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "GmsCore support (MicroG)",
-      "description": "Routes Google Play Services calls through MicroG instead of real GPS.\n\nWorks for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below).\n\nDoes not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth.\n\nRequires MicroG RE installed. Apply with Original app certificate patch.",
-      "default": false,
-      "dependencies": [
-        "RawResourcePatch",
-        "ResourcePatch"
-      ],
-      "compatiblePackages": null,
-      "options": [
-        {
-          "key": "gmsCoreVendor",
-          "title": "MicroG package name",
-          "description": "Which MicroG / GmsCore app is installed on your device. Check your device's app list for \"MicroG\" or \"GmsCore\" if unsure — most users should leave this as the default.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "app.revanced.android.gms",
-          "values": {
-            "app.revanced.android.gms (default)": "app.revanced.android.gms",
-            "app.morphe.android.gms": "app.morphe.android.gms",
-            "app.morphe.manager": "app.morphe.manager",
-            "app.revanced.manager": "app.revanced.manager",
-            "app.rvx.manager": "app.rvx.manager",
-            "com.google.android.gms": "com.google.android.gms",
-            "org.microg.gms": "org.microg.gms"
-          }
-        },
-        {
-          "key": "mainActivityName",
-          "title": "Main activity class (optional)",
-          "description": "The app's main Activity class name ending with a semicolon, e.g. /MainActivity; Used to inject the MicroG check at startup. Leave blank for auto-detection.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
-          "values": null
-        },
-        {
-          "key": "packageName",
-          "title": "Custom package name (optional)",
-          "description": "Rename the app to this package name. Leave blank to keep the original. Must be a valid package name (e.g. com.example.myapp).",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
-          "values": null
-        }
-      ]
-    },
-    {
       "name": "Hide Facebook buttons",
       "description": "Hides buttons and shortcuts that open Facebook.",
       "default": true,
@@ -1958,12 +1877,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.45.0",
+              "version": "26.48.0",
               "versionCodes": {
-                "ARM64_V8A": 2945440,
-                "ARMEABI_V7A": 2945440,
-                "X86_64": 2945440,
-                "X86": 2945440
+                "ARM64_V8A": 2966390,
+                "ARMEABI_V7A": 2966390,
+                "X86_64": 2966390,
+                "X86": 2966390
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1973,6 +1892,87 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "MicroG support",
+      "description": "Adds MicroG support metadata for Google Photos. Requires Morphe MicroG 8.0 or newer.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.98.0.1007591100",
+              "versionCodes": {
+                "ARM64_V8A": 52591199,
+                "ARMEABI_V7A": 52591199,
+                "X86_64": 52591199,
+                "X86": 52591199
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG support (universal)",
+      "description": "Routes Google Play Services calls through MicroG instead of real GPS.\n\nWorks for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below).\n\nDoes not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth.\n\nRequires Morphe MicroG 8.0 or newer installed. Apply with Original app certificate patch.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "gmsCoreVendor",
+          "title": "MicroG package name",
+          "description": "Which MicroG / GmsCore app is installed on your device. Check your device's app list for \"MicroG\" or \"GmsCore\" if unsure — most users should leave this as the default.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe.android.gms",
+          "values": {
+            "app.morphe.android.gms (default)": "app.morphe.android.gms",
+            "app.revanced.android.gms (MicroG 7 and older)": "app.revanced.android.gms",
+            "app.morphe.manager": "app.morphe.manager",
+            "app.revanced.manager": "app.revanced.manager",
+            "app.rvx.manager": "app.rvx.manager",
+            "com.google.android.gms": "com.google.android.gms",
+            "org.microg.gms": "org.microg.gms"
+          }
+        },
+        {
+          "key": "mainActivityName",
+          "title": "Main activity class (optional)",
+          "description": "The app's main Activity class name ending with a semicolon, e.g. /MainActivity; Used to inject the MicroG check at startup. Leave blank for auto-detection.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "packageName",
+          "title": "Custom package name (optional)",
+          "description": "Rename the app to this package name. Leave blank to keep the original. Must be a valid package name (e.g. com.example.myapp).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Open links externally",
@@ -4088,12 +4088,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.45.0",
+              "version": "26.48.0",
               "versionCodes": {
-                "ARM64_V8A": 2945440,
-                "ARMEABI_V7A": 2945440,
-                "X86_64": 2945440,
-                "X86": 2945440
+                "ARM64_V8A": 2966390,
+                "ARMEABI_V7A": 2966390,
+                "X86_64": 2966390,
+                "X86": 2966390
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4643,12 +4643,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.5.0.9",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 741,
-                "ARMEABI_V7A": 741,
-                "X86_64": 741,
-                "X86": 741
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4665,12 +4665,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.5.0.9",
+              "version": "2.5.1.5",
               "versionCodes": {
-                "ARM64_V8A": 741,
-                "ARMEABI_V7A": 741,
-                "X86_64": 741,
-                "X86": 741
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
               },
               "isExperimental": false,
               "minSdk": null,

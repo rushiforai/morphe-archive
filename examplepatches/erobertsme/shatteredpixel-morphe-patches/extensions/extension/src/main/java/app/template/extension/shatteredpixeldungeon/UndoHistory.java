@@ -45,6 +45,7 @@ public final class UndoHistory {
 	private static final String KEY_SIZE = "qol_undo_size";
 	private static final String KEY_FLOOR_ONLY = "qol_undo_floor_only";
 	private static final String KEY_NO_BOSS = "qol_undo_no_boss";
+	private static final String KEY_LAST_TAG = "qol_undo_last_tag_on";
 
 	/**
 	 * One undo step: a partial save, with its picture kept in memory once read. Its folder is written on the writer thread after it is taken.
@@ -112,9 +113,22 @@ public final class UndoHistory {
 	static void setOn(boolean on) {
 		CloverlordSettings.set(KEY_ON, on);
 		UndoTags.TAG.refresh();
+		UndoTags.LAST_TAG.refresh();
 		if (on) return;
 		clear();
 		deleteStored(gameId);
+	}
+
+	/**
+	 * Whether the Undo Last Action tag is shown.
+	 */
+	static boolean lastActionTag() {
+		return CloverlordSettings.get(KEY_LAST_TAG);
+	}
+
+	static void lastActionTag(boolean on) {
+		CloverlordSettings.set(KEY_LAST_TAG, on);
+		UndoTags.LAST_TAG.refresh();
 	}
 
 	static int mode() {
@@ -326,6 +340,14 @@ public final class UndoHistory {
 	 */
 	static boolean selectionPending() {
 		return selected >= 0 && selected != index && selected < history.size();
+	}
+
+	/**
+	 * Goes back to the step before the one the game is on, as Undo does in undo mode.
+	 */
+	static void undoLast() {
+		if (!canSelect(index - 1)) return;
+		restore(index - 1);
 	}
 
 	/**

@@ -105,7 +105,7 @@ public final class LocketLevelLine extends View implements SensorEventListener {
     }
 
     private void onPreview() {
-        listen(tracker.area(preview) && getWindowVisibility() == VISIBLE);
+        listen(LocketSettings.LEVEL_LINE.isActive() && tracker.area(preview) && getWindowVisibility() == VISIBLE);
         invalidate();
     }
 
@@ -156,7 +156,8 @@ public final class LocketLevelLine extends View implements SensorEventListener {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (!listening || preview.isEmpty() || isFlat(gravityZ)) {
+        // Also covers pausing Locket Extra, which does not remove this view.
+        if (!listening || !LocketSettings.LEVEL_LINE.isActive() || preview.isEmpty() || isFlat(gravityZ)) {
             return;
         }
         float density = getResources().getDisplayMetrics().density;

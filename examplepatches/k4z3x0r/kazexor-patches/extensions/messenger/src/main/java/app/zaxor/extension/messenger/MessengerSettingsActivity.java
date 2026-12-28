@@ -16,10 +16,12 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /** Settings screen for the Messenger patches, opened from its own launcher icon. */
 public final class MessengerSettingsActivity extends Activity {
     private static final int PICK_SOUND = 1;
+    private static final String ALLOW_READ = "allowread";
     private static final String[][] ROWS = {
         {MessengerSettings.PLAIN_SEARCH, "Ô tìm kiếm không có Meta AI", "Đổi chữ gợi ý \"Hỏi Meta AI hoặc tìm kiếm\" về chữ mặc định."},
         {MessengerSettings.OFFLINE, "Hiện offline", "Không hiện đang hoạt động. Có thể trễ một số thông báo. Áp dụng sau khi mở lại Messenger."},
@@ -68,6 +70,9 @@ public final class MessengerSettingsActivity extends Activity {
         {MessengerNotifications.CUSTOM_SOUND, "Âm báo tin nhắn riêng", "Chạm để chọn âm."},
         {MessengerNotifications.QUIET_GROUPS, "Tắt tiếng chat nhóm", "Thông báo nhóm không kêu."},
         {MessengerNotifications.HIDE_WORDS, "Ẩn thông báo theo từ", "Chạm để nhập từ, cách nhau bằng dấu phẩy."},
+        {MessengerChat.UNSENT, "Xem tin đã thu hồi", "Chỉ với tin đã hiện trong đoạn chat trước khi bị thu hồi. Lưu chữ trên máy, không mã hoá."},
+        {MessengerChat.LOCKED, "Khoá đoạn chat", "Chạm để khoá đoạn chat vừa mở hoặc bỏ khoá. Thông báo vẫn hiện nội dung."},
+        {ALLOW_READ, "Đánh dấu đã đọc", "Chạm, rồi mở đoạn chat trong 60 giây để gửi Seen."},
     };
 
     @Override protected void onCreate(Bundle state) {
@@ -107,11 +112,33 @@ public final class MessengerSettingsActivity extends Activity {
             labels.setOnClickListener(view -> ask(title, MessengerNotifications.WORD_LIST));
         }
         if (MessengerNotifications.CUSTOM_SOUND.equals(key)) labels.setOnClickListener(view -> pickSound());
+        // These two are actions, not switches.
+        if (MessengerChat.LOCKED.equals(key)) {
+            labels.setOnClickListener(view -> MessengerChat.authenticate(this, this::editLocks, () -> {}));
+            return row;
+        }
+        if (ALLOW_READ.equals(key)) {
+            labels.setOnClickListener(view -> {
+                MessengerChat.allowRead();
+                Toast.makeText(this, "Mở đoạn chat trong 60 giây để gửi Seen.", Toast.LENGTH_LONG).show();
+            });
+            return row;
+        }
         Switch toggle = new Switch(this);
         toggle.setChecked(MessengerSettings.on(key));
         toggle.setOnCheckedChangeListener((button, checked) -> MessengerSettings.set(key, checked));
         row.addView(toggle);
         return row;
+    }
+
+    private void editLocks() {
+        new AlertDialog.Builder(this)
+                .setTitle("Khoá đoạn chat")
+                .setMessage("Đang khoá " + MessengerChat.locked().size() + " đoạn chat.")
+                .setPositiveButton("Khoá chat vừa mở", (dialog, which) -> MessengerChat.lockLast())
+                .setNeutralButton("Bỏ khoá tất cả", (dialog, which) -> MessengerChat.unlockAll())
+                .setNegativeButton("Đóng", null)
+                .show();
     }
 
     private void ask(String title, String key) {

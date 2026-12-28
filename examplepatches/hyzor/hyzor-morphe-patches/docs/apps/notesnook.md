@@ -114,6 +114,10 @@ RN networking callback Unlock Pro uses.
 
 ## Verification
 
+`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, clean installs): the patched build passes. The stock
+build fails the accent check, because its green `#008837` is still on the notes screen. *Unlock Pro* needs a signed-in
+account, so the flow doesn't cover it.
+
 Patches 1.19.1 tree, Morphe Desktop CLI 2.6.3, both patches applied with `--validate` (2026-12-08). The
 patched DEX has both calls in place and merges only the Notesnook extension classes. On an emulator
 (Android 16, x86_64), clean install:

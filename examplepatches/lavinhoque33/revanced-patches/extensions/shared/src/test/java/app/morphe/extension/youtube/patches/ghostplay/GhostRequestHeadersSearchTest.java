@@ -1,11 +1,16 @@
 /*
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.ghostplay;
 
+import static app.morphe.extension.youtube.patches.utils.ProtoNode.concat;
+import static app.morphe.extension.youtube.patches.utils.ProtoNode.encodeMessage;
+import static app.morphe.extension.youtube.patches.utils.ProtoNode.encodeString;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
@@ -22,9 +27,14 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
@@ -212,10 +222,135 @@ public class GhostRequestHeadersSearchTest {
     public void searchHeadersAreStrippedOnlyForAGhostSession() {
         Map<String, String> headers = accountHeaders();
 
-        assertSame(headers, GhostRequestHeaders.searchHeaders(headers, false));
-        assertAccountRemoved(GhostRequestHeaders.searchHeaders(headers, true));
+        assertSame(headers, GhostRequestHeaders.searchHeaders(headers, false, null));
+        assertAccountRemoved(GhostRequestHeaders.searchHeaders(headers, true, null));
         // Nothing to remove, nothing to copy.
         Map<String, String> minimal = Map.of("Content-Type", "application/json");
-        assertSame(minimal, GhostRequestHeaders.searchHeaders(minimal, true));
+        assertSame(minimal, GhostRequestHeaders.searchHeaders(minimal, true, null));
+    }
+
+    private static final String API = "https://youtubei.googleapis.com/youtubei/v1/";
+    private static final String VIDEO = "dQw4w9WgXcQ";
+
+    private static byte[] context(boolean signedIn) throws IOException {
+        byte[] client = encodeString(2, "client");
+        byte[] user = encodeString(1, "language");
+        if (signedIn) {
+            client = concat(client, new byte[]{(byte) 0xd8, 6, 1}); // field 107: requires authentication
+            user = concat(user, encodeString(3, "brand-account"));
+        }
+        return encodeMessage(1, concat(encodeMessage(1, client), encodeMessage(3, user)));
+    }
+
+    private static byte[] gzip(byte[] body) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var output = new GZIPOutputStream(bytes)) {
+            output.write(body);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static byte[] anonymousBody(String url, byte[] body) {
+        Map<String, String> original = accountHeaders();
+        original.put("content-Length", Integer.toString(body.length));
+        var headers = GhostPlayPatch.overrideHeaders(url, original, body);
+        assertAccountRemoved(headers);
+        assertTrue(original.containsKey("Authorization"));
+        return GhostPlayPatch.overrideRequestBody(headers, body);
+    }
+
+    private static void assertSignedIn(String url, byte[] body) {
+        var headers = accountHeaders();
+        assertSame(headers, GhostPlayPatch.overrideHeaders(url, headers, body));
+        assertSame(body, GhostPlayPatch.overrideRequestBody(headers, body));
+    }
+
+    @Test
+    public void searchIsPrivateWithoutMakingPlaybackOrTheFeedAnonymous() throws Exception {
+        Settings.GHOST_PLAY_MODE_ACTIVE.save(true);
+        byte[] query = encodeString(2, "private query");
+        byte[] search = concat(context(true), query);
+        assertArrayEquals(concat(context(false), query), anonymousBody(SEARCH, search));
+        assertArrayEquals(concat(context(true), query), search);
+        assertSignedIn(API + "player", concat(context(true), encodeString(2, VIDEO)));
+
+        setPlaybackSettings(true, false, false);
+        byte[] page = concat(context(true), encodeString(8, "continuation"));
+        assertSignedIn(API + "browse?prettyPrint=false", page);
+        assertSignedIn(API + "like/like", page);
+        assertSignedIn(API + "playlist/edit", page);
+        // Field 3 of the decoded /next token is 6 for comments, 7 is not a known account action.
+        assertSignedIn(API + "next", gzip(concat(context(true), encodeString(8, "GAY%3D"))));
+        byte[] ambiguous = concat(encodeString(2, VIDEO), encodeString(8, "GAY%3D"));
+        assertArrayEquals(concat(context(false), ambiguous),
+                anonymousBody(API + "next", concat(context(true), ambiguous)));
+        byte[] unknown = encodeString(8, "GAc%3D");
+        assertArrayEquals(concat(context(false), unknown),
+                anonymousBody(API + "next", concat(context(true), unknown)));
+    }
+
+    @Test
+    public void compressedWatchAndShortsRemoveNestedAccountRequirements() throws Exception {
+        Settings.GHOST_PLAY_MODE_ACTIVE.save(true);
+        setPlaybackSettings(true, false, false);
+        byte[] video = encodeString(2, VIDEO);
+        byte[] player = concat(context(true), video);
+        byte[] anonymous = concat(context(false), video);
+
+        for (String endpoint : new String[]{"get_watch", "reel/reel_item_watch"}) {
+            boolean watch = endpoint.equals("get_watch");
+            byte[] other = encodeMessage(3, player);
+            byte[] body = concat(context(true), encodeMessage(2, player), other);
+            byte[] expected = concat(context(false), encodeMessage(2, anonymous),
+                    watch ? encodeMessage(3, anonymous) : other);
+            byte[] result = anonymousBody(API + endpoint, gzip(body));
+            try (var input = new GZIPInputStream(new ByteArrayInputStream(result))) {
+                assertArrayEquals(expected, input.readAllBytes());
+            }
+        }
+    }
+
+    @Test
+    public void oneOffOnlyAnonymizesTheRequestedVideoAndDoesNotLeakIntoLaterRequests() throws Exception {
+        setPlaybackSettings(true, false, false);
+        byte[] video = encodeString(2, VIDEO);
+        byte[] player = concat(context(true), video);
+        GhostPlayPatch.prepareExternalGhostLaunch(VIDEO);
+        try {
+            assertSignedIn(API + "player", concat(context(true), encodeString(2, "abcdefghijk")));
+            assertSignedIn(SEARCH, player);
+            assertArrayEquals(concat(context(false), video), anonymousBody(API + "player", player));
+        } finally {
+            GhostPlayPatch.cancelGhostLaunch(VIDEO);
+        }
+        assertSignedIn(API + "player", player);
+    }
+
+    @Test
+    public void privateSearchWithoutCredentialsStillDropsTheBrandAccountAndRecomputesLength() throws Exception {
+        Settings.GHOST_PLAY_MODE_ACTIVE.save(true);
+        byte[] body = context(true);
+        var original = Map.of("Content-Length", Integer.toString(body.length));
+        var headers = GhostPlayPatch.overrideHeaders(SEARCH, original, body);
+        assertTrue(headers.isEmpty());
+        assertArrayEquals(context(false), GhostPlayPatch.overrideRequestBody(headers, body));
+
+        byte[] clean = context(false);
+        var minimized = GhostPlayPatch.overrideHeaders(SEARCH, original, clean);
+        assertSame(original, minimized);
+        assertSame(clean, GhostPlayPatch.overrideRequestBody(minimized, clean));
+    }
+
+    @Test
+    public void malformedRequestsNeverRestoreAccountHeadersOrChangeThePayload() {
+        Settings.GHOST_PLAY_MODE_ACTIVE.save(true);
+        setPlaybackSettings(true, false, false);
+        for (byte[] body : new byte[][]{{0x12, 0x7f}, {0x1f, (byte) 0x8b, 0}}) {
+            for (String url : new String[]{SEARCH, API + "next", API + "player"}) {
+                var headers = GhostPlayPatch.overrideHeaders(url, accountHeaders(), body);
+                assertAccountRemoved(headers);
+                assertSame(body, GhostPlayPatch.overrideRequestBody(headers, body));
+            }
+        }
     }
 }

@@ -2,15 +2,10 @@ package me.toidicakhia.extension.locket.chat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import android.view.Window;
-import java.lang.reflect.Proxy;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -93,46 +88,78 @@ class LocketChatPreviewTest {
         assertFalse(LocketChatPreview.readUnreadFlag(null));
     }
 
-    @Test
-    void matchConversationPreventsShortSubstringAndNonInboxHits() {
-        LocketChatPreview.ConvoSnapshot shortMsg =
-                new LocketChatPreview.ConvoSnapshot("c1", "u1", "Alice", "ok", 1000L, false);
-        LocketChatPreview.ConvoSnapshot normalMsg =
-                new LocketChatPreview.ConvoSnapshot("c2", "u2", "Bob", "coffee later", 2000L, true);
-        List<LocketChatPreview.ConvoSnapshot> convos = Arrays.asList(shortMsg, normalMsg);
+    public static final class FakeDirectRow {
+        public String a = "convo-1";
+        public String b = "peer-1";
+        public String c = "Alice";
+        public String e = "coffee la…";
 
-        // Short message "ok" must NOT substring-match "Locket" even on inbox screen.
-        assertNull(LocketChatPreview.matchConversation(Collections.singletonList("Locket"), convos, true));
+        public String getKey() {
+            return "direct:" + a;
+        }
 
-        // Exact match for short message works on inbox screen.
-        LocketChatPreview.ConvoSnapshot exactHit =
-                LocketChatPreview.matchConversation(Collections.singletonList("ok"), convos, true);
-        assertNotNull(exactHit);
-        assertEquals("c1", exactHit.id);
+        public long b() {
+            return 1000L;
+        }
 
-        // Substring match >= 3 chars works on inbox screen.
-        LocketChatPreview.ConvoSnapshot subHit =
-                LocketChatPreview.matchConversation(Collections.singletonList("Bob: coffee later?"), convos, true);
-        assertNotNull(subHit);
-        assertEquals("c2", subHit.id);
+        public long c() {
+            return 2L;
+        }
+    }
 
-        // Without inbox marker, peer name alone must NOT trigger (prevents camera/shutter hijacks).
-        assertNull(LocketChatPreview.matchConversation(Collections.singletonList("Alice"), convos, false));
+    public static final class FakeNames {
+        public String a = "Alice";
+        public String b = "Bob";
+    }
 
-        // Without inbox marker, matching BOTH peer name and body succeeds.
-        LocketChatPreview.ConvoSnapshot bothHit =
-                LocketChatPreview.matchConversation(Arrays.asList("Bob", "coffee later"), convos, false);
-        assertNotNull(bothHit);
-        assertEquals("c2", bothHit.id);
+    public static final class FakeGroupRow {
+        public String a = "group-1";
+        public Object b = new FakeNames();
+        public String d = "Bob: hi";
+        public String l;
+
+        public String getKey() {
+            return "group:" + a;
+        }
+    }
+
+    public static final class FakeClick {
+        private final Object other = "text";
+        private final Object row;
+
+        FakeClick(Object row) {
+            this.row = row;
+        }
     }
 
     @Test
-    void isAlreadyWrappedReturnsFalseForUnwrappedCallbacks() {
-        assertFalse(LocketChatPreview.isAlreadyWrapped(null));
-        Window.Callback plain = (Window.Callback) Proxy.newProxyInstance(
-                Window.Callback.class.getClassLoader(),
-                new Class<?>[] {Window.Callback.class},
-                (proxy, method, args) -> null);
-        assertFalse(LocketChatPreview.isAlreadyWrapped(plain));
+    void rowIsFoundInTheClickLambda() throws Exception {
+        FakeDirectRow row = new FakeDirectRow();
+        assertSame(row, LocketChatPreview.findRow(new FakeClick(row)));
+        assertNull(LocketChatPreview.findRow(new FakeClick("friend without a chat")));
+        assertNull(LocketChatPreview.findRow(null));
+    }
+
+    @Test
+    void directRowShowsNameTextAndUnreadState() {
+        LocketChatPreview.ConvoSnapshot convo = LocketChatPreview.readRow(new FakeDirectRow());
+        assertEquals("peer-1", convo.peerUid);
+        assertEquals("Alice", convo.peerName);
+        assertEquals("coffee la…", convo.latestBody);
+        assertEquals(1000L, convo.timestampMs);
+        assertTrue(convo.unread);
+    }
+
+    @Test
+    void groupRowUsesItsNameOrItsMembers() {
+        FakeGroupRow row = new FakeGroupRow();
+        LocketChatPreview.ConvoSnapshot convo = LocketChatPreview.readRow(row);
+        assertEquals("Alice, Bob", convo.peerName);
+        assertEquals("Bob: hi", convo.latestBody);
+        assertEquals("", convo.peerUid);
+        assertFalse(convo.unread);
+        row.l = "Family";
+        assertEquals("Family", LocketChatPreview.readRow(row).peerName);
+        assertNull(LocketChatPreview.readRow(null));
     }
 }

@@ -59,11 +59,11 @@ import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
  * Self-contained accessible 2D HSV color pad, 360-degree hue slider, hex input, and quick
- * anchor palette used by {@link LocketCustomCaptionsDialog}.
+ * anchor palette used by {@link LocketCustomCaptionsDialog} and the front flash colour.
  */
-final class LocketHsvColorPickerView extends LinearLayout {
+public final class LocketHsvColorPickerView extends LinearLayout {
 
-    interface OnColorChangedListener {
+    public interface OnColorChangedListener {
         void onColorChanged(int color);
     }
 
@@ -164,7 +164,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
         return -1;
     }
 
-    LocketHsvColorPickerView(Context context, float density, Typeface fontBold) {
+    public LocketHsvColorPickerView(Context context, float density, Typeface fontBold) {
         super(context);
         this.density = density;
         setOrientation(VERTICAL);
@@ -316,11 +316,11 @@ final class LocketHsvColorPickerView extends LinearLayout {
         return Math.round(value * density);
     }
 
-    void setColor(int color) {
+    public void setColor(int color) {
         applyColorInternal(0xFF000000 | (color & 0x00FFFFFF), true, false);
     }
 
-    void setOnColorChangedListener(OnColorChangedListener listener) {
+    public void setOnColorChangedListener(OnColorChangedListener listener) {
         this.listener = listener;
     }
 
@@ -331,7 +331,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
         return LocketStrings.t(ANCHOR_COLOR_NAME_IDS[index]) + ", " + formatHexRgb(ANCHOR_COLORS[index]);
     }
 
-    static String formatHexRgb(int color) {
+    public static String formatHexRgb(int color) {
         return String.format(Locale.US, "#%06X", color & 0x00FFFFFF);
     }
 

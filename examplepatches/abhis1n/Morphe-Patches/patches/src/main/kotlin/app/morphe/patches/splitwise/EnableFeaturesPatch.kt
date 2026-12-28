@@ -5,10 +5,10 @@
 package app.morphe.patches.splitwise
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.Constants
 
-val enableFeaturesPatch = bytecodePatch(
+val enableFeaturesPatch = patch(
     name = "Enable Features",
     description = "Enables features by skipping checks"
 ) {

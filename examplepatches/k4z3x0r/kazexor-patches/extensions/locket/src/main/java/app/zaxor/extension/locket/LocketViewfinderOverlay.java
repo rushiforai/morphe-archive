@@ -41,6 +41,41 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener previewLayout = this::syncPreview;
     private final java.util.HashMap<Class<?>, Boolean> previewTypes = new java.util.HashMap<>();
     private View cameraPreview;
+    private TextView tools;
+
+    private void syncTools(View preview) {
+        boolean show = preview != null && LocketSettings.isActive(LocketPatchFeature.VIEWFINDER_TOOLS)
+                && preview.getGlobalVisibleRect(new Rect()) && getContext() instanceof Activity;
+        if (show && tools == null && getParent() instanceof FrameLayout) {
+            Activity host = (Activity) getContext();
+            tools = new TextView(host);
+            tools.setText("☷");
+            tools.setContentDescription(LocketPatchFeature.VIEWFINDER_TOOLS.getTitle());
+            tools.setTextSize(24);
+            tools.setGravity(Gravity.CENTER);
+            tools.setTextColor(Color.WHITE);
+            tools.setBackgroundColor(0x99000000);
+            tools.setOnClickListener(v -> {
+                android.widget.PopupMenu menu = new android.widget.PopupMenu(host, v);
+                for (LocketPatchFeature f : LocketPatchFeature.values()) {
+                    if (f.section != LocketPatchFeature.Section.CAMERA_CAPTURE || !LocketSettings.hasLiveControl(f)) continue;
+                    menu.getMenu().add(f.getTitle()).setCheckable(true).setChecked(LocketSettings.isEnabled(f))
+                            .setOnMenuItemClickListener(item -> {
+                                LocketSettings.setEnabled(f, !item.isChecked());
+                                LocketHooks.refreshTorch();
+                                syncForActivity(host);
+                                return true;
+                            });
+                }
+                menu.show();
+            });
+            int size = Math.round(48 * getResources().getDisplayMetrics().density);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.END | Gravity.CENTER_VERTICAL);
+            lp.setMarginEnd(size / 4);
+            ((FrameLayout) getParent()).addView(tools, lp);
+        }
+        if (tools != null) tools.setVisibility(show ? VISIBLE : GONE);
+    }
     private boolean guideVisible;
     private android.view.ViewTreeObserver previewObserver;
 
@@ -125,7 +160,8 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
         FrameLayout root = (FrameLayout) decor;
         View existing = root.findViewWithTag(TAG_OVERLAY);
 
-        boolean needOverlay = LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)
+        boolean needOverlay = LocketSettings.isActive(LocketPatchFeature.VIEWFINDER_TOOLS)
+                || LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)
                 || LocketSettings.isActive(LocketPatchFeature.SELFIE_FLASH);
 
         if (!needOverlay) {
@@ -197,13 +233,15 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
     }
 
     private void syncPreview() {
-        View next = getWindowVisibility() == VISIBLE && LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)
+        View next = getWindowVisibility() == VISIBLE && (LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)
+                || LocketSettings.isActive(LocketPatchFeature.VIEWFINDER_TOOLS))
                 ? findCameraPreview(getRootView(), 0) : null;
+        syncTools(next);
         if (cameraPreview != next) {
             cameraPreview = next;
             guideVisible = false;
-            syncSensor();
         }
+        syncSensor();
         invalidate();
     }
 
@@ -257,6 +295,12 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
     protected void onDetachedFromWindow() {
         if (previewObserver != null && previewObserver.isAlive()) {
             previewObserver.removeOnGlobalLayoutListener(previewLayout);
+        }
+        if (tools != null) {
+            TextView old = tools;
+            old.setVisibility(GONE);
+            MAIN.post(() -> { if (old.getParent() instanceof FrameLayout) ((FrameLayout) old.getParent()).removeView(old); });
+            tools = null;
         }
         previewObserver = null;
         cameraPreview = null;

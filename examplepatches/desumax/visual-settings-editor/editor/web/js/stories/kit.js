@@ -5,6 +5,7 @@ import { expose } from "../env.js";
 import { $ } from "../dom.js";
 import { cssNum } from "../motion.js";
 import { I, esc, ART, A, PREF, selected, NEEDS, V, shown, NEG_WORD, clock } from "../core.js";
+import { PARTS } from "../parts.js";
 import { PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER, PLAN_FADE, PLAN_FADE_LOW } from "./plan-framing.js";
 import { inVersion } from "./version.js";
 
@@ -64,7 +65,7 @@ const CROP_CUT = cssNum("--crop-cut"), CROP_FADE = cssNum("--crop-fade"); // --c
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
 // (Download post images: its messages in the black part under the post)
 // (Search within channel: less of its bottom faded)
-const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
+const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_animate_search_cursor: 16, morphe_hide_status_bar_avoid_cutout: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // The animation engine's decisions (an experimental engine, not in this repo: docs/ARCHITECTURE.md), each
 // switched on only once it is approved side by side with today. framing: an upright pair's fade comes
@@ -86,7 +87,7 @@ const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
   + "hide_history_shelf hide_image_shelf hide_invite_to_message_card hide_latest_videos_button "
   + "hide_notify_me_button hide_search_term_thumbnails hide_show_more_button hide_subscribed_channels_bar "
-  + "hide_subscribed_channels_bar_names hide_unavailable_videos_hidden_banner hide_web_search_results hide_you_may_like_section "
+  + "hide_subscribed_channels_bar_names subscribed_channels_bar hide_unavailable_videos_hidden_banner hide_web_search_results hide_you_may_like_section "
   + "hide_floating_microphone_button playlist_hide_removal_snackbar hide_aislist_blocklist_home hide_aislist_blocklist_search "
   + "hide_aislist_warnlist_home hide_aislist_warnlist_search hide_filter_bar_in_comments hide_filter_bar_in_history "
   + "hide_filter_bar_in_related_videos hide_filter_bar_in_search hide_keyword_content_comments hide_keyword_content_home hide_keyword_content_subscriptions hide_keyword_content_search hide_keyword_content_posts hide_channel_tab "
@@ -96,7 +97,7 @@ const CROP7 = {};
   + "enhanced_ambient_mode_dim_while_scrolling fix_transcript hide_comments_preview_comment_cards sanitize_comments_highlighted_search_links "
   + "hide_shorts_channel hide_shorts_history hide_shorts_notifications hide_shorts_search hide_shorts_subscriptions "
   + "autoplay_control disable_playlist_autoplay do_not_remember_loop_video "
-  + "seek_notification_media_prev_next force_original_audio remember_live_stream_position video_delay_bluetooth_only "
+  + "seek_notification_media_prev_next notification_media_prev_next force_original_audio remember_live_stream_position video_delay_bluetooth_only "
   + "disable_playback_speed_music shorts_quality_default_mobile shorts_quality_default_wifi remember_playback_speed_last_selected "
   + "remember_video_quality_last_selected remember_shorts_quality_last_selected vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
@@ -409,7 +410,7 @@ function fitScale(w, h, pair) {
   // pair; Copy comments / Auto captions style: "you can still utilize more of the bottom bar/margin")
   // a pair reaches as close to the bottom as the labels sit to the top (4 px; the canvas padding), nothing more under it
   // (a phone on its own keeps its old room: its box is drawn 6 px taller than the phone, and reached the progress line)
-  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - 2 - t;
+  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? foot.querySelector(".fp7") ? 36 : 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - 2 - t;
   return Math.max(.35, Math.min(3, availW / (w + 2 + t), availH / (h + (pair ? 0 : 2) + t)));
 }
 // The pair is measured, not estimated: an invisible copy with every transition switched off shows
@@ -776,7 +777,7 @@ function fitDev(orient) {
     // it, Nov 28)
     // (a preview area that is still opening counts at the height it opens to: the stage box's running size animation)
     { if (gen._mtH === undefined) { const sb = canvas.closest(".stagebox"), an = sb && sb.getAnimations().find(a => a.playState === "running" && a.effect && a.effect.getKeyframes().some(f => f.height)), kf = an && an.effect.getKeyframes().filter(f => f.height);
-        gen._mtH = canvas.clientHeight + (kf ? (parseFloat(kf[kf.length - 1].height) || sb.offsetHeight) - sb.offsetHeight : 0); } const mt0 = parseFloat(box.style.marginTop) || 0, top0 = box.offsetTop - mt0, free = gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom) - Math.round(h * sc);
+        gen._mtH = canvas.clientHeight + (kf && !canvas.style.height ? (parseFloat(kf[kf.length - 1].height) || sb.offsetHeight) - sb.offsetHeight : 0); } const mt0 = parseFloat(box.style.marginTop) || 0, top0 = box.offsetTop - mt0, free = gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom) - Math.round(h * sc);
       // (spare first, then the evening-out below: a pair with no spare gets none, whatever the correction)
       // (not for half phones, .crop7: their cut end is masked out, so the box's height is not what is drawn; nor for
       // a story that turns a phone, scTurns: the turned phone needs the room the box leaves; nor for landscape phones,
@@ -952,10 +953,10 @@ function fingerShow(f, x, y, ms = 0) {
 }
 function fingerTo(f, x, y, ms = 0) { fingerShow(f, x, y, ms); }
 function tapF(f) { f._lifted = true; f.classList.remove("hold", "tap"); void f.offsetWidth; f.classList.add("tap"); }
-const miniSeek = (pct = 30, marks = []) => part7("hide_seekbar", `<div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#ff0033;transition:width .9s linear"></div>${marks.map(m => `<i style="position:absolute;left:${m}%;top:-1px;width:2px;height:5px;background:#000"></i>`).join("")}</div>`, true);
+const miniSeek = (pct = 30, marks = []) => part7(PARTS.player.seekbar, `<div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#ff0033;transition:width .9s linear"></div>${marks.map(m => `<i style="position:absolute;left:${m}%;top:-1px;width:2px;height:5px;background:#000"></i>`).join("")}</div>`, true);
 // the time over the mini seekbar, as YouTube puts it: just above the bar's left end, never on it
 // ("Copy timestamp by default" drew it across the seekbar); one helper for every story with a time
-const miniTime = (txt, cls = "") => part7("hide_timestamp", `<div class="mtm7${cls ? " " + cls : ""}" style="position:absolute;left:8%;bottom:calc(16% + 6px);font-size:8px;line-height:1;color:#ddd;white-space:nowrap">${txt}</div>`, true);
+const miniTime = (txt, cls = "") => part7(PARTS.player.time, `<div class="mtm7${cls ? " " + cls : ""}" style="position:absolute;left:8%;bottom:calc(16% + 6px);font-size:8px;line-height:1;color:#ddd;white-space:nowrap">${txt}</div>`, true);
 const miniVideo = (i = 0, h = "100%") => `<div style="position:absolute;left:0;right:0;top:0;height:${h};background:${ART[i]}"></div>`;
 function haptic(eventLabel, script) {
   return (box, disabled) => {

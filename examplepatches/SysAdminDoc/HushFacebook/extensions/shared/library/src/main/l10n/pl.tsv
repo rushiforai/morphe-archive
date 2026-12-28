@@ -118,6 +118,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	Układ telefonu na dużych ekranach
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Tablet lub rozłożony telefon dostaje układ, którego Facebook używa na telefonie, więc powyższe opcje paska kart działają też na dużym ekranie. Szerszy układ Facebooka dla dużych ekranów znika. Domyślnie wyłączony, bo nie był jeszcze sprawdzony na dużym ekranie. Uruchom ponownie Facebooka, aby zobaczyć zmianę.
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	Układ tabletu na dużych ekranach
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Tablet lub rozłożony telefon dostaje układ, który Facebook przygotował dla dużych ekranów, nawet jeśli twoje konto jeszcze go nie dostało. Telefon zachowuje swój układ. Nie może być włączony razem z opcją Układ telefonu na dużych ekranach. Domyślnie wyłączony, bo nie był jeszcze sprawdzony na dużym ekranie. Uruchom ponownie Facebooka, aby zobaczyć zmianę.
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	Przezroczyste paski
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass
@@ -3730,6 +3734,10 @@ Allow 5 more minutes	Zezwalaj na 5 minut więcej
 Your break is back in 5 minutes.	Przerwa wróci za 5 minut.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Dodaje do ekranu przerwy przycisk „Jeszcze 5 minut”. Działa raz na przerwę, a potem przerwa wraca w pełnej długości.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Wygaszanie przed przerwą
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	Przez ostatnie 5 minut przed przerwą Strona główna, Kanały, Wideo i Reels krok po kroku szarzeją, a przewijanie zwalnia, więc przerwa nie przychodzi nagle. Przerwa i tak zaczyna się na czas.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Tytuł pauzy
 # context: dialog message of the Pause title row; %1$d is the most characters

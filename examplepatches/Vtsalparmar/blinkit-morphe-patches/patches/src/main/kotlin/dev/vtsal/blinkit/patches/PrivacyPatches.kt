@@ -14,8 +14,8 @@ private val blinkit = Compatibility(
     packageName = "com.grofers.customerapp",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0xF8CB46,
-    targets = listOf(AppTarget(version = "18.45.1",
-        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451),
+    targets = listOf(AppTarget(version = "18.49.1",
+        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491),
         isExperimental = false))
 )
 private const val SDK = "Lcom/appsflyer/internal/AFb1tSDK;"

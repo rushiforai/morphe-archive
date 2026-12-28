@@ -142,9 +142,16 @@ call_recording_folder_refused	Nie można użyć tego folderu. Wybierz taki, w kt
 call_recording_format	Zapisuj połączenia jako
 call_recording_format_wav	WAV, najlepsza jakość
 call_recording_format_ogg	OGG Opus, około dziesięć razy mniejszy
-call_recording_format_help	Godzina rozmowy to około 115 MB w WAV i bliżej 10 MB w Opus, a głosy brzmią prawie tak samo. WAV odtworzy wszystko, a kilka starszych odtwarzaczy nie zna Opus.
+call_recording_format_m4a	M4A (AAC), odtworzy się wszędzie
+call_recording_format_help	Godzina rozmowy to około 115 MB w WAV, bliżej 10 MB w Opus i około 30 MB w M4A, a głosy brzmią prawie tak samo. WAV i M4A odtworzy wszystko, a kilka starszych odtwarzaczy nie zna Opus.
 call_recording_format_picked	Zapisuj połączenia jako: %1$s
-call_recording_format_unavailable	Ten telefon nie ma kodera Opus, więc połączenia są zapisywane jako WAV bez względu na wybór.
+call_recording_format_unavailable	Ten telefon nie ma kodera Opus, więc OGG Opus jest zapisywany jako WAV.
+call_recording_bitrate	Jakość Opus i M4A
+call_recording_bitrate_auto	Automatycznie
+call_recording_bitrate_rate	%1$d kb/s
+call_recording_bitrate_kbps	%1$s, około %2$s MB na minutę
+call_recording_bitrate_help	Wyższa brzmi trochę wyraźniej i daje większe pliki. Połączenia przychodzą jako mowa w 16 kHz, więc powyżej 64 kb/s nie słychać już różnicy. Automatycznie daje 24 kb/s dla Opus i 64 kb/s dla M4A. Przy osobnej ścieżce dla każdej strony każda strona dostaje tyle. WAV nie jest kompresowany, więc to go nie zmienia. Nagrywaj też ekran używa tego do dźwięku wideo, który w trybie Automatycznie ma 32 kb/s.
+call_recording_bitrate_picked	Jakość Opus i M4A: %1$s
 call_recording_tracks	Dwie strony rozmowy
 call_recording_tracks_mixed	Razem na jednej ścieżce
 call_recording_tracks_sides	Osobno, Ty po lewej
@@ -159,9 +166,18 @@ call_recording_notify	Powiadom o zapisaniu połączenia
 call_recording_notify_help	Powiadomienie z nazwą pliku, gdy nagranie zostanie zapisane. Stuknij je, żeby odtworzyć nagranie, Wyślij w czacie, żeby dodać je do własnego czatu, albo Udostępnij, żeby wysłać je gdzie indziej.
 call_recording_hide_buttons	Ukryj Wstrzymaj i Zatrzymaj podczas nagrywania
 call_recording_hide_buttons_help	Wstrzymaj i Zatrzymaj znikają z ekranu połączenia, gdy połączenie jest nagrywane. Zatrzymaj nagranie z jego powiadomienia albo rozłączając się. Jeśli Messenger nie może pokazywać powiadomień albo odsuniesz to powiadomienie, przyciski wrócą.
+call_recording_fold_buttons	Zwijaj Wstrzymaj i Zatrzymaj
+call_recording_fold_buttons_help	Podczas nagrywania połączenia Wstrzymaj i Zatrzymaj zwijają się w jeden mały przycisk z kropką i czasem. Dotknij go, aby zobaczyć Wstrzymaj i Zatrzymaj; zwijają się z powrotem po 5 sekundach. Gdy włączone jest też Ukryj Wstrzymaj i Zatrzymaj podczas nagrywania, ono wygrywa.
+call_recording_folded_open	Nagrywanie, %1$s. Dotknij, aby wstrzymać lub zatrzymać
 call_recording_video	Nagrywaj też ekran
 call_recording_video_help	Gdy zaczyna się nagrywanie, Android jest też proszony o nagranie ekranu. Jeśli się zgodzisz, połączenie zostanie zapisane jako jeden film z dźwiękiem obu stron, w Movies/Messenger Calls albo w wybranym folderze, zamiast pliku dźwiękowego. Android pyta za każdym razem, a od Androida 14 nic nie może pominąć tego pytania. Jeśli odmówisz albo filmu nie da się utworzyć, dostaniesz plik dźwiękowy jak zwykle. Nagrywa się wszystko, co jest na ekranie, także powiadomienia. Połączenie, które nagrywa się samo, gdy Messenger działa w tle, zapisuje tylko dźwięk.
 call_recording_video_on	Nagrywanie ekranu
+call_recording_video_quality	Jakość wideo z ekranu
+call_recording_video_quality_size	%1$dp, %2$d klatek na sekundę
+call_recording_video_quality_help	Dla opcji Nagrywaj też ekran. Automatycznie trzyma dłuższy bok na 1280 i 30 klatek na sekundę. Rozmiar to krótszy bok ekranu, nigdy większy niż sam ekran ani niż przyjmie koder telefonu. Więcej pikseli i klatek daje większe pliki.
+call_recording_video_quality_picked	Wideo z ekranu: %1$s
+call_recording_video_hevc	Mniejsze nagrania ekranu (H.265)
+call_recording_video_hevc_help	Nagrywa ekran w H.265, który mieści ten sam obraz w mniejszym pliku. Niektóre starsze telefony, przeglądarki i komputery nie odtworzą H.265. Telefon bez kodera H.265 nagrywa w H.264 jak dotąd.
 call_recording_saved_channel	Zapisane nagrania połączeń
 call_recording_saved_title	Nagranie połączenia zapisane
 call_recording_share	Udostępnij
@@ -1037,7 +1053,7 @@ mark_read	Oznacz jako przeczytane
 mark_read_done	Oznaczono jako przeczytane
 mark_read_nothing	Nic nowego do oznaczenia jako przeczytane
 save_view_once	Przycisk Zapisz na multimediach do jednorazowego wyświetlenia
-save_view_once_help	Dodaje przycisk Zapisz na zdjęciach do jednorazowego wyświetlenia i Quicksnap, gdy włączone jest Zezwalaj na zrzuty ekranu. Jedno stuknięcie zachowuje to, co widać na ekranie, w obrazach w folderze Pictures/Messenger, więc nie stracisz tego, gdy zdjęcie się zamknie albo zostanie cofnięte. Na filmie zachowuje klatkę, którą właśnie oglądasz.
+save_view_once_help	Dodaje przycisk Zapisz na zdjęciach do jednorazowego wyświetlenia i Quicksnap, gdy włączone jest Zezwalaj na zrzuty ekranu. Jedno stuknięcie zachowuje samo zdjęcie, bez przycisków i pola wiadomości Messengera, w obrazach w folderze Pictures/Messenger, więc nie stracisz go, gdy zdjęcie się zamknie albo zostanie cofnięte. Na filmie zachowuje klatkę, którą właśnie oglądasz.
 save_view_once_button	Zapisz
 save_view_once_saved	Zapisano w %1$s
 save_view_once_failed	Nie udało się tego zapisać.

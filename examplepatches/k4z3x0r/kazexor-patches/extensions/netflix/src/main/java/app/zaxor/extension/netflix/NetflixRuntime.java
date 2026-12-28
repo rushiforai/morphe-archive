@@ -84,6 +84,7 @@ import org.json.JSONObject;
 @SuppressWarnings("unused")
 public final class NetflixRuntime {
 
+    private static boolean nativeLoadAttempted;
     private static volatile boolean nativeLoaded;
     private static volatile long lastInterrupterAtMs;
     private static volatile long lastWatchCreditsAtMs;
@@ -148,26 +149,26 @@ public final class NetflixRuntime {
     private NetflixRuntime() {
     }
 
-    public static void onAttachBaseContext(Context context) {
-        NetflixSettings.init(context);
-        if (!nativeLoaded) {
+    // JNI_OnLoad changes process-wide libc behavior. Leave Android 15+ and isolated
+    // services untouched. Settings need an attached application, not the early base context.
+    static boolean supportsNativeStartup(int sdk, boolean isolated) {
+        return sdk < 35 && !isolated;
+    }
+
+    public static synchronized void onAttachBaseContext(Context context) {
+        if (context == null || nativeLoadAttempted || !supportsNativeStartup(
+                android.os.Build.VERSION.SDK_INT, android.os.Process.isIsolated())) return;
+        nativeLoadAttempted = true;
+        try {
+            System.loadLibrary("kxguard");
             nativeLoaded = true;
-            try {
-                System.loadLibrary("kxguard");
-                NetflixLogger.info("Loaded libkxguard.so (KazeXor W^X guard)");
-            } catch (Throwable t) {
-                NetflixLogger.error("Failed to load libkxguard.so", t);
-            }
+        } catch (LinkageError | SecurityException error) {
+            NetflixLogger.error("Failed to load libkxguard.so", error);
         }
     }
 
     public static void onApplicationCreate(Context context) {
-        try {
-            if (android.os.Process.isIsolated()) {
-                return;
-            }
-        } catch (Throwable ignored) {
-        }
+        if (context == null || android.os.Process.isIsolated()) return;
         NetflixSettings.init(context);
         NetflixSubtitleCleaner.configureCueTextField(NetflixSettings.getCueTextFieldName());
         NetflixSpoilerGuard.configureEpisodeFields(NetflixSettings.getEpisodeFieldsPacked());
@@ -179,6 +180,7 @@ public final class NetflixRuntime {
     }
 
     public static void markApplied(String featureId) {
+        if (NetflixPatchFeature.BYPASS_TAMPER.id.equals(featureId) && !nativeLoaded) return;
         NetflixSettings.markApplied(featureId);
     }
 

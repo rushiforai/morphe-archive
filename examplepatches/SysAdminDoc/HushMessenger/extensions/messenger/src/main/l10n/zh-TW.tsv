@@ -148,9 +148,16 @@ call_recording_folder_refused	那個資料夾用不了，挑一個你寫得進�
 call_recording_format	通話存成
 call_recording_format_wav	WAV，音質最好
 call_recording_format_ogg	OGG Opus，大小約十分之一
-call_recording_format_help	一小時的通話存成 WAV 大約 115 MB，存成 Opus 大約 10 MB，人聲聽起來差不多。WAV 什麼都播得出來，少數舊播放器不認得 Opus。
+call_recording_format_m4a	M4A（AAC），什麼都播得出來
+call_recording_format_help	一小時的通話存成 WAV 大約 115 MB，存成 Opus 大約 10 MB，存成 M4A 大約 30 MB，人聲聽起來差不多。WAV 和 M4A 什麼都播得出來，少數舊播放器不認得 Opus。
 call_recording_format_picked	通話存成：%1$s
-call_recording_format_unavailable	這支手機沒有 Opus 編碼器，所以不管你挑哪個，通話都會存成 WAV。
+call_recording_format_unavailable	這支手機沒有 Opus 編碼器，所以 OGG Opus 會存成 WAV。
+call_recording_bitrate	Opus 和 M4A 的品質
+call_recording_bitrate_auto	自動
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s，每分鐘大約 %2$s MB
+call_recording_bitrate_help	越高聽起來稍微清楚一點，檔案也越大。通話進來的是 16 kHz 的人聲，所以超過 64 kbps 聽不出差別。選自動時 Opus 用 24 kbps，M4A 用 64 kbps。兩邊各一軌時，每一邊各用這麼多。WAV 不壓縮，所以不受影響。同時錄製畫面的影片聲音也用這個，選自動時是 32 kbps。
+call_recording_bitrate_picked	Opus 和 M4A 的品質：%1$s
 call_recording_tracks	兩邊的聲音
 call_recording_tracks_mixed	合在同一軌
 call_recording_tracks_sides	各自一軌，你在左邊
@@ -165,9 +172,18 @@ call_recording_notify	錄音存好後通知我
 call_recording_notify_help	錄音一寫好就發通知，並附上檔名。點一下可以播放，按「傳到聊天室」可以留在自己的聊天室，按「分享」可以傳到別的地方。
 call_recording_hide_buttons	錄音時隱藏暫停和停止
 call_recording_hide_buttons_help	通話錄音時，通話畫面上不會顯示暫停和停止。可以從錄音通知或掛斷電話來停止。如果 Messenger 無法顯示通知，或你滑掉了那則通知，按鈕就會回來。
+call_recording_fold_buttons	收起暫停和停止
+call_recording_fold_buttons_help	通話錄音時，暫停和停止會收成一個帶圓點和時間的小按鈕。點一下就會出現暫停和停止，5 秒後再收起來。如果也開了「錄音時隱藏暫停和停止」，以那個為準。
+call_recording_folded_open	錄音中，%1$s。點一下可暫停或停止
 call_recording_video	同時錄製畫面
 call_recording_video_help	開始錄音時，也會請 Android 錄製畫面。如果你同意，通話會存成一部影片，包含雙方的聲音，放在 Movies/Messenger Calls 或你選的資料夾，取代音訊檔。Android 每次都會詢問，從 Android 14 起沒有任何方法能略過這個問題。如果你拒絕，或無法製作影片，你會照常拿到音訊檔。畫面上的所有內容都會錄進去，通知也一樣。Messenger 在背景時自動開始錄音的通話只會錄下聲音。
 call_recording_video_on	正在錄製畫面
+call_recording_video_quality	畫面影片品質
+call_recording_video_quality_size	%1$dp，每秒 %2$d 格
+call_recording_video_quality_help	給「同時錄製畫面」用。自動會讓長邊維持 1280、每秒 30 格。尺寸指的是螢幕的短邊，不會比螢幕本身大，也不會超過手機編碼器能處理的。像素和格數越多，檔案越大。
+call_recording_video_quality_picked	畫面影片：%1$s
+call_recording_video_hevc	較小的畫面影片（H.265）
+call_recording_video_hevc_help	用 H.265 錄製畫面，同樣的畫質檔案更小。部分較舊的手機、瀏覽器和電腦播不了 H.265。沒有 H.265 編碼器的手機會照舊錄成 H.264。
 call_recording_saved_channel	已存的通話錄音
 call_recording_saved_title	通話錄音已存好
 call_recording_share	分享
@@ -1037,7 +1053,7 @@ mark_read	標示為已讀
 mark_read_done	已標示為已讀
 mark_read_nothing	沒有可標示為已讀的新訊息
 save_view_once	一次性內容的儲存按鈕
-save_view_once_help	在允許截圖開啟時，於一次性照片和 Quicksnap 上加入儲存按鈕。點一下就把畫面上的內容存到你的圖片中的 Pictures/Messenger，照片關閉或被收回也不會不見。影片會存下你正在看的那一格。
+save_view_once_help	在允許截圖開啟時，於一次性照片和 Quicksnap 上加入儲存按鈕。點一下就把照片本身存到你的圖片中的 Pictures/Messenger，不含 Messenger 的按鈕和訊息框，照片關閉或被收回也不會不見。影片會存下你正在看的那一格。
 save_view_once_button	儲存
 save_view_once_saved	已儲存到 %1$s
 save_view_once_failed	這個存不起來。

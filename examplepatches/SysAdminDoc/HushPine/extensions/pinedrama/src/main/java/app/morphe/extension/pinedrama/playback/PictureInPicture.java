@@ -46,7 +46,7 @@ import java.util.List;
  * long press panel's {@code picture_in_picture} action) turns on its floating player instead: a
  * window drawn over other apps, which needs the "Display over other apps" permission and an
  * experiment PineDrama's server switches. This is Android's own window and needs neither. The feed
- * activity already declares support for it on 48.3.3, and the patch declares it for the detail
+ * activity already declares support for it on 48.3.4, and the patch declares it for the detail
  * pager too, which takes size changes itself like the feed does.
  *
  * <p>The patch hands over two moments: leaving (onUserLeaveHint, in the base activity both windows

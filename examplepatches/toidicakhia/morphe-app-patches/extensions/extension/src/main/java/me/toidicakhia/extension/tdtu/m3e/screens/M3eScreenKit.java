@@ -57,14 +57,16 @@ public final class M3eScreenKit {
     private static final Pattern UNPAIRED_DANGEROUS_TAG_PATTERN = Pattern.compile(
             "(?is)</?(?:script|style|iframe|object|embed|form|input|button|textarea|select|meta|link|base|frame|frameset|applet|svg|math)\\b[^>]*>"
     );
+    private static final int MAX_PAIRED_TAG_PASSES = 64;
+
     private static final Pattern EVENT_HANDLER_ATTR_PATTERN = Pattern.compile(
-            "(?is)[\\s/]+(?:on[a-z0-9_-]*|srcdoc)\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)"
+            "(?is)(?:[\\s/]+|(?<=[\"']))(?:on[a-z0-9_-]*|srcdoc)\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)"
     );
     private static final Pattern URL_ATTR_PATTERN = Pattern.compile(
-            "(?is)[\\s/]+(href|src|srcset|ping|action|formaction|xlink:href|background|poster|data)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))"
+            "(?is)(?:[\\s/]+|(?<=[\"']))(href|src|srcset|ping|action|formaction|xlink:href|background|poster|data)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))"
     );
     private static final Pattern STYLE_ATTR_PATTERN = Pattern.compile(
-            "(?is)([\\s/]+style\\s*=\\s*)(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))"
+            "(?is)((?:[\\s/]+|(?<=[\"']))style\\s*=\\s*)(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))"
     );
     private static final Pattern CSS_COMMENT_PATTERN = Pattern.compile("(?s)/\\*.*?\\*/");
     private static final Pattern CSS_HEX_ESCAPE_PATTERN = Pattern.compile("\\\\([0-9a-fA-F]{1,6})\\s?");
@@ -192,8 +194,8 @@ public final class M3eScreenKit {
         }
         String html = HTML_COMMENT_PATTERN.matcher(rawHtml).replaceAll("");
 
-        // Remove dangerous paired blocks (looped briefly against nested tag tricks).
-        for (int i = 0; i < 4; i++) {
+        // Remove dangerous paired blocks (looped until unchanged against nested tag tricks).
+        for (int i = 0; i < MAX_PAIRED_TAG_PASSES; i++) {
             String next = PAIRED_DANGEROUS_TAG_PATTERN.matcher(html).replaceAll("");
             if (next.equals(html)) {
                 break;

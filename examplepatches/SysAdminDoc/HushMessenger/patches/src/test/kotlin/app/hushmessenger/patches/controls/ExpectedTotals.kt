@@ -33,7 +33,7 @@ internal object ExpectedTotals {
      * tray starts its service with it (#410), and one counts the chat list's new messages line from a read on this
      * phone (#395), and one lets a press ready the chat preview (#294), and one keeps Add people off the call screen
      * (#304), and two ask before Call again on a call bubble calls back (#310), and one starts the next voice message
-     * when one finishes (#309), and two keep a voice message playing once its screen closes (#308), and three take the
+     * when one finishes (#309), and three keep a voice message playing once its screen closes: the voice player manager's pause and its stop, and a bubble's pause (#308), and three take the
      * quick reaction button off the message box (#329), and one hands Jump to the chat's read point (#312), and two
      * answer Messenger's plugin gate and the search bar's QR code check (#207), and two add Select all to Delete
      * messages: the circle tap's call and the Delete bar's event handler (#207), and one adds a + to the story reaction
@@ -57,7 +57,7 @@ internal object ExpectedTotals {
      * exact times hook writes it in (#422), and one hands the push token registration's notifications answers to Log
      * chats that don't notify (#377).
      */
-    const val HOOKS_591 = 430
+    const val HOOKS_591 = 431
     /** The complete synthetic discovery fixture, one method per expected hook. */
-    const val DISCOVERY_FIXTURE_HOOKS = 391
+    const val DISCOVERY_FIXTURE_HOOKS = 392
 }

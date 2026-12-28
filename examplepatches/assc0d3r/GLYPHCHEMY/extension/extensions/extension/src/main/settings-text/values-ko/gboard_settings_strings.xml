@@ -1378,4 +1378,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">진동 테스트</string>
     <string name="gboard_patches_shift_case_selection_only_summary">텍스트를 선택했을 때만 대소문자를 전환하여 입력 중 Shift가 정상 동작합니다</string>
     <string name="gboard_patches_shift_case_selection_only_title">선택한 텍스트에만 적용</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Gemini 길게 누르기 단축키의 API 키와 프롬프트 설정</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Gemini API 키</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">탭하여 Gemini API 키 설정 또는 변경</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">저장됨 · 탭하여 변경</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Gemini API 키 붙여넣기</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">작업 1 프롬프트 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">선택하거나 편집 중인 텍스트용 프롬프트입니다. ---로 텍스트와 지시를 구분하세요.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">작업 2 프롬프트 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">클립보드나 편집 중인 텍스트로 답장을 만들 프롬프트입니다.</string>
 </resources>

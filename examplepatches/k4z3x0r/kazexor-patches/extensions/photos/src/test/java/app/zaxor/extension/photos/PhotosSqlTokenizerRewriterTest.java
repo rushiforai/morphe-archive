@@ -63,7 +63,7 @@ public class PhotosSqlTokenizerRewriterTest {
         String out = PhotosTimelineSqlRewriter.rewriteTimelineSqlQuery(sql, Collections.singleton("444222"));
         assertTrue(out.contains("burst_media.bucket_id  IS  NULL AND ((((media.canonical_media_key"));
         assertTrue(out.contains("local_media.bucket_id IN (444222)"));
-        assertTrue(out.contains("(+media.is_hidden=0 OR (media.dedup_key IN"));
+        assertTrue(out.contains("(+media.is_hidden=0 OR (EXISTS (SELECT 1 FROM local_media lm"));
     }
 
     @Test
@@ -80,7 +80,7 @@ public class PhotosSqlTokenizerRewriterTest {
 
         assertTrue(out.contains("NOT (media.owner_package_name IN('com.hidden.pkg'))"));
         assertTrue(out.contains("0=1 AND media.owner_package_name IN('com.android.systemui')"));
-        assertTrue(out.contains("burst_media.bucket_id IS NULL AND (media.dedup_key NOT IN (SELECT dedup_key FROM local_media WHERE bucket_id IN (555111,666222)"));
+        assertTrue(out.contains("burst_media.bucket_id IS NULL AND (NOT EXISTS (SELECT 1 FROM local_media lm WHERE lm.dedup_key = media.dedup_key AND lm.bucket_id IN (555111,666222)"));
         // Camera was not blocked, so camera predicate stays intact
         assertTrue(out.contains("local_media.in_camera_folder = 1"));
         assertFalse(out.contains("local_media.bucket_id NOT IN"));

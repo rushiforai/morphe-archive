@@ -158,8 +158,8 @@ class ReactionColorsTest {
 
     @Test
     fun `only a changed reaction recolors and an unread build is refused`() {
-        assertTrue(reactionRecolors("48.3.3", PINEDRAMA_ACCENT, PINEDRAMA_SAVE).isEmpty())
-        assertEquals(listOf("Save color"), reactionRecolors("48.3.3", PINEDRAMA_ACCENT, "#2D7FF9").map { it.label })
+        assertTrue(reactionRecolors("48.3.4", PINEDRAMA_ACCENT, PINEDRAMA_SAVE).isEmpty())
+        assertEquals(listOf("Save color"), reactionRecolors("48.3.4", PINEDRAMA_ACCENT, "#2D7FF9").map { it.label })
         assertTrue(reactionRecolors(null, PINEDRAMA_ACCENT, PINEDRAMA_SAVE).isEmpty())
         try {
             reactionRecolors("48.2.3", "#2D7FF9", PINEDRAMA_SAVE)

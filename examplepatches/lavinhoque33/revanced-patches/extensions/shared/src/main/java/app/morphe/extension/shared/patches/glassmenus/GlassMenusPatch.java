@@ -22,7 +22,9 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
@@ -41,6 +43,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
@@ -51,6 +54,24 @@ import app.morphe.extension.shared.utils.Utils;
 @SuppressWarnings("unused")
 public final class GlassMenusPatch {
     @Nullable private static WeakHashMap<View, Boolean> landscapePlayerSheetRoots;
+
+    /** Only an app with its own glass style registers a renderer. Each attached panel has its own lens. */
+    public interface RendererFactory {
+        @Nullable PanelRenderer create(boolean snackbar);
+    }
+
+    public interface PanelRenderer {
+        int blurRadius(int frostedRadius);
+
+        boolean draw(Canvas canvas, Rect panel, float radius, boolean roundBottom, boolean dark,
+                     int videoTint, float opacity, int alpha, float dim, Consumer<Canvas> backdrop);
+    }
+
+    @Nullable static RendererFactory rendererFactory;
+
+    public static void setRendererFactory(RendererFactory factory) {
+        rendererFactory = factory;
+    }
 
     public static boolean isPatchIncluded() {
         return false; // Modified during patching.

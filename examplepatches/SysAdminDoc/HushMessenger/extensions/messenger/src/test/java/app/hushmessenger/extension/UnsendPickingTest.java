@@ -56,6 +56,51 @@ public class UnsendPickingTest {
         }
     }
 
+    /**
+     * A 591 chat row as the search meets it: a holder whose render info holds the row's component, which holds the row
+     * model, which holds the message, four objects down, next to a tree of the holder's own objects (#429).
+     */
+    public static final class Holder {
+        final Tree tree = new Tree();
+        final Info info;
+
+        Holder(Item item) {
+            info = new Info(new Component(new RowModel(item)));
+        }
+    }
+
+    public static final class Leaf {
+        final Object a = new Object(), b = new Object(), c = new Object(), d = new Object(), e = new Object(), f = new Object();
+    }
+
+    public static final class Tree {
+        final Leaf a = new Leaf(), b = new Leaf(), c = new Leaf(), d = new Leaf(), e = new Leaf(), f = new Leaf(), g = new Leaf(), h = new Leaf();
+    }
+
+    public static final class Info {
+        final Component component;
+
+        Info(Component component) {
+            this.component = component;
+        }
+    }
+
+    public static final class Component {
+        final RowModel row;
+
+        Component(RowModel row) {
+            this.row = row;
+        }
+    }
+
+    public static final class RowModel {
+        final Item message;
+
+        RowModel(Item message) {
+            this.message = message;
+        }
+    }
+
     /** A date line between messages, with no message of its own. */
     public static final class Divider {
         final String label = "Today";
@@ -222,6 +267,18 @@ public class UnsendPickingTest {
         assertTrue(Settings.hookErrors.isEmpty());
     }
 
+    /** 0.35.0 looked three objects into each row, and 591's rows keep their message four down: "No messages to select" (#429). */
+    @Test public void selectAllReachesMessagesKeptFourObjectsDownLike591sRows() {
+        on();
+        Activity activity = showing(new Holder(a), new Divider(), new Holder(b), new Holder(c));
+        messengerPicks(b, true);
+        TextView chip = chip(activity);
+        chip.performClick();
+        assertEquals(Arrays.asList("a+", "b+", "c+"), calls);
+        says("Unselect all", chip);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
     @Test public void untickingOneAfterSelectAllPutsSelectAllBack() {
         on();
         Activity activity = showing(new Row(a), new Row(b), new Row(c));
@@ -258,6 +315,10 @@ public class UnsendPickingTest {
         assertTrue(calls.isEmpty());
         assertEquals("No messages to select", ShadowToast.getTextOfLatestToast());
         says("Select all", chip);
+        String missed = Settings.hookErrors.get(UnsendMore.KEY);
+        assertTrue("where the search stopped goes to the settings row and Report a problem: " + missed,
+            missed.startsWith("Select all found no messages next to " + Item.class.getName() + ": 1 list(s); "));
+        assertTrue(missed, missed.substring(0, missed.lastIndexOf('|')).length() <= Settings.MAX_SEARCH_NOTE);
     }
 
     @Test public void leavingTheChatTakesTheChip() {

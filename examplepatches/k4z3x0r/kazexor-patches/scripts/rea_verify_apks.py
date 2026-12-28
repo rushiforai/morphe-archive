@@ -23,7 +23,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from repo_paths import ROOT, BASELINE, exclusions
+from anchor_coverage import check, digest
 
 
 def active_baselines() -> List[Dict[str, Any]]:
@@ -36,6 +37,11 @@ def active_baselines() -> List[Dict[str, Any]]:
             "id": app["id"], "slug": app["slug"], "appName": app["appName"],
             "apkRelPath": f"apks/{app['slug']}/base.apk",
             "expectedPackage": app["packageName"],
+            "expectedSha256": app['activeBaseline']['baseApkSha256'],
+            "expectedSplits": app['activeBaseline'].get('splitSha256') or (
+                {'split_executorch.apk': app['activeBaseline']['executorchSha256']}
+                if 'executorchSha256' in app['activeBaseline'] else None),
+            "expectedSplitCount": app['activeBaseline']['splitCount'],
             "expectedVersionName": app["activeBaseline"]["versionName"],
             "expectedVersionCode": app["activeBaseline"]["versionCode"],
         }
@@ -221,8 +227,8 @@ def inspect_apk_zip(apk_path: pathlib.Path) -> Dict[str, Any]:
     }
 
 
-def verify_one(spec: Dict[str, Any], aapt2: str, apksigner: Optional[str]) -> Dict[str, Any]:
-    apk_path = ROOT / spec["apkRelPath"]
+def verify_one(spec: Dict[str, Any], aapt2: str, apksigner: Optional[str], root=ROOT) -> Dict[str, Any]:
+    apk_path = root / spec["apkRelPath"]
     app_dir = apk_path.parent
     issues: List[str] = []
     warnings: List[str] = []
@@ -254,7 +260,7 @@ def verify_one(spec: Dict[str, Any], aapt2: str, apksigner: Optional[str]) -> Di
         s_zip = inspect_apk_zip(f)
         splits.append({
             "fileName": f.name,
-            "relPath": f.relative_to(ROOT).as_posix(),
+            "relPath": f.relative_to(root).as_posix(),
             "sizeBytes": f.stat().st_size,
             "sha256": sha256_file(f),
             "dexCount": s_zip["dexCount"],
@@ -272,7 +278,7 @@ def verify_one(spec: Dict[str, Any], aapt2: str, apksigner: Optional[str]) -> Di
     for sp in splits:
         all_abis.update(sp["abis"])
         total_dex_count += sp["dexCount"]
-        sp_path = ROOT / sp["relPath"]
+        sp_path = root / sp["relPath"]
         sp_z = inspect_apk_zip(sp_path)
         for abi, libs in sp_z["nativeLibs"].items():
             all_native_libs.setdefault(abi, [])
@@ -295,7 +301,13 @@ def verify_one(spec: Dict[str, Any], aapt2: str, apksigner: Optional[str]) -> Di
         issues.append(f"versionName mismatch: expected {spec['expectedVersionName']}, got {badging['versionName']}")
     if spec["expectedVersionCode"] is not None and badging["versionCode"] != spec["expectedVersionCode"]:
         issues.append(f"versionCode mismatch: expected {spec['expectedVersionCode']}, got {badging['versionCode']}")
-    if sig_info["verified"] is False:
+    if base_sha256 != spec.get('expectedSha256', base_sha256):
+        issues.append('Stock base SHA-256 mismatch')
+    if len(splits) != spec.get('expectedSplitCount', len(splits)) or any(not s['zipOk'] for s in splits):
+        issues.append('Missing, extra or corrupt split APK')
+    if spec.get('expectedSplits') is not None and spec['expectedSplits'] != {s['fileName']: s['sha256'] for s in splits}:
+        issues.append('Stock split hash mismatch')
+    if sig_info["verified"] is not True:
         issues.append(f"APK signature verification failed: {sig_info['error']}")
 
     return {
@@ -336,11 +348,59 @@ def verify_one(spec: Dict[str, Any], aapt2: str, apksigner: Optional[str]) -> Di
     }
 
 
+def verify_coverage(app, pipeline, mode, mpp_sha, dexdump, aapt2, root=ROOT):
+    stem = f"{app['slug']}-{mode}"
+    reports = pipeline / 'reports'
+    summary = json.loads((reports / f'{stem}-summary.json').read_bytes())
+    apk = pipeline / 'outputs' / f'{stem}-patched.apk'
+    report = reports / f'{stem}-morphe.json'
+    log = reports / f'{stem}.log'
+    baseline = app['activeBaseline']
+    expected = {'slug': app['slug'], 'packageName': app['packageName'], 'status': 'PASS',
+                'mode': mode, 'targetVersion': baseline['versionName'], 'validateFlag': True,
+                'stockBaseSha256': baseline['baseApkSha256'], 'mppSha256': mpp_sha,
+                'morpheReportSha256': digest(report), 'logSha256': digest(log)}
+    for key, value in expected.items():
+        if summary.get(key) != value:
+            raise ValueError(f'Stale or failed pipeline evidence: {key}')
+    splits = {p.name: digest(p) for p in (root / 'apks' / app['slug']).glob('split_*.apk')}
+    if not log.stat().st_size or summary.get('anchorCoverage', {}).get('status') != 'PASS':
+        raise ValueError('Missing successful pipeline coverage or log')
+    if summary.get('stockSplitSha256') != splits:
+        raise ValueError('Pipeline stock split hash mismatch')
+    info = run_aapt2_badging(aapt2, apk)
+    if not info['aapt2Ok'] or (info['versionName'], info['versionCode']) != (baseline['versionName'], baseline['versionCode']):
+        raise ValueError('Patched APK version mismatch')
+    if info['packageName'] != summary.get('outputPackage'):
+        raise ValueError('Output package differs from pipeline')
+    if mode == 'standard' and info['packageName'] != app['packageName']:
+        raise ValueError('Patched APK package mismatch')
+    if mode == 'clone' and (not info['packageName'] or info['packageName'] == app['packageName']):
+        raise ValueError('Clone package unchanged')
+    result = check(app, apk, json.loads(report.read_bytes()), dexdump, log=log.read_text(encoding='utf8'))
+    if result['contractSha256'] != summary['anchorCoverage'].get('contractSha256'):
+        raise ValueError('Anchor contract changed since patching')
+    if result['outputSha256'] != summary.get('outputSha256'):
+        raise ValueError('Patched APK hash mismatch')
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify active baseline stock APKs and emit APK_INVENTORY.json")
     parser.add_argument("--out", default="rea/APK_INVENTORY.json", help="Output JSON path")
+    parser.add_argument('--stock-root', type=pathlib.Path, default=ROOT, help='Directory containing apks/<slug>/base.apk')
     parser.add_argument("--workers", type=int, default=6, help="Parallel worker threads")
+    parser.add_argument('--pipeline', type=pathlib.Path, help='Recheck Omega outputs and anchor coverage')
+    parser.add_argument('--mpp', type=pathlib.Path)
+    parser.add_argument('--mode', choices=('standard', 'clone'), default='standard')
+    parser.add_argument('--exclude-packages', type=exclusions, default=set())
     args = parser.parse_args()
+    if args.stock_root.resolve() != ROOT and (ROOT / args.out).resolve() == ROOT / 'rea/APK_INVENTORY.json':
+        parser.error('External stock inputs require a separate --out')
+    if args.pipeline and (not args.mpp or not args.mpp.is_file() or not args.mpp.stat().st_size):
+        parser.error('--pipeline requires a non-empty --mpp')
+    if (args.exclude_packages or args.pipeline) and (ROOT / args.out).resolve() == ROOT / 'rea/APK_INVENTORY.json':
+        parser.error('Supply a separate --out for scoped or pipeline verification')
 
     aapt2 = find_sdk_tool("aapt2")
     apksigner = find_sdk_tool("apksigner")
@@ -349,12 +409,30 @@ def main() -> int:
         return 2
 
     results: List[Dict[str, Any]] = []
-    baselines = active_baselines()
+    baselines = [a for a in active_baselines() if a['expectedPackage'] not in args.exclude_packages]
+    if not baselines:
+        parser.error('Empty app scope')
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futs = {pool.submit(verify_one, spec, aapt2, apksigner): spec["id"] for spec in baselines}
+        futs = {pool.submit(verify_one, spec, aapt2, apksigner, args.stock_root.resolve()): spec["id"] for spec in baselines}
         for fut in as_completed(futs):
             results.append(fut.result())
 
+    if args.pipeline:
+        apps = {a['slug']: a for a in json.loads(BASELINE.read_bytes())['apps']}
+        mpp_sha = digest(args.mpp)
+        for row in results:
+            app = apps[row['slug']]
+            try:
+                if row.get('sha256') != app['activeBaseline']['baseApkSha256'] or row.get('signature', {}).get('verified') is not True:
+                    raise ValueError('Missing or unverified stock APK')
+                coverage = verify_coverage(app, args.pipeline, args.mode, mpp_sha, find_sdk_tool('dexdump'), aapt2, args.stock_root.resolve())
+                row['anchorCoverage'] = coverage
+                row['issues'].extend(coverage['errors'])
+            except (OSError, ValueError, TypeError, KeyError, zipfile.BadZipFile) as exc:
+                row['anchorCoverage'] = {'status': 'FAIL', 'errors': [str(exc)]}
+                row['issues'].append(str(exc))
+            if row['issues']:
+                row['status'] = 'FAIL'
     results.sort(key=lambda r: r["id"])
     passed = sum(1 for r in results if r["status"] == "PASS")
     failed = len(results) - passed
@@ -382,13 +460,13 @@ def main() -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    print(f"Verified {len(results)}/{len(baselines)} baseline APKs: {passed} PASS, {failed} FAIL -> {out_path.relative_to(ROOT)}")
+    print(f"Verified {len(results)}/{len(baselines)} baseline APKs: {passed} PASS, {failed} FAIL -> {out_path}")
     for r in results:
         sig_short = (r.get("signature", {}).get("signers") or [{}])[0].get("sha256", "none")
         sig_short = sig_short[:12] if sig_short else "none"
         print(
-            f"  [{r['status']}] {r['id']:2d}. {r['appName']:15s} | {r.get('packageName','-'):38s} | "
-            f"v={r.get('versionName','-'):22s} ({r.get('versionCode')}) | "
+            f"  [{r['status']}] {r['id']:2d}. {r['appName']:15s} | {str(r.get('packageName') or '-'):38s} | "
+            f"v={str(r.get('versionName') or '-'):22s} ({r.get('versionCode')}) | "
             f"dex={r.get('totalDexCount',0):2d} | splits={r.get('splitCount',0)} | "
             f"sha256={r.get('sha256','')[:12]} | cert={sig_short}"
         )

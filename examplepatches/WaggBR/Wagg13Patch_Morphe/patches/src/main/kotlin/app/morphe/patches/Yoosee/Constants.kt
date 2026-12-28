@@ -5,9 +5,9 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
 
-// Yoosee 6.47.1 (versionCode 6464), bundle split (base + config.*), instalado via .xapk da APKPure.
+// Yoosee 6.48.1 (versionCode 64741), bundle split (.apkm APKMirror: base + config.*).
 // Os pacotes do app (com.jwkj.*, com.gwell.GWAdSDK.*) mantêm os nomes de classe, mas as classes
-// de "ligação" entre eles (il.*, hl.*, gl.a, wm.b) são ofuscadas pelo R8: os patches ficam presos
+// de "ligação" entre eles (jl.*, il.*, np.*) são ofuscadas pelo R8: os patches ficam presos
 // a esta versão exata.
 internal val YOOSEE_COMPATIBILITY = Compatibility(
     name = "Yoosee",
@@ -16,8 +16,8 @@ internal val YOOSEE_COMPATIBILITY = Compatibility(
     appIconColor = 0x3090F0,
     targets = listOf(
         AppTarget(
-            version = "6.47.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 6464),
+            version = "6.48.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 64741),
         ),
     ),
 )

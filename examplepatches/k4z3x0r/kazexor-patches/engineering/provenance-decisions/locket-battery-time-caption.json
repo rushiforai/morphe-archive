@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Battery Time Caption",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Feature idea from public feature comparison; implemented independently."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own analysis of the 688 time caption formatter.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-27",
+    "device": "none attached",
+    "result": "Hook shape checked by unit test and applied by the patcher.",
+    "not_checked": "On-device behaviour."
+  }
+}

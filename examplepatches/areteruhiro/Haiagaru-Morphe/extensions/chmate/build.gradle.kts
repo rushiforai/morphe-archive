@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+    implementation("io.realm:realm-android-library:10.19.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.activity:activity-compose:1.10.1")

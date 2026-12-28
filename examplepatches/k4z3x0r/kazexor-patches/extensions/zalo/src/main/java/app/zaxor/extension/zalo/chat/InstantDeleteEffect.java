@@ -141,6 +141,17 @@ public final class InstantDeleteEffect {
         }
     }
 
+    /** Plays the same dust over a row that was just marked as recalled. */
+    static void dustRecalledRow(View row) {
+        try {
+            if (!(row.getParent() instanceof ViewGroup) || !isThanosEffectEnabled(row.getContext())) return;
+            if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return;
+            spawnDustOnOverlay((ViewGroup) row.getParent(), row);
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.INSTANT_DELETE_EFFECT, TAG, "dustRecalledRow failed", failure);
+        }
+    }
+
     private static ViewGroup findChatListView(Object presenter) {
         try {
             Object chatView = null;

@@ -229,7 +229,7 @@ public final class TwitchSettingsUi {
         proxyCard.addView(cardDivider(ctx));
         final TextView[] serverValueHolder = new TextView[1];
         proxyCard.addView(actionRow(ctx, TwitchI18n.t(TwitchI18n.OPT_SERVER_URL),
-                TwitchI18n.t(TwitchI18n.OPT_SERVER_URL_DESC), TwitchSettings.getServerUrl(),
+                TwitchI18n.t(TwitchI18n.OPT_SERVER_URL_DESC), serverDisplay(),
                 serverValueHolder, new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -237,7 +237,7 @@ public final class TwitchSettingsUi {
                             @Override
                             public void run() {
                                 if (serverValueHolder[0] != null) {
-                                    serverValueHolder[0].setText(TwitchSettings.getServerUrl());
+                                    serverValueHolder[0].setText(serverDisplay());
                                 }
                                 updateStatusViews(ctx, statusViews);
                                 TwitchTurboProxy.checkHealthAsync(new TwitchTurboProxy.HealthCallback() {
@@ -610,6 +610,8 @@ public final class TwitchSettingsUi {
         int ttvStatus = TwitchTurboProxy.getTtvStatus();
         String serverUrl = TwitchSettings.getServerUrl();
 
+        boolean localSwap = TwitchSettings.isLocalAdSwap();
+
         int color;
         String text;
         if (!enabled) {
@@ -621,6 +623,9 @@ public final class TwitchSettingsUi {
         } else if (route == TwitchTurboProxy.ROUTE_DIRECT) {
             color = COLOR_ERROR;
             text = TwitchI18n.t(TwitchI18n.STATUS_DIRECT);
+        } else if (route == TwitchTurboProxy.ROUTE_LOCAL_AD_SWAP || localSwap) {
+            color = COLOR_ACTIVE;
+            text = TwitchI18n.t(TwitchI18n.STATUS_LOCAL);
         } else if (status == TwitchTurboProxy.STATUS_ACTIVE) {
             color = COLOR_ACTIVE;
             text = TwitchI18n.t(TwitchI18n.STATUS_ACTIVE);
@@ -648,13 +653,15 @@ public final class TwitchSettingsUi {
         views.statusBadge.setTextColor(color);
 
         if (!enabled) {
-            views.hostLabel.setText(serverUrl);
+            views.hostLabel.setText(serverDisplay());
         } else if (route == TwitchTurboProxy.ROUTE_TTV_FALLBACK) {
             String endpoint = TwitchTurboProxy.getTtvEndpoint();
             if (endpoint == null || endpoint.isEmpty()) endpoint = TwitchI18n.t(TwitchI18n.ROUTE_TTV);
             views.hostLabel.setText(endpoint);
         } else if (route == TwitchTurboProxy.ROUTE_DIRECT) {
             views.hostLabel.setText(TwitchI18n.t(TwitchI18n.ROUTE_DIRECT));
+        } else if (route == TwitchTurboProxy.ROUTE_LOCAL_AD_SWAP || localSwap) {
+            views.hostLabel.setText(TwitchI18n.t(TwitchI18n.ROUTE_LOCAL));
         } else {
             views.hostLabel.setText(serverUrl);
         }
@@ -680,7 +687,16 @@ public final class TwitchSettingsUi {
         views.fallbackValue.setText(String.valueOf(TwitchTurboProxy.getFallbackCount()));
     }
 
+    /** Server URL shown in the settings row; empty means the built-in on-device ad swap. */
+    private static String serverDisplay() {
+        String url = TwitchSettings.getServerUrl();
+        return url == null || url.isEmpty() ? TwitchI18n.t(TwitchI18n.ROUTE_LOCAL) : url;
+    }
+
     public static String primaryShortStatus() {
+        if (TwitchSettings.isLocalAdSwap()) {
+            return TwitchI18n.t(TwitchI18n.SHORT_LOCAL);
+        }
         int status = TwitchTurboProxy.getHealthStatus();
         if (status == TwitchTurboProxy.STATUS_ACTIVE) {
             return TwitchI18n.t(TwitchI18n.SHORT_OK);
@@ -728,6 +744,9 @@ public final class TwitchSettingsUi {
             endpoint = TwitchTurboProxy.getTtvEndpoint();
         } else if (route == TwitchTurboProxy.ROUTE_DIRECT) {
             sb.append(TwitchI18n.t(TwitchI18n.STATUS_DIRECT));
+        } else if (route == TwitchTurboProxy.ROUTE_LOCAL_AD_SWAP || TwitchSettings.isLocalAdSwap()) {
+            sb.append(TwitchI18n.t(TwitchI18n.STATUS_LOCAL));
+            endpoint = TwitchI18n.t(TwitchI18n.ROUTE_LOCAL);
         } else {
             int status = TwitchTurboProxy.getHealthStatus();
             if (status == TwitchTurboProxy.STATUS_ACTIVE) {
@@ -1017,7 +1036,9 @@ public final class TwitchSettingsUi {
         box.addView(errorView);
 
         TextView resetChip = new TextView(activity);
-        resetChip.setText(TwitchI18n.t(TwitchI18n.DIALOG_BTN_RESET) + ": " + TwitchSettings.getDefaultServerUrl());
+        String defaultServer = TwitchSettings.getDefaultServerUrl();
+        resetChip.setText(TwitchI18n.t(TwitchI18n.DIALOG_BTN_RESET) + ": "
+                + (defaultServer.isEmpty() ? TwitchI18n.t(TwitchI18n.ROUTE_LOCAL) : defaultServer));
         resetChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         resetChip.setTextColor(0xFFC4B5FD);
         resetChip.setBackground(pillDrawable(activity, ACCENT_VIOLET_SOFT, BORDER_ACCENT, 10));
@@ -1068,7 +1089,7 @@ public final class TwitchSettingsUi {
             @Override
             public void onClick(View v) {
                 String candidate = TwitchSettings.normalizeServer(input.getText().toString());
-                if (!TwitchTurboProxy.isValidServerUrl(candidate)) {
+                if (!candidate.isEmpty() && !TwitchTurboProxy.isValidServerUrl(candidate)) {
                     errorView.setText(TwitchI18n.t(TwitchI18n.DIALOG_SERVER_INVALID));
                     errorView.setVisibility(View.VISIBLE);
                     return;

@@ -1381,4 +1381,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">Tester la vibration</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Changer la casse uniquement quand le texte est sélectionné pour garder Shift normal en saisie</string>
     <string name="gboard_patches_shift_case_selection_only_title">Uniquement pour le texte sélectionné</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Définir la clé API et les invites des raccourcis d\'appui long Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Clé API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Touchez pour définir ou modifier la clé API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Enregistrée · touchez pour modifier</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Collez votre clé API Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Invite action 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Invite pour le texte sélectionné ou modifié. Utilisez --- pour séparer le texte de l\'instruction.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Invite action 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Invite pour une réponse depuis le presse-papiers ou le texte modifié.</string>
 </resources>

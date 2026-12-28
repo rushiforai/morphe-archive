@@ -3,10 +3,11 @@
 import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV, def, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
+import { PARTS } from "../parts.js";
+import { SCN_HOLD, scen, part7, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
-import { pageRows, toast7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, chips7, search7, pb7, player7 } from "./kit-more.js";
+import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
+import { ico7, top7, row7, big7, chips7, sb7, search7, pb7, player7, next7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { ghostIco7 } from "./playback.js";
 
@@ -14,7 +15,7 @@ import { ghostIco7 } from "./playback.js";
 // A video in Ghost mode sends no watch-time or history stats (shouldBlockStats); on screen that is the player button's
 // filled ghost, the top bar toggle drawn full strength (72 % while off), and the video missing from History later.
 const ghTop7 = (active, mark = false) => top7("YouTube", ["cast", "ghost", "bell", "search"]).replace(ico7("ghost"), `<span class="gt7${mark ? " new7" : ""}" style="display:grid;opacity:${active ? 1 : .72}">${ghostIco7(active)}</span>`);
-const ghWatch7 = (active, title = "Building a tiny cabin") => pageRows(player7(3, `<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center"><span class="gb7" style="display:grid">${ghostIco7(active, 9)}</span>${pb7("full", 8)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:12%;background:#f03"></i>`) + `<b style="font-size:7px">${title}</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
+const ghWatch7 = (active, title = "Building a tiny cabin") => pageRows(player7(3, `<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center"><span class="gb7" style="display:grid">${ghostIco7(active, 9)}</span>${pb7("full", 8)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:12%;background:#f03"></i>`) + `<b style="font-size:7px">${title}</b>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats"));
 // a page slides in over the phone (a video opened, History opened)
 const ghGo = (dev, html, cls = "gp7") => { dev.insertAdjacentHTML("beforeend", `<div class="${cls}" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${html}</div>`); return dev.querySelector("." + cls); };
 const ghTap = (dev, f, el, t, then) => { at(t, () => { const [x, y] = midOf(dev, el()); fingerTo(f, x, y); }); at(t + 350, () => tapF(f)); at(t + 500, () => { f.classList.remove("show"); then(); }); };
@@ -69,7 +70,7 @@ scen("ghost", "ghost_play_auto_search", (box, on) => {
 SCN_HOLD.morphe_ghost_play_auto_shorts = 3200;
 scen("ghost", "ghost_play_auto_shorts", (box, on) => {
   situation("Watching a Short, then opening History");
-  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;left:5px;right:22px;bottom:12px;font-size:6.5px;color:#fff"><b>@pocketscience</b><div>Why ice is slippery #shorts</div></div><div style="position:absolute;right:4px;bottom:14px;display:grid;gap:6px">${ico7("like", 9)}${ico7("chat", 9)}${ico7("share", 9)}</div><i class="spr7" style="position:absolute;left:0;bottom:2px;height:1.5px;width:0;background:#fff;transition:width 1.2s linear"></i>`);
+  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;left:5px;right:22px;bottom:12px;font-size:6.5px;color:#fff"><b>@pocketscience</b><div>Why ice is slippery #shorts</div></div><div style="position:absolute;right:4px;bottom:14px;display:grid;gap:6px">${sb7("like", 9)}${part7(PARTS.short.comment, ico7("chat", 9))}${sb7("share", 9)}</div><i class="spr7" style="position:absolute;left:0;bottom:2px;height:1.5px;width:0;background:#fff;transition:width 1.2s linear"></i>`);
   const dev = box.querySelector(".dev");
   at(100, () => { dev.querySelector(".spr7").style.width = "90%"; });
   const shortRow = `<div class="sh8${on ? "" : " new7"}" style="display:flex;gap:4px;align-items:center"><div style="width:13px;height:22px;border-radius:2px;background:${ART[5]};flex:none"></div><div style="font-size:6.5px">Why ice is slippery #shorts<div style="font-size:5.5px;color:#aaa">Shorts · Pocket Science</div></div></div>`;
@@ -91,7 +92,7 @@ scen("ghost", "ghost_play_external_links", (box, v) => {
   if (mode !== "ASK") { ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => open(mode === "GHOST")); return ""; }
   const choice = (cls, ic, t, h, ghost) => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:6px;background:${ghost ? "rgba(25,198,196,.2)" : "rgba(255,255,255,.07)"};${ghost ? "box-shadow:inset 0 0 0 1px rgba(25,198,196,.52)" : ""}"><span style="width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:${ghost ? "#19c6c4" : "rgba(255,255,255,.11)"};flex:none">${ic}</span><div style="min-width:0;display:grid;gap:1px"><b style="font-size:6px;line-height:1.2">${t}</b><span style="font-size:5px;color:#aaa;line-height:1.2">${h}</span></div></div>`;
   ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => {
-    dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;animation:ghostin .25s var(--ease)"></div><div class="sh7 new7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;color:#fff;z-index:5;animation:sheetup .25s var(--ease)"><div style="display:flex;gap:4px;align-items:center"><div style="width:28px;height:16px;border-radius:3px;background:${ART[3]};flex:none"></div><div style="min-width:0"><b style="font-size:6.5px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</div></div></div>${choice("cg7", ghostIco7(true, 8).replace(/#fff|currentColor/g, "#000"), "Open in Ghost mode", "Does not affect watch history or recommendations", true)}${choice("cn7", ico7("play", 7), "Open normally", "Saved to your watch history as usual", false)}<div class="rm7" style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span class="cb7" style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;display:grid;place-items:center;font-size:6px;line-height:1"></span>Remember my choice</div></div>`);
+    dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;animation:ghostin .25s var(--ease)"></div><div class="sh7 new7" data-part="" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;color:#fff;z-index:5;animation:sheetup .25s var(--ease)"><div style="display:flex;gap:4px;align-items:center"><div style="width:28px;height:16px;border-radius:3px;background:${ART[3]};flex:none"></div><div style="min-width:0"><b style="font-size:6.5px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</div></div></div>${choice("cg7", ghostIco7(true, 8).replace(/#fff|currentColor/g, "#000"), "Open in Ghost mode", "Does not affect watch history or recommendations", true)}${choice("cn7", ico7("play", 7), "Open normally", "Saved to your watch history as usual", false)}<div class="rm7" style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span class="cb7" style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;display:grid;place-items:center;font-size:6px;line-height:1"></span>Remember my choice</div></div>`);
   });
   ghTap(dev, f, () => dev.querySelector(".cb7"), 1500, () => { const c = dev.querySelector(".cb7"); c.style.background = "#19c6c4"; c.style.borderColor = "#19c6c4"; c.textContent = "✓"; });
   ghTap(dev, f, () => dev.querySelector(".cg7"), 2300, () => { dev.querySelectorAll(".shs7,.sh7").forEach(e => e.remove()); open(true); toast7(dev, "Saved. You can change this in the Ghost mode settings", "86%"); });
@@ -269,10 +270,10 @@ function holdg7(box, c) {
     // the fan as RadialLayout lays it out: the places spread over 70, 115, 145 or 170 degrees (2 to 5 places) above the
     // press, 104 dp out where there is room (a low player: 0.34 of its height, items smaller with it, at least 0.75),
     // items 44 dp across, 54 dp for the one the finger points at; the centre moves down from an edge so all fit
-    const SPREAD = [0, 0, 70, 115, 145, 170][acts.length] * Math.PI / 180, R = Math.min(104 * HG_PX, .34 * H), k = Math.max(.75, R / (104 * HG_PX));
+    const SPREAD = [0, 0, 70, 115, 145, 170, 190][acts.length] * Math.PI / 180, R = Math.min(104 * HG_PX, .34 * H), k = Math.max(.75, R / (104 * HG_PX));
     const ir = 22 * HG_PX * k * 1.6, cx = x0, cy = Math.max(y0 - 18, R + ir + 6 * HG_PX); // (items drawn 1.6x: the phone is drawn small)
     const ang = i => acts.length === 1 ? -Math.PI / 2 : -Math.PI / 2 + SPREAD * (i / (acts.length - 1) - .5);
-    at(950 + L, () => { pill(""); dev.insertAdjacentHTML("beforeend", `<div class="hl7 new7" style="position:absolute;inset:0;z-index:3">${ACTS.map(([ic], i) => `<span class="hla7" style="position:absolute;left:${(cx + R * Math.cos(ang(i)) - ir).toFixed(1)}px;top:${(cy + R * Math.sin(ang(i)) - ir).toFixed(1)}px;width:${(2 * ir).toFixed(1)}px;height:${(2 * ir).toFixed(1)}px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;transition:scale .2s,background .2s;animation:ghostin .2s">${ico7(ic, Math.round(ir * 1.1))}</span>`).join("")}</div>`); });
+    at(950 + L, () => { pill(""); dev.insertAdjacentHTML("beforeend", `<div class="hl7 new7" style="position:absolute;inset:0;z-index:3">${ACTS.map(([ic], i) => `<span class="hla7" data-part="" style="position:absolute;left:${(cx + R * Math.cos(ang(i)) - ir).toFixed(1)}px;top:${(cy + R * Math.sin(ang(i)) - ir).toFixed(1)}px;width:${(2 * ir).toFixed(1)}px;height:${(2 * ir).toFixed(1)}px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;transition:scale .2s,background .2s;animation:ghostin .2s">${ico7(ic, Math.round(ir * 1.1))}</span>`).join("")}</div>`); });
     // pointing at a place: it grows (27 / 22) and lights up, its caption beside it, outward from the centre (drawCaption)
     at(1300 + L, () => { const a = dev.querySelectorAll(".hla7")[pick]; const [x, y] = midOf(dev, a); fingerTo(f, x, y, 300); a.style.scale = String(27 / 22); a.style.background = "#f1f1f1"; a.querySelector("svg").style.fill = "#0f0f0f"; });
     // its caption once the finger is on it: beside the place, clear of every place and of the hand (Max, Dec 9: "the top
@@ -323,7 +324,7 @@ function holdg7(box, c) {
 // Loop video says "Loop video is on" ("Stop looping" and "off" while a loop is on); Save frame flashes and says where
 // the picture went (VideoFrameSaver, Pictures/YouTube); Save to Watch later and Copy link at current time say so in a
 // snackbar (SaveToWatchLaterPatch, CopyVideoLinkButton with the time).
-const HG_ACT = { SCREEN_LOCK: ["lock", "Lock screen"], LOOP: ["loop", "Loop video"], SCREENSHOT: ["image", "Save frame"], WATCH_LATER: ["clock", "Save to Watch later"], TIMESTAMP_URL: ["link", "Copy link at current time"] };
+const HG_ACT = { SCREEN_LOCK: ["lock", "Lock screen"], LOOP: ["loop", "Loop video"], SCREENSHOT: ["image", "Save frame"], WATCH_LATER: ["clock", "Save to Watch later"], TIMESTAMP_URL: ["link", "Copy link at current time"], TRANSCRIPT_SEARCH: ["trsearch", "Search transcript"] };
 const HG_SLOTS = ["SCREEN_LOCK", "LOOP", "SCREENSHOT", "WATCH_LATER", "TIMESTAMP_URL"]; // Action 1 to 5 by default (Settings.java)
 const hgActs = () => HG_SLOTS.map((d, i) => V(`morphe_hold_gesture_launcher_slot_${i + 1}`) || d);
 const hgLabel = a => a === "LOOP" && V("morphe_loop_video") ? "Stop looping" : (HG_ACT[a] || HG_ACT.LOOP)[1];
@@ -337,6 +338,7 @@ function hgRun(dev, a, L = 0) {
     at(2000 + L, () => { dev.insertAdjacentHTML("beforeend", `<i class="fl7" style="position:absolute;inset:0;background:#fff;opacity:.7;z-index:4;transition:opacity .28s linear"></i>`); const fl = dev.querySelector(".fl7"); void fl.offsetWidth; fl.style.opacity = 0; });
     at(2400 + L, () => snack("Frame saved to Pictures/YouTube"));
   } else if (a === "LOOP") at(2200 + L, () => snack(V("morphe_loop_video") ? "Loop video is off" : "Loop video is on"));
+  else if (a === "TRANSCRIPT_SEARCH") at(2200 + L, () => sheet7(dev, `<b>Search transcript</b><div style="height:12px;border-radius:4px;background:#333;font-size:6px;line-height:12px;padding:0 4px;color:#aaa">Search spoken words</div>`));
   else if (a === "WATCH_LATER") at(2300 + L, () => snack("Video successfully saved in watch later playlist"));
   else at(2200 + L, () => snack("Link with timestamp copied to clipboard"));
 }
@@ -411,7 +413,7 @@ scen("player", "video_bookmarks_library_button", (box, on) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { ghTap };
+export { ghTap, holdg7, HG_ACT, hgNow };
 expose({ ghTop7: () => ghTop7, ghWatch7: () => ghWatch7, ghGo: () => ghGo, ghTap: () => ghTap,
   GH_ON_MSG: () => GH_ON_MSG, GH_HIST: () => GH_HIST, ghCard: () => ghCard, ghHist7: () => ghHist7,
   ghSettings7: () => ghSettings7, GH_HROW: () => GH_HROW, replay7: () => replay7, HG_PX: () => HG_PX,

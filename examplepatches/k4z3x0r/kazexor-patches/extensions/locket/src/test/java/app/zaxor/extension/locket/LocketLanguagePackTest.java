@@ -69,6 +69,23 @@ public class LocketLanguagePackTest {
         for (LocketPatchFeature.Section section : LocketPatchFeature.Section.values()) {
             expected.add(section.titleEn);
         }
+        expected.addAll(Arrays.asList("All", "Photos", "Videos", "Bookmarks", "Open History first",
+                "Use the original camera direction.",
+                "Use the original capture time.",
+                "Use the original weather location.",
+                "Keep the original upload alerts.",
+                "Leave the battery level out of captions.",
+                "Keep the original chat gestures and receipt settings.",
+                "Let the camera control the torch.",
+                "Hide the camera tools button.",
+                "Encode every imported video.",
+                "Import the motion clip when available.",
+                "Keep the original photo gestures.",
+                "Hide History search and retain bookmarks.",
+                "Open the widget with one tap.",
+                "Show all eligible widget updates.",
+                "Use the original app behavior."));
+        expected.addAll(Arrays.asList("All", "Command Studios", "Configure", "Disable all", "Enable all", "Feature Settings", "Featured", "Language", "No settings match your search.", "Pause all patches", "Presets", "Resume", "Safe Mode", "Search settings", "Studios & Flags", "Support", "Theme", "Utilities"));
         Set<String> visible = new HashSet<>();
         LocketSettings.resetAllForTests();
         try {

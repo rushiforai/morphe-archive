@@ -7,6 +7,7 @@
  *
  * Modified by lavinhoque33, 2026-12-03.
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 package app.morphe.extension.music.patches.crossfade;
 
@@ -55,6 +56,12 @@ final class FadeIntent {
             resumeUntil = 0;
             pausedByRequest = true;
         }
+    }
+
+    /** A muted pause is immediate, but still counts as a pause for the next audible resume. */
+    synchronized void onMutedPause() {
+        pauseUntil = resumeUntil = seekUntil = seekFadeUntil = 0;
+        pausedByRequest = true;
     }
 
     /** True once for the audio track pause that follows a pause request. */

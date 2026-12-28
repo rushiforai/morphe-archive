@@ -142,7 +142,7 @@ public final class GboardAddSymbolsRuntimeTest {
     public void runtimeUsesOnlyGboard1853ReflectionHandles() throws Exception {
         String source = runtimeSource();
         List<String> targetClasses = List.of(
-                "qch", "pla", "kr", "wnv", "wns", "wsw", "jiu", "jjn", "jhc",
+                "qch", "pla", "kr", "wza", "wyx", "xec", "jiu", "jjn", "jhc",
                 "gpk", "gpz", "gpm", "gpl", "gph", "aaaa", "gpf", "zmt", "gpd",
                 "ntv", "gpo", "gpn", "gpb", "gpa", "gpe", "ohx", "ohn", "ohl",
                 "jpv");
@@ -168,9 +168,9 @@ public final class GboardAddSymbolsRuntimeTest {
         Assert.assertTrue(source.contains(
                 "keyboardTypeNameField = keyboardTypeClass.getDeclaredField(\"m\")"));
         Assert.assertTrue(source.contains(
-                "immutableMapBuilderClass.getDeclaredMethod(\"l\", Map.class)"));
+                "immutableMapBuilderClass.getDeclaredMethod(\"j\", Map.class)"));
         Assert.assertTrue(source.contains(
-                "immutableMapBuilderClass.getDeclaredMethod(\"m\")"));
+                "immutableMapBuilderClass.getDeclaredMethod(\"k\")"));
         Assert.assertTrue(source.contains(
                 "\"D\", emoticonRecyclerViewClass, String.class"));
         Assert.assertFalse(source.contains(

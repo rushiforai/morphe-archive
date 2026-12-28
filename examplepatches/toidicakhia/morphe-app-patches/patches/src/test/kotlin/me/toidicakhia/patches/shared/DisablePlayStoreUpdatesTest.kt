@@ -84,7 +84,7 @@ class DisablePlayStoreUpdatesTest {
         var observedSucceeded = false
 
         thread(name = "execute-thread") {
-            session.originalVersionCode = 26122319
+            session.originalVersionCode = 26122519
             session.bytecodeSucceeded = true
             writerDone.countDown()
         }
@@ -98,7 +98,7 @@ class DisablePlayStoreUpdatesTest {
         }
         assertTrue(readerDone.await(5, TimeUnit.SECONDS))
 
-        assertEquals(26122319, observedVersion)
+        assertEquals(26122519, observedVersion)
         assertTrue(observedSucceeded)
         assertEquals(0, session.originalVersionCode)
         assertFalse(session.bytecodeSucceeded)
@@ -106,9 +106,9 @@ class DisablePlayStoreUpdatesTest {
 
     @Test
     fun `spoof smali builders embed target package and hex versionCode`() {
-        val intSmali = buildSpoofVersionCodeSmali("com.anthropic.claude", "0x18e98af")
+        val intSmali = buildSpoofVersionCodeSmali("com.anthropic.claude", "0x18e9917")
         assertTrue(intSmali.contains("""const-string v1, "com.anthropic.claude""""))
-        assertTrue(intSmali.contains("const v0, 0x18e98af"))
+        assertTrue(intSmali.contains("const v0, 0x18e9917"))
         assertTrue(intSmali.contains("iget v0, p0, Landroid/content/pm/PackageInfo;->versionCode:I"))
 
         val longSmali = buildSpoofVersionCodeLongSmali("vn.vtv.vtvgo", "0x3fb52")
@@ -162,7 +162,7 @@ class DisablePlayStoreUpdatesTest {
 
     @Test
     fun `spoof smali builders assemble into 3 registers with valid bounds and expected opcodes`() {
-        val intSmali = buildSpoofVersionCodeSmali("com.anthropic.claude", "0x18e98af")
+        val intSmali = buildSpoofVersionCodeSmali("com.anthropic.claude", "0x18e9917")
         val intInsns = assembleAndAssertRegistersInBounds("I", intSmali, registerCount = 3)
         val intOpcodes = intInsns.map { it.opcode }
         assertTrue(Opcode.IF_NEZ in intOpcodes)

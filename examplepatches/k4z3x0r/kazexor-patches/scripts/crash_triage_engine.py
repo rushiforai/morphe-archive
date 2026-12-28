@@ -84,7 +84,6 @@ EXT_APP_HINTS = {
     "app.zaxor.extension.netflix": "Netflix",
     "app.zaxor.extension.chess": "Chess.com",
     "app.zaxor.extension.tinder": "Tinder",
-    "app.zaxor.extension.capcut": "CapCut",
 }
 
 APP_HINTS = {
@@ -102,7 +101,6 @@ APP_HINTS = {
     "com.netflix.mediaclient": "Netflix",
     "com.chess": "Chess.com",
     "com.tinder": "Tinder",
-    "com.lemon.lvoverseas": "CapCut",
 }
 
 

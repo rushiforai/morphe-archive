@@ -166,7 +166,7 @@ internal object SavedAccountFingerprint : Fingerprint(
 
 /**
  * `AppSingleton.getAccountComponent(Account)` keys a ConcurrentMap by the whole Account,
- * so `(email, com.google)` and `(email, app.revanced)` would create two components that
+ * so `(email, com.google)` and `(email, app.morphe)` would create two components that
  * open the same per-email DataStore files and crash.
  */
 internal object AppSingletonGetAccountComponentFingerprint : Fingerprint(

@@ -94,6 +94,12 @@ class ShotsTest {
     @Test fun third() = shot("third", 500, 275) { f -> setContent { CarCard(sized("third"), f) {} } }
     @Test fun medium() = shot("medium", 500, 570) { f -> setContent { CarCard(sized("two_thirds"), f) {} } }
     @Test fun full() = shot("full", 500, 865) { f -> setContent { CarCard(sized("full"), f) {} } }
+    /** Portrait (1080 x 1920): one card across the bottom at its two sizes, and beside the music card; also at 240 dpi's width. */
+    private fun wide(size: String) = sized(size).apply { putBoolean("wide", true) }
+    @Test fun wideThird() = shot("wide-third", 925, 188) { f -> setContent { CarCard(wide("third"), f) {} } }
+    @Test fun wideMedium() = shot("wide-medium", 925, 275) { f -> setContent { CarCard(wide("two_thirds"), f) {} } }
+    @Test fun wideNarrow() = shot("wide-narrow", 650, 275) { f -> setContent { CarCard(wide("two_thirds"), f) {} } }
+    @Test fun pair() = shot("pair", 363, 178) { f -> setContent { CarCard(sized("third").apply { putBoolean("pair", true) }, f) {} } }
     /** The rear fog lamp on too: the beam sign must not move. */
     @Test fun mediumFog() = shot("medium-fog", 500, 570) { f -> setContent { CarCard(sized("two_thirds").apply {
         getBundle("car")!!.putIntArray("lights", intArrayOf(1, 1, 0, 0, 0, 0, 1)) }, f) {} } }

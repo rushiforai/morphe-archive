@@ -595,4 +595,102 @@ public class SaveVoiceMenuTest {
     @Test public void theRowsIdCantBeOneOfMessengers() {
         assertTrue("Messenger's own ids are small", SaveVoiceMenu.ROW_ID > 0xFFFF);
     }
+
+    /** The menu builder's cut, as 591 makes it: everything in the bar when it fits, else the first width - 1 and More. */
+    private static List<Object> bar(List<?> list, int width) {
+        return list.size() <= width ? new ArrayList<>(list) : new ArrayList<>(list.subList(0, width - 1));
+    }
+
+    private static List<?> moreSheet(List<?> list, int width) {
+        return list.size() <= width ? null : MessageActions.sheet(new ArrayList<>(list.subList(width - 1, list.size())));
+    }
+
+    private static void assertItems(List<?> got, Object... expected) {
+        assertEquals(expected.length, got.size());
+        for (int i = 0; i < expected.length; i++) assertSame("item " + i, expected[i], got.get(i));
+    }
+
+    @Test public void aVoiceMessageWhoseActionsAllFitStillGetsMoreForItsSaveRow() {
+        turnOn();
+        MessageActions.resetForTests();
+        Object reply = new Object(), forward = new Object(), delete = new Object();
+        MessageActions.hold(hold);
+        List<Object> cut = new ArrayList<>(MessageActions.arrange(List.of(reply, forward, delete), 0, 5));
+        assertItems(cut, reply, forward, delete, delete, delete);
+        int width = MessageActions.width(cut, 5);
+        assertEquals("One past the real actions, for More", 4, width);
+        assertItems(bar(cut, width), reply, forward, delete);
+        assertItems(moreSheet(cut, width));
+        // The sheet then gets the Save row as before.
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(List.of(ourRow), fake.sheetRows);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aBarThatsExactlyFullMovesOnlyItsLastActionUnderMore() {
+        turnOn();
+        MessageActions.resetForTests();
+        Object a = new Object(), b = new Object(), c = new Object(), d = new Object(), e = new Object();
+        MessageActions.hold(hold);
+        List<Object> cut = new ArrayList<>(MessageActions.arrange(List.of(a, b, c, d, e), 1, 5));
+        assertItems(cut, a, b, c, d, e, e);
+        int width = MessageActions.width(cut, 5);
+        assertEquals("The bar's own size", 5, width);
+        assertItems(bar(cut, width), a, b, c, d);
+        assertItems(moreSheet(cut, width), e);
+    }
+
+    @Test public void aShowingTranscriptKeepsMoreForCopyTranscriptToo() {
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, true).commit();
+        MessageActions.resetForTests();
+        Object reply = new Object(), forward = new Object();
+        fake.words = "see you at five";
+        MessageActions.hold(hold);
+        List<Object> cut = new ArrayList<>(MessageActions.arrange(List.of(reply, forward), 0, 4));
+        int width = MessageActions.width(cut, 4);
+        assertEquals(3, width);
+        assertItems(bar(cut, width), reply, forward);
+        assertItems(moreSheet(cut, width));
+    }
+
+    @Test public void menusWithNothingForMoreAreLeftAsMessengerMadeThem() {
+        MessageActions.resetForTests();
+        Object reply = new Object(), forward = new Object();
+        List<Object> two = List.of(reply, forward);
+        // Both switches off.
+        MessageActions.hold(hold);
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        assertEquals(5, MessageActions.width(new ArrayList<>(two), 5));
+        turnOn();
+        // Not a voice message.
+        MessageActions.hold(new Object());
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        // A transcript still being made gives Copy transcript nothing to show yet.
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, true).commit();
+        fake.heldVoice = null;
+        fake.words = "  ";
+        MessageActions.hold(hold);
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        fake.heldVoice = remote;
+        // Already more than fit: Messenger makes More itself.
+        List<Object> six = List.of(new Object(), new Object(), new Object(), new Object(), new Object(), reply);
+        MessageActions.hold(hold);
+        assertSame(six, MessageActions.arrange(six, 0, 5));
+        // No held message handed in, as when the menu is made by a build the patch didn't reach.
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        // A sheet from a menu that wasn't padded keeps its list.
+        List<Object> handed = List.of(forward, reply);
+        assertSame(handed, MessageActions.sheet(handed));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aHeldMessageThatCantBeReadLeavesTheMenuAloneAndSaysSo() {
+        turnOn();
+        MessageActions.resetForTests();
+        fake.voiceUriFails = true;
+        List<Object> two = List.of(new Object(), new Object());
+        MessageActions.hold(hold);
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        assertTrue(Settings.hookErrors.containsKey(SaveVoiceMenu.KEY));
+    }
 }

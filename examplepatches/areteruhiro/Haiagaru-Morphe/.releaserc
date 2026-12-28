@@ -123,6 +123,10 @@
             "path": "patches-bundle-pre.json"
           },
           {
+            "path": "build/optional-assets/haiagaru-storm-realm-runtime.zip",
+            "label": "任意導入: Stormバックアップ復元用Realmライブラリ（展開不要）"
+          },
+          {
             "path": "optional-assets/haiagaru-image-ng.zip",
             "label": "任意導入: 191画像判定の修正ライブラリ（展開不要）"
           },

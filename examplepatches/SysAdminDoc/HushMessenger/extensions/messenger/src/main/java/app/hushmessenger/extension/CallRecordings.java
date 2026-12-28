@@ -35,6 +35,8 @@ final class CallRecordings {
     static final String NOTIFY = "call_recording_notify";
     /** Takes Pause and Stop off the call while it records, leaving the recording notification to stop it (#341). Off to start with. */
     static final String HIDE_BUTTONS = "call_recording_hide_buttons";
+    /** Folds Pause and Stop into one small button with the time while it records, opened by a tap (#432). Off to start with. */
+    static final String FOLD_BUTTONS = "call_recording_fold_buttons";
     /** Asks Android for the screen too as a recording starts, for one video of the call (#411). Off to start with. */
     static final String VIDEO = "call_recording_video";
     /** The choices the settings row offers, in days. */
@@ -52,10 +54,22 @@ final class CallRecordings {
     /** One switch per chat, this prefix and the chat's key, so each binds like any other switch. */
     static final String CHAT_PREFIX = "call_recording_chat_";
 
-    /** What a recording is written as: a plain WAV, or Opus in an OGG for a file a tenth the size. */
+    /** What a recording is written as: a plain WAV, Opus in an OGG for a file a tenth the size, or AAC in an M4A (#432). */
     static final String FORMAT = "call_recording_format";
-    static final String WAV = "wav", OGG = "ogg";
-    static final List<String> FORMATS = Arrays.asList(WAV, OGG);
+    static final String WAV = "wav", OGG = "ogg", M4A = "m4a";
+    static final List<String> FORMATS = Arrays.asList(WAV, OGG, M4A);
+
+    /** The kilobits a second Opus, M4A and the screen video's sound take for each track (#432). */
+    static final String BITRATE = "call_recording_bitrate";
+    /** Each format's own, which is what a recording has always been. */
+    static final String AUTOMATIC = "auto";
+    /** The call comes in as speech at {@link CallMix#RATE}, where more than 64 kbps adds nothing anyone can hear. */
+    static final List<String> BITRATES = Arrays.asList(AUTOMATIC, "16", "32", "48", "64");
+    /** How big and smooth Record the screen too's video is (#432): a short side and frames a second, or Automatic. */
+    static final String VIDEO_QUALITY = "call_recording_video_quality";
+    static final List<String> VIDEO_QUALITIES = Arrays.asList(AUTOMATIC, "480_15", "720_30", "1080_30", "1080_60");
+    /** Records the screen as H.265 where the phone has an encoder for it, for smaller videos (#432). Off to start with. */
+    static final String HEVC = "call_recording_video_hevc";
 
     /** Whether the two sides of a call share one track or get one each. */
     static final String TRACKS = "call_recording_tracks";
@@ -97,8 +111,40 @@ final class CallRecordings {
      * WAV rather than a file that was never written, so this is asked before the file is named.
      */
     static VoiceMessages.Format format() {
-        return OGG.equals(formatPicked()) && CallOpus.available(channels())
-            ? VoiceMessages.Format.OGG : VoiceMessages.Format.WAV;
+        String picked = formatPicked();
+        if (OGG.equals(picked) && CallEncoder.available(CallEncoder.Codec.OPUS, channels())) return VoiceMessages.Format.OGG;
+        if (M4A.equals(picked) && CallEncoder.available(CallEncoder.Codec.AAC, channels())) return VoiceMessages.Format.M4A;
+        return VoiceMessages.Format.WAV;
+    }
+
+    /** What's written down for the screen video's quality. Anything else in the store reads as Automatic. */
+    static String videoQualityPicked() {
+        String saved = Settings.preferences == null ? null : Settings.preferences.getString(VIDEO_QUALITY, AUTOMATIC);
+        return VIDEO_QUALITIES.contains(saved) ? saved : AUTOMATIC;
+    }
+
+    /** The picked quality's short side, or 0 for Automatic. */
+    static int videoShortSide() {
+        String picked = videoQualityPicked();
+        return AUTOMATIC.equals(picked) ? 0 : Integer.parseInt(picked.substring(0, picked.indexOf('_')));
+    }
+
+    /** The picked quality's frames a second, or 30 for Automatic, which is what the video has always had. */
+    static int videoFramesPerSecond() {
+        String picked = videoQualityPicked();
+        return AUTOMATIC.equals(picked) ? 30 : Integer.parseInt(picked.substring(picked.indexOf('_') + 1));
+    }
+
+    /** What's written down for the quality. Anything else in the store reads as Automatic. */
+    static String bitratePicked() {
+        String saved = Settings.preferences == null ? null : Settings.preferences.getString(BITRATE, AUTOMATIC);
+        return BITRATES.contains(saved) ? saved : AUTOMATIC;
+    }
+
+    /** Bits a second for one track: the quality picked, or [automatic], the format's own, when that's Automatic. */
+    static int bitsPerSecond(int automatic) {
+        String picked = bitratePicked();
+        return AUTOMATIC.equals(picked) ? automatic : Integer.parseInt(picked) * 1000;
     }
 
     /** What's written down for the tracks. Anything else in the store reads as both sides together. */
@@ -117,8 +163,9 @@ final class CallRecordings {
      * changed since, so a file that was written as Opus still goes out as Opus.
      */
     static VoiceMessages.Format formatOf(String name) {
-        return name != null && name.endsWith("." + VoiceMessages.Format.OGG.extension)
-            ? VoiceMessages.Format.OGG : VoiceMessages.Format.WAV;
+        if (name != null && name.endsWith("." + VoiceMessages.Format.OGG.extension)) return VoiceMessages.Format.OGG;
+        if (name != null && name.endsWith("." + VoiceMessages.Format.M4A.extension)) return VoiceMessages.Format.M4A;
+        return VoiceMessages.Format.WAV;
     }
 
     /** The type a saved recording goes out as: a call's video, or the sound format its name ends in. */

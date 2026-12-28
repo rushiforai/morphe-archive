@@ -1,0 +1,577 @@
+{
+  "baseSha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+  "coverage": "Entry hashes, DEX indexing, resource declarations and ELF dependencies only. No runtime or native behavior inferred.",
+  "archives": {
+    "base.apk": {
+      "sha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+      "entries": 5677,
+      "dex": {
+        "classes.dex": {
+          "classes": 11980,
+          "methods": 48096,
+          "strings": 81164,
+          "call_edges": 126736,
+          "decode_errors": 0
+        },
+        "classes10.dex": {
+          "classes": 14540,
+          "methods": 55963,
+          "strings": 82831,
+          "call_edges": 177443,
+          "decode_errors": 0
+        },
+        "classes11.dex": {
+          "classes": 354,
+          "methods": 1100,
+          "strings": 8681,
+          "call_edges": 2477,
+          "decode_errors": 0
+        },
+        "classes12.dex": {
+          "classes": 740,
+          "methods": 2570,
+          "strings": 13159,
+          "call_edges": 5609,
+          "decode_errors": 0
+        },
+        "classes13.dex": {
+          "classes": 2259,
+          "methods": 9547,
+          "strings": 22699,
+          "call_edges": 26927,
+          "decode_errors": 0
+        },
+        "classes14.dex": {
+          "classes": 8846,
+          "methods": 34266,
+          "strings": 47661,
+          "call_edges": 85716,
+          "decode_errors": 0
+        },
+        "classes15.dex": {
+          "classes": 451,
+          "methods": 1379,
+          "strings": 13776,
+          "call_edges": 3973,
+          "decode_errors": 0
+        },
+        "classes16.dex": {
+          "classes": 16563,
+          "methods": 56460,
+          "strings": 70432,
+          "call_edges": 182627,
+          "decode_errors": 0
+        },
+        "classes17.dex": {
+          "classes": 15982,
+          "methods": 53489,
+          "strings": 69543,
+          "call_edges": 173519,
+          "decode_errors": 0
+        },
+        "classes2.dex": {
+          "classes": 13758,
+          "methods": 57279,
+          "strings": 66597,
+          "call_edges": 175071,
+          "decode_errors": 0
+        },
+        "classes3.dex": {
+          "classes": 15285,
+          "methods": 55136,
+          "strings": 81872,
+          "call_edges": 149655,
+          "decode_errors": 0
+        },
+        "classes4.dex": {
+          "classes": 14630,
+          "methods": 55545,
+          "strings": 72236,
+          "call_edges": 158240,
+          "decode_errors": 0
+        },
+        "classes5.dex": {
+          "classes": 16137,
+          "methods": 52375,
+          "strings": 72910,
+          "call_edges": 155162,
+          "decode_errors": 0
+        },
+        "classes6.dex": {
+          "classes": 16057,
+          "methods": 55330,
+          "strings": 61235,
+          "call_edges": 157516,
+          "decode_errors": 0
+        },
+        "classes7.dex": {
+          "classes": 11205,
+          "methods": 56553,
+          "strings": 63589,
+          "call_edges": 141764,
+          "decode_errors": 0
+        },
+        "classes8.dex": {
+          "classes": 14079,
+          "methods": 59541,
+          "strings": 71556,
+          "call_edges": 151229,
+          "decode_errors": 0
+        },
+        "classes9.dex": {
+          "classes": 4992,
+          "methods": 30292,
+          "strings": 32169,
+          "call_edges": 79451,
+          "decode_errors": 0
+        }
+      },
+      "elf": {},
+      "groups": {
+        "<root>": 78,
+        "META-INF": 216,
+        "assets": 852,
+        "com": 5,
+        "firebase": 1,
+        "google": 60,
+        "io": 15,
+        "kotlin": 8,
+        "mocks": 1,
+        "org": 169,
+        "res": 4267,
+        "schema": 5
+      },
+      "resources": {
+        "counts": {
+          "anim": 89,
+          "animator": 37,
+          "array": 53,
+          "attr": 2360,
+          "bool": 13,
+          "color": 2133,
+          "dimen": 1992,
+          "drawable": 3622,
+          "font": 21,
+          "fraction": 2,
+          "id": 4009,
+          "integer": 95,
+          "interpolator": 18,
+          "layout": 1050,
+          "menu": 12,
+          "mipmap": 3,
+          "plurals": 413,
+          "raw": 496,
+          "string": 14848,
+          "style": 3264,
+          "xml": 9
+        },
+        "declarationsSha256": "a73b9eb0aa4af2882ff6dfcfedb5116cf1b30bbb4f405106ba6b952ca769c6f5"
+      },
+      "entryIndexSha256": "16d1bd6e5a5b0c1f7c8017a7905fc76a117368944eeb5f7abf87e0b4c397c8bf"
+    },
+    "split_config.arm64_v8a.apk": {
+      "sha256": "6d267c454313cee7117048c79b85edea6a5a6bf0ef30900dcea95b1f21122ffc",
+      "entries": 14,
+      "dex": {},
+      "elf": {
+        "lib/arm64-v8a/libTMXProfiling-8.0-93-jni.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so",
+            "libz.so"
+          ],
+          "exportedJniNames": 0,
+          "sections": 4
+        },
+        "lib/arm64-v8a/liba440.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so",
+            "libstdc++.so"
+          ],
+          "exportedJniNames": 1,
+          "sections": 23
+        },
+        "lib/arm64-v8a/libandroidx.graphics.path.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 1,
+          "sections": 24
+        },
+        "lib/arm64-v8a/libbb7cbb.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so",
+            "libstdc++.so"
+          ],
+          "exportedJniNames": 1,
+          "sections": 23
+        },
+        "lib/arm64-v8a/libconscrypt_jni.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 1,
+          "sections": 28
+        },
+        "lib/arm64-v8a/libd124.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so",
+            "libstdc++.so"
+          ],
+          "exportedJniNames": 1,
+          "sections": 23
+        },
+        "lib/arm64-v8a/libdatastore_shared_counter.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 4,
+          "sections": 24
+        },
+        "lib/arm64-v8a/libembrace-native.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 1,
+          "sections": 29
+        },
+        "lib/arm64-v8a/libfp.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libandroid.so",
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 8,
+          "sections": 21
+        },
+        "lib/arm64-v8a/libimage_processing_util_jni.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libandroid.so",
+            "libc.so",
+            "libdl.so",
+            "libjnigraphics.so",
+            "liblog.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 6,
+          "sections": 25
+        },
+        "lib/arm64-v8a/libleveldb_wrapper.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libc.so",
+            "libdl.so",
+            "liblog.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 30,
+          "sections": 27
+        },
+        "lib/arm64-v8a/libsurface_util_jni.so": {
+          "arch": "AArch64",
+          "needed": [
+            "libandroid.so",
+            "libc.so",
+            "libdl.so",
+            "libm.so"
+          ],
+          "exportedJniNames": 1,
+          "sections": 22
+        }
+      },
+      "groups": {
+        "<root>": 2,
+        "lib": 12
+      },
+      "entryIndexSha256": "c42329c448f901a0043268064ad2f0fc497a219966de67c69e49ebe933b158c4"
+    },
+    "split_config.xxhdpi.apk": {
+      "sha256": "144ed6bf4ce3dbd0e98623ef37668fa9b9d238098061e4d936015609c6b215d6",
+      "entries": 880,
+      "dex": {},
+      "elf": {},
+      "groups": {
+        "<root>": 3,
+        "res": 877
+      },
+      "resources": {
+        "counts": {
+          "dimen": 1,
+          "drawable": 845,
+          "style": 1
+        },
+        "declarationsSha256": "ae1168b76e913af3e5e504d9e1f2894a7f4d2187453d892d0866f23cee6d0035"
+      },
+      "entryIndexSha256": "f81430a7d973bbbce3a02417dd0e34ac2c14a91dfa317f57b92c76ad5de99f2c"
+    }
+  },
+  "manifestComponents": {
+    "provider": 9,
+    "activity": 306,
+    "receiver": 26,
+    "service": 36,
+    "activity-alias": 5
+  },
+  "jniMethods": 433,
+  "packageEdges": [
+    {
+      "from": "com/booking/apollo",
+      "to": "com/apollographql/apollo",
+      "calls": 85616
+    },
+    {
+      "from": "com/booking/apollo",
+      "to": "java/lang",
+      "calls": 80056
+    },
+    {
+      "from": "com/google/android",
+      "to": "java/lang",
+      "calls": 40101
+    },
+    {
+      "from": "com/booking/apollo",
+      "to": "kotlin/collections",
+      "calls": 39340
+    },
+    {
+      "from": "com/booking/flights",
+      "to": "java/lang",
+      "calls": 36169
+    },
+    {
+      "from": "com/stripe/android",
+      "to": "java/lang",
+      "calls": 33685
+    },
+    {
+      "from": "com/booking/cars",
+      "to": "java/lang",
+      "calls": 26343
+    },
+    {
+      "from": "com/booking/flights",
+      "to": "androidx/compose/runtime",
+      "calls": 25007
+    },
+    {
+      "from": "com/booking/rides",
+      "to": "java/lang",
+      "calls": 17662
+    },
+    {
+      "from": "com/booking/identity",
+      "to": "java/lang",
+      "calls": 17427
+    },
+    {
+      "from": "com/google/android",
+      "to": "java/util",
+      "calls": 17347
+    },
+    {
+      "from": "com/booking/cars",
+      "to": "androidx/compose/runtime",
+      "calls": 16604
+    },
+    {
+      "from": "com/booking/attractions",
+      "to": "java/lang",
+      "calls": 16553
+    },
+    {
+      "from": "com/booking/type",
+      "to": "java/lang",
+      "calls": 15230
+    },
+    {
+      "from": "com/booking/saba",
+      "to": "java/lang",
+      "calls": 14250
+    },
+    {
+      "from": "com/booking/attractions",
+      "to": "androidx/compose/runtime",
+      "calls": 14072
+    },
+    {
+      "from": "com/stripe/android",
+      "to": "androidx/compose/runtime",
+      "calls": 13163
+    },
+    {
+      "from": "com/booking/rides",
+      "to": "androidx/compose/runtime",
+      "calls": 12053
+    },
+    {
+      "from": "com/booking/apollo",
+      "to": "kotlin/jvm/internal",
+      "calls": 11675
+    },
+    {
+      "from": "com/booking/payment",
+      "to": "java/lang",
+      "calls": 11588
+    },
+    {
+      "from": "com/booking/identity",
+      "to": "androidx/compose/runtime",
+      "calls": 11062
+    },
+    {
+      "from": "com/booking/type",
+      "to": "com/apollographql/apollo",
+      "calls": 10911
+    },
+    {
+      "from": "com/booking/bui",
+      "to": "java/lang",
+      "calls": 10826
+    },
+    {
+      "from": "com/booking/flightspostbooking",
+      "to": "androidx/compose/runtime",
+      "calls": 10610
+    },
+    {
+      "from": "com/booking/bookingprocess",
+      "to": "java/lang",
+      "calls": 10405
+    },
+    {
+      "from": "com/booking/bui",
+      "to": "androidx/compose/runtime",
+      "calls": 10366
+    },
+    {
+      "from": "com/booking/postbooking",
+      "to": "java/lang",
+      "calls": 9028
+    },
+    {
+      "from": "com/google/android",
+      "to": "android/os",
+      "calls": 8944
+    },
+    {
+      "from": "com/booking/android",
+      "to": "java/lang",
+      "calls": 8869
+    },
+    {
+      "from": "com/booking/trips",
+      "to": "java/lang",
+      "calls": 8732
+    },
+    {
+      "from": "com/booking/saba",
+      "to": "kotlinx/serialization/encoding",
+      "calls": 7811
+    },
+    {
+      "from": "com/booking/flightspostbooking",
+      "to": "java/lang",
+      "calls": 7524
+    },
+    {
+      "from": "com/booking/flights",
+      "to": "java/util",
+      "calls": 7415
+    },
+    {
+      "from": "io/embrace/android",
+      "to": "java/lang",
+      "calls": 7221
+    },
+    {
+      "from": "com/booking/postbooking",
+      "to": "androidx/compose/runtime",
+      "calls": 6959
+    },
+    {
+      "from": "com/booking/convui",
+      "to": "java/lang",
+      "calls": 6911
+    },
+    {
+      "from": "com/booking/helpcenter",
+      "to": "java/lang",
+      "calls": 6425
+    },
+    {
+      "from": "com/booking/convui",
+      "to": "androidx/compose/runtime",
+      "calls": 6417
+    },
+    {
+      "from": "com/booking/cars",
+      "to": "kotlin/jvm/internal",
+      "calls": 6389
+    },
+    {
+      "from": "com/booking/trips",
+      "to": "androidx/compose/runtime",
+      "calls": 6265
+    }
+  ],
+  "unresolved": [
+    {
+      "location": "lib/arm64-v8a/*.so",
+      "evidence": "ELF dependency tables",
+      "blocker": "No native execution traces",
+      "next": "Correlate observed JNI calls with feature tests"
+    },
+    {
+      "location": "shared_prefs",
+      "evidence": "MCP observed 26 readable files, zero animation/share key matches",
+      "blocker": "Filtered keys do not prove absence",
+      "next": "Check only feature-specific keys on isolated clone"
+    },
+    {
+      "location": "databases/",
+      "evidence": "Not in APK runtime storage",
+      "blocker": "No personal database access needed or authorized",
+      "next": "Use synthetic history and verify unchanged UI after disabling"
+    },
+    {
+      "location": "split_config.*",
+      "evidence": "Only installed ARM64 and xxhdpi splits",
+      "blocker": "Other delivery configurations unavailable",
+      "next": "Index separate authorized captures before adding support"
+    }
+  ]
+}

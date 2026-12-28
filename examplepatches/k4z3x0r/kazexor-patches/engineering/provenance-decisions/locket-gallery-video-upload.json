@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Gallery Video Upload",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Feature idea from public feature comparison; implemented independently."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "third_party_source_viewed": false,
+    "basis": "Own analysis of the 688 photo picker request, library import, draft store and Media3 video processor."
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-27",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "A 12 second library video became a playing draft; a plain library photo still imports.",
+    "not_checked": "Sending the video, server acceptance, and a Motion Photo file."
+  }
+}

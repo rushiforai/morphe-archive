@@ -10,6 +10,10 @@ import android.view.View;
 public final class AquaSettings {
     private AquaSettings() { }
 
+    public static void attachDriveBackup(View root, View anchor) {
+        AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_DRIVE_BACKUP);
+    }
+
     public static void attachOnlineStatus(View root, View anchor) {
         AquaSettingsPage.attach(root, anchor, AquaSettingsPage.FEATURE_ONLINE_STATUS);
     }

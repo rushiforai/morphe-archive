@@ -134,6 +134,7 @@ public final class RamblerIssueFixesV403Test {
         RamblerEnhancementsSettings.writeRowSwipeUndoEnabled(app, false);
         RamblerEnhancementsSettings.writeSpacebarSwipeLanguageEnabled(app, true);
         RamblerEnhancementsSettings.writeSpacebarSwipeLanguageDirection(app, RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_RIGHT_NEXT);
+        RamblerEnhancementsSettings.writeSpacebarSwipeLanguageStyle(app, RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_RIDMIK);
 
         FrameLayout keyboard = new FrameLayout(app); View spacebar = new View(app); int spaceId = 0x7f0b4031;
         spacebar.setId(spaceId); RamblerRowSwipeRuntime.seedKeyNameForTesting(spaceId, "key_pos_space");
@@ -171,6 +172,25 @@ public final class RamblerIssueFixesV403Test {
         RamblerEnhancementsSettings.writeSpacebarSwipeLanguageEnabled(app, false);
         assertFalse(dispatchHorizontalSwipe(keyboard, 300f, 460f, 370f, 460f, 7000L, 45L));
         assertEquals("en-US", langBackend.getActiveLanguage(app).languageTag);
+    }
+
+    @Test
+    public void quickSpacebarSwipeIsTheDefaultAndTriggersOnShortFlick() {
+        assertEquals(RamblerEnhancementsSettings.SPACEBAR_SWIPE_STYLE_QUICK,
+                RamblerEnhancementsSettings.readSpacebarSwipeLanguageStyle(app));
+        RamblerTestFixtures.FakeLanguageBackend langBackend = new RamblerTestFixtures.FakeLanguageBackend(RamblerTestFixtures.sampleLanguages(3));
+        RamblerVoiceOrbLanguageBridge.setBackendForTesting(langBackend);
+        RamblerEnhancementsSettings.writeRowSwipeUndoEnabled(app, false);
+        RamblerEnhancementsSettings.writeSpacebarSwipeLanguageEnabled(app, true);
+        RamblerEnhancementsSettings.writeSpacebarSwipeLanguageDirection(app, RamblerEnhancementsSettings.SPACEBAR_SWIPE_DIR_RIGHT_NEXT);
+
+        FrameLayout keyboard = new FrameLayout(app); View spacebar = new View(app); int spaceId = 0x7f0b4032;
+        spacebar.setId(spaceId); RamblerRowSwipeRuntime.seedKeyNameForTesting(spaceId, "key_pos_space");
+        keyboard.addView(spacebar); keyboard.layout(0, 0, 900, 540); spacebar.layout(150, 400, 750, 520);
+
+        assertEquals("en-US", langBackend.getActiveLanguage(app).languageTag);
+        assertTrue(dispatchHorizontalSwipe(keyboard, 200f, 460f, 260f, 460f, 1000L, 45L));
+        assertEquals("bn-BD", langBackend.getActiveLanguage(app).languageTag);
     }
 
     @Test

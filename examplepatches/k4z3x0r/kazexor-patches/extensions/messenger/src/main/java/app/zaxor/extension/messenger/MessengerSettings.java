@@ -63,7 +63,7 @@ public final class MessengerSettings {
 
     /** Value the auto mark-read comparison sees: the compared value itself while read receipts are hidden. */
     public static int readFlag(int flag, int compared) {
-        return on(READ_RECEIPTS) ? compared : flag;
+        return on(READ_RECEIPTS) && !MessengerChat.readAllowed() ? compared : flag;
     }
 
     // Called from patched code. One method per switch so the injected smali needs no string register.

@@ -286,6 +286,10 @@ internal fun ensurePhotosPromoRenderHooked() {
  * Shared single deterministic hook for the (String)Z DCIM camera-folder check used by both
  * ONLY_REAL_CAMERA_DCIM and ENABLE_DCIM_BACKUP_CONTROL so they never collide.
  */
+internal fun <T> photosSingleMatch(candidates: List<T>, what: String): T =
+    candidates.singleOrNull()
+        ?: throw PatchException("Photos: expected exactly one $what, found ${candidates.size}.")
+
 internal fun ensurePhotosDcimHooked() {
     val state = currentPhotosState()
     if (state.dcimCameraHooked) return
@@ -301,8 +305,7 @@ internal fun ensurePhotosDcimHooked() {
             }
         }
     }
-    val (clsType, mName) = candidates.firstOrNull()
-        ?: throw PatchException("Photos: Could not locate DCIM camera folder check (/mars_files/, /dcim/).")
+    val (clsType, mName) = photosSingleMatch(candidates, "DCIM camera folder check (/mars_files/, /dcim/)")
     val mut = mutableClassDefBy(clsType).methods.first {
         it.name == mName && it.returnType == "Z" &&
             it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")

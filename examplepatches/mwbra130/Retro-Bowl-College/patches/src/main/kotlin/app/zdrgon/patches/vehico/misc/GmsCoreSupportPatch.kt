@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.zdrgon.patches.vehico.shared.Strings
 import app.zdrgon.patches.vehico.shared.Constants.COMPATIBILITY_VEHICO
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -18,10 +19,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.util.logging.Logger
 import org.w3c.dom.Element
 
-private const val PACKAGE_NAME = "com.optimageeks.vehico_app"
-private const val GMS_PACKAGE = "app.revanced.android.gms"
-private const val VENDOR = "app.revanced"
-private const val SPOOFED_SIGNATURE = "8719a3d2287773217bfaaef91ea1f281a0e261fb"
 
 private val PERMISSIONS = setOf(
     "com.google.android.c2dm.permission.RECEIVE",
@@ -305,8 +302,8 @@ private object SignatureVerifierFingerprint : Fingerprint(
 
 @Suppress("unused")
 val gmsCoreSupportPatch = bytecodePatch(
-    name = "GmsCore support",
-    description = "Signs in with Google through MicroG-RE instead of Google Play services, so Google sign-in works in this patched build. MicroG-RE must be installed first. Push notifications and other Google services also go through MicroG-RE while this patch is on.",
+    name = Strings.MICROG_PATCH_NAME,
+    description = Strings.MICROG_PATCH_DESCRIPTION,
     default = true
 ) {
     compatibleWith(COMPATIBILITY_VEHICO)
@@ -315,15 +312,15 @@ val gmsCoreSupportPatch = bytecodePatch(
     })
     dependsOn(
         resourcePatch(
-            name = "GmsCore support (manifest)",
-            description = "Manifest half of GmsCore support.",
+            name = Strings.MICROG_MANIFEST_PATCH_NAME,
+            description = Strings.MICROG_MANIFEST_PATCH_DESCRIPTION,
             default = true
         ) {
             compatibleWith(COMPATIBILITY_VEHICO)
             execute {
                 document("AndroidManifest.xml").use { doc ->
                     val manifest = doc.documentElement
-                        ?: throw PatchException("vehico GmsCore support: manifest has no root element.")
+                        ?: throw PatchException(Strings.MICROG_MANIFEST_NO_ROOT)
                     var retargeted = 0
                     val all = doc.getElementsByTagName("*")
                     for (i in 0 until all.length) {
@@ -331,14 +328,14 @@ val gmsCoreSupportPatch = bytecodePatch(
                         val attrs = element.attributes
                         for (j in 0 until attrs.length) {
                             val attr = attrs.item(j)
-                            if (attr.nodeValue.contains("com.google.android.c2dm")) {
-                                attr.nodeValue = attr.nodeValue.replace("com.google.android.c2dm", "$VENDOR.android.c2dm")
+                            if (attr.nodeValue.contains(Strings.MICROG_C2DM_PREFIX)) {
+                                attr.nodeValue = attr.nodeValue.replace(Strings.MICROG_C2DM_PREFIX, Strings.MICROG_C2DM_PREFIX_ROUTED)
                                 retargeted++
                             }
                         }
                     }
                     val applications = doc.getElementsByTagName("application")
-                    if (applications.length != 1) throw PatchException("vehico GmsCore support: expected one application element.")
+                    if (applications.length != 1) throw PatchException(Strings.MICROG_MANIFEST_ONE_APPLICATION)
                     val application = applications.item(0) as Element
                     fun addMetaData(name: String, value: String) {
                         val meta = doc.createElement("meta-data")
@@ -346,10 +343,8 @@ val gmsCoreSupportPatch = bytecodePatch(
                         meta.setAttribute("android:value", value)
                         application.appendChild(meta)
                     }
-                    addMetaData("$GMS_PACKAGE.SPOOFED_PACKAGE_NAME", PACKAGE_NAME)
-                    addMetaData("$GMS_PACKAGE.SPOOFED_PACKAGE_SIGNATURE", SPOOFED_SIGNATURE)
-                    addMetaData("app.revanced.MICROG_PACKAGE_NAME", GMS_PACKAGE)
-                    addMetaData("$GMS_PACKAGE.MICROG_PACKAGE_NAME", GMS_PACKAGE)
+                    addMetaData(Strings.MICROG_SPOOFED_PACKAGE_NAME, Strings.MICROG_STOCK_PACKAGE)
+                    addMetaData(Strings.MICROG_SPOOFED_PACKAGE_SIGNATURE, Strings.MICROG_STOCK_CERT_SHA1)
                     var queries = doc.getElementsByTagName("queries").let {
                         if (it.length > 0) it.item(0) as Element else null
                     }
@@ -359,14 +354,14 @@ val gmsCoreSupportPatch = bytecodePatch(
                     }
                     val existing = queries.getElementsByTagName("package")
                     val visible = (0 until existing.length).any {
-                        (existing.item(it) as Element).getAttribute("android:name") == GMS_PACKAGE
+                        (existing.item(it) as Element).getAttribute("android:name") == Strings.MICROG_PACKAGE
                     }
                     if (!visible) {
                         val queryPackage = doc.createElement("package")
-                        queryPackage.setAttribute("android:name", GMS_PACKAGE)
+                        queryPackage.setAttribute("android:name", Strings.MICROG_PACKAGE)
                         queries.appendChild(queryPackage)
                     }
-                    Logger.getLogger("GmsCoreSupport").info("vehico GmsCore support: $retargeted c2dm attribute(s) retargeted.")
+                    Logger.getLogger("GmsCoreSupport").info(Strings.MICROG_MANIFEST_LOG.format(retargeted.toString()))
                 }
             }
         }
@@ -378,16 +373,16 @@ val gmsCoreSupportPatch = bytecodePatch(
         SignatureVerifierFingerprint.method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
 
         val replacements = mutableMapOf<String, String>()
-        replacements["com.google"] = VENDOR
-        replacements["com.google.android.gms"] = "$VENDOR.android.gms"
-        for (s in PERMISSIONS + ACTIONS + AUTHORITIES) replacements[s] = s.replace("com.google", VENDOR)
+        replacements[Strings.MICROG_GOOGLE_VENDOR] = Strings.MICROG_ACCOUNT_TYPE
+        replacements[Strings.MICROG_GMS_PACKAGE] = Strings.MICROG_PACKAGE
+        for (s in PERMISSIONS + ACTIONS + AUTHORITIES) replacements[s] = s.replace(Strings.MICROG_GOOGLE_VENDOR, Strings.MICROG_VENDOR)
 
         fun replacementFor(value: String): String? {
             replacements[value]?.let { return it }
             for (authority in AUTHORITIES) {
-                val prefix = "content://$authority"
+                val prefix = Strings.MICROG_CONTENT_URI_PREFIX + authority
                 if (value == prefix || value.startsWith("$prefix/")) {
-                    return "content://" + authority.replace("com.google", VENDOR) + value.removePrefix(prefix)
+                    return Strings.MICROG_CONTENT_URI_PREFIX + authority.replace(Strings.MICROG_GOOGLE_VENDOR, Strings.MICROG_VENDOR) + value.removePrefix(prefix)
                 }
             }
             return null
@@ -414,7 +409,7 @@ val gmsCoreSupportPatch = bytecodePatch(
                 }
             }
         }
-        if (rewritten == 0) throw PatchException("vehico GmsCore support: no Google services strings were rewritten.")
-        Logger.getLogger("GmsCoreSupport").info("vehico GmsCore support: rewrote $rewritten Google services string(s).")
+        if (rewritten == 0) throw PatchException(Strings.MICROG_NO_STRINGS_REWRITTEN)
+        Logger.getLogger("GmsCoreSupport").info(Strings.MICROG_REWRITTEN_LOG.format(rewritten.toString()))
     }
 }

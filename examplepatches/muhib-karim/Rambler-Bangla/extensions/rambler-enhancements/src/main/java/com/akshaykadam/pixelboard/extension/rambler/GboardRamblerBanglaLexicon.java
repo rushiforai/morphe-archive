@@ -135,6 +135,7 @@ public final class GboardRamblerBanglaLexicon {
     private static String correctNoSuffix(Snapshot s, String word, boolean allowStemGuard) {
         if (word.length() < 2) return word;
         String clean = fixIllegalJofola(word), hit; if (containsWord(s, clean)) return clean;
+        if ((hit = repairGeminateYaToJofolaInValid(s, clean)) != null) return hit;
         if (clean.contains("\u09cd\u09af\u09be")) {
             if ((hit = matchValidOrSameLenL1(s, clean.replace("\u09cd\u09af\u09be", "\u09cd\u09af"))) != null) return hit;
             for (int f = 0, idx; (idx = clean.indexOf("\u09cd\u09af\u09be", f)) >= 0; f = idx + 3)
@@ -217,6 +218,27 @@ public final class GboardRamblerBanglaLexicon {
             if (cand4 != null && Math.abs(cand4.length() - clean.length()) <= 2 && editDistanceAtMost(k3, skeleton3(cand4), 1)) return cand4;
         }
         return clean;
+    }
+
+    /**
+     * Repairs malformed geminate+ya clusters such as স্সয়া → স্যা only when the resulting word is
+     * present in the authoritative valid lexicon. Valid input is returned earlier, so it is never
+     * touched, and user-dictionary overrides run before this method.
+     */
+    private static String repairGeminateYaToJofolaInValid(Snapshot s, String word) {
+        if (word == null || word.length() < 4 || word.indexOf('\u09cd') < 0) return null;
+        for (int i = 0; i + 3 < word.length(); i++) {
+            if (word.charAt(i + 1) != '\u09cd' || word.charAt(i + 2) != word.charAt(i)) continue;
+            int ya = i + 3;
+            boolean decomposed = word.charAt(ya) == '\u09af'
+                    && ya + 1 < word.length() && word.charAt(ya + 1) == '\u09bc';
+            boolean precomposed = word.charAt(ya) == '\u09df';
+            if (!decomposed && !precomposed) continue;
+            int end = ya + (decomposed ? 2 : 1);
+            String candidate = word.substring(0, i) + word.charAt(i) + "\u09cd\u09af" + word.substring(end);
+            if (containsWord(s, candidate)) return candidate;
+        }
+        return null;
     }
 
     private static String repairSingleHomophoneInValid(Snapshot s, String word) {

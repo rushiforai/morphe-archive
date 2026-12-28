@@ -75,6 +75,7 @@ module.exports = [{
   report: SAID + ": DeArrow's title toggles changed between two columns and one in one frame",
   async run() {
     const r = await run({}, async () => {
+      delete MERGED.morphe_dearrow_titles_icon; buildMembers(); renderAll(); // (the switch Morphe 2.9 made into a list has its row again: no group of today changes its columns on a tap)
       const k = "morphe_dearrow_titles_home", all = ["home", "subscription", "search", "player", "library"].map(x => "morphe_dearrow_titles_" + x), out = [];
       await tat("dearrow", k);
       const read = () => all.map(x => { const b = tcard(x).getBoundingClientRect(); return [b.left, b.top, b.width]; });

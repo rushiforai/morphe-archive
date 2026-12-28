@@ -40,6 +40,8 @@ Hash the files that the patches read. If one is unchanged, so are its edits. For
 
 Get the expected output hashes from an output you have inspected. A hash copied from the patch's own output proves nothing.
 
+Follow "Consistency" and "Coding style" in `AGENTS.md`, also when only a few lines change.
+
 Replace the old build, as each app supports one version. Change metadata, edits and test expectations together. Keep the exact version checks and hashes, and advertise only what was analyzed.
 
 ## 4. Validate

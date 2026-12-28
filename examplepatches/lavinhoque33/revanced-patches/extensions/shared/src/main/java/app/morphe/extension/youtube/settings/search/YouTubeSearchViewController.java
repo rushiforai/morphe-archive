@@ -76,6 +76,7 @@ import app.morphe.extension.shared.settings.search.AiSearchType;
 import app.morphe.extension.shared.settings.search.BaseSearchResultItem;
 import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.youtube.patches.SearchCursor;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.settings.icons.SettingsIcons;
@@ -102,6 +103,8 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
                                        List<PreferenceScreen> pagePath, @Nullable Dialog dialog,
                                        @Nullable BaseSearchViewController rootController) {
         super(activity, toolbar, fragment, pagePath, dialog, rootController);
+
+        if (PatchStatus.ForceAnimations()) SearchCursor.install(searchEditText);
     }
 
     @Override

@@ -1,0 +1,138 @@
+{
+  "com/sauzask/nicoid/NicoidDownloadCache": [
+    ".class public Lcom/sauzask/nicoid/NicoidDownloadCache;",
+    ".super Landroid/app/Service;",
+    ".field public static t:Ljava/lang/String;",
+    ".field public static v:Z",
+    ".field public g:Z",
+    ".method public final a()V",
+    ".method public final a(Landroid/os/Bundle;Ljava/lang/String;)V",
+    ".method public final a(Ljava/lang/String;Ljava/lang/String;)V"
+  ],
+  "e/e/a/CacheControl110": [
+    ".class public final Le/e/a/CacheControl110;",
+    ".super Ljava/lang/Object;",
+    ".method public static active(Ljava/lang/Object;)Z",
+    ".method public static check()V"
+  ],
+  "e/e/a/CacheFile": [
+    ".class public Le/e/a/CacheFile;",
+    ".super Ljava/io/File;",
+    ".method public constructor <init>(Ljava/io/File;Ljava/lang/String;)V",
+    ".method public constructor <init>(Ljava/lang/String;)V",
+    ".method public constructor <init>(Ljava/lang/String;Ljava/lang/String;)V",
+    ".method public constructor <init>(Ljava/net/URI;)V"
+  ],
+  "e/e/a/CacheFolders": [
+    ".class public final Le/e/a/CacheFolders;",
+    ".super Ljava/lang/Object;",
+    ".method static virtual(Ljava/io/File;)Z"
+  ],
+  "e/e/a/CachePackIndex": [
+    ".class public final Le/e/a/CachePackIndex;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/CachePackIndex$Entry": [
+    ".class public Le/e/a/CachePackIndex$Entry;",
+    ".super Ljava/lang/Object;",
+    ".field public size:J"
+  ],
+  "e/e/a/DownloadUi115": [
+    ".class public final Le/e/a/DownloadUi115;",
+    ".super Ljava/lang/Object;",
+    ".method static enqueue(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;I)V"
+  ],
+  "e/e/a/ExpressiveMotion264": [
+    ".class public final Le/e/a/ExpressiveMotion264;",
+    ".super Ljava/lang/Object;",
+    ".implements Landroid/view/animation/Interpolator;",
+    ".method public static startEnabled(Landroid/view/View;)Z",
+    ".method public static systemEnabled()Z",
+    ".method public static visible(Landroid/view/View;)Z"
+  ],
+  "e/e/a/FeedbackHud219": [
+    ".class public final Le/e/a/FeedbackHud219;",
+    ".super Ljava/lang/Object;",
+    ".method static activity(Landroid/content/Context;)Landroid/app/Activity;"
+  ],
+  "e/e/a/HistoryRules": [
+    ".class public final Le/e/a/HistoryRules;",
+    ".super Ljava/lang/Object;",
+    ".method public static id(Ljava/lang/String;)Ljava/lang/String;"
+  ],
+  "e/e/a/IconMotion265": [
+    ".class public final Le/e/a/IconMotion265;",
+    ".super Landroid/graphics/drawable/Drawable;",
+    ".implements Landroid/graphics/drawable/Drawable$Callback;",
+    ".field public static final CACHE:I",
+    ".method public static acceptedSend(Landroid/view/View;)V"
+  ],
+  "e/e/a/MenuOutcome265": [
+    ".class public final Le/e/a/MenuOutcome265;",
+    ".super Ljava/lang/Object;",
+    ".method public static capture(Landroid/content/Context;ILjava/lang/String;)Le/e/a/MenuOutcome265$Ticket;",
+    ".method public static capture(Landroid/view/View;ILjava/lang/String;)Le/e/a/MenuOutcome265$Ticket;",
+    ".method public static success(Landroid/content/Context;ILjava/lang/String;)V",
+    ".method public static success(Le/e/a/MenuOutcome265$Ticket;)V"
+  ],
+  "e/e/a/MenuOutcome265$Binding": [
+    ".class final Le/e/a/MenuOutcome265$Binding;",
+    ".super Ljava/lang/Object;",
+    ".field epoch:J",
+    ".field final role:I"
+  ],
+  "e/e/a/MenuOutcome265$Ticket": [
+    ".class public final Le/e/a/MenuOutcome265$Ticket;",
+    ".super Ljava/lang/Object;",
+    ".field final binding:Le/e/a/MenuOutcome265$Binding;",
+    ".field final bindingEpoch:J",
+    ".field final generation:J",
+    ".field final id:Ljava/lang/String;",
+    ".field final source:Ljava/lang/ref/WeakReference;"
+  ],
+  "e/e/a/ModernPosting": [
+    ".class public final Le/e/a/ModernPosting;",
+    ".super Ljava/lang/Object;",
+    ".method public static comment(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V"
+  ],
+  "e/e/a/ResultMotion265": [
+    ".class public final Le/e/a/ResultMotion265;",
+    ".super Ljava/lang/Object;",
+    ".field private static final commentOwner:Ljava/lang/ThreadLocal;",
+    ".field private static final pending:Ljava/util/WeakHashMap;",
+    ".field private static final scope:Ljava/lang/ThreadLocal;",
+    ".method public static attachScope(Ljava/lang/Object;)V",
+    ".method public static commentEnd()V",
+    ".method public static finish(Ljava/lang/Object;Z)V",
+    ".method private static isFragment(Ljava/lang/Object;)Z",
+    ".method static synthetic lambda$0(Le/e/a/MenuOutcome265$Ticket;Landroid/content/DialogInterface$OnClickListener;Landroid/content/DialogInterface;I)V",
+    ".method private static declared-synchronized pull(Ljava/lang/Object;)Le/e/a/MenuOutcome265$Ticket;",
+    ".method private static declared-synchronized put(Ljava/lang/Object;Le/e/a/MenuOutcome265$Ticket;)V",
+    ".method private static restore(Le/e/a/MenuOutcome265$Ticket;)V",
+    ".method private static take(Landroid/content/Context;ILjava/lang/String;)Le/e/a/MenuOutcome265$Ticket;",
+    ".method public static wrapContext(Landroid/content/DialogInterface$OnClickListener;Landroid/content/Context;ILjava/lang/String;)Landroid/content/DialogInterface$OnClickListener;"
+  ],
+  "e/e/a/ResultMotion265$0": [
+    ".class public final synthetic Le/e/a/ResultMotion265$0;",
+    ".super Ljava/lang/Object;",
+    ".implements Landroid/content/DialogInterface$OnClickListener;",
+    ".field public final synthetic f$0:Le/e/a/MenuOutcome265$Ticket;",
+    ".field public final synthetic f$1:Landroid/content/DialogInterface$OnClickListener;",
+    ".method public synthetic constructor <init>(Le/e/a/MenuOutcome265$Ticket;Landroid/content/DialogInterface$OnClickListener;)V"
+  ],
+  "e/e/a/Review181": [
+    ".class public final Le/e/a/Review181;",
+    ".super Ljava/lang/Object;",
+    ".method static field(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"
+  ],
+  "e/e/a/SessionCookies194": [
+    ".class public final Le/e/a/SessionCookies194;",
+    ".super Ljava/lang/Object;",
+    ".method public static declared-synchronized generation314(Landroid/content/Context;)J"
+  ],
+  "e/e/a/VideoTabHistory248": [
+    ".class public final Le/e/a/VideoTabHistory248;",
+    ".super Ljava/lang/Object;",
+    ".method public static isVideoId(Ljava/lang/String;)Z"
+  ]
+}

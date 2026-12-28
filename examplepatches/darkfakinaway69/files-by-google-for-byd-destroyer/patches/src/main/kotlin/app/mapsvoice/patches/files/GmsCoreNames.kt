@@ -1,8 +1,8 @@
 package app.mapsvoice.patches.files
 
-// Names of Google Play services that an app uses: permissions, intent actions and content authorities. MicroG-RE
-// answers to the same names with "app.revanced" in place of "com.google". The list is the one Morphe's own
-// "GmsCore support" patch uses.
+// Names of Google Play services that an app uses: permissions, intent actions and content authorities. Morphe
+// MicroG answers to the same names with "app.morphe" in place of "com.google". The list is the one Morphe's own
+// "MicroG support" patch uses (the same in 2.8.0, for MicroG 8.0).
 
 /** Permissions and intent actions. */
 internal val GMS_NAMES = listOf(

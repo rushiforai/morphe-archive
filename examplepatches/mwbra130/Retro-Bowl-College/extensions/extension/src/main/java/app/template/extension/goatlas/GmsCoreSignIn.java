@@ -34,8 +34,8 @@ import org.json.JSONObject;
 public final class GmsCoreSignIn {
 
     private static final String TAG = "GmsCoreSignIn";
-    private static final String ACCOUNT_TYPE = "app.revanced";
-    private static final String MICROG_PACKAGE = "app.revanced.android.gms";
+    private static final String ACCOUNT_TYPE = "app.morphe";
+    private static final String MICROG_PACKAGE = "app.morphe.android.gms";
     private static final char MARKER = '\u0001';
     private static final Pattern MARKED_FIELD = Pattern.compile("(\\w+)=" + MARKER + "(\\d+)" + MARKER);
     private static final long TIMEOUT_MS = 120_000;
@@ -316,11 +316,11 @@ public final class GmsCoreSignIn {
         Intent intent = result.getParcelable(AccountManager.KEY_INTENT);
         if (intent != null) {
             tokenCallback.fail("NO_CREDENTIAL",
-                    "MicroG-RE confirmation screen is not launchable from GoAtlas"
+                    "Morphe MicroG confirmation screen is not launchable from GoAtlas"
                             + (lastServiceError == null ? "" : "; token service error was " + lastServiceError));
             return;
         }
-        tokenCallback.fail("NO_CREDENTIAL", "GmsCore returned no token"
+        tokenCallback.fail("NO_CREDENTIAL", "Morphe MicroG returned no token"
                 + (lastServiceError == null ? "" : "; token service error was " + lastServiceError));
     }
 

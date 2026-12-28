@@ -36,6 +36,7 @@ import me.toidicakhia.extension.locket.camera.LocketDraftDialog;
 import me.toidicakhia.extension.locket.camera.LocketDraftOverlay;
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
 import me.toidicakhia.extension.locket.camera.LocketFlashlight;
+import me.toidicakhia.extension.locket.camera.LocketFrontFlashColor;
 import me.toidicakhia.extension.locket.camera.LocketGridOverlay;
 import me.toidicakhia.extension.locket.camera.LocketLevelLine;
 import me.toidicakhia.extension.locket.camera.LocketPhotoEditor;
@@ -55,6 +56,7 @@ import me.toidicakhia.extension.locket.ui.LocketOledTheme;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.OptionGroupViews;
 import me.toidicakhia.extension.locket.ui.LocketSheetComponents.ToggleMode;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketTheme;
 
 /** Builds the Appearance, Camera, Captions and History sections of the Locket Extra sheet. */
@@ -232,6 +234,16 @@ final class LocketExtraMediaSections {
                             || LocketExtraFormat.isBoolModified(LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST));
         }
 
+        self.search.addFeatureToggle(host, card, LocketSettings.FRONT_FLASH_COLOR_ENABLED, "ic_flash_small", true,
+                LocketStrings.t("locket.front_flash_color"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "selfie screen flash light colour color white tint", null);
+        if (LocketSettings.FRONT_FLASH_COLOR_ENABLED.isApplied()) {
+            final TextView[] flashChip = new TextView[1];
+            flashChip[0] = self.ui.addOptionValueRow(card, LocketStrings.t("locket.front_flash_color_pick"),
+                    LocketFrontFlashColor.label(), false, () -> LocketFrontFlashColor.showPicker(host,
+                            () -> flashChip[0].setText(LocketFrontFlashColor.label())));
+        }
+
         if (LocketSettings.ZOOM_TAP_STOPS.isApplied()) {
             final TextView[] zoomChipRef = new TextView[1];
             TextView zoomChip = self.ui.addModeChoiceRow(card, "ic_expand_content", LocketTheme.COLOR_GOLD,
@@ -407,9 +419,21 @@ final class LocketExtraMediaSections {
 
         self.search.addFeatureToggle(host, card, LocketSettings.PHOTO_NO_CROP, "ic_photo_library", false, LocketStrings.t("locket.fit_photos_uncropped"),
                 ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA, "no crop gallery portrait landscape blur", null);
-        self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_VIDEO, "ic_videocam", false,
+        final View[] motionRows = new View[2];
+        motionRows[0] = self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_VIDEO, "ic_videocam", false,
                 LocketStrings.t("locket.upload_motion_photos_as_videos"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "live photo embedded video", null);
+                "live photo embedded video", enabled -> {
+                    if (enabled) {
+                        LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_STILL, motionRows[1]);
+                    }
+                });
+        motionRows[1] = self.search.addFeatureToggle(host, card, LocketSettings.MOTION_PHOTO_STILL, "ic_photo_library", false,
+                LocketStrings.t("locket.motion_photo_still"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "live photo picture image no video", enabled -> {
+                    if (enabled) {
+                        LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_VIDEO, motionRows[0]);
+                    }
+                });
         self.search.addFeatureToggle(
                 host,
                 card,
@@ -452,7 +476,7 @@ final class LocketExtraMediaSections {
                 "edit straighten turn review", enabled -> LocketPhotoEditor.syncButton());
         self.search.addFeatureToggle(host, card, LocketSettings.LEVEL_LINE, "ic_photo_camera", true,
                 LocketStrings.t("locket.level_line"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
-                "horizon straight tilt gyro", enabled -> LocketLevelLine.apply(host));
+                "horizon straight tilt gyro middle center bar line viewfinder hide remove", enabled -> LocketLevelLine.apply(host));
         self.search.addFeatureToggle(host, card, LocketSettings.FLASHLIGHT, "ic_flash_small", true, LocketStrings.t("locket.flashlight"), ToggleMode.LIVE,
                 LocketExtraDialog.FilterCategory.CAMERA, "led torch light", enabled -> LocketFlashlight.apply(host));
         self.search.addFeatureToggle(host, card, LocketSettings.REMOVE_SHARE_WATERMARKS, "ic_locket_watermark", false,
@@ -564,8 +588,15 @@ final class LocketExtraMediaSections {
                             || !LocketSettings.CUSTOM_CAPTIONS_SPEC.get().isEmpty());
         }
 
+        self.search.addFeatureToggle(host, card, LocketSettings.CHAT_PREVIEW, "ic_text", true,
+                LocketStrings.t("locket.chat_preview"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "conversation message long press hold peek unread seen", enabled -> LocketComposeBridge.notifySettingsChanged());
         self.search.addFeatureToggle(host, card, LocketSettings.UNSEND_MESSAGE, "ic_delete", true, LocketStrings.t("locket.unsend_message"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS, "chat undo send dm 24h", null);
+
+        self.search.addFeatureToggle(host, card, LocketSettings.HISTORY_DOUBLE_TAP, "ic_heart", true,
+                LocketStrings.t("locket.history_double_tap"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAPTIONS,
+                "double tap like react heart history photo", enabled -> LocketComposeBridge.notifyHistoryChanged());
 
         if (LocketSettings.DEFAULT_REACTION.isApplied()) {
             final TextView[] reactChipRef = new TextView[1];

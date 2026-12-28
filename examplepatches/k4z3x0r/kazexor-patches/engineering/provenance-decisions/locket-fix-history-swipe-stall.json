@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Fix History Swipe Stall",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "History swipe smoothness idea from public feature comparison; implemented independently via recursive OVER_SCROLL_NEVER enforcement in LocketRuntime."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own Android ViewGroup overscroll disabling on activity windows and hierarchy listeners.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Disables overscroll stretch across activity views when HISTORY_SWIPE_FIX is active.",
+    "not_checked": "Subjective fling feel under rapid multi-page History scrolling."
+  }
+}

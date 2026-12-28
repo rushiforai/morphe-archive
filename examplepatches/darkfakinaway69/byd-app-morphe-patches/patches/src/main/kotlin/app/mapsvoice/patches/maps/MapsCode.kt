@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-// Shared helpers of the Google Maps Automotive patches (MicroG-RE support, Android 10 support).
+// Shared helpers of the Google Maps Automotive patches (MicroG support, Android 10 support).
 
 internal const val MAPS_PACKAGE = "com.google.android.apps.maps"
 

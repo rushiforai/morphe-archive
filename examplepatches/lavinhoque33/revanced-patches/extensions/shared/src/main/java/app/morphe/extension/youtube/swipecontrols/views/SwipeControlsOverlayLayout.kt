@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3412
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-10.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
@@ -19,6 +20,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Handler
 import android.os.Build
 import android.os.Looper
@@ -33,6 +35,7 @@ import app.morphe.extension.shared.utils.ResourceType
 import app.morphe.extension.shared.utils.ResourceUtils.getIdentifier
 import app.morphe.extension.shared.utils.StringRef.str
 import app.morphe.extension.shared.utils.Utils.getTimeStamp
+import app.morphe.extension.youtube.patches.GlassPlayerControlsPatch
 import app.morphe.extension.youtube.patches.SoundBoostPatch
 import app.morphe.extension.youtube.shared.VideoInformation
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider
@@ -493,10 +496,10 @@ internal class LegacyFeedbackView(
         val verticalPadding = context.dp(5f).toInt()
         val horizontalPadding = context.dp(12f).toInt()
         setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
-        background = GradientDrawable().apply {
+        background = GlassPlayerControlsPatch.toGlass(GradientDrawable().apply {
             cornerRadius = 30f
             setColor(backgroundColor)
-        }
+        })
         setTextColor(foregroundColor)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, textSizeSp.toFloat())
         maxLines = 1
@@ -548,7 +551,21 @@ internal abstract class AbstractProgressView(
     foregroundColor: Int,
     textSizeSp: Int,
 ) : View(context) {
-    protected val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = backgroundColor }
+    protected val backgroundPaint = if (GlassPlayerControlsPatch.ENABLED) null else {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = backgroundColor }
+    }
+
+    init {
+        if (GlassPlayerControlsPatch.ENABLED) {
+            val fill = GradientDrawable().apply {
+                setColor(backgroundColor)
+                cornerRadius = resources.displayMetrics.heightPixels.toFloat()
+            }
+            // Keep the ring outside the circular overlay's center fill.
+            val shape = if (this is CircularProgressView) InsetDrawable(fill, 1f / 6f) else fill
+            background = GlassPlayerControlsPatch.toGlass(shape)
+        }
+    }
     protected val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = trackColor }
     protected val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -670,7 +687,7 @@ internal class CircularProgressView(
         ring.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius)
 
         canvas.drawOval(ring, trackPaint)
-        canvas.drawCircle(centerX, centerY, size / 3f, backgroundPaint)
+        backgroundPaint?.let { canvas.drawCircle(centerX, centerY, size / 3f, it) }
         canvas.drawArc(ring, -90f, progressFraction * 360f, false, progressPaint)
 
         if (isMinimalStyle) {
@@ -714,7 +731,7 @@ internal class HorizontalProgressView(
 
     override fun onDraw(canvas: Canvas) {
         val centerY = height / 2f
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), centerY, centerY, backgroundPaint)
+        backgroundPaint?.let { canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), centerY, centerY, it) }
         drawIcon(canvas, padding + iconSize / 2f, centerY, iconSize)
 
         val labelLeft = width - padding - labelWidth
@@ -765,7 +782,7 @@ internal class VerticalProgressView(
 
     override fun onDraw(canvas: Canvas) {
         val centerX = width / 2f
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), centerX, centerX, backgroundPaint)
+        backgroundPaint?.let { canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), centerX, centerX, it) }
         drawIcon(canvas, centerX, padding + iconSize / 2f, iconSize)
 
         val labelTop = height - padding - labelHeight

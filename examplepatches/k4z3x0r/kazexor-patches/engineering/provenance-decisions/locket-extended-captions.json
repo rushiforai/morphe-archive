@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Extended Captions",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Longer caption limit idea from public feature comparison; implemented independently by hooking the 200-char/4-line validators."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own analysis of the 688 caption validators checking length > 200 and lines > 4.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-26",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Replaces the 200-char and 4-line constants in both caption validators with 1000 characters and 100 lines.",
+    "not_checked": "Server-side acceptance above 200 characters."
+  }
+}

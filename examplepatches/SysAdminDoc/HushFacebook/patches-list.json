@@ -812,6 +812,62 @@
       "options": []
     },
     {
+      "name": "Clone install in Lite",
+      "description": "Installs a second copy of Facebook Lite beside the first under its own package name and app name. Lite's Hushfacebook settings open in the copy the same way. It isn't selected by default because push notifications may not reach the copy, and you only need it for a second Lite. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
+      "category": "Fixes",
+      "use": false,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "544.0.0.11.106"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "544.0.0.11.106",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 518002410,
+                "ARMEABI_V7A": 518002426
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The copy's unique app ID, like com.facebook.lite.hush. Use words joined by dots, each starting with a letter. It can't match Facebook Lite or another Meta app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.facebook.lite.hush",
+          "values": null
+        },
+        {
+          "key": "cloneAppName",
+          "title": "App name",
+          "description": "The name shown under the copy's home screen icon. Up to 40 characters, starting with a letter or number.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Lite Clone",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Clone install under another package name",
       "description": "Installs a second copy of Facebook beside the first under its own package name and app name, for a phone where Facebook came preinstalled and a patched one won't install over it. Hushfacebook settings open in the copy the same way. It isn't selected by default because push notifications may not reach the copy, and you only need it for a second Facebook. Turn on Expert mode in Manager to pick it. Works as soon as you patch it in, with no switch.",
       "category": "Fixes",
@@ -5979,7 +6035,7 @@
     },
     {
       "name": "Tab bar at the bottom",
-      "description": "Moves Facebook's tab bar to the bottom of the screen on accounts that have it at the top, where it's easier to reach. `Tab bar position` can also put it at the top, as older Facebook had it, or leave it where Facebook puts it. `Tab bar while scrolling` lets it slide away as you scroll or keeps it on screen, and another switch keeps the top bar on screen. One gives tablets and unfolded phones the phone layout so the bar can move there too, and another keeps the feed in a column down the middle on those big screens. One makes the top bar and the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture of yours behind the Home feed, cut to fit and still while the posts scroll over it. `Feed behind the status bar` lets Home's posts scroll on up behind the clock and battery. Another hides the phone's status bar on the main screen until you swipe down from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With `Hide posts by words` in your build, another has that long press list the choices of Hide posts older than, so you can change it right from the feed. `Search tab` puts Facebook's own Search tab in the bar and takes the search button out of the top bar. On accounts Facebook moved to Reels first with a Feed tab, `Classic Home and Menu tabs` puts Home back first, Reels second and Menu in the bar. Three more take the Messenger button, its unread count or the Facebook logo out of the top bar. Starts off. Pick it in Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, feed picture, status bar, centered feed and Reels tab rows sit under Appearance.",
+      "description": "Moves Facebook's tab bar to the bottom of the screen on accounts that have it at the top, where it's easier to reach. `Tab bar position` can also put it at the top, as older Facebook had it, or leave it where Facebook puts it. `Tab bar while scrolling` lets it slide away as you scroll or keeps it on screen, and another switch keeps the top bar on screen. One gives tablets and unfolded phones the phone layout so the bar can move there too, or Facebook's own tablet layout on an account that hasn't been given it, and another keeps the feed in a column down the middle on those big screens. One makes the top bar and the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture of yours behind the Home feed, cut to fit and still while the posts scroll over it. `Feed behind the status bar` lets Home's posts scroll on up behind the clock and battery. Another hides the phone's status bar on the main screen until you swipe down from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With `Hide posts by words` in your build, another has that long press list the choices of Hide posts older than, so you can change it right from the feed. `Search tab` puts Facebook's own Search tab in the bar and takes the search button out of the top bar. On accounts Facebook moved to Reels first with a Feed tab, `Classic Home and Menu tabs` puts Home back first, Reels second and Menu in the bar. Three more take the Messenger button, its unread count or the Facebook logo out of the top bar. Starts off. Pick it in Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, feed picture, status bar, centered feed and Reels tab rows sit under Appearance.",
       "category": "Navigation",
       "use": true,
       "dependencies": [

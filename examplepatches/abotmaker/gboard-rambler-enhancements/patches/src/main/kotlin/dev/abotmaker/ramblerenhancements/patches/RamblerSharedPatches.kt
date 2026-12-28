@@ -111,7 +111,9 @@ internal class RamblerPatchRunState {
     var prefLaunchTargets: PreferenceLaunchTargets? = null
     var sessionBundleTargets: SessionBundleTargets? = null
     var minimizeKeyboardButtonHooked: Boolean = false
+    var minimizeMotionHooked: Boolean = false
     var rotationGraceHooked: Boolean = false
+    var livePreviewHooked: Boolean = false
     var collapsedWidgetThemeTargets: CollapsedWidgetThemeTargets? = null
     var activateHookTargets: ActivateHookTargets? = null
     var commitPipelineTargets: CommitPipelineTargets? = null
@@ -153,11 +155,14 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
         val state = RamblerPatchStateStore.take(this) ?: return@finalize
         if (state.selectedFeatures.isEmpty()) return@finalize
 
-        // With GboardWu everything below stays exactly as it was. Without it, turning Rambler on
-        // needs the flag and preference hooks no matter which patches were picked.
+        // Without GboardWu, turning Rambler on needs the flag and preference hooks no matter which
+        // patches were picked. With it, the extension only uses them when these patches also set
+        // the app name and ID, see RamblerBaseFeatures.
         val basePack = ramblerBasePack(this)
         state.basePack = basePack
-        val standalone = basePack == RamblerBasePack.STANDALONE
+        val standalone = basePack == RamblerBasePack.STANDALONE ||
+            basePack == RamblerBasePack.GBOARDWU &&
+            RamblerStandaloneState.of(packageMetadata).appNameAndIdSelected
 
         val needsFlags = standalone || state.selectedFeatures.any {
             it == RamblerFeature.CUSTOM_INSTRUCTIONS ||
@@ -261,6 +266,12 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             state.learnedFixesTargets = learnedTargets
             installLearnedFixesHooks(learnedTargets)
             state.rotationGraceHooked = installRamblerRotationHooks(this, agentic.extensionClass)
+            state.livePreviewHooked = runCatching {
+                installRamblerLivePreviewHooks(this, agentic.extensionClass, lifecycleTargets)
+            }.onFailure { err ->
+                System.err.println("[RamblerLivePreview] Hook failed: $err")
+                err.printStackTrace(System.err)
+            }.getOrElse { false }
             val minimizeTargets = RamblerDynamicResolver.resolveRamblerMinimizeButtonTargets(this)
             if (minimizeTargets != null) {
                 installRamblerMinimizeButtonHooks(minimizeTargets)
@@ -271,6 +282,11 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                     state.collapsedWidgetThemeTargets = collapsedThemeTargets
                     installCollapsedWidgetThemeHook(collapsedThemeTargets)
                 }
+                state.minimizeMotionHooked = runCatching {
+                    installMinimizeMotionHooks(this)
+                }.onFailure { err ->
+                    System.err.println("[RamblerMinimizeMotion] Hook failed: $err")
+                }.getOrElse { false }
             }
         }
 
@@ -409,10 +425,17 @@ internal fun installVoiceLifecycleStatsHooks(targets: VoiceLifecycleTargets) {
         if (returnIndices.isNotEmpty()) {
             data class ErrorEdit(val index: Int, val replaceReturn: Boolean, val smali: String)
             val edits = mutableListOf<ErrorEdit>()
+            // The only parameter is Gboard's reason for the error (an enum), used in problem reports.
+            val hasReason = !AccessFlags.STATIC.isSet(onVoiceError.accessFlags) &&
+                onVoiceError.parameterTypes.singleOrNull()?.startsWith("L") == true
             edits += ErrorEdit(
                 0,
                 false,
-                "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorBegin()V",
+                if (hasReason) {
+                    "invoke-static/range {p1 .. p1}, $DICTATION_STATS_TYPE->onVoiceErrorBegin(Ljava/lang/Object;)V"
+                } else {
+                    "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorBegin()V"
+                },
             )
             val inactiveIdx = targets.onVoiceErrorInactiveStringIndex
             if (inactiveIdx != null && inactiveIdx + 1 <= onVoiceErrorInsns.size) {
@@ -537,6 +560,14 @@ internal fun installToolbarAccessPointHooks(targets: AccessPointTargets) {
             "invoke-static/range {p0 .. p1}, $TOOLBAR_ACCESS_POINT_TYPE->afterControllerCreated(Ljava/lang/Object;Landroid/content/Context;)V",
         )
         ctor.addInstructions(retIdx + 1, "return-void")
+    }
+
+    targets.placement?.let { placement ->
+        placement.showMethod.addInstructions(
+            placement.showHookIndex,
+            "invoke-static {p0, v${placement.showCountRegister}}, " +
+                "$TOOLBAR_ACCESS_POINT_TYPE->onToolbarShown(Ljava/lang/Object;I)V",
+        )
     }
 }
 
@@ -1126,7 +1157,9 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_APP_CONTEXT", RamblerFeature.APP_CONTEXT in state.selectedFeatures)
     putBool("FEATURE_PRODUCTIVITY_TOOLS", RamblerFeature.PRODUCTIVITY_TOOLS in state.selectedFeatures)
     putBool("FEATURE_MINIMIZE_KEYBOARD_BUTTON", state.minimizeKeyboardButtonHooked)
+    putBool("FEATURE_MINIMIZE_MOTION", state.minimizeMotionHooked)
     putBool("FEATURE_ROTATION_GRACE", state.rotationGraceHooked)
+    putBool("FEATURE_LIVE_PREVIEW", state.livePreviewHooked)
     putBool("FEATURE_WRITING_TOOLS", RamblerFeature.WRITING_TOOLS in state.selectedFeatures)
 
     // Named in the in-app problem report so "it does not show up" can be diagnosed.
@@ -1140,6 +1173,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
         "commit" to state.commitPipelineTargets,
         "voice-lifecycle" to state.voiceLifecycleTargets,
         "toolbar" to state.accessPointTargets,
+        "toolbar-placement" to state.accessPointTargets?.placement,
         "spacebar" to state.spacebarTriggerTargets,
         "minimize" to state.accessoryModeTargets,
         "keyboard-lifecycle" to state.imeLifecycleTargets,
@@ -1248,6 +1282,16 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("AP_BUILDER_BUILD_METHOD", ap?.builderBuildMethod ?: "a")
     putStr("AP_BUILDER_ICON_FIELD", ap?.builderIconField ?: "c")
     putStr("AP_BUILDER_LABEL_FIELD", ap?.builderLabelField ?: "d")
+    val placement = ap?.placement
+    putStr("AP_CONTROLLER_PLACE_METHOD", placement?.placeMethod ?: "")
+    putStr("AP_CONTROLLER_REFRESH_METHOD", placement?.refreshMethod ?: "")
+    putStr("AP_CONTROLLER_BUTTONS_METHOD", placement?.buttonsMethod ?: "")
+    putStr("AP_CONTROLLER_REMOVE_METHOD", placement?.removeMethod ?: "")
+    putStr("AP_ORDER_CLASS", placement?.orderClass ?: "")
+    putStr("AP_ORDER_HELPER_ORDER_FIELD", placement?.orderField ?: "")
+    putStr("AP_ORDER_CUSTOMIZED_METHOD", placement?.orderCustomizedMethod ?: "")
+    putStr("AP_ORDER_HELPER_RELOAD_METHOD", placement?.orderReloadMethod ?: "")
+    putStr("AP_ORDER_HELPER_STORE_COUNT_METHOD", placement?.orderStoreCountMethod ?: "")
 
     // Spacebar long-press -> Rambler trigger bindings
     val sp = state.spacebarTriggerTargets
@@ -1349,6 +1393,10 @@ internal fun MutableClass.addHelperMethodIfMissing(
     methods.add(method)
 }
 
+/**
+ * Older patchers drop the `.catch` lines of added code, so they are added here. Patcher 2.10 and
+ * newer adds them itself, and then this only checks that they are the expected ones.
+ */
 private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
     val lines = body.lineSequence().map { it.substringBefore('#').trim() }.toList()
     val catchLines = lines.filter { it.startsWith(".catch") }
@@ -1378,7 +1426,10 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
     check(instructionCount == code.instructions.size) {
         "Helper catch label/instruction layout drift: $definingClass->$name"
     }
-    check(code.tryBlocks.isEmpty()) { "Helper assembler already supplied exception metadata" }
+    val supplied = code.tryBlocks.toList()
+    check(supplied.isEmpty() || supplied.size == catches.size) {
+        "Unexpected helper exception metadata: $definingClass->$name"
+    }
     catches.forEach { match ->
         fun index(group: Int): Int = checkNotNull(labels[match.groupValues[group]]) {
             "Undefined helper catch label: ${match.groupValues[group]}"
@@ -1390,12 +1441,22 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
             "Invalid helper exception range: $definingClass->$name"
         }
         val exceptionType = match.groupValues[2].takeIf(String::isNotEmpty)
-        code.addCatch(
-            exceptionType,
-            code.newLabelForIndex(start),
-            code.newLabelForIndex(end),
-            code.newLabelForIndex(handler),
-        )
+        val startLabel = code.newLabelForIndex(start)
+        val endLabel = code.newLabelForIndex(end)
+        val handlerLabel = code.newLabelForIndex(handler)
+        if (supplied.isEmpty()) {
+            code.addCatch(exceptionType, startLabel, endLabel, handlerLabel)
+        } else {
+            check(
+                supplied.any { block ->
+                    val catch = block.exceptionHandlers.single()
+                    block.startCodeAddress == startLabel.codeAddress &&
+                        block.startCodeAddress + block.codeUnitCount == endLabel.codeAddress &&
+                        catch.exceptionType == exceptionType &&
+                        catch.handlerCodeAddress == handlerLabel.codeAddress
+                },
+            ) { "Unexpected helper exception metadata: $definingClass->$name" }
+        }
     }
 }
 

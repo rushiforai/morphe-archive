@@ -38,7 +38,15 @@ const levels = new Set(["trace", "debug", "info", "warn", "error"]);
 // The child needs no Slack credentials, so it only gets what running Bun and
 // ffmpeg takes. That leaves out NO_PROXY too, which Bun's fetch would let
 // past the proxy remote artwork is fetched through.
-const inheritedEnv = ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ"];
+const inheritedEnv = [
+  "PATH",
+  "HOME",
+  "TMPDIR",
+  "LANG",
+  "LC_ALL",
+  "TZ",
+  "DOOM_WASM",
+];
 
 /** Starts one huddle's media process (main.ts), here or on a media host. */
 export function spawnMediaProcess() {

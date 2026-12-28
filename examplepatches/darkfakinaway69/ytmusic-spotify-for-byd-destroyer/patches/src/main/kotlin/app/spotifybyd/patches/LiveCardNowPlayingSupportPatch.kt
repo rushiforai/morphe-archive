@@ -66,8 +66,11 @@ val liveCardNowPlayingSupportPatch = patch(
  * - Spotify's media session: every MediaSession.setMetadata and setExtras call goes through SpotifyLyrics (it reads the
  *   song, and keeps the lyrics in the extras when Spotify sets its own).
  */
-private fun spotifyLyrics() {
+internal fun spotifyLyrics() {
     val lyrics = LYRICS_CLASS
+    // Idempotent: shared by "Live card: Now playing support" and "Music widgets".
+    val createServiceMethod = mutableClassDefBy(lyrics).methods.single { it.name == "createService" }
+    if ((createServiceMethod.implementation?.instructions?.count() ?: 0) > 2) return
     val session = "Landroid/media/session/MediaSession;"
     val endpoint = "color-lyrics/v3/track/{trackId}"
 

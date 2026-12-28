@@ -81,25 +81,6 @@ object Constants {
     )
 
     /*
-     * Aptoide (Aptoide, Portugal).
-     *
-     * packageName is the APK manifest package. Aptoide is distributed outside
-     * Google Play, so no verified Play listing ID exists; the manifest package
-     * (cm.aptoide.pt) is used for compatibility.
-     *
-     * The APK declares minSdkVersion 26 and targetSdkVersion 36 (recon.md).
-     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
-     */
-    val COMPATIBILITY_APTOIDE = Compatibility(
-        name = "Aptoide",
-        packageName = "cm.aptoide.pt",
-        apkFileType = ApkFileType.APK,
-        targets = listOf(
-            AppTarget(version = "10.0.6", minSdk = 26),
-        ),
-    )
-
-    /*
      * MeroShare (CDSC / Mero Share, Nepal).
      *
      * packageName is the APK manifest package. The Google Play listing uses the
@@ -270,6 +251,28 @@ object Constants {
         apkFileType = ApkFileType.APK,
         targets = listOf(
             AppTarget(version = "5.4.2", minSdk = 28),
+        ),
+    )
+
+    /*
+     * Mobile Legends: Bang Bang (Moonton, global).
+     *
+     * packageName is the APK manifest package. The Google Play listing uses the
+     * same ID: com.mobile.legends.
+     *
+     * The APK declares minSdkVersion 21 and targetSdkVersion 36 (XAPK manifest.json).
+     * AppTarget only carries minSdk; targetSdk is kept in the recon notes.
+     * Distributed as an XAPK split set (base + arm64-v8a + PlayAssetPack).
+     *
+     * Marked experimental (pre-release) so the community can test the patch set on
+     * a wide range of devices before it is promoted to a stable target.
+     */
+    val COMPATIBILITY_MOBILE_LEGENDS = Compatibility(
+        name = "Mobile Legends: Bang Bang",
+        packageName = "com.mobile.legends",
+        apkFileType = ApkFileType.XAPK,
+        targets = listOf(
+            AppTarget(version = "2.2.38.12583", isExperimental = true, minSdk = 21),
         ),
     )
 }

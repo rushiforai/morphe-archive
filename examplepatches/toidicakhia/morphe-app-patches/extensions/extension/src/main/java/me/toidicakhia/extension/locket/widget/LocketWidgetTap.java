@@ -32,7 +32,7 @@ import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.json.JSONObject;
 
-/** Routes taps on a widget photo through {@link LocketWidgetTapActivity} and sends the heart. */
+/** Routes taps on a widget photo through {@link LocketWidgetTapActivity} and sends the heart, also for History. */
 public final class LocketWidgetTap {
     static final String EXTRA_MOMENT = "locket_moment_uid";
     static final String EXTRA_OPEN = "locket_open";
@@ -86,13 +86,18 @@ public final class LocketWidgetTap {
         return uid instanceof String && isMomentUid((String) uid) ? (String) uid : null;
     }
 
-    static boolean isMomentUid(String uid) {
+    public static boolean isMomentUid(String uid) {
         return uid != null && !uid.trim().isEmpty() && uid.length() <= MAX_UID;
     }
 
-    static String heartBody(String moment) throws org.json.JSONException {
-        return new JSONObject().put("data", new JSONObject()
-                .put("moment_uid", moment).put("reaction", HEART).put("intensity", 1.0)).toString();
+    /** The server only shows a reaction to an older Locket when it is flagged as coming from History. */
+    static String heartBody(String moment, boolean fromHistory) throws org.json.JSONException {
+        JSONObject data = new JSONObject()
+                .put("moment_uid", moment).put("reaction", HEART).put("intensity", 1.0);
+        if (fromHistory) {
+            data.put("from_memory", true);
+        }
+        return new JSONObject().put("data", data).toString();
     }
 
     static boolean accepted(JSONObject response) {
@@ -101,11 +106,19 @@ public final class LocketWidgetTap {
     }
 
     static void sendHeart(Context context, String moment) {
+        sendHeart(context, moment, false);
+    }
+
+    public static void sendHeartFromHistory(Context context, String moment) {
+        sendHeart(context, moment, true);
+    }
+
+    private static void sendHeart(Context context, String moment, boolean fromHistory) {
         Context app = context.getApplicationContext();
         new Thread(() -> {
             boolean sent = false;
             try {
-                JSONObject response = LocketUsernameLookup.callFunction("reactToMoment", heartBody(moment));
+                JSONObject response = LocketUsernameLookup.callFunction("reactToMoment", heartBody(moment, fromHistory));
                 sent = accepted(response);
                 if (!sent) {
                     LocketLogger.w(TAG, "reactToMoment was not accepted: " + response);

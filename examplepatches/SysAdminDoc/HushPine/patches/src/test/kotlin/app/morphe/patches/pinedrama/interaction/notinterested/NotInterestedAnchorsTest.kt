@@ -33,10 +33,10 @@ class NotInterestedAnchorsTest {
             val shareRow = shareRows(classes)
             assertEquals("$version: share rows ${shareRow.map { "${it.definingClass}->${it.name}" }}", 1, shareRow.size)
             assertNull(version, notInterestedContractProblem({ classes[it] }, shareRow.single()))
-            if (version == "48.3.3") {
-                // Read off 48.3.3 with a dex dump: the share row LX/0W07 sends its item dislike
-                // model's worker to LX/0VvR.LJIL(I, Aweme, String), which calls disLikeAweme.
-                assertEquals("LX/0VvR;", shareRow.single().definingClass)
+            if (version == "48.3.4") {
+                // Read off 48.3.4 with a dex dump: the share row LX/0WDQ sends its item dislike
+                // model's worker to LX/0WBN.LJIL(I, Aweme, String), which calls disLikeAweme.
+                assertEquals("LX/0WBN;", shareRow.single().definingClass)
                 assertEquals("LJIL", shareRow.single().name)
             }
         }

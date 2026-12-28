@@ -1,4 +1,4 @@
-// Shared steps of the JS adapter builds (Joplin, Notesnook, Orca, OpenBot).
+// Shared steps of the JS adapter builds (Joplin, Orca, OpenBot).
 // - compile(): bytecode with the flags the React Native Gradle plugin uses for releases,
 //   so the adapter matches the official bundle except for the patch's own edits.
 // - assertStripped(): the debug section must stay as small as the official one.

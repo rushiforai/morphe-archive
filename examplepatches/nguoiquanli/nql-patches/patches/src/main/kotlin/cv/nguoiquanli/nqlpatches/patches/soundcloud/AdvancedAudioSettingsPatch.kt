@@ -120,6 +120,28 @@ internal val advancedAudioResourcePatch = resourcePatch {
             }
         }
 
+        // The general language patch only copies entries already present in SoundCloud.
+        // Audio controls are extension-only and use Java fallbacks in English.
+        val audioStrings = object {}.javaClass.getResourceAsStream("/soundcloud/strings-vi.xml")
+            ?: throw PatchException("Missing Vietnamese audio labels")
+        audioStrings.use { input ->
+            document(input).use { source ->
+                document("res/values-vi/strings.xml").use { localized ->
+                    val labels = source.getElementsByTagName("string")
+                    val present = localized.getElementsByTagName("string")
+                    val names = (0 until present.length).map {
+                        (present.item(it) as Element).getAttribute("name")
+                    }.toMutableSet()
+                    for (i in 0 until labels.length) {
+                        val label = labels.item(i) as Element
+                        val key = label.getAttribute("name")
+                        if (key.startsWith("morphe_audio_") && names.add(key))
+                            localized.documentElement.appendChild(localized.importNode(label, true))
+                    }
+                }
+            }
+        }
+
         val icon = get("res/drawable/$ICON_NAME.xml", false)
         icon.parentFile.mkdirs()
         icon.writeText(SLIDERS_VERTICAL_ICON_XML)

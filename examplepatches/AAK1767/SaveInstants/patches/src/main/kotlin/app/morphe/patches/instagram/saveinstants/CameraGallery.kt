@@ -23,7 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val CAMERA = "Lcom/instagram/quicksnap/camera/domain/QuickSnapCameraViewModel;"
+internal const val CAMERA = "Lcom/instagram/quicksnap/camera/domain/QuickSnapCameraViewModel;"
 private const val VIDEO_PREFIX = "Lcom/instagram/quicksnap/camera/domain/QuickSnapCameraViewModel\$onVideoRecorded\$"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
@@ -121,7 +121,6 @@ internal fun BytecodePatchContext.cameraGalleryHook(): () -> Unit {
         .unique("camera model stub")
 
     return {
-        open.addInstructions(0, "invoke-static/range {p1 .. p2}, $GALLERY->onCameraOpened(Landroid/content/Context;Ljava/lang/Object;)V")
         close.addInstructions(0, "invoke-static/range {p0 .. p0}, $GALLERY->onCameraClosed(Ljava/lang/Object;)V")
         capture.addInstructions(0, """
             invoke-static/range {p0 .. p1}, $GALLERY->substitutePhoto(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;

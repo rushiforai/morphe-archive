@@ -219,42 +219,110 @@ public final class TextTranslator {
      * @param targetLanguage Language code such as {@code uk}.
      */
     public static Translation translateText(String text, String targetLanguage) throws Exception {
+        List<String> texts = List.of(text);
         try {
-            return translateHtml(text, targetLanguage);
+            return translateTexts(texts, targetLanguage).get(0);
         } catch (Exception ex) {
             Logger.printDebug(() -> "Website translator endpoint failed, using gtx", ex);
         }
-
-        return request(text, GOOGLE_TRANSLATE_URL + targetLanguage,
-                GOOGLE_TRANSLATE_FALLBACK_URL + targetLanguage, false, response -> {
-                    // Index 2 of the response holds the detected language.
-                    String detected = response.isNull(2) ? null : response.getString(2);
-                    return new Translation(joinSentences(response.getJSONArray(0)),
-                            detected == null || detected.isEmpty() ? null : detected);
-                });
+        return translateTextsWithGtx(texts, targetLanguage).get(0);
     }
 
     /**
-     * The endpoint takes HTML, so the text is escaped to keep characters such as {@code <} as
-     * they are, and the escaped result is decoded again.
+     * Translates texts in one request with the endpoint of the website translator, and reports
+     * the language each was written in. The endpoint answers bursts of requests, so the requests
+     * do not need to be paced. Always call off the main thread.
+     *
+     * @param targetLanguage Language code such as {@code uk}.
+     * @return The translations, in the order the texts were given.
+     * @see #translateTextsWithGtx(List, String)
      */
-    private static Translation translateHtml(String text, String targetLanguage) throws Exception {
+    public static List<Translation> translateTexts(List<String> texts, String targetLanguage) throws Exception {
+        // The endpoint takes a list of HTML texts, so the texts are escaped to keep characters
+        // such as < as they are, and the escaped results are decoded again.
+        // Line breaks are HTML line breaks, as the ones of a HTML text are only white space.
         // Request: [[[texts], source, target], "wt_lib"]
+        JSONArray encoded = new JSONArray();
+        for (String text : texts) {
+            encoded.put(TextUtils.htmlEncode(text).replace("\n", "<br>"));
+        }
         JSONArray request = new JSONArray()
-                .put(new JSONArray().put(TextUtils.htmlEncode(text)))
+                .put(encoded)
                 .put("auto")
                 .put(targetLanguage);
         JSONArray body = new JSONArray().put(request).put("wt_lib");
 
-        // Response: [[translated texts], [detected languages]]
-        JSONArray response = new JSONArray(post(GOOGLE_TRANSLATE_HTML_URL,
+        return parseHtmlTranslations(new JSONArray(post(GOOGLE_TRANSLATE_HTML_URL,
                 "application/json+protobuf", body.toString(),
-                "X-Goog-API-Key", GOOGLE_TRANSLATE_HTML_API_KEY, "Website translation"));
-        String translated = Html.fromHtml(response.getJSONArray(0).getString(0),
-                Html.FROM_HTML_MODE_LEGACY).toString();
+                "X-Goog-API-Key", GOOGLE_TRANSLATE_HTML_API_KEY, "Website translation")), texts.size());
+    }
+
+    /**
+     * @param response {@code [[translated texts], [detected languages]]}
+     * @param count    The number of texts that were sent.
+     */
+    static List<Translation> parseHtmlTranslations(JSONArray response, int count) throws JSONException {
+        JSONArray translated = response.getJSONArray(0);
+        if (translated.length() != count) {
+            throw new JSONException("Translated " + translated.length() + " texts instead of " + count);
+        }
+
         JSONArray detected = response.optJSONArray(1);
-        String language = detected == null || detected.isNull(0) ? null : detected.getString(0);
-        return new Translation(translated, language == null || language.isEmpty() ? null : language);
+        List<Translation> translations = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            String text = Html.fromHtml(translated.getString(i), Html.FROM_HTML_MODE_LEGACY).toString();
+            String language = detected == null || detected.isNull(i) ? null : detected.getString(i);
+            translations.add(new Translation(text, language == null || language.isEmpty() ? null : language));
+        }
+        return translations;
+    }
+
+    /**
+     * Same as {@link #translateTexts(List, String)} with the gtx endpoint, which answers 429 above
+     * about one request per second, so the caller must pace the requests.
+     * Many texts are sent joined by newlines, so they lose their own line breaks.
+     */
+    public static List<Translation> translateTextsWithGtx(List<String> texts, String targetLanguage)
+            throws Exception {
+        final int count = texts.size();
+        StringBuilder joined = new StringBuilder();
+        if (count == 1) {
+            joined.append(texts.get(0));
+        } else {
+            for (int i = 0; i < count; i++) {
+                if (i > 0) {
+                    joined.append('\n');
+                }
+                joined.append(texts.get(i).replace('\n', ' '));
+            }
+        }
+
+        return request(joined.toString(), GOOGLE_TRANSLATE_URL + targetLanguage,
+                GOOGLE_TRANSLATE_FALLBACK_URL + targetLanguage, false,
+                response -> parseGtxTranslations(response, count));
+    }
+
+    /**
+     * @param response The translated sentences are at index 0, and the detected language is at index 2.
+     * @param count    The number of texts that were sent.
+     */
+    static List<Translation> parseGtxTranslations(JSONArray response, int count) throws JSONException {
+        String translated = joinSentences(response.getJSONArray(0));
+        if (count == 1) {
+            String detected = response.isNull(2) ? null : response.getString(2);
+            return List.of(new Translation(translated, detected == null || detected.isEmpty() ? null : detected));
+        }
+
+        String[] lines = translated.split("\n", -1);
+        if (lines.length != count) {
+            throw new JSONException("Translated " + lines.length + " lines instead of " + count);
+        }
+        List<Translation> translations = new ArrayList<>(count);
+        for (String line : lines) {
+            // One language is detected for all the texts, which can be written in different languages.
+            translations.add(new Translation(line, null));
+        }
+        return translations;
     }
 
 /**

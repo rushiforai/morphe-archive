@@ -1,5 +1,6 @@
 package app.template.patches.opera.ads
 
+import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -76,6 +77,6 @@ val operaRemoveSponsoredSpeedDialPatch = patch(
             throw PatchException("Expected one match per target. Unexpected counts: $invalid")
         }
 
-        println("Opera sponsored Speed Dial: neutralized ${matches.size} SQL query(ies).")
+        patchLog.info("Opera sponsored Speed Dial: neutralized ${matches.size} SQL query(ies).")
     }
 }

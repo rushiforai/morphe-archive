@@ -9,6 +9,8 @@ package app.zaxor.patches.zalo
 // Keep these in sync when an extension class moves.
 private const val EXTENSION = "Lapp/zaxor/extension/zalo"
 
+internal const val AUTO_MUTE = "$EXTENSION/messages/AutoMute;"
+internal const val AI_CHAT = "$EXTENSION/messages/AiChat;"
 internal const val ZAXOR_SETTINGS = "$EXTENSION/settings/ZaxorSettings;"
 internal const val ZAXOR_BUILD_INFO = "$EXTENSION/settings/ZaxorBuildInfo;"
 internal const val ZALO_ENV = "$EXTENSION/shared/ZaloEnv;"

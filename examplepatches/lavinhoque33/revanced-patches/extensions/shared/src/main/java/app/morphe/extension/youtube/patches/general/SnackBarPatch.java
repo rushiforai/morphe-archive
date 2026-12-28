@@ -17,6 +17,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-21.
  * Modified by lavinhoque33, 2026-12-01.
  *
@@ -104,10 +105,12 @@ public final class SnackBarPatch {
             Settings.HIDE_SNACK_BAR.get();
     private static final boolean HIDE_SERVER_SIDE_SNACK_BAR =
             Settings.HIDE_SERVER_SIDE_SNACK_BAR.get();
-    private static final boolean CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND =
-            !HIDE_SNACK_BAR && !HIDE_SERVER_SIDE_SNACK_BAR && Settings.CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND.get();
     private static final boolean GLASS_SNACK_BAR =
             !HIDE_SNACK_BAR && GlassMenusPatch.isSnackbarEnabled();
+    // Keep custom fills saved, but do not paint one over the glass or its app-themed fallback.
+    private static final boolean CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND =
+            !GLASS_SNACK_BAR && !HIDE_SNACK_BAR && !HIDE_SERVER_SIDE_SNACK_BAR
+                    && Settings.CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND.get();
     /**
      * Glass snack bars from the server (Elements) take the colors of the app, as the glass does: their fill and
      * text are those of the stock snack bar turned around, so a snack bar that cannot show glass stays readable.
@@ -173,7 +176,7 @@ public final class SnackBarPatch {
 
     private static boolean isGlassSnackBar(View view) {
         // The Elements snackbar is the plain FrameLayout that wraps its mounted content.
-        if (view.getClass() == FrameLayout.class) return true;
+        if (view.getClass() == FrameLayout.class) return !HIDE_SERVER_SIDE_SNACK_BAR;
 
         for (Class<?> type = view.getClass(); type != null && type != View.class; type = type.getSuperclass()) {
             String name = type.getName();
@@ -218,7 +221,7 @@ public final class SnackBarPatch {
     }
 
     /** The stock snack bar fill is the inverse of the app theme; the glass one is as dark or as light as the app. */
-    private static int toAppThemedFill(int stockFill) {
+    static int toAppThemedFill(int stockFill) {
         if (Color.alpha(stockFill) < 0xF0) return stockFill;
 
         int brightness = (Color.red(stockFill) + Color.green(stockFill) + Color.blue(stockFill)) / 3;

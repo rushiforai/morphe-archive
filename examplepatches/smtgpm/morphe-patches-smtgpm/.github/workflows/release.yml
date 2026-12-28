@@ -25,6 +25,18 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Install Lua
+        run: sudo apt-get update -qq && sudo apt-get install -y lua5.4
+
+      - name: Test patches before release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LUA: lua5.4
+        run: |
+          bash tools/test-patches.sh
+          # The release plugin builds a new version. Keep the preflight bundle out of its glob.
+          ./gradlew :patches:clean
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
@@ -49,11 +61,3 @@ jobs:
         with:
           subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
-
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
-      - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon

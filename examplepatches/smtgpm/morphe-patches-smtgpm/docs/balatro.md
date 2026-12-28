@@ -1,109 +1,41 @@
-# Balatro (AN1 build): technical notes
+# Balatro on Android
 
-Local branch only, not for release: the target is the AN1.com repack `balatro_1.9-an1.com.apk`
-(`com.playstack.balatro.android` 1.9, versionCode 48, arm64-v8a), signed with
-`CN=A1, L=Lazyland, C=RU` (SHA-256 `1cbd2d05…0c98`). The Play Store build is protected by PairIP
-and cannot be patched (a re-signed copy crashes at launch).
+These patches support **[AN1](https://an1.com/7388-balatro-apk.html) and [APKVision](https://apkvision.org/games/strategy/balatro-116978/download/v1.9-apk/) 1.9, build 48 (ARM64)**. The Play Store build is unsupported.
+Check your file against the [tested APK hashes](balatro-cleanup.md). Cleanup removes known additions but cannot guarantee a third-party APK is safe.
 
-## What AN1 added
+## Setup
 
-| Addition | Where | Effect |
-|---|---|---|
-| Update check | `org.libsdl.app.services.Event`, started from `SDLActivity.injectEvent()` | GET `https://an1build.com/<package>/` (base64 in the code), JSON `LatestBuild`/`LatestVersion`/`url`, "MOD Update Available → Download" dialog |
-| Toast | `com.android.unityengine.UnityPIayerNativeActivity.Init(Context)` (capital I), from `PlatformActivity.onCreate` | "AN1.COM" toast on first launch (prefs `IsUnityEngine`) |
-| String encryption | `a1.b2.c3.d4(int)` → native `kgsuylfb`, `lib/arm64-v8a/libaaaaaaaa.so` | 1347 `const-string`s replaced by `const/16 id; invoke d4; move-result-object` (same register). AES-128-CBC with a row-major state; see `An1Strings.kt` |
-| Crack | manifest, `com.pairip.*`, `libpairipcore.so` NEEDED entries | PairIP removed. Not reverted |
-
-Game Lua/assets are byte-identical to the Play Store 1.8.
-
-## Patch
-
-`misc/an1/RemoveAn1Patch.kt`, "Clear all AN1 Repack additions":
-
-- raw resource patch reads the string table from `libaaaaaaaa.so`, then deletes the library;
-- every void method of the update-check class and the toast method return at once;
-- each `d4` call becomes `const-string vX, "<plain string>"`; `a1.b2.c3.<clinit>` (loadLibrary) returns at once.
-
-Tested 2026-12-19 on the BeloteTest emulator: main menu reached, no AN1 prefs created, no
-`d4` call left, `libaaaaaaaa.so` gone from the APK.
-
-## Offline sandbox
-
-### Local saves without Google sign-in
-
-`misc/offline/PlayOfflinePatch.kt`:
-
-- `PlatformActivity.platformInitialize()` returns right after `onNativeReady()`, so
-  `GamesSignInClient.isAuthenticated()` (automatic Play Games sign-in) is never called.
-- `_snapshotsClient` and `_achievementsClient` are stored as null in the onCreate body
-  (`PlatformActivity$c2020060320`, PairIP-restored code called through `t2.zESy.lmWpit` by
-  reflection). `loadSaveGame`/`saveGame` then take their local path (`files/1-*.jkr`,
-  dirty counters in `GameSavePrefs`); achievement methods null-check already.
-- `assets/game.lua` `Game:main_menu`: the `love.platform.isOffline()` check that shows
-  "This device is offline. The current save may be out of date." is replaced by `if false`.
-
-Cloud saves are no longer read or written. A run resumes at its last checkpoint (blind select),
-as in the unpatched build.
-
-Tested 2026-12-19 on the emulator in airplane mode and online: no warning, no sign-in call,
-saves written to `files/`, run resumed after force-stop.
-
-### Network and permissions
-
-`misc/sandbox/SandboxPatch.kt` (includes the local saves changes above):
-
-- manifest: all `uses-permission` removed except VIBRATE and the app's own
-  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; `<queries>` removed;
-- `isInternetAvailable()` returns false (it needs ACCESS_NETWORK_STATE);
-- `initializeSingular()` returns at once.
-
-Tested with the emulator online: process groups `9997 20195 50195` (no 3003 `inet`, so every
-socket is refused by the kernel), no SecurityException or crash after a minute of play.
-
-The sandbox patch also makes the two exported Play Games components (shortcut activity,
-revocation service) private. Security audit of the patched APK:
-[balatro-security-audit.md](balatro-security-audit.md).
-
-## Skip intro animation
-
-`layout/SpeedPatches.kt`: `Game:splash_screen` (assets/game.lua) already goes straight to the main
-menu when `G.SETTINGS.skip_splash == 'Yes'`, a setting with no option in the UI. The check becomes
-`if true`. (The `splashVideo` path in main.lua only runs on Apple Arcade builds.)
+1. Back up your progress before replacing an installation. Uninstalling can erase local saves.
+2. In [Morphe Manager](../README.md), select your APK. Keep **Remove potential malicious code (AN1 or APKVision)** and **Offline sandbox** enabled. Cleanup alone leaves internet access on.
+3. Select **In-game mods**. Leave **Skip intro animation** on if you want to go straight to the menu.
+4. For Pokémon cards, also select **Pokermon (experimental)**. Morphe downloads and verifies about 55 MB the first time. No ZIP selection is needed.
+5. Patch and install. All catalog entries start switched off.
 
 ## In-game mods
 
-Open Settings → Mods. Tap a blue (off) or green (on) entry for its description and controls.
-The game saves each choice independently. Installing the catalog leaves all mods off by default.
+Tap **Mods** on the title screen or **Options → Settings → Mods** during a run.
+Choose a category, tap a mod and turn on **Enable**. Green means on. Blue means off.
+**Back** returns to the same category. You can combine mods and change them without patching again.
 
-| Mod | Behavior |
+[All 16 mods and their settings](balatro-mods.md#individual-mods) · [Screenshots](balatro-mods.md#screenshots)
+
+![Balatro Mods menu with category filters](balatro/catalog.png)
+
+| To try | Where to go |
 |---|---|
-| LastHand | Mark first and last hands and optionally the first discard. |
-| Fast-forward scoring | Tap the blue arrows during scoring. |
-| Faster Cash Out | Run round evaluation at four times the selected speed. |
-| Faster Planet Cards | Apply the hand upgrade without the long animation. |
-| Always Show Seed | Show the seed and Copy button in the run options. |
-| System Clock | Show local time during play. |
-| Choose First Shop Joker | Select an unlocked Joker before starting a run. Tutorial and banned-card rules take precedence. |
-| Lock the Deal | Tap a main-row price. Green prices stay through rerolls and subsequent shops until purchased or released. |
-| Uncap Hermit | Double positive cash without the usual cap. |
-| Easier Wheel of Fortune | Choose base odds from 1 in 4 to guaranteed. |
-| Handy | Double-tap to buy, use, select from packs or highlight matching ranks. Double-tap Joker sales require a separate opt-in. |
-| Easy Mode | Adjust starting money, hands, discards and slots before deck, stake and challenge modifiers. |
+| Hand labels, suit badges or scoring speed | **Quality of life** |
+| Pick your first shop Joker or hold cards between shops | **Gameplay** |
+| Unlock a challenge or change starting money and slots | **Cheats** |
+| Add a Grove Pack to new runs | **Cards & packs → [Pocket Grove](balatro-mods.md#pocket-grove) → New runs** |
+| Switch to Pokémon cards | **Cards & packs → [Pokermon](balatro-mods.md#pokermon) → Enable**, then close the menu |
 
-Settings for new runs do not rewrite existing runs. Disabling a mod does not undo purchases,
-awarded money or other completed actions. Disabling Lock the Deal releases its holds.
+## Saves and restarts
 
-Run the standalone checks from `patches/` with `lua src/test/lua/balatro/catalog.lua`.
+- **Offline sandbox** keeps saves on your device. Google sign-in and cloud sync are disabled.
+- **Easy Mode**, **Extra Slots**, **Choose First Shop Joker** and **Pocket Grove** apply to new runs.
+- **Unlocks** persist after you switch the mod off. **Unlock All** permanently disables achievements for that profile after confirmation.
+- **Pokermon** uses separate profiles. Switch back to resume your normal run. Switch modes from the title screen for an immediate reload. During a run, the change waits until the next launch.
 
-### Fast-forward scoring
+Missing Pokermon? Check that you selected its separate patch in Manager. [Pokermon setup and troubleshooting](../tools/pokermon/README.md)
 
-`layout/ModsPatch.kt` appends `resources/balatro/fast_forward.lua` to `assets/main.lua`.
-While `G.STATE == HAND_PLAYED` in a run, `love.draw` draws a blue ▶▶ button at the right edge
-(screen space, after `G:draw()`). The controller is locked during scoring (`interrupt.focus`), so
-`love.mousepressed` hit-tests the button itself and swallows that press and its release. Once
-tapped, `love.update` calls the game update with dt 1/30 up to 400 times per frame (50 ms budget),
-setting `G.ACC = 16` and adding 0.3 s to `G.TIMERS.TOTAL` before each call, with `G.F_MUTE` on,
-until the state leaves HAND_PLAYED (DRAW_TO_HAND or NEW_ROUND). The events themselves run, so
-score, money and joker effects are those of the normal sequence.
-
-Tested: pair of 9s → 56, high card K → 15, scoring done within ~1 s of the tap, button gone after.
+[Technical notes and cleanup checks](balatro-cleanup.md) · [Earlier AN1 audit](balatro-security-audit.md)

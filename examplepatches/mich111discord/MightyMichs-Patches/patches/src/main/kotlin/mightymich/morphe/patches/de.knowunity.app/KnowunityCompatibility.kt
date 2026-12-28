@@ -15,6 +15,9 @@ object KnowunityCompatibility {
             AppTarget(version = "6.49.5", isExperimental = true),
             AppTarget(version = "6.49.4", isExperimental = true),
             AppTarget(version = "6.48.5", isExperimental = true),
+            // Sideload gate reported on current builds (#96)
+            AppTarget(version = "6.50.0", isExperimental = true),
+            AppTarget(version = "6.51.0", isExperimental = true),
         ),
     )
 }

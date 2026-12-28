@@ -1495,6 +1495,9 @@ private val rvxPreferenceKey = mapOf(
         "222.23 -307.54 H 577.54 v -27.39 h 243.54 v 31.46 L 599.31 635.69 h 223.77 v 27.39 H 564.92 Z m " +
         "-175.54 -481.7 L 480 90.77 l 90.62 90.61 H 389.38 Z M 480 869.23 l -90.62 -90.61 h 181.24 L 480 " +
         "869.23 Z",
+    "morphe_comment_translate" to "morphe_music_lyrics_show_translate_button",
+    "morphe_comment_translate_language" to "morphe_music_lyrics_translation_language",
+    "morphe_comment_translate_style" to "morphe_custom_branding_name",
     "morphe_music_lyrics_about" to "morphe_music_lyrics_hide_info",
     "morphe_music_lyrics_source_advice" to "morphe_music_lyrics_hide_info",
     "morphe_music_lyrics_player_live" to "morphe_music_lyrics_enabled",

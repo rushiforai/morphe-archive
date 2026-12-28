@@ -114,6 +114,10 @@ The top bar with search and Messenger stays put while you scroll down, instead o
 Phone layout on big screens	Оформление за телефон на големи екрани
 # context: description of that switch; on a big screen Facebook keeps the tab bar at the top in a wider layout, so the tab bar switches above it do nothing there
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Таблетът или разгънатият телефон получава оформлението, което Facebook използва на телефон, така че изборите за лентата с раздели по-горе работят и на големия екран. По-широкото оформление на Facebook за голям екран изчезва. По подразбиране е изключено, защото още не е изпробвано на голям екран. Рестартирай Facebook, за да видиш промяната.
+# context: switch title under Appearance, after Phone layout on big screens; Facebook's own layout for tablets and unfolded phones, which Facebook gives only some accounts
+Tablet layout on big screens	Оформление за таблет на големи екрани
+# context: description of that switch
+A tablet or an unfolded phone gets the layout Facebook made for big screens, even if your account hasn't been given it yet. A phone keeps its own layout. It can't be on with Phone layout on big screens. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	Таблетът или разгънатият телефон получава оформлението, което Facebook е направил за големи екрани, дори ако твоят акаунт още не го е получил. Телефонът запазва своето оформление. Не може да е включено заедно с „Оформление за телефон на големи екрани“. По подразбиране е изключено, защото още не е изпробвано на голям екран. Рестартирай Facebook, за да видиш промяната.
 # context: switch title under Appearance, after Phone layout on big screens; it makes Facebook's top bar (search and Messenger) and its tab bar partly transparent
 See-through bars	Прозрачни ленти
 # context: description of that switch; the feed is the list of posts on Home, and blurred means frosted like glass
@@ -3676,6 +3680,10 @@ Allow 5 more minutes	Разреши още 5 минути
 Your break is back in 5 minutes.	Почивката ти се връща след 5 минути.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавя бутон „Още 5 минути“ на екрана за почивка. Работи веднъж на почивка, а после почивката се връща с пълната си дължина.
+# context: switch title under Take breaks, after Allow 5 more minutes; before a break the browsing screens slowly turn gray
+Fade before a break	Избледняване преди почивка
+# context: description of that switch
+Over the last 5 minutes before a break, Home, Feeds, Video and Reels turn gray a step at a time and scrolling slows, so the break doesn't come all at once. The break still comes on time.	През последните 5 минути преди почивка „Начало“, „Емисии“, „Видео“ и Reels посивяват стъпка по стъпка и превъртането се забавя, така че почивката не идва изведнъж. Почивката пак идва навреме.
 # context: row under Opening pause; your own words at the top of the pause screen
 Pause title	Заглавие на паузата
 # context: dialog message of the Pause title row; %1$d is the most characters

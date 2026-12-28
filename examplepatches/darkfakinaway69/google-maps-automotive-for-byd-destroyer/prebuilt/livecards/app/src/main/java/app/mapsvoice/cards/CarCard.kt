@@ -69,7 +69,7 @@ import kotlin.math.roundToInt
 // error), "dark", "compact" (the small card), with ok "car": the reply of BYD Destroyer Services' get_car_info as it is
 // (its keys are in that app's CarApi; what the car doesn't report is left out), and only on a BYD Destroyer 05
 // "destroyer05", its settings: "order" (of the parts) and "hidden" (the parts turned off, see PARTS), "litres" (the fuel), and "colour" and
-// "sunroof" (of its drawing, see Destroyer05). Another car shows every part, without them. "can_split": the music card can
+// "sunroof" (of its drawing, see Destroyer05). "wide" and "pair": in portrait, one card across the screen's bottom, or half of that. Another car shows every part, without them. "can_split": the music card can
 // show too, above or below this one (its button "split"; owner, 2026-12-20: two cards at a time).
 
 
@@ -91,7 +91,7 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
                 label = "status",
             ) { shown ->
                 if (shown != "ok") Message(shown, size == "third", values.appIcon(), action)
-                else OneLayout(car, own, values.getBoolean("dark", true), values.appIcon(), size)
+                else OneLayout(car, own, values.getBoolean("dark", true), values.appIcon(), size, values.getBoolean("wide") || values.getBoolean("pair"), values.getBoolean("pair"))
             }
         }
     }
@@ -104,8 +104,8 @@ internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitmap?, size: String) =
-    Column(Modifier.fillMaxSize()) {
+private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitmap?, size: String, low: Boolean, pair: Boolean) =
+    if (low) LowLayout(car, own, dark, size, pair) else Column(Modifier.fillMaxSize()) {
         // Keep header, Battery/Fuel, and Gear/Range mounted so they glide smoothly instead of vanishing on resize.
         AnimatedContent(
             targetState = size == "full",
@@ -138,13 +138,144 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
         GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), car.combinedRange(), dark)
     }
 
+/**
+ * Portrait (owner, 2026-12-26; lower since 2026-12-27): wide and low. Small: the battery and the fuel side by side, and where the
+ * card is wide enough the fuel use and the tyres' pressure beside them (owner, 2026-12-27). Larger: one
+ * above the other at the left, and the car on its side beside them. The bottom row has
+ * the fuel use too, so 2/3 shows everything; it is the largest size there (owner, 2026-12-27). Where the card is wide enough the
+ * fuel use has a tile of its own beside the car instead (owner, 2026-12-27: "the car is too long").
+ */
+@Composable
+private fun LowLayout(car: Bundle, own: Bundle?, dark: Boolean, size: String, pair: Boolean) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val fuelUse = car.takeIf { size != "third" && it.hasFuelUse() }
+    val room = maxWidth
+    val text = maxOf(1f, androidx.compose.ui.platform.LocalDensity.current.fontScale)
+    val tile = fuelUse != null && maxWidth >= ECONOMY_FROM * text
+    val snug = tile && maxWidth < ECONOMY_WIDE * text   // the car needs the room more
+    Column(Modifier.fillMaxSize()) {
+        val sides = Modifier.padding(horizontal = 14.dp)
+        val battery: @Composable (Modifier) -> Unit = { LowLevel(Icons.Bolt, "Battery", car.int("battery"), car.int("range_electric"), it) }
+        val fuel: @Composable (Modifier) -> Unit = { LowLevel(Icons.Fuel, "Fuel", car.int("fuel"), car.int("range_fuel"), it) }
+        Row(sides.padding(top = 12.dp).fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (size == "third") {
+                battery(Modifier.weight(1f).fillMaxHeight())
+                fuel(Modifier.weight(1f).fillMaxHeight())
+                val tile = Modifier.weight(1f).fillMaxHeight()
+                if (car.hasFuelUse() && room >= THREE_FROM * text) SmallEconomyTile(car, tile)
+                if (car.list("tyres") != null && room >= FOUR_FROM * text) SmallTyresTile(car, tile)
+            } else {
+                Column(Modifier.width(if (snug) 162.dp else 180.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    battery(Modifier.weight(1f).fillMaxWidth())
+                    fuel(Modifier.weight(1f).fillMaxWidth())
+                }
+                val rest = Modifier.weight(1f).fillMaxHeight()
+                if (own != null) TyresBeside(car, own, dark, rest) else TyreTiles(car, rest)
+                if (tile) EconomyTile(car, Modifier.width(if (snug) 144.dp else 160.dp).fillMaxHeight())
+            }
+        }
+        GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), car.combinedRange(), dark, tight = pair, above = 4.dp,
+            fuelUse = fuelUse.takeIf { !tile })
+    }
+}
+
+/** From this width on (at the usual text size) the low card has room for the fuel use beside the car; and with wider tiles. */
+private val ECONOMY_FROM = 680.dp
+private val ECONOMY_WIDE = 760.dp
+
+/** From these widths on (at the usual text size) the small low card has room for a third tile, and for a fourth. */
+private val THREE_FROM = 600.dp
+private val FOUR_FROM = 760.dp
+
+/** A small tile of the low card: its name, and lines of a word and what it is. */
+@Composable
+private fun SmallTile(icon: ImageVector, name: String, modifier: Modifier, lines: @Composable () -> Unit) =
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.SpaceEvenly) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(4.dp))
+                Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            lines()
+        }
+    }
+
+@Composable
+private fun SmallLine(label: String, value: String, unit: String) = Row(Modifier.fillMaxWidth()) {
+    Text(label, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(value, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+    Text(unit, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+}
+
+@Composable
+private fun SmallEconomyTile(car: Bundle, modifier: Modifier) = SmallTile(Icons.Fuel, "Fuel use", modifier) {
+    val state = car.getString("fuel_use_state")
+    val figures = listOfNotNull(
+        car.double("fuel_use_car_50")?.let { "Last 50 km" to it },
+        car.double("fuel_use_car")?.let { "Average" to it },
+    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { state == "ok" }?.let { "Measured" to it }) }
+    for ((label, litres) in figures) {
+        if (litres < NO_FUEL) SmallLine(label, "EV only", "") else SmallLine(label, one(100 / litres), " km/L")
+    }
+    if (figures.isEmpty()) Text(
+        when (state) {
+            "too_early" -> "Too early to tell"
+            "refuel_missing" -> "Enter your last refuel in Services"
+            else -> "No readings yet"
+        }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+}
+
+/** The tyres' pressure in two lines, front and rear, the left one first. */
+@Composable
+private fun SmallTyresTile(car: Bundle, modifier: Modifier) {
+    val kpa = car.getString("pressure_unit") == "kpa"
+    val tyres = car.list("tyres")
+    fun one(i: Int) = tyres?.getOrNull(i)?.takeIf { it >= 0 }
+        ?.let { if (kpa) "$it" else String.format(Locale.US, "%.1f", it / KPA_PER_PSI) } ?: "–"
+    SmallTile(Icons.Tyre, if (kpa) "Tyres (kPa)" else "Tyres (psi)", modifier) {
+        SmallLine("Front", one(0) + "   " + one(1), "")
+        SmallLine("Rear", one(2) + "   " + one(3), "")
+    }
+}
+
+/** The fuel use as a tile beside the car, for portrait's wide card: the last 50 km above the average. */
+@Composable
+private fun EconomyTile(car: Bundle, modifier: Modifier) {
+    val state = car.getString("fuel_use_state")
+    val figures = listOfNotNull(
+        car.double("fuel_use_car_50")?.let { "Last 50 km" to it },
+        car.double("fuel_use_car")?.let { "Average" to it },
+    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { state == "ok" }?.let { "Measured" to it }) }
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Fuel, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(4.dp))
+                Text("Fuel use", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            for ((label, litres) in figures) FuelStat(label, litres, Modifier)
+            if (figures.isEmpty()) Text(
+                when (state) {
+                    "too_early" -> "Too early to tell"
+                    "refuel_missing" -> "Enter your last refuel in BYD Destroyer Services"
+                    else -> "No readings yet"
+                }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** There is something to show in the Fuel use card. */
+private fun Bundle.hasFuelUse() = double("fuel_use_car") != null || double("fuel_use_car_50") != null ||
+    double("fuel_use").takeIf { getString("fuel_use_state") == "ok" } != null ||
+    getString("fuel_use_state") in setOf("too_early", "refuel_missing", "no_data")
+
 /** The 3/3 middle area: Vehicle status (tyres, doors, lights) and Fuel use together, all fitting without scrolling. */
 @Composable
 private fun FullCarContent(car: Bundle, own: Bundle?, dark: Boolean, modifier: Modifier) {
-    val hasFuelUse = car.double("fuel_use_car") != null || car.double("fuel_use_car_50") != null ||
-        car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" } != null ||
-        car.getString("fuel_use_state") in setOf("too_early", "refuel_missing", "no_data")
-    if (!hasFuelUse) {
+    if (!car.hasFuelUse()) {
         Tyres(car, own, dark, modifier)
         return
     }
@@ -231,17 +362,7 @@ private fun TyresHorizontal(car: Bundle, own: Bundle, dark: Boolean, modifier: M
                 }
                 CornerTyre("Front left", psi(0) + temp(0), Alignment.End)
             }
-            Layout(
-                { Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, lights, car.list("doors"), Modifier.fillMaxSize(), wheelColor = MaterialTheme.colorScheme.primary) },
-                Modifier.fillMaxWidth().weight(1f).padding(vertical = 2.dp),
-            ) { m, c ->
-                val carHeight = minOf(c.maxHeight, (c.maxWidth * DESTROYER_05_ASPECT).roundToInt())
-                val carWidth = (carHeight / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(c.maxWidth)
-                val upright = m.first().measure(Constraints.fixed(carHeight, carWidth))
-                layout(c.maxWidth, c.maxHeight) {
-                    upright.placeWithLayer((c.maxWidth - carHeight) / 2, (c.maxHeight - carWidth) / 2) { rotationZ = 90f }
-                }
-            }
+            SidewaysCar(car, own, dark, Modifier.fillMaxWidth().weight(1f).padding(vertical = 2.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 CornerTyre("Rear right", psi(3) + temp(3), Alignment.Start)
                 CornerTyre("Front right", psi(1) + temp(1), Alignment.End)
@@ -249,6 +370,113 @@ private fun TyresHorizontal(car: Bundle, own: Bundle, dark: Boolean, modifier: M
         }
     }
 }
+
+/** The Destroyer 05 on its side, its front at the right, as large as fits. */
+@Composable
+private fun SidewaysCar(car: Bundle, own: Bundle, dark: Boolean, modifier: Modifier) =
+    Layout(
+        { Destroyer05Drawing(own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxSize(), wheelColor = MaterialTheme.colorScheme.primary) },
+        modifier,
+    ) { m, c ->
+        val carHeight = minOf(c.maxHeight, (c.maxWidth * DESTROYER_05_ASPECT).roundToInt())
+        val carWidth = (carHeight / DESTROYER_05_ASPECT).roundToInt().coerceAtMost(c.maxWidth)
+        val upright = m.first().measure(Constraints.fixed(carHeight, carWidth))
+        layout(c.maxWidth, c.maxHeight) {
+            upright.placeWithLayer((c.maxWidth - carHeight) / 2, (c.maxHeight - carWidth) / 2) { rotationZ = 90f }
+        }
+    }
+
+/**
+ * Portrait: the tyres beside the car's ends instead of above and below it, so that a low card still has a large car. The signs
+ * of the fog lamp and the beams are at the ends they belong to, their places always kept.
+ */
+@Composable
+private fun TyresBeside(car: Bundle, own: Bundle, dark: Boolean, modifier: Modifier) {
+    val tyres = car.list("tyres")
+    val kpa = car.getString("pressure_unit") == "kpa"
+    fun psi(i: Int) = tyres?.getOrNull(i)?.takeIf { it >= 0 }
+        ?.let { if (kpa) "$it kPa" else String.format(Locale.US, "%.1f psi", it / KPA_PER_PSI) } ?: "–"
+    val temps = car.getIntArray("tyre_temps")
+    fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
+    val lights = car.list("lights")
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(Modifier.fillMaxSize().background(destroyer05GroundHorizontal(dark)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.Start) {
+                EndTyre("Rear left", psi(2), temp(2), Alignment.Start)
+                Box(Modifier.size(20.dp)) { if (lights.rearFog()) FogSign(dark, Modifier.size(20.dp)) }
+                EndTyre("Rear right", psi(3), temp(3), Alignment.Start)
+            }
+            SidewaysCar(car, own, dark, Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp))
+            Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+                EndTyre("Front left", psi(0), temp(0), Alignment.End)
+                Box(Modifier.size(20.dp)) { if (lights.highBeam() || lights.lowBeam()) BeamSign(lights.highBeam(), dark, Modifier.size(20.dp)) }
+                EndTyre("Front right", psi(1), temp(1), Alignment.End)
+            }
+        }
+    }
+}
+
+/** The battery or the fuel in fewer lines, for portrait's low cards: the percent beside the name. */
+@Composable
+private fun LowLevel(icon: ImageVector, name: String, percent: Int?, range: Int?, modifier: Modifier) =
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        BoxWithConstraints {
+        // In a narrow tile the icon alone says what it is: the name would break in two.
+        val named = maxWidth >= 160.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, name.takeIf { !named }, Modifier.size(20.dp), tint = levelColor(percent))
+                Spacer(Modifier.width(4.dp))
+                if (named) Title(name, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+                Text(percent(percent), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            }
+            Bar(percent, 10.dp, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            Text(range?.let { "$it km range" } ?: "Range not reported", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        }
+    }
+
+/**
+ * The fuel use in the bottom row, between the drive mode and the range (owner, 2026-12-27: "below, with the gears"), for
+ * portrait's low cards; with shorter words where the row is narrow.
+ */
+@Composable
+private fun RowFuelUse(car: Bundle) = BoxWithConstraints {
+    val short = maxWidth < 290.dp
+    val figures = listOfNotNull(
+        car.double("fuel_use_car_50")?.let { (if (short) "50 km" else "Last 50 km") to it },
+        car.double("fuel_use_car")?.let { (if (short) "Avg" else "Average") to it },
+    ).ifEmpty { listOfNotNull(car.double("fuel_use").takeIf { car.getString("fuel_use_state") == "ok" }?.let { "Measured" to it }) }
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Fuel, "Fuel use", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(6.dp))
+        if (figures.isEmpty()) Text(
+            when (car.getString("fuel_use_state")) {
+                "too_early" -> "Fuel use: too early to tell"
+                "refuel_missing" -> "Fuel use: enter your last refuel"
+                else -> "Fuel use: no readings yet"
+            }, style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Row {
+            figures.forEachIndexed { i, (label, litres) ->
+                Text((if (i > 0) "   " else "") + label + " ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1)
+                Text(if (litres < NO_FUEL) "EV only" else one(100 / litres), Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            }
+            if (figures.any { it.second >= NO_FUEL }) Text(" km/L", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = quiet, maxLines = 1)
+        }
+    }
+}
+
+/** A tyre on three short lines, so that the car beside it has more room. */
+@Composable
+private fun EndTyre(name: String, pressure: String, temp: String?, side: Alignment.Horizontal) =
+    Column(horizontalAlignment = side) {
+        Text(name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(pressure, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+        if (temp != null) Text(temp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
 
 @Composable
 private fun CornerTyre(name: String, value: String, side: Alignment.Horizontal) =
@@ -285,8 +513,8 @@ private fun TyreTiles(car: Bundle, modifier: Modifier) {
 
 /** The bottom row at every size: P R N D, EV / HEV mode pill in the middle, and the combined range. */
 @Composable
-private fun GearAndRangeRow(gear: String?, driveMode: String?, range: Int?, dark: Boolean) =
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun GearAndRangeRow(gear: String?, driveMode: String?, range: Int?, dark: Boolean, tight: Boolean = false, above: Dp = 8.dp, fuelUse: Bundle? = null) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = above), verticalAlignment = Alignment.CenterVertically) {
         if (gear != null) {
             val letters = listOf("P", "R", "N", "D").let { if (gear in it) it else it + gear }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -300,11 +528,15 @@ private fun GearAndRangeRow(gear: String?, driveMode: String?, range: Int?, dark
                 }
             }
         }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        if (fuelUse != null) {
+            Spacer(Modifier.width(12.dp))
+            DriveModePill(driveMode, dark)
+            Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { RowFuelUse(fuelUse) }
+        } else Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             DriveModePill(driveMode, dark)
         }
         if (range != null) Row {
-            Text("Range ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
+            if (!tight) Text("Range ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text("$range", Modifier.alignByBaseline(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
             Text(" km", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),

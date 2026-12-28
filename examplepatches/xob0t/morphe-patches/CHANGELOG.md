@@ -1,10 +1,41 @@
-## [1.15.5](https://github.com/xob0t/morphe-patches/compare/v1.15.4...v1.15.5) (2026-12-26)
+## [1.17.0](https://github.com/xob0t/morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-28)
+
+### ✨ New Features
+
+* **avito:** add top-bar block buttons on Beduin v2 offer pages ([#225](https://github.com/xob0t/morphe-patches/issues/225)) ([24c7220](https://github.com/xob0t/morphe-patches/commit/24c72203466fec1e89866a058de76103d11e8f5e))
+* **avito:** filter Beduin v2 offer cards, hide Journal and Autoteka/Domoteka report upsells ([#226](https://github.com/xob0t/morphe-patches/issues/226)) ([323e1b5](https://github.com/xob0t/morphe-patches/commit/323e1b5ae6858e9f74307d835273a08943918cc5))
+* **avito:** hide promo and raffle SerpBeduinV2Widget banners in feeds ([#227](https://github.com/xob0t/morphe-patches/issues/227)) ([02fc2c7](https://github.com/xob0t/morphe-patches/commit/02fc2c7594ff19efd941294c026f9c76f50c5c0e))
+
+## [1.17.0-dev.2](https://github.com/xob0t/morphe-patches/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-12-28)
+
+### ✨ New Features
+
+* **avito:** hide promo and raffle SerpBeduinV2Widget banners in feeds ([#227](https://github.com/xob0t/morphe-patches/issues/227)) ([02fc2c7](https://github.com/xob0t/morphe-patches/commit/02fc2c7594ff19efd941294c026f9c76f50c5c0e))
+
+## [1.17.0-dev.1](https://github.com/xob0t/morphe-patches/compare/v1.16.1...v1.17.0-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* **avito:** add top-bar block buttons on Beduin v2 offer pages ([#225](https://github.com/xob0t/morphe-patches/issues/225)) ([24c7220](https://github.com/xob0t/morphe-patches/commit/24c72203466fec1e89866a058de76103d11e8f5e))
+* **avito:** filter Beduin v2 offer cards, hide Journal and Autoteka/Domoteka report upsells ([#226](https://github.com/xob0t/morphe-patches/issues/226)) ([323e1b5](https://github.com/xob0t/morphe-patches/commit/323e1b5ae6858e9f74307d835273a08943918cc5))
+
+## [1.16.1-dev.1](https://github.com/xob0t/morphe-patches/compare/v1.16.0...v1.16.1-dev.1) (2026-12-27)
 
 ### 🐛 Bug Fixes
 
-* **avito:** support version 240.0 ([#218](https://github.com/xob0t/morphe-patches/issues/218)) ([2728f10](https://github.com/xob0t/morphe-patches/commit/2728f10977a87960dd5a4a86e443eb6a177fa218))
-* **tbank:** support the 8.9.1 shopping and offer layouts ([#219](https://github.com/xob0t/morphe-patches/issues/219)) ([6926d7b](https://github.com/xob0t/morphe-patches/commit/6926d7b7c4019e8fbb6eedbc86145a5b8672c912))
-* **wildberries:** remove raffle badges, Brands, Resale, and Travel promos ([#216](https://github.com/xob0t/morphe-patches/issues/216)) ([47474dd](https://github.com/xob0t/morphe-patches/commit/47474dda56a8090fc8e3af1553920439653df942))
+* **avito:** parse Beduin v2 item cards when fetching seller IDs ([#223](https://github.com/xob0t/morphe-patches/issues/223)) ([ab284db](https://github.com/xob0t/morphe-patches/commit/ab284db9513dd2d3f3d82e0365f2b6ef4668b561))
+
+## [1.16.0-dev.2](https://github.com/xob0t/morphe-patches/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2026-12-27)
+
+### ✨ New Features
+
+* **avito:** hide ad and promo suggestions in search ([#222](https://github.com/xob0t/morphe-patches/issues/222)) ([1c6efd0](https://github.com/xob0t/morphe-patches/commit/1c6efd05fb03006c37ce82b49071502df67c2de8))
+
+## [1.16.0-dev.1](https://github.com/xob0t/morphe-patches/compare/v1.15.5...v1.16.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **avito:** add experimental viewport-windowed seller-ID fetching to Block listings ([#220](https://github.com/xob0t/morphe-patches/issues/220)) ([99a5a60](https://github.com/xob0t/morphe-patches/commit/99a5a60d4900f32831492a5bc384c4b08f15bbaa))
 
 ## [1.15.5-dev.3](https://github.com/xob0t/morphe-patches/compare/v1.15.5-dev.2...v1.15.5-dev.3) (2026-12-26)
 

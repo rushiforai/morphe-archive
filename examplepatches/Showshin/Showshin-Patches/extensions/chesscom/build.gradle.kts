@@ -3,7 +3,7 @@ extension {
 }
 
 android {
-    namespace = "app.noam.extension.chesscom"
+    namespace = "app.showshin.extension.chesscom"
 }
 
 dependencies {

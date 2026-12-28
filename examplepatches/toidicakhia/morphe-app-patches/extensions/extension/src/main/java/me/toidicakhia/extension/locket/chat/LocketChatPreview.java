@@ -2,52 +2,35 @@ package me.toidicakhia.extension.locket.chat;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.Application;
 import android.content.Context;
-import android.graphics.Rect;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.SystemClock;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.Window;
-import android.view.accessibility.AccessibilityNodeInfo;
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
+import java.lang.reflect.Modifier;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.WeakHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import kotlin.jvm.functions.Function0;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
 import me.toidicakhia.extension.locket.friends.LocketFriendRows;
 import me.toidicakhia.extension.locket.friends.LocketPins;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
- * Long-press (hold ~450ms) on a conversation row in the Chat inbox to preview
- * its messages in a dialog without opening the chat or marking it as seen.
+ * Long-press on a conversation row in the Chat inbox to read its latest message in a dialog
+ * without opening the chat or marking it as seen.
  */
 @SuppressWarnings("unused")
 public final class LocketChatPreview {
     private static final String TAG = "LocketChatPreview";
-    private static final long HOLD_DELAY_MS = 450L;
-    private static final float MAX_ROW_HEIGHT_DP = 180f;
-    private static volatile Handler cachedMainHandler;
-    private static final AtomicBoolean LIFECYCLE_REGISTERED = new AtomicBoolean(false);
-    private static final WeakHashMap<Activity, ChatPreviewCallbackHandler> HANDLERS = new WeakHashMap<>();
 
     public static final class ConvoSnapshot {
         public final String id;
@@ -108,348 +91,113 @@ public final class LocketChatPreview {
         }
     }
 
-    public static void install(Activity activity) {
-        if (activity == null) return;
-        Window window = activity.getWindow();
-        if (window == null) return;
-        final Window.Callback original = window.getCallback();
-        if (original == null) return;
-        if (isAlreadyWrapped(original)) {
-            return;
-        }
-
-        ensureLifecycleRegistered(activity);
-        float slop = 24f * activity.getResources().getDisplayMetrics().density;
-        ChatPreviewCallbackHandler handler = new ChatPreviewCallbackHandler(activity, original, slop);
-        Window.Callback wrapped = (Window.Callback) Proxy.newProxyInstance(
-                Window.Callback.class.getClassLoader(), new Class<?>[] {Window.Callback.class}, handler);
-        synchronized (HANDLERS) {
-            ChatPreviewCallbackHandler prev = HANDLERS.put(activity, handler);
-            if (prev != null) {
-                prev.cancelPending();
-            }
-        }
-        window.setCallback(wrapped);
-    }
-
-    static boolean isAlreadyWrapped(Window.Callback callback) {
-        if (callback == null || !Proxy.isProxyClass(callback.getClass())) {
-            return false;
-        }
-        return Proxy.getInvocationHandler(callback) instanceof ChatPreviewCallbackHandler;
-    }
-
-    private static void ensureLifecycleRegistered(Activity activity) {
-        if (!LIFECYCLE_REGISTERED.compareAndSet(false, true)) {
-            return;
-        }
-        Application app = activity.getApplication();
-        if (app == null) {
-            LIFECYCLE_REGISTERED.set(false);
-            return;
-        }
-        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            @Override
-            public void onActivityCreated(Activity a, Bundle savedInstanceState) {}
-
-            @Override
-            public void onActivityStarted(Activity a) {}
-
-            @Override
-            public void onActivityResumed(Activity a) {}
-
-            @Override
-            public void onActivityPaused(Activity a) {
-                cancelPendingFor(a, false);
-            }
-
-            @Override
-            public void onActivityStopped(Activity a) {}
-
-            @Override
-            public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
-
-            @Override
-            public void onActivityDestroyed(Activity a) {
-                cancelPendingFor(a, true);
-            }
-        });
-    }
-
-    private static void cancelPendingFor(Activity activity, boolean remove) {
-        if (activity == null) return;
-        ChatPreviewCallbackHandler handler;
-        synchronized (HANDLERS) {
-            handler = remove ? HANDLERS.remove(activity) : HANDLERS.get(activity);
-        }
-        if (handler != null) {
-            handler.cancelPending();
-        }
-    }
-
-    private static Handler mainHandler() {
-        Handler h = cachedMainHandler;
-        if (h == null) {
-            try {
-                Looper looper = Looper.getMainLooper();
-                if (looper != null) {
-                    h = new Handler(looper);
-                    cachedMainHandler = h;
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return h;
-    }
-
-    private static final class ChatPreviewCallbackHandler implements InvocationHandler {
-        private final WeakReference<Activity> activityRef;
-        private final Window.Callback original;
-        private final float slop;
-        private final float[] downPos = new float[2];
-        private boolean triggered;
-        private Runnable pendingHold;
-
-        ChatPreviewCallbackHandler(Activity activity, Window.Callback original, float slop) {
-            this.activityRef = new WeakReference<>(activity);
-            this.original = original;
-            this.slop = slop;
-        }
-
-        void cancelPending() {
-            if (pendingHold != null) {
-                Handler h = mainHandler();
-                if (h != null) {
-                    h.removeCallbacks(pendingHold);
-                }
-                pendingHold = null;
-            }
-            triggered = false;
-        }
-
-        @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-            if ("dispatchTouchEvent".equals(method.getName())
-                    && args != null
-                    && args.length == 1
-                    && args[0] instanceof MotionEvent
-                    && !LocketSettings.isPaused()
-                    && !latestConversations.isEmpty()) {
-                MotionEvent ev = (MotionEvent) args[0];
-                int action = ev.getActionMasked();
-                if (action == MotionEvent.ACTION_DOWN) {
-                    downPos[0] = ev.getRawX();
-                    downPos[1] = ev.getRawY();
-                    triggered = false;
-                    Handler h = mainHandler();
-                    if (h != null) {
-                        if (pendingHold != null) {
-                            h.removeCallbacks(pendingHold);
-                        }
-                        final float holdX = downPos[0];
-                        final float holdY = downPos[1];
-                        pendingHold = () -> {
-                            pendingHold = null;
-                            Activity activity = activityRef.get();
-                            if (activity == null
-                                    || LocketSettings.isPaused()
-                                    || !LocketUiKit.isActivityAlive(activity)) {
-                                return;
-                            }
-                            ConvoSnapshot hit = hitTestConversation(activity, holdX, holdY);
-                            if (hit != null) {
-                                triggered = true;
-                                long now = SystemClock.uptimeMillis();
-                                MotionEvent cancel =
-                                        MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, holdX, holdY, 0);
-                                try {
-                                    original.dispatchTouchEvent(cancel);
-                                } finally {
-                                    cancel.recycle();
-                                }
-                                showPreviewDialog(activity, hit);
-                            }
-                        };
-                        h.postDelayed(pendingHold, HOLD_DELAY_MS);
-                    }
-                } else if (action == MotionEvent.ACTION_MOVE) {
-                    if (Math.hypot(ev.getRawX() - downPos[0], ev.getRawY() - downPos[1]) > slop) {
-                        if (pendingHold != null) {
-                            Handler h = mainHandler();
-                            if (h != null) {
-                                h.removeCallbacks(pendingHold);
-                            }
-                            pendingHold = null;
-                        }
-                    }
-                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    if (pendingHold != null) {
-                        Handler h = mainHandler();
-                        if (h != null) {
-                            h.removeCallbacks(pendingHold);
-                        }
-                        pendingHold = null;
-                    }
-                    if (triggered) {
-                        triggered = false;
-                        return Boolean.TRUE;
-                    }
-                }
-            }
-            try {
-                return method.invoke(original, args);
-            } catch (InvocationTargetException ite) {
-                throw ite.getCause() != null ? ite.getCause() : ite;
-            }
-        }
-    }
-
-    private static ConvoSnapshot hitTestConversation(Activity activity, float rawX, float rawY) {
+    /**
+     * Hook: a conversation row of the inbox. Returns the row's click modifier with a long-press
+     * preview, or null to keep Locket's own. {@code onClick} is the stock lambda that opens the chat.
+     */
+    public static Object row(Object base, Object onClick) {
         try {
-            Window window = activity.getWindow();
-            if (window == null) return null;
-            View decor = window.getDecorView();
-            if (decor == null) return null;
-            AccessibilityNodeInfo root = decor.createAccessibilityNodeInfo();
-            if (root == null) return null;
-            try {
-                float density = activity.getResources().getDisplayMetrics().density;
-                int maxRowHeightPx = Math.max(120, Math.round(MAX_ROW_HEIGHT_DP * density));
-                int x = Math.round(rawX);
-                int y = Math.round(rawY);
-                List<String> textsAtRow = new ArrayList<>();
-                boolean[] flags = new boolean[2]; // [0] = hitShutter, [1] = sawInboxMarker
-                collectRowTexts(root, x, y, maxRowHeightPx, textsAtRow, flags);
-                if (flags[0] || textsAtRow.isEmpty()) {
-                    return null;
-                }
-                return matchConversation(textsAtRow, latestConversations, flags[1]);
-            } finally {
-                root.recycle();
+            LocketComposeBridge.observeSettingsTick();
+            if (!LocketSettings.CHAT_PREVIEW.isActive()) {
+                return null;
             }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
-    static ConvoSnapshot matchConversation(List<String> textsAtRow,
-            List<ConvoSnapshot> conversations, boolean sawInboxMarker) {
-        if (textsAtRow == null || textsAtRow.isEmpty() || conversations == null || conversations.isEmpty()) {
+            ConvoSnapshot convo = readRow(findRow(onClick));
+            if (convo == null || !(onClick instanceof Function0)) {
+                return null;
+            }
+            Object modifier = LocketComposeBridge.combinedClickable(base, null, true, () -> preview(convo),
+                    () -> ((Function0<?>) onClick).invoke());
+            return modifier == base ? null : modifier;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Preview unavailable for this row", error);
             return null;
         }
-        for (ConvoSnapshot c : conversations) {
-            if (c == null) continue;
-            boolean matchedPeer = false;
-            boolean matchedBody = false;
-            for (String rawText : textsAtRow) {
-                if (rawText == null) continue;
-                String t = rawText.trim();
-                if (t.isEmpty()) continue;
-                if (!c.peerName.isEmpty() && t.equalsIgnoreCase(c.peerName.trim())) {
-                    matchedPeer = true;
-                }
-                if (!c.latestBody.isEmpty()) {
-                    String body = c.latestBody.trim();
-                    if (t.equalsIgnoreCase(body) || (body.length() >= 3 && t.contains(body))) {
-                        matchedBody = true;
-                    }
-                }
+    }
+
+    private static void preview(ConvoSnapshot convo) {
+        Activity activity = LocketExtraEntry.getResumedActivity();
+        if (activity != null && LocketSettings.CHAT_PREVIEW.isActive()) {
+            showPreviewDialog(activity, convo);
+        }
+    }
+
+    /** The row model is captured by the click lambda; only it has a "direct:" or "group:" key. */
+    static Object findRow(Object lambda) throws IllegalAccessException {
+        if (lambda == null) {
+            return null;
+        }
+        for (Field field : lambda.getClass().getDeclaredFields()) {
+            if (field.getType().isPrimitive() || Modifier.isStatic(field.getModifiers())) {
+                continue;
             }
-            // Restrict activation to Chat inbox screen or rows matching both peer name and body.
-            if (sawInboxMarker && (matchedPeer || matchedBody)) {
-                return c;
-            }
-            if (matchedPeer && matchedBody) {
-                return c;
+            field.setAccessible(true);
+            Object value = field.get(lambda);
+            Object key = value == null ? null : call(value, "getKey");
+            if (key instanceof String && (((String) key).startsWith("direct:") || ((String) key).startsWith("group:"))) {
+                return value;
             }
         }
         return null;
     }
 
-    private static boolean isShutterControl(CharSequence desc) {
-        if (desc == null || desc.length() == 0) return false;
-        String lower = desc.toString().toLowerCase(Locale.ROOT);
-        return lower.contains("shutter")
-                || lower.contains("record")
-                || lower.contains("capture")
-                || lower.contains("camera");
+    /**
+     * Inbox row: Li68 (a conversation, b user, e preview) or Lk68 (a group, d preview); both have
+     * b() activity time and c() unread count.
+     */
+    static ConvoSnapshot readRow(Object row) {
+        if (row == null) {
+            return null;
+        }
+        boolean direct = String.valueOf(call(row, "getKey")).startsWith("direct:");
+        String preview = readString(row, direct ? "e" : "d");
+        if (preview == null) {
+            return null;
+        }
+        String id = readString(row, "a");
+        String peerUid = direct ? readString(row, "b") : "";
+        String title = direct ? readString(row, "c") : groupTitle(row);
+        long timestamp = asLong(call(row, "b"));
+        boolean unread = asLong(call(row, "c")) > 0L;
+        // The row shortens long messages; the inbox state has the whole one.
+        for (ConvoSnapshot known : latestConversations) {
+            if (!known.id.isEmpty() && known.id.equals(id)) {
+                return new ConvoSnapshot(id, peerUid, title,
+                        known.latestBody.isEmpty() ? preview : known.latestBody,
+                        known.timestampMs > 0L ? known.timestampMs : timestamp, unread);
+            }
+        }
+        return new ConvoSnapshot(id, peerUid, title, preview, timestamp, unread);
     }
 
-    private static boolean isInboxMarkerText(CharSequence cs) {
-        if (cs == null || cs.length() == 0) return false;
-        String lower = cs.toString().trim().toLowerCase(Locale.ROOT);
-        return "messages".equals(lower)
-                || "chat".equals(lower)
-                || "inbox".equals(lower)
-                || "direct".equals(lower)
-                || lower.startsWith("messages (")
-                || lower.startsWith("chats");
+    /** A group's own name (l), or the names its automatic title (b) is built from. */
+    private static String groupTitle(Object row) {
+        String custom = readString(row, "l");
+        if (custom != null && !custom.trim().isEmpty()) {
+            return custom;
+        }
+        Object automatic = readObject(row, "b");
+        StringBuilder names = new StringBuilder();
+        for (String field : new String[] {"a", "b", "c"}) {
+            String name = automatic == null ? null : readString(automatic, field);
+            if (name != null && !name.isEmpty()) {
+                names.append(names.length() == 0 ? "" : ", ").append(name);
+            }
+        }
+        return names.toString();
     }
 
-    private static void collectRowTexts(AccessibilityNodeInfo node, int x, int y, int maxRowHeightPx,
-            List<String> out, boolean[] flags) {
-        if (node == null) return;
+    private static Object call(Object target, String method) {
         try {
-            CharSequence text = node.getText();
-            CharSequence desc = node.getContentDescription();
-            if (!flags[1] && (isInboxMarkerText(text) || isInboxMarkerText(desc))) {
-                flags[1] = true;
-            }
-            Rect r = new Rect();
-            node.getBoundsInScreen(r);
-            boolean inside = !r.isEmpty() && r.left <= x && x <= r.right && y >= r.top && y <= r.bottom;
-            if (inside && isShutterControl(desc)) {
-                flags[0] = true;
-                return;
-            }
-            if (inside && r.height() <= maxRowHeightPx) {
-                if (text != null && text.length() > 0) {
-                    out.add(text.toString());
-                }
-                if (node.getChildCount() > 0) {
-                    collectSubtreeTexts(node, out, flags);
-                    return;
-                }
-            }
-            int childCount = node.getChildCount();
-            for (int i = 0; i < childCount; i++) {
-                AccessibilityNodeInfo child = node.getChild(i);
-                if (child != null) {
-                    try {
-                        collectRowTexts(child, x, y, maxRowHeightPx, out, flags);
-                    } finally {
-                        child.recycle();
-                    }
-                }
-            }
+            Method m = target.getClass().getMethod(method);
+            m.setAccessible(true);
+            return m.invoke(target);
         } catch (Throwable ignored) {
+            return null;
         }
     }
 
-    private static void collectSubtreeTexts(AccessibilityNodeInfo node, List<String> out, boolean[] flags) {
-        if (node == null) return;
-        int childCount = node.getChildCount();
-        for (int i = 0; i < childCount; i++) {
-            AccessibilityNodeInfo child = node.getChild(i);
-            if (child != null) {
-                try {
-                    CharSequence desc = child.getContentDescription();
-                    if (isShutterControl(desc)) {
-                        flags[0] = true;
-                    }
-                    CharSequence text = child.getText();
-                    if (text != null && text.length() > 0) {
-                        out.add(text.toString());
-                    }
-                    if (!flags[1] && (isInboxMarkerText(text) || isInboxMarkerText(desc))) {
-                        flags[1] = true;
-                    }
-                    collectSubtreeTexts(child, out, flags);
-                } finally {
-                    child.recycle();
-                }
-            }
-        }
+    private static long asLong(Object value) {
+        return value instanceof Long ? (Long) value : 0L;
     }
 
     private static void showPreviewDialog(Activity activity, ConvoSnapshot convo) {
@@ -473,7 +221,9 @@ public final class LocketChatPreview {
                 : LocketStrings.t("locket.status_read"));
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(LocketStrings.t("locket.chat_preview_s", convo.peerName))
+                .setTitle(convo.peerName.isEmpty()
+                        ? LocketStrings.t("locket.chat_preview_title")
+                        : LocketStrings.t("locket.chat_preview_s", convo.peerName))
                 .setMessage(msg.toString())
                 .setPositiveButton(LocketStrings.t("locket.close"), null);
         if (LocketSettings.PIN_FRIENDS.isActive() && !convo.peerUid.isEmpty()) {

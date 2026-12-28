@@ -4,12 +4,16 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-19.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.shared.spoof;
 
 import androidx.annotation.Nullable;
 
+import com.google.protobuf.CodedInputStream;
+
+import java.io.IOException;
 import java.nio.ByteBuffer;
 
 /**
@@ -73,6 +77,7 @@ public final class SabrResponseReader {
     private byte[] copiedPart;
     private int copiedPartLength;
     private volatile boolean sawMedia;
+    private boolean malformedStatus;
 
     public SabrResponseReader() {
         this(null);
@@ -115,6 +120,10 @@ public final class SabrResponseReader {
         return sawMedia;
     }
 
+    boolean isComplete() {
+        return partType < 0 && headerLength == 0 && !malformedStatus;
+    }
+
     private boolean isListenedPart(long type) {
         for (int listenedType : listenedPartTypes) {
             if (listenedType == type) {
@@ -127,9 +136,15 @@ public final class SabrResponseReader {
     /**
      * @return The status of the last status part completed in this chunk, or -1 if none was.
      */
-    public synchronized int read(ByteBuffer chunk) {
+    public int read(ByteBuffer chunk) {
+        return read(chunk, chunk.position(), chunk.limit());
+    }
+
+    synchronized int read(ByteBuffer chunk, int start, int end) {
         // A duplicate, so the position native code reads from is not changed.
         ByteBuffer buffer = chunk.duplicate();
+        buffer.limit(end);
+        buffer.position(start);
         int status = -1;
         partTypeStart = -1;
         while (buffer.hasRemaining()) {
@@ -177,6 +192,7 @@ public final class SabrResponseReader {
                 if (copiedPart != null) {
                     if (partType == PART_STREAM_PROTECTION_STATUS) {
                         status = readStatus(copiedPart);
+                        if (status < 0) malformedStatus = true;
                     } else if (listener != null) {
                         listener.onPart(partType, copiedPart);
                     }
@@ -224,28 +240,22 @@ public final class SabrResponseReader {
     }
 
     /**
-     * @return Field 1 of the StreamProtectionStatus message, or -1 if it is missing.
+     * @return Field 1 of StreamProtectionStatus, or -1 for a missing or malformed message.
      */
     private static int readStatus(byte[] part) {
-        int position = 0;
-        while (position < part.length) {
-            final int tag = part[position++] & 0xFF;
-            if ((tag & 7) != 0) {
-                // The message has only varint fields.
-                return -1;
-            }
-            long value = 0;
-            for (int shift = 0; position < part.length; shift += 7) {
-                final byte b = part[position++];
-                value |= (long) (b & 0x7F) << shift;
-                if (b >= 0) {
-                    break;
+        CodedInputStream input = CodedInputStream.newInstance(part);
+        int status = -1;
+        try {
+            for (int tag; (tag = input.readTag()) != 0; ) {
+                if (tag == 8) {
+                    status = input.readEnum();
+                } else if (!input.skipField(tag)) {
+                    return -1;
                 }
             }
-            if (tag >> 3 == 1) {
-                return (int) value;
-            }
+            return status;
+        } catch (IOException malformed) {
+            return -1;
         }
-        return -1;
     }
 }

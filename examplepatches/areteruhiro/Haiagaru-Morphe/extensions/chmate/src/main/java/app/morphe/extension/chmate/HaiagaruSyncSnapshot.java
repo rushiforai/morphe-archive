@@ -64,7 +64,7 @@ final class HaiagaruSyncSnapshot {
             DisplayNames.PREFS, SiteBoardGateway.PREFS
     };
     private static final String[] EXTRA_SETTINGS = {
-            "haiagaru_upload_history", LocalAutoBackup.PREFS, BackupOptionSettings.LOCAL, BackupOptionSettings.MEGA
+            StormThreadGroups.PREFS, StormNg.PREFS, "haiagaru_upload_history", LocalAutoBackup.PREFS, BackupOptionSettings.LOCAL, BackupOptionSettings.MEGA
     };
 
     private static boolean uiStore(String name) {

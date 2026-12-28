@@ -554,6 +554,9 @@ public final class TdtuM3eHost {
     }
 
     private static void replayPendingQrResults(HostState state) {
+        if (!state.expressiveVisible || state.loginVisible) {
+            return;
+        }
         Uri uri;
         long uriAt;
         int permCode;
@@ -574,9 +577,6 @@ public final class TdtuM3eHost {
             pendingQrPermissions = null;
             pendingQrGrantResults = null;
             pendingQrPermAtMs = 0L;
-        }
-        if (!state.expressiveVisible || state.loginVisible) {
-            return;
         }
         long now = System.currentTimeMillis();
         if (uri != null && uriAt > 0L && (now - uriAt) >= 0L && (now - uriAt) <= PENDING_QR_RESULT_TTL_MS) {

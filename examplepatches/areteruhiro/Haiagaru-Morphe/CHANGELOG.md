@@ -1,3 +1,158 @@
+# Haiagaru v1.86.3 (2026-12-28)
+
+### 修正
+
+- 投稿画面のスレタイ・本文・行数・最長行の上限カウンターを1行にまとめました。画面幅が狭いときは横スクロールで確認できます。
+- 投稿上限の表示と、上限を超えた入力の赤色表示を個別にオン・オフできるようにしました。両方とも初期値はオンです。
+- 赤ID自動NGで、自分の書き込みとしてマークされたレスを除外するようにしました。5ch形式・したらばのスレURLを指定してスレ単位で除外する設定も追加しました。
+- 242の「非表示NGを表示」で赤ID自動NGによる表示制限も解除するようにしました。
+- 242のChMate標準設定画面で、画面切替アニメーション省略がスクロールにも適用される問題を修正し、不要な設定描画処理を削減しました。HOMEの画面切替省略は維持しています。
+
+191・226・242のビルド、パッチ適用、実機での投稿上限表示と赤IDの除外判定を確認しました。242の設定画面のスクロールは実機で計測し、描画遅延の数値にはばらつきが残っています。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.2 (2026-12-27)
+
+### 修正
+
+191・226で未読タブの並び順保持が他のタブの再タップまで抑止していた問題を修正しました。スレ・板のタップによる並び順切替と、別タブから戻った際の並び順保持を191・226・242の実機で確認しました。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.1 (2026-12-27)
+
+### 修正
+
+アプリ起動時やスレ本文から板へ移動するとき、既知の広告枠を初回描画前に閉じ、必要な場合のみ一度レイアウトをやり直します。191・226・242共通の処理です。3版のAPKパッチ適用と191実機で板への遷移を確認しました。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.0 (2026-12-27)
+
+### 修正
+
+新しいHOME／スレ画面を起動してから旧Activityを閉じる順に変更しました。タブ切替のアニメーション省略が有効な場合は、Activity間も0ms遷移にします。
+
+ローカルMPPビルド成功。191の実機での画面確認は未実施。
+
+
+### 追加機能
+
+したらばStormのバックアップから、板・スレのお気に入り、既読位置、保存レス、検索・キーワードグループ、NG設定、複雑なスレッドグループ条件、DATログを復元できるようにしました。復元したスレとログはChMate標準一覧へ登録します。
+
+設定プリセットと初期化の対象を広げ、現在のプリセット名と変更印を揃えます。Siki同期でmachi.toのスレURLを扱えるようにし、同期バックアップへStormのオフラインログを含めます。投稿画面ではジェスチャーと文字入力・選択が競合しないようにします。
+
+191ではツリー表示切替の前後で表示中のレス番号と画面位置を保持し、同じレスへ戻します。未読・履歴のタブ別並び順保持は242相当の既存動作を使います。226はMorpheのエキスパート設定でのみ選択できる実験対象にします。
+
+WindowsでAndroid拡張とMPPをビルドしました。実機での191ツリー切替確認は未実施です。
+
+
+### 改善
+
+- Realmライブラリを圧縮してMPPを軽量化
+
+Storm復元用RealmライブラリをMPP本体から分離しました。追加ZIPを選択した場合だけ4 ABIをSHA-256検証して生成APKに組み込みます。未選択時は他のHaiagaru機能を維持し、Storm復元には追加ライブラリが必要なことを表示します。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.0-dev.4 (2026-12-27)
+
+### 改善
+
+Storm復元用RealmライブラリをMPP本体から分離しました。追加ZIPを選択した場合だけ4 ABIをSHA-256検証して生成APKに組み込みます。未選択時は他のHaiagaru機能を維持し、Storm復元には追加ライブラリが必要なことを表示します。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.0-dev.4 (2026-12-27)
+
+### 軽量化
+
+Storm復元用RealmライブラリをMPP本体から分離し、必要な場合に追加ZIPを選ぶ形式にしました。追加ZIPは4 ABIのライブラリをXZ圧縮して収録し、適用時にSHA-256を照合して展開します。未選択でも他のHaiagaru機能は利用できます。MPP本体は17.97MBから8.63MBへ約9.34MB小さくなり、追加ZIPは9.34MBです。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.0-dev.3 (2026-12-27)
+
+### 改善
+
+- Realmライブラリを圧縮してMPPを軽量化
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.0-dev.3 (2026-12-27)
+
+### 軽量化
+
+Storm復元用RealmライブラリをMPP内でXZ圧縮し、適用時に展開するようにしました。4種類のCPUアーキテクチャ対応を保ったまま、MPPは21.45MBから17.97MBへ約3.48MB（16.2%）小さくなります。展開後の全ライブラリが元データと一致することを確認しました。
+
+### 修正
+
+新しいHOME／スレ画面を起動してから旧Activityを閉じる順に変更しました。タブ切替のアニメーション省略が有効な場合は、Activity間も0ms遷移にします。
+
+ローカルMPPビルド成功。191の実機での画面確認は未実施。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.86.0-dev.1 (2026-12-27)
+
+### 追加機能
+
+したらばStormのバックアップから、板・スレのお気に入り、既読位置、保存レス、検索・キーワードグループ、NG設定、複雑なスレッドグループ条件、DATログを復元できるようにしました。復元したスレとログはChMate標準一覧へ登録します。
+
+設定プリセットと初期化の対象を広げ、現在のプリセット名と変更印を揃えます。Siki同期でmachi.toのスレURLを扱えるようにし、同期バックアップへStormのオフラインログを含めます。投稿画面ではジェスチャーと文字入力・選択が競合しないようにします。
+
+191ではツリー表示切替の前後で表示中のレス番号と画面位置を保持し、同じレスへ戻します。未読・履歴のタブ別並び順保持は242相当の既存動作を使います。226はMorpheのエキスパート設定でのみ選択できる実験対象にします。
+
+WindowsでAndroid拡張とMPPをビルドしました。実機での191ツリー切替確認は未実施です。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
 # Haiagaru v1.85.0 (2026-12-26)
 
 ### 修正

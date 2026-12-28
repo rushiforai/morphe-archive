@@ -24,10 +24,11 @@ import org.ungoogled.patches.maps.ui.applicationStartHookPatch
 import org.ungoogled.patches.maps.ui.markPatched
 import org.ungoogled.patches.maps.ui.sharedExtensionPatch
 import org.ungoogled.patches.shared.Constants.COMPATIBILITY_MAPS
+import org.ungoogled.patches.shared.MicrogRe
 import org.w3c.dom.Element
 
-/** The package MicroG-RE and ReVanced GmsCore install as. */
-private const val MICROG_PACKAGE = "app.revanced.android.gms"
+/** Use the same provider as the sign-in patch. */
+private const val MICROG_PACKAGE = MicrogRe.PACKAGE
 
 /** Android 11+ package visibility: Maps must be allowed to see microG to use its location service. */
 private val microgVisibilityPatch = resourcePatch(

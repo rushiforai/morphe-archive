@@ -66,7 +66,7 @@ internal object FeedButtonGetMediaFingerprint : Fingerprint(
         methodCall(name = "getValue", parameters = emptyList(), returnType = "Ljava/lang/Object;", opcode = Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately()),
         opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
         checkCast(MEDIA_CLASS_NAME, location = MatchAfterImmediately()),
-        opcode(Opcode.RETURN_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.RETURN_OBJECT, location = MatchAfterWithin(2)),
     ),
 )
 

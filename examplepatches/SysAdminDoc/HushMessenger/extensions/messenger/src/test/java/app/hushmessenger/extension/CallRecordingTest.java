@@ -630,6 +630,38 @@ public class CallRecordingTest {
         assertEquals("The Record button is back for the rest of the call", "Record", pill().getText().toString());
     }
 
+    /** #432: folded, a recording shows one small button with the time; a tap opens Pause and Stop, and they fold back after 5 s. */
+    @Test public void foldedPauseAndStopOpenOnATapAndFoldBackAfterFiveSeconds() throws Exception {
+        on();
+        Settings.preferences.edit().putBoolean(CallRecordings.FOLD_BUTTONS, true).commit();
+        open();
+        callStarts();
+        assertEquals("Before it records, the Record button shows as always", "Record", pill().getText().toString());
+        recording();
+        idle();
+        assertTrue(pill().getText().toString(), pill().getText().toString().startsWith("\u25CF "));
+        assertEquals(View.GONE, pausePill().getVisibility());
+
+        pill().performClick();
+        idle();
+        assertTrue("A tap on the folded button opens it and doesn't stop the recording", CallRecording.listening());
+        assertEquals(View.VISIBLE, pausePill().getVisibility());
+        assertTrue(pill().getText().toString(), pill().getText().toString().startsWith("Stop "));
+
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(6));
+        idle();
+        assertEquals("Folded again", View.GONE, pausePill().getVisibility());
+
+        CallRecording.heard(speaker, frame((short) 500), 320);
+        pill().performClick();
+        idle();
+        pill().performClick();
+        idle();
+        finished();
+        assertTrue("Opened, Stop stops it", store.kept);
+        assertEquals("Record", pill().getText().toString());
+    }
+
     /** #341: a recording that started on its own hides them too. */
     @Test public void aRecordingThatStartsItselfIsHiddenToo() throws Exception {
         on();

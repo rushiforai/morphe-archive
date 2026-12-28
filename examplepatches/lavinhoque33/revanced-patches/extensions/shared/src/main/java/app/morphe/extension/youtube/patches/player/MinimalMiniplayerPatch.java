@@ -63,6 +63,7 @@ import app.morphe.extension.shared.utils.PackageUtils;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
+import app.morphe.extension.youtube.patches.GlassPlayerControlsPatch;
 import app.morphe.extension.youtube.patches.general.NavigationButtonsPatch;
 import app.morphe.extension.youtube.patches.originaltitles.RestoreOriginalTitlesPatch;
 import app.morphe.extension.youtube.patches.player.session.PlaybackSessionPatch;
@@ -1983,7 +1984,8 @@ public final class MinimalMiniplayerPatch {
         // ripple smaller than the circle it belongs to.
         background.setPaddingMode(LayerDrawable.PADDING_MODE_STACK);
 
-        button.setBackground(background);
+        button.setBackground(overVideo && GLASS ? GlassPlayerControlsPatch.toGlass(background) : background);
+        GlassPlayerControlsPatch.setLiquidGlass(button, false);
 
         ViewAnimations.applyPressEffect(button);
     }

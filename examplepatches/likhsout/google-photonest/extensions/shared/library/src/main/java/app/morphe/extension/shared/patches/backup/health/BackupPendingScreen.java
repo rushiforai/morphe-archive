@@ -2,7 +2,12 @@ package app.morphe.extension.shared.patches.backup.health;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ContentUris;
 import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.MediaStore;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -15,6 +20,7 @@ import java.util.Map;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter;
+import app.morphe.extension.shared.patches.backup.hold.BackupHold;
 import app.morphe.extension.shared.patches.toolkit.ManualBackupScheduler;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
@@ -96,6 +102,8 @@ public final class BackupPendingScreen {
 
         Utils.runOnBackgroundThread(() -> {
             BackupPendingScanner.Result r = BackupPendingScanner.scan(app);
+            // Before rendering, so saved attempt counts decide what "needs manual review".
+            BackupHistoryStore.onScan(app, r);
             Utils.runOnMainThread(() -> {
                 if (!dialog.isShowing() || activity.isFinishing()) return;
                 latest[0] = r;
@@ -119,6 +127,9 @@ public final class BackupPendingScreen {
         String notice = pendingNotice;
         pendingNotice = null;
         if (notice != null) sb.append(notice).append("\n\n");
+        // Items held on purpose would otherwise look like a backup problem.
+        if (BackupHold.isActive(activity)) sb.append("Backup delay & guards is on (").append(BackupHold.summary(activity))
+                .append("), so some items below may simply be waiting.\n\n");
         sb.append(r.totalNotBackedUp).append(" local items have no cloud copy");
         if (r.totalNotBackedUp > r.items.size()) sb.append(" (newest ").append(r.items.size()).append(" listed)");
         for (Map.Entry<String, Integer> e : BackupPendingPlanner.summarize(r.items, photosOnly).entrySet()) {
@@ -133,7 +144,7 @@ public final class BackupPendingScreen {
         status.setText(sb);
 
         body.addView(MorpheUiPrimitives.bodyTv(activity,
-                "Reasons come from the Photos database on this device, not from a server error. Tap an item to back up just that one.",
+                "Reasons come from the Photos database on this device, not from a server error. Tap an item to back up just that one, or Open to view it in Google Photos.",
                 11.5f, theme.textSecondary), MorpheUiPrimitives.margins(
                 MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 0, MorpheUiPrimitives.dp(d, 8), 0, MorpheUiPrimitives.dp(d, 8)));
@@ -171,12 +182,69 @@ public final class BackupPendingScreen {
                         item.filename + "\n\n" + reason + "\n\nGoogle Photos will be asked to back up this one item now, even if its folder is not turned on for backup.",
                         "Back up", () -> { dialog.dismiss(); submit(activity, theme, r.accountId, Collections.singletonList(item.dedupKey)); }, false).show());
             }
-            rows.addView(row);
+            if (!BackupPendingPlanner.canOpen(item)) { rows.addView(row); continue; }
+            // Name and reason keep the tap-to-back-up behaviour; Open is a separate target beside them.
+            LinearLayout line = MorpheUiPrimitives.row(activity);
+            line.addView(row, MorpheUiPrimitives.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView open = MorpheUiPrimitives.pillButton(activity, d, theme, "Open", false, () -> openInPhotos(activity, item));
+            open.setTextSize(12f);
+            open.setPadding(MorpheUiPrimitives.dp(d, 12), MorpheUiPrimitives.dp(d, 6), MorpheUiPrimitives.dp(d, 12), MorpheUiPrimitives.dp(d, 6));
+            open.setContentDescription("Open " + item.filename + " in Google Photos");
+            line.addView(open, MorpheUiPrimitives.margins(
+                    MorpheUiPrimitives.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                    MorpheUiPrimitives.dp(d, 10), 0, 0, 0));
+            rows.addView(line);
         }
         if (r.items.size() > shown) {
             rows.addView(MorpheUiPrimitives.tv(activity, "+ " + (r.items.size() - shown) + " more in Copy report", 11.5f, theme.textSecondary, false));
         }
         body.addView(rows);
+    }
+
+    /**
+     * Shows one listed item in Google Photos' own viewer. Looks the file up in the device media
+     * library (read-only) off the UI thread, then starts a view intent limited to this app. Changes
+     * nothing: no backup is requested and no file is touched.
+     */
+    private static void openInPhotos(Activity activity, BackupPendingPlanner.Item item) {
+        Context app = activity.getApplicationContext();
+        Utils.runOnBackgroundThread(() -> {
+            Uri found = null;
+            try { found = resolveMediaUri(app, item); } catch (Throwable ignored) {}
+            final Uri uri = found;
+            Utils.runOnMainThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (uri == null) {
+                    Toast.makeText(app, "This item is not in the device media library, so Photos cannot open it", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    activity.startActivity(new Intent(Intent.ACTION_VIEW)
+                            .setDataAndType(uri, BackupPendingPlanner.viewMimeType(item))
+                            .setPackage(activity.getPackageName())
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                } catch (Throwable t) {
+                    Toast.makeText(app, "Google Photos could not open this item", Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    private static Uri resolveMediaUri(Context app, BackupPendingPlanner.Item item) {
+        if (BackupPendingPlanner.isMediaStoreUri(item.contentUri)) return Uri.parse(item.contentUri);
+        if (!item.localPath.startsWith("/")) return null;
+        Uri files = MediaStore.Files.getContentUri("external");
+        try (Cursor c = app.getContentResolver().query(files,
+                new String[]{MediaStore.Files.FileColumns._ID, MediaStore.Files.FileColumns.MEDIA_TYPE},
+                MediaStore.Files.FileColumns.DATA + " = ?", new String[]{item.localPath}, null)) {
+            if (c == null || !c.moveToFirst()) return null;
+            long id = c.getLong(0);
+            int type = c.getInt(1);
+            Uri base = type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                    : type == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    : files;
+            return ContentUris.withAppendedId(base, id);
+        }
     }
 
     private static void submit(Activity activity, Theme theme, int accountId, List<String> keys) {
@@ -185,6 +253,7 @@ public final class BackupPendingScreen {
         Utils.runOnBackgroundThread(() -> {
             boolean ok = BackupHealth.isEnabled(app) && ManualBackupScheduler.start(app, accountId, keys);
             if (ok) BackupPendingPlanner.recordAttempts(keys);
+            BackupHistoryStore.onRetry(app, keys, ok);
             Utils.runOnMainThread(() -> {
                 pendingNotice = ok
                         ? "Photos accepted " + keys.size() + (keys.size() == 1 ? " item" : " items")

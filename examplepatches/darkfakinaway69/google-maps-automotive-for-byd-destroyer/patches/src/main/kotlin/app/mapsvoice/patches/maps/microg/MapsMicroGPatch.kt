@@ -39,28 +39,33 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import java.util.logging.Logger
 
-// Google Maps Automotive on a head unit without Google Play services, using MicroG-RE (ReVanced GmsCore) instead.
+// Google Maps Automotive on a head unit without Google Play services, using Morphe MicroG 8.0 or newer (MicroG-RE until 7) instead.
 //
 // - The app is renamed to app.morphe.android.apps.maps (the way Morphe renames YouTube Music), with every name that
 //   Android keeps per app: its processes, its own permissions and all its content provider names, so it installs
 //   next to stock Maps. Maps' code names its ":horizon" process and three of its providers, which are renamed too.
 // - Every name of Play services that Maps uses (package, permissions, intent actions, providers, the "com.google"
-//   account type) gets MicroG-RE's ("app.revanced" for "com.google"). The location service is the exception:
-//   MicroG-RE versions answer to Google's action or to their own, so MapsSupport picks the one installed.
-// - Play services availability checks pass; the manifest tells MicroG-RE the original app and signature.
+//   account type) gets Morphe MicroG's ("app.morphe" for "com.google"; MicroG 7 and older had "app.revanced"). The location
+//   service is the exception: MicroG versions answer to Google's action or to their own, so MapsSupport picks.
+// - Play services availability checks pass; the manifest tells MicroG the original app and signature.
 // - Car.createCar goes through a bridge that answers "no car service" on Android without the car library (a BYD head
 //   unit on plain Android), instead of crashing.
 // - Maps exits at start as the system user on an automotive device, to leave user 0 to Android Automotive's own
 //   users. BYD runs every app as user 0 (DiLink 5 declares the automotive feature), so that exit is skipped.
-// - Opening Maps says so when MicroG-RE is missing or turned off.
+// - Opening Maps says so when MicroG is missing or turned off.
 
-private const val MICROG = "app.revanced.android.gms"
-private const val VENDOR = "app.revanced"
+private const val MICROG = "app.morphe.android.gms"
+private const val VENDOR = "app.morphe"
+
+/** Which MicroG a patched app uses. This name is the same for every MicroG: 8.0 looks here for apps that still need 7. */
+private const val MICROG_NAME_METADATA = "app.revanced.MICROG_PACKAGE_NAME"
+/** MicroG 7 and older, to say that it has to be 8.0. */
+private const val OLD_MICROG = "app.revanced.android.gms"
 private const val GMS_PACKAGE = "com.google.android.gms"
 
 /**
- * SHA-1 of the certificate MicroG-RE presents for the app. Google's Maps certificate (as phone Maps), which Google's
- * servers accept for Maps' API key; the Automotive build's own certificate is not on MicroG-RE's list.
+ * SHA-1 of the certificate MicroG presents for the app. Google's Maps certificate (as phone Maps), which Google's
+ * servers accept for Maps' API key; the Automotive build's own certificate is not on MicroG's list.
  */
 private const val MAPS_SIGNATURE_SHA1 = "38918a453d07199354f8b19af05ec6562ced5788"
 
@@ -113,11 +118,11 @@ private var targetPackage = PATCHED_MAPS_PACKAGE
 
 @Suppress("unused")
 val mapsMicroGPatch = patch(
-    name = "MicroG-RE support",
-    description = "Lets Google Maps Automotive run without Google Play services, using MicroG-RE " +
-        "(app.revanced.android.gms) for sign-in, location and traffic. The app becomes " +
-        "$PATCHED_MAPS_PACKAGE by default, so it installs next to stock Maps (Package name option). MicroG-RE must " +
-        "be installed.",
+    name = "MicroG-RE support" /* kept: Morphe Manager remembers which patches were chosen by their name */,
+    description = "Lets Google Maps Automotive run without Google Play services, using Morphe MicroG 8.0 or newer " +
+        "(app.morphe.android.gms) for sign-in, location and traffic. The app becomes " +
+        "$PATCHED_MAPS_PACKAGE by default, so it installs next to stock Maps (Package name option). Morphe MicroG 8.0 " +
+        "must be installed; MicroG 7 and older don't work with it.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")
@@ -134,7 +139,7 @@ val mapsMicroGPatch = patch(
         val exit = skipSystemUserExit()
         hookMicroGCheck(manifest.mainActivity)
         logger.info(
-            "MicroG-RE support: $targetPackage, ${manifest.renamed} manifest names; $strings code strings; " +
+            "MicroG support: $targetPackage, ${manifest.renamed} manifest names; $strings code strings; " +
                 "$checks availability checks; $locations location actions; $cars Car.createCar calls; " +
                 "system-user exit ${if (exit) "skipped" else "not found"}",
         )
@@ -151,7 +156,7 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
     if (packageName != MAPS_PACKAGE) {
         throw PatchException(
             "Expected $MAPS_PACKAGE, found $packageName: patch the original Google Maps Automotive, without " +
-                "fangkampanat's patches (they bring his own MicroG-RE patch)",
+                "fangkampanat's patches (they bring his own MicroG patch)",
         )
     }
     if (xml.elements("uses-feature").none { it.attribute("android:name") == AUTOMOTIVE_FEATURE }) {
@@ -223,10 +228,12 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
 
     // Android 11+ shows an app only the packages it declares.
     val queries = xml.elements("queries").firstOrNull() ?: root.insertChild(0, "queries") {}
-    if (queries.children("package").none { it.attribute("android:name") == MICROG }) {
-        queries.appendChild("package") { setAttribute("android:name", MICROG) }
+    for (name in listOf(MICROG, OLD_MICROG)) {
+        if (queries.children("package").none { it.attribute("android:name") == name }) {
+            queries.appendChild("package") { setAttribute("android:name", name) }
+        }
     }
-    // Who the app really is, so MicroG-RE signs in and answers as Google Maps.
+    // Who the app really is, so MicroG signs in and answers as Google Maps.
     val application = xml.elements("application").single()
     fun metaData(name: String, value: String) {
         val existing = application.children("meta-data").firstOrNull { it.attribute("android:name") == name }
@@ -237,7 +244,7 @@ private fun patchManifest(appName: String): ManifestResult = resourceXml("Androi
     }
     metaData("$MICROG.SPOOFED_PACKAGE_NAME", MAPS_PACKAGE)
     metaData("$MICROG.SPOOFED_PACKAGE_SIGNATURE", MAPS_SIGNATURE_SHA1)
-    metaData("$VENDOR.MICROG_PACKAGE_NAME", MICROG)
+    metaData(MICROG_NAME_METADATA, MICROG)
     metaData("$MICROG.MICROG_PACKAGE_NAME", MICROG)
 
     val mainActivity = all.filter { it.tag == "activity" || it.tag == "activity-alias" }.firstOrNull { activity ->
@@ -275,7 +282,7 @@ private val gmsNames: Set<String> by lazy {
 private fun rewriteStrings(authorities: Map<String, String>): Int {
     val exact = HashMap<String, String>()
     gmsNames.forEach { exact[it] = toMicroG(it) }
-    exact["com.google"] = VENDOR   // the account type of MicroG-RE's Google accounts
+    exact["com.google"] = VENDOR   // the account type of MicroG's Google accounts
     exact["subscribedfeeds"] = "$VENDOR.subscribedfeeds"
     // Maps' own provider names that do not contain its package (the others it builds from getPackageName()).
     authorities.filterKeys { !it.contains(MAPS_PACKAGE) }.forEach { (old, new) -> exact[old] = new }
@@ -484,7 +491,7 @@ private fun skipSystemUserExit(): Boolean {
     return false
 }
 
-// ---- MicroG-RE check ----
+// ---- MicroG check ----
 
 private fun hookMicroGCheck(mainActivity: String) {
     val (classDef, onCreate) = resolveMethod(mainActivity, "onCreate", listOf("Landroid/os/Bundle;"), "V")

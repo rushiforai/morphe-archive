@@ -36,6 +36,9 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Build libraries from source
+        uses: ./.github/actions/build-libraries
+
       - name: Resolve release version and channel
         id: version
         shell: bash
@@ -103,10 +106,10 @@ jobs:
                   notes = m.group(1).strip()
 
           channel_label = "Pre-release" if is_prerelease else "Release"
-          summary = f"Vetra v{version} ({channel_label}) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)"
+          summary = f"Vetra v{version} ({channel_label}) for Instagram 459.1.0.56.68 (Morphe Patcher 2.8.2)"
           bundle_desc = f"{summary}\n\n{notes}" if notes else summary
           with open(".release-notes.md", "w", encoding="utf-8") as nf:
-              nf.write(f"Vetra v{version} ({channel_label}) for Instagram `458.0.0.58.163` (Morphe Patcher `2.8.2`).\n\n")
+              nf.write(f"Vetra v{version} ({channel_label}) for Instagram `459.1.0.56.68` (Morphe Patcher `2.8.2`).\n\n")
               if notes:
                   nf.write("### What's New\n" + notes + "\n\n")
               nf.write(

@@ -1,0 +1,64 @@
+# Ban thu: trong Messenger, sticker tinh gui bang WebP thay vi PNG.
+# Chi tao file .mpp de tai ve thu. Khong phat hanh, khong sua ma nguon trong repo.
+name: Thu WebP Messenger
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sua ham send
+        run: |
+          python3 - <<'PY'
+          p = "extensions/extension/src/main/java/dev/jason/gboardpatches/extension/vietextras/StickerPanel.java"
+          s = open(p, encoding="utf-8").read()
+          old = """        StickerStore.Variant variant = target == null
+                  ? null : StickerStore.choose(service, id, target.contentMimeTypes);
+          """
+          new = """        StickerStore.Variant picked = target == null
+                  ? null : StickerStore.choose(service, id, target.contentMimeTypes);
+          boolean tryWebp = picked == StickerStore.Variant.PNG
+                  && "com.facebook.orca".equals(target.packageName)
+                  && java.util.Arrays.asList(target.contentMimeTypes).contains("image/webp");
+          StickerStore.Variant variant = tryWebp ? StickerStore.Variant.WEBP : picked;
+          """
+          flat = lambda t: " ".join(t.split())
+          lines = s.split("\n")
+          want = flat(old)
+          hits = [i for i in range(len(lines) - 1) if flat("\n".join(lines[i:i + 2])) == want]
+          assert len(hits) == 1, "Khong tim thay dung mot cho can sua: %r" % hits
+          lines[hits[0]:hits[0] + 2] = new.rstrip().split("\n")
+          open(p, "w", encoding="utf-8").write("\n".join(lines))
+          PY
+          git diff
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN || github.token }}
+        run: |
+          chmod +x gradlew
+          for try in 1 2 3; do
+            # Bo buoc lint: no chi soi loi code, nhung phai tai thu vien test hay bi 429.
+            ./gradlew :patches:buildAndroid -x :extensions:extension:lintDebug -x :extensions:calculator:lintDebug && exit 0
+            echo "Lan $try hong, thu lai"
+            sleep $((try * 60))
+          done
+          exit 1
+      - name: Lay file
+        run: |
+          mkdir out
+          cp "$(ls patches/build/libs/patches-*.mpp | grep -vE 'sources|javadoc' | head -1)" out/gboard-viet-thu-webp.mpp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gboard-viet-thu-webp
+          path: out/*.mpp
+          if-no-files-found: error

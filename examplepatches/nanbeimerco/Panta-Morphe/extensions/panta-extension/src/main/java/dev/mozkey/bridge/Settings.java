@@ -40,12 +40,19 @@ final class Settings {
     /** Not a Mozc config field: Space in an open sentence (mozcjni.cc, SpaceCommitsOn). */
     static final String SPACE = "bridge.space";
     static final String SPACE_SEGMENT = "bridge.space_segment";
+    /** On-screen Enter in an open sentence: newline, commit only, or commit + down-swipe newline. */
+    static final String ENTER = "strip.enter";
+    static final String ENTER_NEWLINE = "newline";
+    static final String ENTER_COMMIT = "commit";
+    static final String ENTER_SWIPE = "swipe";
     /** Meltype automatic Japanese/English detection on QWERTY romaji & hardware keyboard. */
     static final String MELTYPE_AUTO_DETECT = "bridge.meltype_auto_detect";
     // bridge.three_layer (editing in the middle of the sentence) is always on since v1.4.3:
     // no setting any more (libmozkey's ThreeLayerOn() ignores a stored value).
     static final String MELTYPE_AUTO_CANONICAL = "bridge.meltype_auto_canonical";
     static final String MELTYPE_USE_LEARNING = "bridge.meltype_use_learning";
+    /** Experimental: Zenz also re-evaluates the three-layer prefix/active when typing on. */
+    static final String THREE_ZENZ_PREFIX = "bridge.three_zenz_prefix";
     /** Glide typing: Sumire's best readings picked again with Mozc's conversion cost (Glide). */
     static final String GLIDE_RERANK = "strip.glide_rerank";
     /** Glide typing, experimental: a glide right after another reads the two together (Glide). */
@@ -108,7 +115,12 @@ final class Settings {
     }
 
     private static Item choice(Section s, String key, String title, String def, String[] values, String[] labels) {
-        Item i = new Item(key, title, null, Kind.CHOICE, def, values, labels);
+        return choice(s, key, title, null, def, values, labels);
+    }
+
+    private static Item choice(Section s, String key, String title, String summary, String def,
+            String[] values, String[] labels) {
+        Item i = new Item(key, title, summary, Kind.CHOICE, def, values, labels);
         s.items.add(i);
         return i;
     }
@@ -191,6 +203,10 @@ final class Settings {
                 "直前の文字に合わせる（英数字の後は半角）", "常に全角スペース"));
         bool(conv, SPACE_SEGMENT, "文節を選んでいるときもスペースで確定",
             "オフにすると、文節を選んでいる間はスペースで候補を切り替えます（スペースキーが「候補を切り替える」のときは常に切り替え）", true);
+        choice(conv, ENTER, "エンターキー",
+            "入力中でないときは、どの設定でも普通に改行・送信します", ENTER_NEWLINE,
+            a(ENTER_NEWLINE, ENTER_COMMIT, ENTER_SWIPE),
+            a("確定して改行・送信（標準）", "確定のみ（✓と同じ）", "確定のみ（下スワイプで確定して改行）"));
         bool(conv, COMMIT_CONVERTED, "確定するときは変換してから",
             "ひらがなが残っているときにエンターや✓を押しても、変換した文字で確定します", true);
         bool(conv, HOLD_ON_DELETE, "消している間は変換しない",
@@ -259,6 +275,8 @@ final class Settings {
             bool(zenz, "use_zenz_strict_reading_preservation", "読みを厳密に守る", null, false),
             bool(zenz, "allow_zenz_emoji_changes", "絵文字への補正を許す", null, false),
             bool(zenz, "use_zenz_feedback_learning", "補正の取り消しを学習する", null, true),
+            bool(zenz, THREE_ZENZ_PREFIX, "途中入力で前の文節も見直す（実験的）",
+                "文の途中や戻って打ち足したとき、編集中の語と前の文節も Zenz で変換し直します", false),
         };
         for (Item i : deps) i.dependsOn = zenzOn;
     }

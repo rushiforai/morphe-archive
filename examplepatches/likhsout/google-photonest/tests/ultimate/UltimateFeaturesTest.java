@@ -1,7 +1,12 @@
+import app.morphe.extension.shared.patches.branding.AppIconPlanner;
+import app.morphe.extension.shared.settings.SettingsHubModel;
 import app.morphe.extension.shared.patches.backup.health.BackupFailureParser;
 import app.morphe.extension.shared.patches.backup.DcimFlagPlanner;
 import app.morphe.extension.shared.patches.developer.SettingsBackupCodec;
+import app.morphe.extension.shared.patches.backup.health.BackupHistory;
 import app.morphe.extension.shared.patches.backup.health.BackupPendingPlanner;
+import app.morphe.extension.shared.patches.backup.hold.BackupHoldPlanner;
+import app.morphe.extension.shared.patches.comfort.ComfortHiddenReport;
 import app.morphe.extension.shared.patches.developer.FlagSnapshotCodec;
 import app.morphe.extension.shared.patches.library.LibraryDateParser;
 import app.morphe.extension.shared.patches.network.FullSpeedSchedule;
@@ -298,6 +303,81 @@ public final class UltimateFeaturesTest {
                 "pending screen and retry are OFF-gated");
         check(screen.contains("outer.addView(layout)") && !screen.contains("fadedScroll(activity, d, 260)"),
                 "pending screen scrolls as one capped area so the dialog buttons are never pushed off screen");
+
+        // Open in Photos
+        BackupPendingPlanner.Item withUri = new BackupPendingPlanner.Item("k6", "a.jpg", "Camera", 1, 1L, true, false, true, false, "",
+                "/storage/emulated/0/DCIM/Camera/a.jpg", "content://media/external/images/media/42");
+        BackupPendingPlanner.Item withPath = new BackupPendingPlanner.Item("k7", "v.mp4", "Camera", 1, 1L, true, true, true, false, "",
+                "/storage/emulated/0/DCIM/Camera/v.mp4", null);
+        BackupPendingPlanner.Item goneWithPath = new BackupPendingPlanner.Item("k8", "g.jpg", "Camera", 1, 1L, true, false, false, false, "",
+                "/storage/emulated/0/DCIM/Camera/g.jpg", "content://media/external/images/media/43");
+        BackupPendingPlanner.Item foreignUri = new BackupPendingPlanner.Item("k9", "f.jpg", "Camera", 1, 1L, true, false, true, false, "",
+                "relative/f.jpg", "content://com.example.provider/1");
+        check(BackupPendingPlanner.canOpen(withUri) && BackupPendingPlanner.canOpen(withPath), "an existing item with a media address or an absolute path can be opened");
+        check(!BackupPendingPlanner.canOpen(goneWithPath) && !BackupPendingPlanner.canOpen(foreignUri) && !BackupPendingPlanner.canOpen(cam)
+                && !BackupPendingPlanner.canOpen(null), "missing files, other apps' addresses and items without a location are not openable");
+        check(BackupPendingPlanner.isMediaStoreUri("content://media/external/images/media/42") && !BackupPendingPlanner.isMediaStoreUri("content://media/")
+                && !BackupPendingPlanner.isMediaStoreUri("file:///sdcard/a.jpg") && !BackupPendingPlanner.isMediaStoreUri(null),
+                "only device media library addresses are passed to the viewer as-is");
+        check("image/*".equals(BackupPendingPlanner.viewMimeType(withUri)) && "video/*".equals(BackupPendingPlanner.viewMimeType(withPath)), "view type follows the item kind");
+        String withLocations = BackupPendingPlanner.formatReport(Arrays.asList(withUri, withPath), 2, false);
+        check(!withLocations.contains("/storage/") && !withLocations.contains("content://"), "the report never contains a path or a media address");
+        // A different copy of something already in the cloud
+        BackupPendingPlanner.Item twin = new BackupPendingPlanner.Item("k10", "20261225_202356-COLLAGE.jpg", "Google Photos", 1, 5L, false, false, true, false, "",
+                null, null, BackupPendingPlanner.CLOUD_MATCH_NAME_AND_TIME);
+        BackupPendingPlanner.Item sameName = new BackupPendingPlanner.Item("k11", "IMG_5965.JPG", "WhatsApp Documents", 1, 5L, false, false, true, false, "",
+                null, null, BackupPendingPlanner.CLOUD_MATCH_NAME);
+        BackupPendingPlanner.Item camTwin = new BackupPendingPlanner.Item("k12", "IMG_9.jpg", "Camera", 1, 5L, true, false, true, false, "",
+                null, null, BackupPendingPlanner.CLOUD_MATCH_NAME_AND_TIME);
+        BackupPendingPlanner.Item camSameName = new BackupPendingPlanner.Item("k13", "IMG_10.jpg", "Camera", 1, 5L, true, false, true, false, "",
+                null, null, BackupPendingPlanner.CLOUD_MATCH_NAME);
+        BackupPendingPlanner.Item goneTwin = new BackupPendingPlanner.Item("k14", "x.jpg", "Camera", 1, 5L, true, false, false, false, "",
+                null, null, BackupPendingPlanner.CLOUD_MATCH_NAME_AND_TIME);
+        check(BackupPendingPlanner.REASON_CLOUD_TWIN.equals(BackupPendingPlanner.classify(twin, false))
+                && BackupPendingPlanner.REASON_CLOUD_SAME_NAME.equals(BackupPendingPlanner.classify(sameName, false)),
+                "a device-folder file that resembles a cloud item says so instead of blaming the folder");
+        check(BackupPendingPlanner.REASON_CLOUD_TWIN.equals(BackupPendingPlanner.classify(camTwin, false))
+                && BackupPendingPlanner.REASON_WAITING.equals(BackupPendingPlanner.classify(camSameName, false))
+                && BackupPendingPlanner.REASON_MISSING.equals(BackupPendingPlanner.classify(goneTwin, false)),
+                "a name alone never clears a camera item, and a missing file still wins");
+        check(BackupPendingPlanner.selectRetryKeys(Arrays.asList(twin, sameName, camTwin, camSameName), false, 200).equals(Collections.singletonList("k13")),
+                "items that likely have a cloud copy are left out of bulk retry");
+        check(BackupPendingPlanner.REASON_CLOUD_TWIN.startsWith("Likely") && BackupPendingPlanner.REASON_CLOUD_SAME_NAME.startsWith("Possibly")
+                && cam.cloudMatch == BackupPendingPlanner.CLOUD_MATCH_NONE
+                && new BackupPendingPlanner.Item("k", "a", "", 0, 0, true, false, true, false, "", null, null, 99).cloudMatch == BackupPendingPlanner.CLOUD_MATCH_NONE,
+                "a resemblance is worded as a likelihood, defaults to none, and rejects unknown values");
+        // An uploaded item can keep a client-made local: media_key while the server key sits in remote_media_key.
+        String both = BackupPendingPlanner.realCloudKeySql("rm.", true, true);
+        check(both.equals("((rm.media_key IS NOT NULL AND rm.media_key != '' AND rm.media_key NOT LIKE 'local:%')"
+                + " OR (rm.remote_media_key IS NOT NULL AND rm.remote_media_key != '' AND rm.remote_media_key NOT LIKE 'local:%'))"),
+                "a remote row is a cloud copy when either key column holds a server key");
+        check(BackupPendingPlanner.realCloudKeySql("", true, false).equals("(media_key IS NOT NULL AND media_key != '' AND media_key NOT LIKE 'local:%')")
+                && BackupPendingPlanner.realCloudKeySql(null, false, true).startsWith("(remote_media_key IS NOT NULL")
+                && BackupPendingPlanner.realCloudKeySql("rm.", false, false).isEmpty(),
+                "the key test adapts to the columns this Photos version has");
+        check(scanner.contains("+ and(realKey(remote, \"rm.\"))") && !scanner.contains("rm.media_key NOT LIKE 'local:%'")
+                && scanner.contains("remote_server_keys="),
+                "the list uses the two-column key test and the report shows how many server keys a row has");
+        int probePick = scanner.indexOf("for (int pass = 0; pass < 2; pass++)");
+        check(probePick > scanner.indexOf("public static List<BackupPendingPlanner.Item> withProbe(") && scanner.contains("(it.inCameraFolder || it.hasQueueRow) == (pass == 0)"),
+                "report detail covers camera and queued items first, then the newest others, within the same cap");
+
+        int matchAt = scanner.indexOf("private static Map<String, Integer> cloudNameMatches(");
+        String matcher = matchAt >= 0 ? scanner.substring(matchAt, scanner.indexOf("private static Map<String, String> probe(")) : "";
+        check(matcher.contains("and(real)") && matcher.contains("realKey(remote, \"\")") && matcher.contains("AND state = 0") && matcher.contains("filename IN (")
+                && matcher.indexOf("db.rawQuery(") == matcher.lastIndexOf("db.rawQuery("),
+                "the resemblance check counts only real, untrashed cloud items and reads remote_media once");
+
+        int openAt = screen.indexOf("private static void openInPhotos("), submitAt = screen.indexOf("private static void submit(");
+        String opener = openAt >= 0 && submitAt > openAt ? screen.substring(openAt, submitAt) : "";
+        check(opener.contains(".setPackage(activity.getPackageName())") && opener.contains("Intent.ACTION_VIEW")
+                && !opener.contains("ManualBackupScheduler") && !opener.contains("delete(") && !opener.contains("insert(") && !opener.contains("update("),
+                "Open in Photos stays inside this app and changes nothing");
+        check(opener.indexOf("resolveMediaUri(app, item)") > opener.indexOf("Utils.runOnBackgroundThread(")
+                && opener.indexOf("activity.startActivity(") > opener.indexOf("Utils.runOnMainThread("),
+                "the media library lookup runs off the UI thread and the viewer starts on it");
+        check(scanner.contains("first(local, \"content_uri\")") && scanner.contains("it.localPath, it.contentUri"),
+                "the scan tolerates a missing content_uri column and the report detail keeps item locations");
     }
 
     private static void testBackupFailureParser() {
@@ -370,6 +450,13 @@ public final class UltimateFeaturesTest {
         String sharedPatch = Files.readString(
                 repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/extension/SharedExtensionPatch.kt"),
                 StandardCharsets.UTF_8);
+        String gmsPatch = Files.readString(repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/GmsCoreSupportPatch.kt"), StandardCharsets.UTF_8);
+        String bindings = Files.readString(repoDir.resolve("scripts/verify-bindings.sh"), StandardCharsets.UTF_8);
+        String e2e = Files.readString(repoDir.resolve("scripts/e2e/colab_e2e.py"), StandardCharsets.UTF_8);
+        check(gmsPatch.contains("name = \"MicroG support\"") && !gmsPatch.contains("name = \"GmsCore support\"")
+                && bindings.contains("\"Applied: MicroG support\"") && e2e.contains("-e 'MicroG support'")
+                && !bindings.contains("GmsCore support") && !e2e.contains("GmsCore support"),
+                "the patch is named MicroG support and the binding and E2E scripts select it by that name");
         check(sharedPatch.contains("FullSpeedNetworkService"), "SharedExtensionPatch must declare FullSpeedNetworkService");
         check(sharedPatch.contains("FullSpeedScheduleReceiver"), "SharedExtensionPatch must declare FullSpeedScheduleReceiver");
         check(sharedPatch.contains("dataSync"), "FullSpeedNetworkService must declare dataSync foregroundServiceType");
@@ -681,12 +768,455 @@ public final class UltimateFeaturesTest {
                 "manifest v1 JSON structure valid");
     }
 
+    private static void testAppIconSwitcher() throws Exception {
+        String[] styles = AppIconPlanner.styles();
+        check(styles.length == 9 && AppIconPlanner.isStyle("dusk") && !AppIconPlanner.isStyle("Dusk") && !AppIconPlanner.isStyle(null),
+                "nine icon styles, matched exactly");
+        check(AppIconPlanner.normalize("nope").isEmpty() && AppIconPlanner.normalize(null).isEmpty() && "ember".equals(AppIconPlanner.normalize("ember")),
+                "an unknown icon choice falls back to the patched default");
+        check("app.morphe.extension.icon.Dusk".equals(AppIconPlanner.aliasClass("dusk"))
+                && "app.morphe.extension.icon.DaylightOutline".equals(AppIconPlanner.aliasClass("daylight_outline"))
+                && AppIconPlanner.aliasClass("x") == null && "photonest_icon_bloom_outline".equals(AppIconPlanner.iconResourceName("bloom_outline")),
+                "launcher entry and resource names follow one rule");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String style : styles) seen.add(AppIconPlanner.aliasClass(style));
+        check(seen.size() == styles.length, "every style has its own launcher entry");
+
+        java.util.List<AppIconPlanner.Step> toDusk = AppIconPlanner.plan("dusk");
+        check(toDusk.size() == styles.length + 1 && toDusk.get(0).className.endsWith(".Dusk") && toDusk.get(0).state == AppIconPlanner.ENABLE
+                && toDusk.get(toDusk.size() - 1).className.equals(AppIconPlanner.DEFAULT_ALIAS) && toDusk.get(toDusk.size() - 1).state == AppIconPlanner.DISABLE,
+                "the chosen icon is switched on before the default one is hidden, so the launcher never loses the app");
+        int enabled = 0;
+        boolean onlyAliases = true;
+        for (AppIconPlanner.Step step : toDusk) { if (step.state == AppIconPlanner.ENABLE) enabled++; onlyAliases &= AppIconPlanner.isAlias(step.className); }
+        check(enabled == 1, "exactly one launcher entry is switched on");
+        java.util.List<AppIconPlanner.Step> toDefault = AppIconPlanner.plan("");
+        boolean allReset = toDefault.size() == styles.length + 1 && toDefault.get(0).className.equals(AppIconPlanner.DEFAULT_ALIAS);
+        for (AppIconPlanner.Step step : toDefault) { allReset &= step.state == AppIconPlanner.RESET; onlyAliases &= AppIconPlanner.isAlias(step.className); }
+        check(allReset && AppIconPlanner.plan("garbage").get(0).className.equals(AppIconPlanner.DEFAULT_ALIAS),
+                "choosing Default, or an unknown style, returns every entry to its manifest state, default entry first");
+        check(onlyAliases && AppIconPlanner.isAlias(AppIconPlanner.DEFAULT_ALIAS) && !AppIconPlanner.isAlias("com.google.android.apps.photos.home.HomeActivity"),
+                "every step names one of the patch's own launcher aliases, never the real home activity");
+        check(AppIconPlanner.needsRepair(true, false) && !AppIconPlanner.needsRepair(true, true) && !AppIconPlanner.needsRepair(false, false),
+                "an app left with no visible launcher entry is detected");
+        check(AppIconPlanner.summary("").startsWith("Default") && "Dusk outline".equals(AppIconPlanner.summary("dusk_outline")), "summary names the icon");
+
+        Path ext = Paths.get("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/branding");
+        String planner = new String(Files.readAllBytes(ext.resolve("AppIconPlanner.java")), StandardCharsets.UTF_8);
+        check(!planner.contains("import android."), "icon planner is pure Java");
+        String switcher = new String(Files.readAllBytes(ext.resolve("AppIconSwitcher.java")), StandardCharsets.UTF_8);
+        check(switcher.contains("PackageManager.DONT_KILL_APP") && switcher.contains("if (!AppIconPlanner.isAlias(step.className) || !exists(context, step.className)) continue;")
+                && switcher.contains("if (!isAvailable(context)) return false;") && switcher.contains("Build.VERSION.SDK_INT < 26")
+                && switcher.contains("AppIconPlanner.needsRepair(true, anyStyleOn)") && !switcher.contains("SharedPreferences") && !switcher.contains("java.util.function"),
+                "the switcher only switches the patch's own aliases, repairs a missing launcher entry, needs Android 8, and stores no preference");
+        String screen = new String(Files.readAllBytes(ext.resolve("AppIconScreen.java")), StandardCharsets.UTF_8);
+        check(screen.contains("if (selected[0].equals(applied)) return;") && screen.contains("home screen") && screen.contains("stays as patched"),
+                "nothing changes until Apply, and the picker states the launcher caveats");
+        check(screen.contains("\"Apply & Restart\"") && screen.indexOf("AppIconSwitcher.restartThroughCurrentEntry(app);") > screen.indexOf("if (!AppIconSwitcher.apply(app, selected[0])) {")
+                && screen.contains("return;\n            }\n            if (onChanged != null)") && screen.contains("outline.setOval(") && screen.contains("icon.setClipToOutline(true);"),
+                "Google Photos restarts only after the icon really changed, and every preview is drawn in the same round shape");
+        int restartAt = switcher.indexOf("public static void restartThroughCurrentEntry(");
+        String restart = switcher.substring(restartAt);
+        check(restart.indexOf("task.finishAndRemoveTask();") < restart.indexOf("context.startActivity(intent);")
+                && restart.contains(".setComponent(component(context, cls))") && restart.contains("AppIconPlanner.DEFAULT_ALIAS : AppIconPlanner.aliasClass(style)")
+                && restart.contains("Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK"),
+                "after an icon change the old Recents entries are removed and Photos reopens through the launcher entry that is now on");
+        Path res = Paths.get("patches/src/main/resources/app/morphe/patches/googlephotos/branding/switcher");
+        boolean files = true;
+        for (String style : styles) {
+            files &= Files.exists(res.resolve("mipmap-anydpi-v26/photonest_icon_" + style + ".xml"))
+                    && Files.exists(res.resolve("mipmap-xxxhdpi/photonest_icon_fg_" + style + ".png"));
+            String xml = new String(Files.readAllBytes(res.resolve("mipmap-anydpi-v26/photonest_icon_" + style + ".xml")), StandardCharsets.UTF_8);
+            java.util.regex.Matcher bg = java.util.regex.Pattern.compile("@drawable/(photonest_icon_bg_[a-z]+)").matcher(xml);
+            files &= bg.find() && Files.exists(res.resolve("drawable/" + bg.group(1) + ".xml")) && xml.contains("@mipmap/photonest_icon_fg_" + style);
+        }
+        check(files, "every icon style ships its adaptive icon, foreground and background");
+        String patch = new String(Files.readAllBytes(Paths.get("patches/src/main/kotlin/app/morphe/patches/googlephotos/branding/CustomBrandingPatch.kt")), StandardCharsets.UTF_8);
+        boolean wired = patch.contains("\"activity-alias\"") && patch.contains("app.morphe.extension.icon.") && patch.contains("launcherCategory ?: return@use");
+        for (String style : styles) wired &= patch.contains("\"" + style + "\"");
+        check(wired, "the branding patch declares one launcher alias per style and leaves the manifest alone when the stock launcher entry is not found");
+        check(patch.indexOf("removeChild(launcherCategory)") > patch.indexOf("launcherCategory ?: return@use")
+                && patch.contains("key = \"icon-switcher\""), "the stock launcher entry is only moved when the switcher option is on and the entry was found");
+        boolean plainLaunch = patch.contains("ResourceGroup(\"drawable\", \"quantum_launchscreen_photos.xml\")")
+                && patch.contains("ResourceGroup(\"drawable-sw600dp\", \"quantum_launchscreen_photos.xml\")")
+                && patch.indexOf("quantum_launchscreen_photos.xml") > patch.indexOf("if (iconSwitcherOption.value != false)");
+        for (String dir : new String[]{"drawable", "drawable-sw600dp"}) {
+            String launch = new String(Files.readAllBytes(res.resolve(dir + "/quantum_launchscreen_photos.xml")), StandardCharsets.UTF_8);
+            plainLaunch &= launch.contains("?android:attr/colorBackground") && !launch.contains("<bitmap") && !launch.contains("@drawable/") && !launch.contains("@mipmap/");
+        }
+        check(plainLaunch, "with the icon switcher on, the launch background carries no logo, so a cold start cannot show an icon other than the chosen one");
+        String blank = new String(Files.readAllBytes(res.resolve("drawable/photonest_splash_blank.xml")), StandardCharsets.UTF_8);
+        check(blank.contains("@android:color/transparent") && !blank.contains("<bitmap")
+                && patch.contains("SPLASH_THEME = \"Theme.Photos.Splash\"") && patch.contains("SPLASH_ICON_ATTR = \"android:windowSplashScreenAnimatedIcon\"")
+                && patch.contains("textContent = \"@drawable/photonest_splash_blank\"")
+                && patch.indexOf("photonest_splash_blank.xml") > patch.indexOf("if (iconSwitcherOption.value != false)"),
+                "with the icon switcher on, the Android 12+ launch icon is empty, because it cannot follow the chosen launcher icon");
+        int homeAt = switcher.indexOf("public static void onHomeCreated(");
+        String home = switcher.substring(homeAt, switcher.indexOf("private static void hideHeaderLogo(", homeAt));
+        check(home.indexOf("!customIconChosen(activity)) return;") > 0 && home.indexOf("!customIconChosen(activity)) return;") < home.indexOf("registerActivityLifecycleCallbacks")
+                && home.contains("Build.VERSION.SDK_INT < 26") && home.contains("unregisterActivityLifecycleCallbacks(this)")
+                && !home.contains("new Thread") && !home.contains("SharedPreferences") && !home.contains("setComponentEnabledSetting"),
+                "with the default icon the home-screen hook returns before it registers anything, and it never switches an icon itself");
+        String hide = switcher.substring(switcher.indexOf("private static void hideHeaderLogo("), switcher.indexOf("public static String summary("));
+        check(hide.contains("setImageAlpha(0)") && hide.contains("HEADER_SEARCH_GAP_MS") && !hide.contains("setVisibility") && !hide.contains("removeView")
+                && switcher.contains("HEADER_LOGO_ID = \"pinwheel_image_view\"")
+                && patch.contains("$ICON_SWITCHER->onHomeCreated(Landroid/app/Activity;)V") && patch.contains("dependsOn(iconSwitcherHeaderPatch)"),
+                "with another icon chosen only the top-bar pinwheel is made invisible, without removing views or searching on every frame");
+        String swap = switcher.substring(switcher.indexOf("private static boolean customHeader("), switcher.indexOf("private static void hideHeaderLogo("));
+        check(swap.contains("if (context == null || !customHeader(context)) return original;") && swap.contains("return id != 0 ? id : original;")
+                && swap.contains("catch (Throwable t) {\n            return original;") && !swap.contains("setComponentEnabledSetting")
+                && Files.exists(res.resolve("drawable-mdpi/photonest_header_blank.png"))
+                && patch.contains("->$target(I)I") && patch.contains("\"headerLogo\"") && patch.contains("\"headerSpin\"")
+                && patch.contains("if (cd.type.startsWith(\"Lapp/morphe/\")) return@classDefForEach") && patch.contains("\\\"layers\\\":[]"),
+                "the Compose top-bar pinwheel keeps its stock picture and animation with the default icon or on any failure, and gets empty stand-ins only while another icon is chosen");
+    }
+
+    private static void testSettingsHubLayout() throws Exception {
+        java.util.List<String> none = new java.util.ArrayList<>();
+        check(!SettingsHubModel.isExpanded(false, none, "Backup & Storage") && SettingsHubModel.isExpanded(true, none, "Favorites"),
+                "categories start closed and Favorites starts open");
+        java.util.List<String> flipped = SettingsHubModel.toggle(none, "Backup & Storage");
+        check(SettingsHubModel.isExpanded(false, flipped, "Backup & Storage") && !SettingsHubModel.isExpanded(true, SettingsHubModel.toggle(none, "Favorites"), "Favorites")
+                && SettingsHubModel.toggle(flipped, "Backup & Storage").isEmpty() && none.isEmpty(),
+                "opening or closing a category flips only that category and toggling twice restores the default");
+        check(SettingsHubModel.decode(SettingsHubModel.encode(java.util.Arrays.asList("A", "B & C", "A", " ", "D\nE"))).equals(java.util.Arrays.asList("A", "B & C", "D E")),
+                "stored layout lists round-trip, drop blanks and repeats, and cannot be broken by a line break");
+        StringBuilder junk = new StringBuilder();
+        for (int i = 0; i < 500; i++) junk.append("row").append(i).append('\n');
+        check(SettingsHubModel.decode(junk.toString()).size() == 32 && SettingsHubModel.decode(null).isEmpty()
+                && SettingsHubModel.decode(new String(new char[200]).replace('\0', 'x')).isEmpty(), "a damaged or imported layout value is bounded");
+        java.util.List<String> favs = new java.util.ArrayList<>();
+        for (int i = 0; i < SettingsHubModel.MAX_FAVORITES; i++) favs = SettingsHubModel.toggle(favs, "row" + i);
+        check(!SettingsHubModel.canToggleFavorite(favs, "one more") && SettingsHubModel.canToggleFavorite(favs, "row0")
+                && SettingsHubModel.canToggleFavorite(none, "first"), "Favorites is capped, and a pinned row can always be unpinned");
+        check("On: A, B".equals(SettingsHubModel.summary(java.util.Arrays.asList("A", "B"), true, 5))
+                && "On: A, B, C +2".equals(SettingsHubModel.summary(java.util.Arrays.asList("A", "B", "C", "D", "E"), true, 9))
+                && "All off".equals(SettingsHubModel.summary(none, true, 4)) && "1 option".equals(SettingsHubModel.summary(none, false, 1))
+                && "9 options".equals(SettingsHubModel.summary(null, false, 9)), "category summary says what is on, else all off, else how many options");
+        check(SettingsHubModel.favoritesSummary(0).contains("Press and hold") && SettingsHubModel.favoritesSummary(2).startsWith("2 pinned"), "Favorites explains how to pin");
+
+        Path root = Paths.get("extensions/shared/library/src/main/java/app/morphe/extension/shared/settings");
+        String model = new String(Files.readAllBytes(root.resolve("SettingsHubModel.java")), StandardCharsets.UTF_8);
+        check(!model.contains("import android."), "hub layout model is pure Java");
+        String hub = new String(Files.readAllBytes(root.resolve("MorpheSettingsScreen.java")), StandardCharsets.UTF_8);
+        check(hub.contains("newSection(hub, \"Favorites\", true)") && hub.contains("newSection(hub, \"Advanced\", false)")
+                && hub.contains("Section s = newSection(hub, title, false);"), "every category is collapsible and closed by default; only Favorites starts open");
+        for (String advanced : new String[]{"Pipeline & Storage Ledger", "In-App Flag Manager", "Flag Snapshots & Diff", "Reset All Flag Overrides",
+                "Storage & Cache Cleaner", "AI & ML Model Manager", "Diagnostics Viewer & Session Logs", "Clear MFY Creations Save Status", "Clear Story Creations Save Status"}) {
+            int at = hub.indexOf("\"" + advanced + "\"");
+            int call = hub.lastIndexOf("addPrefRow(activity, ", at);
+            check(at > 0 && hub.startsWith("addPrefRow(activity, adv, ", call), "\"" + advanced + "\" sits in the Advanced category");
+        }
+        check(hub.indexOf("attachSection(advSection);") > hub.indexOf("startSection(hub, \"Tools, AI & Diagnostics\")")
+                && hub.indexOf("attachSection(advSection);") < hub.indexOf("startSection(hub, \"About Morphe\")"), "Advanced is drawn after the everyday categories, above About");
+        int filterAt = hub.indexOf("private static void applySearchFilter(");
+        String filter = hub.substring(filterAt, hub.indexOf("Storage & Library overview", filterAt));
+        check(filter.contains("boolean open = shown > 0 && (!q.isEmpty() || section.expanded);") && filter.contains("!isFavorites && (headerMatch || ((RowTag) rowTag).text.contains(q))"),
+                "search still finds rows inside closed categories, and never lists a Favorites duplicate");
+        int favAt = hub.indexOf("private static void rebuildFavorites(");
+        String favCode = hub.substring(favAt, hub.indexOf("private static void registerRow(", favAt));
+        check(favCode.contains("src.action.run();") && favCode.contains("if (src == null) continue;") && favCode.contains("SettingsHubModel.canToggleFavorite(pinned, title)"),
+                "a Favorites shortcut triggers the real row, skips settings this build does not have, and respects the cap");
+        int toggleAt = hub.indexOf("private static void toggleSection(");
+        String toggleCode = hub.substring(toggleAt, hub.indexOf("private static void refreshHub(", toggleAt));
+        check(toggleCode.contains("sessionToggled") && !toggleCode.contains("SharedPreferences") && !hub.contains("PREF_KEY_TOGGLED_SECTIONS")
+                && !toggleCode.contains("setEnabled(") && !favCode.contains("setEnabled("),
+                "an opened category is remembered only until the app is closed, and opening one or pinning a row switches no feature");
+        check(hub.contains("isTimelineCustomized() ? \"Customize timeline folders\" : null") && hub.contains("if (PhotosTimelineFilter.isExcludeMode()) return true;")
+                && hub.contains("LibraryPowerManager.isEnabled(activity) ? \"Smart Views & Date Audit\" : null")
+                && hub.contains("StorageRescueManager.isEnabled(activity) ? \"Storage Rescue Planner\" : null")
+                && hub.contains("BackupHold.isActive(activity) ? \"Backup delay & guards\" : null")
+                && hub.contains("ComfortCleanup.activeCount(activity) > 0 ? \"Quiet Google Photos\" : null"),
+                "a category never says \"All off\" while a non-switch setting in it is changed from stock");
+        int styleAt = hub.indexOf("private static void styleSection(");
+        String style = hub.substring(styleAt, hub.indexOf("private static void attachSection(", styleAt));
+        check(style.contains("open ? theme.primary : theme.cardBorder") && style.contains("s.titleView.setTextColor(open ? theme.primary : theme.textPrimary);")
+                && style.contains("open ? theme.primaryContainer : theme.card") && style.contains("s.divider.setVisibility(open ? View.VISIBLE : View.GONE);")
+                && style.contains("Build.VERSION.SDK_INT >= 21") && filter.contains("styleSection(section, open);"),
+                "an open category is drawn differently from a closed one: outline, header tint, title colour, icon well and lift");
+    }
+
+    private static void testBackupHistory() throws Exception {
+        java.util.TimeZone dhaka = java.util.TimeZone.getTimeZone("Asia/Dhaka"), utc = java.util.TimeZone.getTimeZone("UTC");
+        long day = 24L * 60L * 60L * 1000L;
+        long now = 1_798_480_800_000L; // 2026-12-28 18:00 UTC = 2026-12-29 00:00 in Dhaka
+        check(BackupHistory.dayOf(now, utc) == 20261228 && BackupHistory.dayOf(now, dhaka) == 20261229
+                && "2026-12-28".equals(BackupHistory.formatDay(20261228)), "a day is the local calendar day");
+
+        BackupHistory.State s = new BackupHistory.State();
+        BackupHistory.recordDay(s, 20261227, 1173, 5400);
+        BackupHistory.recordDay(s, 20261228, 1160, 5410);
+        BackupHistory.recordDay(s, 20261228, 1150, 5410);
+        BackupHistory.recordDay(s, 20261226, 1173, 5390);
+        check(s.days.size() == 3 && s.days.get(0).date == 20261226 && s.days.get(2).notBackedUp == 1150,
+                "one reading per day, the newest of that day, kept in date order");
+
+        BackupHistory.Retry r1 = BackupHistory.recordRetry(s, now - 2 * 60 * 60 * 1000L, Arrays.asList("k1", "k2", "k3", "k1", "bad key|x"), true);
+        BackupHistory.Retry r2 = BackupHistory.recordRetry(s, now - 60 * 60 * 1000L, Arrays.asList("k9"), false);
+        check(r1.requested == 5 && r1.keys.equals(Arrays.asList("k1", "k2", "k3")) && r2.keys.isEmpty() && r2.requested == 1,
+                "a retry keeps its storable keys once, and a refused retry keeps none");
+        BackupHistory.recordRetry(s, now, Arrays.asList("k1"), true);
+        Map<String, Integer> counts = BackupHistory.attemptCounts(s);
+        check(counts.get("k1") == 2 && counts.get("k2") == 1 && !counts.containsKey("k9") && !counts.containsKey("bad key|x"),
+                "attempts are counted per item for accepted retries only");
+        BackupPendingPlanner.restoreAttempts(counts);
+        check(BackupPendingPlanner.attemptsFor("k1") == 2 && BackupPendingPlanner.attemptsFor("k2") == 1 && BackupPendingPlanner.attemptsFor("zz") == 0,
+                "saved attempt counts are handed back to the retry rules");
+        BackupPendingPlanner.resetAttempts();
+
+        BackupHistory.resolveRetry(r1, 3, 1);
+        check(r1.confirmed == 2 && r1.gone == 0 && r1.keys.size() == 3, "a partly finished retry keeps being checked");
+        BackupHistory.resolveRetry(r1, 2, 0);
+        check(r1.confirmed == 2 && r1.gone == 1 && r1.keys.isEmpty(), "a retry with nothing left waiting is closed, and a deleted item is not counted as backed up");
+        BackupHistory.resolveRetry(r2, 1, 0);
+        check(r2.confirmed == -1, "a refused retry is never marked as checked");
+
+        String text = BackupHistory.encode(s);
+        BackupHistory.State back = BackupHistory.decode(text);
+        check(text.equals(BackupHistory.encode(back)) && back.days.size() == 3 && back.retries.size() == 3 && back.attempts.size() == 3,
+                "history round-trips through its stored form");
+        check(BackupHistory.decode(null).isEmpty() && BackupHistory.decode("something else").isEmpty()
+                && BackupHistory.decode(text.replace("PHOTONEST-BACKUP-HISTORY-1", "PHOTONEST-BACKUP-HISTORY-9")).isEmpty(),
+                "missing or foreign text reads as an empty history");
+        BackupHistory.State damaged = BackupHistory.decode(text + "D|x|y|z\nR|1|2\nA|bad key|1|1\nZ|1\nD|20261225|7|9\n");
+        check(damaged.days.size() == 4 && damaged.retries.size() == 3 && damaged.attempts.size() == 3, "damaged lines are skipped, good ones kept");
+        StringBuilder huge = new StringBuilder(text);
+        while (huge.length() <= BackupHistory.MAX_CHARS) huge.append("D|20261225|7|9\n");
+        check(BackupHistory.decode(huge.toString()).isEmpty(), "oversized stored text is rejected");
+
+        String report = BackupHistory.formatReport(s, utc);
+        check(report.contains("2026-12-28: 1150 of 5410 local (-23 since 2026-12-27)") && report.contains("2026-12-27: 1173 of 5400 local (no change since 2026-12-26)")
+                && report.indexOf("2026-12-28: 1150") < report.indexOf("2026-12-27: 1173"), "days are listed newest first with the change since the previous reading");
+        check(report.contains("2026-12-28 16:00: 5 items sent to Photos — 2 now have a cloud copy, 1 no longer on the device")
+                && report.contains("2026-12-28 17:00: 1 item — Photos did not accept the request")
+                && report.contains("2026-12-28 18:00: 1 item sent to Photos — not checked yet"), "each retry shows what became of it");
+        check(!report.contains("k1") && !report.contains("k2") && !report.contains(".jpg") && !report.contains("/storage/"),
+                "the readable history has counts and times only, never item keys, names or paths");
+        check(BackupHistory.formatReport(new BackupHistory.State(), utc).contains("Nothing recorded yet"), "an empty history says so");
+
+        BackupHistory.State old = new BackupHistory.State();
+        BackupHistory.recordDay(old, BackupHistory.dayOf(now - 40 * day, utc), 5, 9);
+        BackupHistory.recordDay(old, BackupHistory.dayOf(now - 29 * day, utc), 4, 9);
+        BackupHistory.recordRetry(old, now - 31 * day, Arrays.asList("o1"), true);
+        BackupHistory.recordRetry(old, now - day, Arrays.asList("n1"), true);
+        BackupHistory.prune(old, now, utc);
+        check(old.days.size() == 1 && old.retries.size() == 1 && old.attempts.size() == 1 && old.attempts.containsKey("n1"),
+                "anything older than 30 days is dropped");
+        BackupHistory.State many = new BackupHistory.State();
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < 700; i++) keys.add("key" + i);
+        for (int i = 0; i < 70; i++) BackupHistory.recordRetry(many, now - i, keys, true);
+        BackupHistory.prune(many, now, utc);
+        check(many.retries.size() == BackupHistory.MAX_RETRIES && many.attempts.size() == BackupHistory.MAX_ATTEMPT_KEYS
+                && many.retries.get(0).keys.size() == BackupHistory.MAX_KEYS_PER_RETRY, "size caps hold");
+        check(BackupHistory.isStorableKey("AF1Qip-abc_DEF:12=/+.") && !BackupHistory.isStorableKey("a|b") && !BackupHistory.isStorableKey("a,b")
+                && !BackupHistory.isStorableKey("a\nb") && !BackupHistory.isStorableKey("") && !BackupHistory.isStorableKey(null),
+                "a key that could break the stored form is never stored");
+
+        Path root = Paths.get("extensions/shared/library/src/main/java/app/morphe/extension/shared");
+        String model = new String(Files.readAllBytes(root.resolve("patches/backup/health/BackupHistory.java")), StandardCharsets.UTF_8);
+        check(!model.contains("import android."), "history model is pure Java");
+        String store = new String(Files.readAllBytes(root.resolve("patches/backup/health/BackupHistoryStore.java")), StandardCharsets.UTF_8);
+        int scanAt = store.indexOf("public static void onScan("), retryAt = store.indexOf("public static void onRetry("), clearAt = store.indexOf("public static void clear(");
+        check(store.substring(scanAt, retryAt).contains("!BackupHealth.isEnabled(context)) return;") && store.substring(retryAt, clearAt).contains("!BackupHealth.isEnabled(context)) return;")
+                && store.contains("if (!BackupHealth.isEnabled(activity))"),
+                "with Backup Health off, no history is read, written or shown (stock-first)");
+        check(!store.contains("Service") && !store.contains("AlarmManager") && !store.contains("JobScheduler") && !store.contains("registerReceiver")
+                && !store.contains("getExternalFilesDir") && store.contains("\"morphe_backup_health\"") && store.contains("Context.MODE_PRIVATE"),
+                "history is kept in an app-private file and recorded by no background component");
+        int openAt = store.indexOf("public static void onAppOpened(");
+        String opened = store.substring(openAt, retryAt);
+        check(openAt > scanAt && opened.contains("!BackupHealth.isEnabled(app)) return;")
+                && opened.indexOf("!BackupHealth.isEnabled(app)) return;") < opened.indexOf("Utils.runOnMainThreadDelayed(")
+                && opened.contains("a.isFinishing() || a.isDestroyed()") && opened.contains("AUTO_MIN_GAP_MS") && opened.contains("AUTO_DELAY_MS")
+                && opened.contains("Utils.runOnBackgroundThread(") && opened.contains("new WeakReference<>(activity)"),
+                "the on-open count does nothing with Backup Health off, runs off the UI thread, is rate-limited and is skipped once Photos is closed");
+        String extras = new String(Files.readAllBytes(Paths.get("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/extras/UltimateExtrasPatches.kt")), StandardCharsets.UTF_8);
+        check(extras.contains("BackupHistoryStore;->onAppOpened(Landroid/app/Activity;)V") && extras.contains("HomeActivityOnCreateFingerprint.method.addInstructions("),
+                "the on-open count is hooked through the existing home-screen fingerprint, with no new fingerprint");
+
+        BackupHistory.State chartState = new BackupHistory.State();
+        check(BackupHistory.chartCaption(chartState, 30).isEmpty() && BackupHistory.chartValues(chartState, 30).length == 0, "no chart without recorded days");
+        BackupHistory.recordDay(chartState, 20261201, 100, 500);
+        check(BackupHistory.chartCaption(chartState, 30).isEmpty(), "one day is not a trend, so no chart");
+        BackupHistory.recordDay(chartState, 20261202, 50, 500);
+        BackupHistory.recordDay(chartState, 20261203, 0, 500);
+        BackupHistory.recordDay(chartState, 20261204, 1, 500);
+        int[] cv = BackupHistory.chartValues(chartState, 3);
+        float[] ch = BackupHistory.chartHeights(BackupHistory.chartValues(chartState, 30));
+        check(cv.length == 3 && cv[0] == 50 && cv[2] == 1, "chart keeps the newest days, oldest first");
+        check(ch.length == 4 && ch[0] == 1f && ch[1] == 0.5f && ch[2] == 0f && ch[3] == 0.04f, "bars scale to the highest day, zero stays zero, a small count stays visible");
+        check(BackupHistory.chartHeights(new int[]{0, 0}).length == 2 && BackupHistory.chartHeights(new int[]{0, 0})[0] == 0f && BackupHistory.chartHeights(null).length == 0,
+                "an all-zero or missing series draws no bars and does not divide by zero");
+        check(BackupHistory.chartCaption(chartState, 30).contains("2026-12-01 to 2026-12-04") && BackupHistory.chartCaption(chartState, 30).contains("Highest: 100"),
+                "chart caption names the range and the highest count: " + BackupHistory.chartCaption(chartState, 30));
+
+        BackupHistory.State waitState = new BackupHistory.State();
+        BackupHistory.Retry unchecked = BackupHistory.recordRetry(waitState, 1000L, java.util.Arrays.asList("k1", "k2"), true);
+        check(BackupHistory.waitingKeys(waitState).isEmpty(), "a retry that was never checked is not called stuck");
+        unchecked.confirmed = 0;
+        BackupHistory.recordRetry(waitState, 2000L, java.util.Arrays.asList("k9"), false);
+        check(BackupHistory.waitingKeys(waitState).size() == 2 && BackupHistory.waitingKeys(waitState).contains("k1") && !BackupHistory.waitingKeys(waitState).contains("k9"),
+                "still-waiting keys come from checked, accepted retries only");
+        check(BackupHistory.formatStillWaiting(java.util.Arrays.asList("a.jpg | 1 MB | Camera"), 0).isEmpty(), "nothing waiting, no section");
+        String waitText = BackupHistory.formatStillWaiting(java.util.Arrays.asList("a.jpg | 1 MB | Camera"), 3);
+        check(waitText.contains("Still waiting after a retry (3 items)") && waitText.contains("a.jpg | 1 MB | Camera") && waitText.contains("and 2 more"),
+                "still-waiting section names what the list can name and counts the rest: " + waitText);
+        check(BackupHistory.formatStillWaiting(new java.util.ArrayList<String>(), 2).contains("2 items not among the items the Not backed up list shows right now"),
+                "waiting items the list cannot name are still counted");
+        java.util.List<String> manyNames = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) manyNames.add("f" + i + ".jpg");
+        String manyText = BackupHistory.formatStillWaiting(manyNames, 40);
+        check(manyText.contains("f24.jpg") && !manyText.contains("f25.jpg") && manyText.contains("and 15 more"), "the still-waiting list is capped");
+        check(!BackupHistory.encode(waitState).contains(".jpg") && store.contains("never stored"), "file names are read live and never stored in the history");
+        check(store.contains("if (state.isEmpty()) prefs(context).edit().remove(KEY_HISTORY).apply();") && store.contains("BackupPendingPlanner.resetAttempts();"),
+                "an empty history leaves nothing stored, and clearing also clears the attempt counts");
+        check(!SettingsBackupCodec.SETTINGS_STORES.contains("morphe_backup_health"), "history never travels with a settings export");
+        String scanner = new String(Files.readAllBytes(root.resolve("patches/backup/health/BackupPendingScanner.java")), StandardCharsets.UTF_8);
+        int checkAt = scanner.indexOf("public static int[] checkKeys(");
+        String checker = scanner.substring(checkAt, scanner.indexOf("Report-only detail", checkAt));
+        check(checker.contains("!BackupHealth.isEnabled(context)) return null;") && checker.contains("SQLiteDatabase.OPEN_READONLY")
+                && checker.contains("noCloudCopy(db, remote)") && scanner.contains("activeLocal(local) + \" AND \" + noCloudCopy(db, remote)"),
+                "the retry check is OFF-gated, read-only and uses the same rule as the list");
+        String screen = new String(Files.readAllBytes(root.resolve("patches/backup/health/BackupPendingScreen.java")), StandardCharsets.UTF_8);
+        check(screen.indexOf("BackupHistoryStore.onScan(app, r);") > screen.indexOf("BackupPendingScanner.Result r = BackupPendingScanner.scan(app);")
+                && screen.indexOf("BackupHistoryStore.onScan(app, r);") < screen.indexOf("render(activity, theme, d, status, body, r, dialog);")
+                && screen.indexOf("BackupHistoryStore.onRetry(app, keys, ok);") > screen.indexOf("Utils.runOnBackgroundThread(", screen.indexOf("private static void submit(")),
+                "history is recorded off the UI thread, and attempt counts are restored before the list is drawn");
+    }
+
+    private static void testBackupHold() throws Exception {
+        check(BackupHoldPlanner.normalizeDelayMinutes(60) == 60 && BackupHoldPlanner.normalizeDelayMinutes(1440) == 1440
+                && BackupHoldPlanner.normalizeDelayMinutes(45) == 0 && BackupHoldPlanner.normalizeDelayMinutes(-30) == 0
+                && BackupHoldPlanner.normalizeDelayMinutes(Integer.MAX_VALUE) == 0, "only the listed delays are accepted; anything else is off");
+        check(!BackupHoldPlanner.isActive(0, false, false) && !BackupHoldPlanner.isActive(45, false, false)
+                && BackupHoldPlanner.isActive(30, false, false) && BackupHoldPlanner.isActive(0, true, false) && BackupHoldPlanner.isActive(0, false, true),
+                "off by default and active only when a real setting is on");
+
+        check(BackupHoldPlanner.blockedReason(false, false, false, false).isEmpty() && BackupHoldPlanner.blockedReason(true, true, true, true).isEmpty(),
+                "no guard, or every guard satisfied, blocks nothing");
+        check(BackupHoldPlanner.BLOCKED_WIFI.equals(BackupHoldPlanner.blockedReason(true, false, false, false))
+                && BackupHoldPlanner.BLOCKED_CHARGER.equals(BackupHoldPlanner.blockedReason(false, false, true, false))
+                && BackupHoldPlanner.BLOCKED_BOTH.equals(BackupHoldPlanner.blockedReason(true, false, true, false))
+                && BackupHoldPlanner.BLOCKED_CHARGER.equals(BackupHoldPlanner.blockedReason(true, true, true, false)),
+                "each guard blocks on its own condition");
+
+        long now = 1_800_000_030_500L, minute = 60_000L, rounded = 1_800_000_000_000L;
+        String col = "local_media.utc_timestamp";
+        check(BackupHoldPlanner.delaySuffix(60, col, now).equals(" AND (" + col + " IS NULL OR " + col + " <= " + (rounded - 60 * minute)
+                + " OR " + col + " > " + (rounded + BackupHoldPlanner.FUTURE_SKEW_MS) + ")"),
+                "the delay leaves out only items newer than the cutoff, never undated or far-future ones");
+        check(BackupHoldPlanner.delaySuffix(60, col, now).equals(BackupHoldPlanner.delaySuffix(60, col, now + 20_000L)),
+                "the query text is stable within a minute");
+        check(BackupHoldPlanner.delaySuffix(0, col, now).isEmpty() && BackupHoldPlanner.delaySuffix(45, col, now).isEmpty()
+                && BackupHoldPlanner.delaySuffix(60, null, now).isEmpty() && BackupHoldPlanner.delaySuffix(60, col, 0L).isEmpty(),
+                "delay off, an unknown delay, a missing column or no clock adds nothing");
+        check(!BackupHoldPlanner.isSafeColumn("local_media.type; DROP TABLE x") && !BackupHoldPlanner.isSafeColumn("a b")
+                && !BackupHoldPlanner.isSafeColumn("x'") && !BackupHoldPlanner.isSafeColumn(".x") && !BackupHoldPlanner.isSafeColumn("x.")
+                && !BackupHoldPlanner.isSafeColumn("") && BackupHoldPlanner.isSafeColumn(col)
+                && BackupHoldPlanner.delaySuffix(60, "utc_timestamp) OR (1=1", now).isEmpty(),
+                "only a plain column name can reach the query");
+        check(" AND 0".equals(BackupHoldPlanner.BLOCK_ALL), "a blocking guard makes the automatic queue select nothing");
+
+        check("Off".equals(BackupHoldPlanner.formatDelay(0)) && "30 min".equals(BackupHoldPlanner.formatDelay(30))
+                && "1 h".equals(BackupHoldPlanner.formatDelay(60)) && "6 h".equals(BackupHoldPlanner.formatDelay(360))
+                && "24 h".equals(BackupHoldPlanner.formatDelay(1440)), "delay labels");
+        boolean chipsShort = true;
+        for (int choice : BackupHoldPlanner.DELAY_CHOICES) chipsShort &= BackupHoldPlanner.chipLabel(choice).length() <= 4;
+        check(chipsShort && "30 m".equals(BackupHoldPlanner.chipLabel(30)) && "Off".equals(BackupHoldPlanner.chipLabel(0)),
+                "delay chips use labels short enough for five equal-width chips");
+        check(BackupHoldPlanner.summary(0, false, false).startsWith("Off") && "Hold new items 1 h · Wi-Fi only · Charging only".equals(BackupHoldPlanner.summary(60, true, true))
+                && "Charging only".equals(BackupHoldPlanner.summary(0, false, true)), "summary line");
+
+        Path root = Paths.get("extensions/shared/library/src/main/java/app/morphe/extension/shared");
+        String planner = new String(Files.readAllBytes(root.resolve("patches/backup/hold/BackupHoldPlanner.java")), StandardCharsets.UTF_8);
+        check(!planner.contains("import android."), "hold planner is pure Java");
+        String hold = new String(Files.readAllBytes(root.resolve("patches/backup/hold/BackupHold.java")), StandardCharsets.UTF_8);
+        check(hold.contains("getInt(PREF_KEY_DELAY_MINUTES, 0)") && hold.contains("getBoolean(PREF_KEY_WIFI_ONLY, false)")
+                && hold.contains("getBoolean(PREF_KEY_CHARGING_ONLY, false)"), "all three settings default to off (stock-first)");
+        int applyAt = hold.indexOf("public static String apply("), offAt = hold.indexOf("if (context == null || !isActive(context)) return whereClause;");
+        check(applyAt >= 0 && offAt > applyAt && offAt < hold.indexOf("blockedReason(context)", applyAt) && offAt < hold.indexOf("timeColumn(context)", applyAt),
+                "while off, the query is returned before any network, battery or database check");
+        check(hold.substring(applyAt, hold.indexOf("public static boolean isDelaySupported(")).contains("} catch (Throwable t) {\n            return whereClause;"),
+                "a failure inside the hook returns the stock query");
+        check(hold.contains("SQLiteDatabase.OPEN_READONLY") && !hold.contains("OPEN_READWRITE") && !hold.contains("execSQL")
+                && hold.contains("PRAGMA table_info(local_media)") && hold.contains("\"LOCAL_MEDIA\".equals(tableName)"),
+                "the delay column is verified read-only against the real table and only used for local_media");
+        check(!hold.contains("startService") && !hold.contains("AlarmManager") && !hold.contains("JobScheduler") && !hold.contains("registerReceiver")
+                && !hold.contains("PendingIntent"), "the hold starts no service, alarm, job or receiver of its own");
+        check(hold.contains(".remove(PREF_KEY_DELAY_MINUTES).remove(PREF_KEY_WIFI_ONLY).remove(PREF_KEY_CHARGING_ONLY)"), "Turn all off removes every setting");
+        String filter = new String(Files.readAllBytes(root.resolve("patches/PhotosOnlyBackupFilter.java")), StandardCharsets.UTF_8);
+        check(filter.contains("BackupHold.apply(applyVideoExclusion(whereClause), tableName)") && filter.contains("currentTableName.remove();"),
+                "the hold reuses the existing backup query hook and clears its per-thread state");
+        String holdScreen = new String(Files.readAllBytes(root.resolve("patches/backup/hold/BackupHoldScreen.java")), StandardCharsets.UTF_8);
+        check(holdScreen.contains("Applies to automatic backup only") && holdScreen.contains("the wait can be longer than the delay you pick")
+                && holdScreen.contains("Photos may say backup is complete") && holdScreen.contains("BackupHold.clearAll(activity)"),
+                "the screen states the limits and offers a way back to stock");
+        int statusAt = holdScreen.indexOf("private static void updateStatus(");
+        check(statusAt >= 0 && holdScreen.indexOf("BackupHold.blockedReason(app)", statusAt) > holdScreen.indexOf("Utils.runOnBackgroundThread(", statusAt),
+                "network, battery and schema checks for the status line run off the UI thread");
+        check(SettingsBackupCodec.isPortableSettingKey("morphe_backup_hold_delay_minutes") && SettingsBackupCodec.isPortableSettingKey("morphe_backup_hold_wifi_only"),
+                "hold settings travel with a settings export");
+    }
+
+    private static void testComfortHiddenReport() throws Exception {
+        long now = 1_800_000_000_000L, minute = 60_000L, hour = 60 * minute, day = 24 * hour;
+        check("just now".equals(ComfortHiddenReport.formatAge(now - 30_000L, now)) && "for 1 minute".equals(ComfortHiddenReport.formatAge(now - minute, now))
+                && "for 59 minutes".equals(ComfortHiddenReport.formatAge(now - 59 * minute, now)), "age in minutes");
+        check("for 1 hour".equals(ComfortHiddenReport.formatAge(now - hour, now)) && "for 23 hours".equals(ComfortHiddenReport.formatAge(now - 23 * hour, now))
+                && "for 1 day".equals(ComfortHiddenReport.formatAge(now - day, now)) && "for 12 days".equals(ComfortHiddenReport.formatAge(now - 12 * day - hour, now)),
+                "age in hours and days");
+        check(ComfortHiddenReport.formatAge(0L, now).isEmpty() && ComfortHiddenReport.formatAge(now + minute, now).isEmpty(),
+                "an unknown or future start has no age");
+
+        List<ComfortHiddenReport.Entry> entries = Arrays.asList(
+                new ComfortHiddenReport.Entry("Photo Puzzle card", true, now - 3 * day),
+                new ComfortHiddenReport.Entry("Google One avatar ring", true, 0L),
+                new ComfortHiddenReport.Entry("Create-tab hero banner", false, now - day));
+        String text = ComfortHiddenReport.format(entries, now);
+        check(ComfortHiddenReport.hiddenCount(entries) == 2 && text.startsWith("2 of 3 surfaces are set to hidden."), "headline counts switched-on filters");
+        check(text.contains("• Photo Puzzle card: hidden for 3 days") && text.contains("• Google One avatar ring: hidden (start time not recorded)")
+                && text.contains("• Create-tab hero banner: shown (stock)"), "each surface reports its own state, and an off filter ignores a stale start time");
+        check(text.endsWith(ComfortHiddenReport.NOTE) && ComfortHiddenReport.NOTE.contains("no count of individual cards or banners removed"),
+                "the report says it cannot count removed views");
+        String none = ComfortHiddenReport.format(Arrays.asList(new ComfortHiddenReport.Entry("Photo Puzzle card", false, 0L)), now);
+        check(none.startsWith("Nothing is hidden.") && ComfortHiddenReport.format(null, now).startsWith("Nothing is hidden."), "all off and null list read as stock");
+
+        Path root = Paths.get("extensions/shared/library/src/main/java/app/morphe/extension/shared");
+        String report = new String(Files.readAllBytes(root.resolve("patches/comfort/ComfortHiddenReport.java")), StandardCharsets.UTF_8);
+        check(!report.contains("import android."), "hidden report is pure Java");
+        String cleanup = new String(Files.readAllBytes(root.resolve("patches/comfort/ComfortCleanup.java")), StandardCharsets.UTF_8);
+        int setAt = cleanup.indexOf("public static void setQuiet("), countAt = cleanup.indexOf("public static int activeCount(");
+        check(setAt >= 0 && countAt > setAt && cleanup.indexOf("putLong(") > setAt && cleanup.lastIndexOf("putLong(") < countAt
+                && cleanup.indexOf("putLong(") == cleanup.lastIndexOf("putLong("),
+                "a start time is written only when the user switches a filter on (stock-first)");
+        int sinceAt = cleanup.indexOf("public static long hiddenSince(");
+        String sinceBody = cleanup.substring(sinceAt, cleanup.indexOf("public static boolean isQuiet("));
+        check(sinceBody.contains("if (!isQuiet(context, flagId)) return 0L;") && !sinceBody.contains(".edit()"),
+                "reading a start time writes nothing and an off filter has none");
+        check(cleanup.substring(countAt).contains("since.remove(PREF_KEY_HIDDEN_SINCE_PREFIX + flag)")
+                && cleanup.substring(setAt, countAt).contains("settings.edit().remove(sinceKey)"),
+                "switching a filter off or Reset All clears its start time");
+        check(!cleanup.contains("Service") && !cleanup.contains("AlarmManager") && !cleanup.contains("registerReceiver"),
+                "Comfort & Cleanup starts nothing in the background");
+        String screen = new String(Files.readAllBytes(root.resolve("patches/comfort/ComfortCleanupScreen.java")), StandardCharsets.UTF_8);
+        int reportAt = screen.indexOf("public static void showHiddenReport("), dialogAt = screen.indexOf("public static void showDeclutterDialog(");
+        check(reportAt >= 0 && dialogAt > reportAt && !screen.substring(reportAt, dialogAt).contains("setQuiet(")
+                && !screen.substring(reportAt, dialogAt).contains("clearAll("), "opening the hidden report changes no filter");
+        check(!SettingsBackupCodec.isPortableSettingKey("morphe_comfort_hidden_since_45762615"), "start times stay on the device and are not exported");
+    }
+
     public static void main(String[] args) throws Exception {
         Path repoDir = Paths.get("").toAbsolutePath();
         testFullSpeedSchedule();
         testTimedBoostHelpers();
         testBackupFailureParser();
         testBackupPendingPlanner();
+        testComfortHiddenReport();
+        testBackupHold();
+        testBackupHistory();
+        testSettingsHubLayout();
+        testAppIconSwitcher();
         testAlbumSearch();
         testDcimFlagPlanner();
         testSettingsBackupCodec();

@@ -6,6 +6,7 @@
 package app.morphe.patches.nothingx.misc.logk1token
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -38,7 +39,7 @@ val showK1TokensPatch = bytecodePatch(
     name = "Show K1 token(s)",
     description = "Shows the K1 authentication token(s) in a dialog and logs it to logcat for pairing with GadgetBridge without requiring root access.",
 ) {
-    compatibleWith("com.nothing.smartcenter")
+    compatibleWith(Compatibility(name = "Nothing X", packageName = "com.nothing.smartcenter"))
     extendWith("extensions/nothingx.mpe")
 
     execute {

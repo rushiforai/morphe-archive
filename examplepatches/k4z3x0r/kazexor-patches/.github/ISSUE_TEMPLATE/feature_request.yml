@@ -17,7 +17,7 @@ body:
       label: "📱 Ứng dụng mục tiêu / Target Application"
       options:
         # catalog:start
-        - "CapCut (com.lemon.lvoverseas)"
+        - "Booking (com.booking)"
         - "Google Photos (com.google.android.apps.photos)"
         - "Locket Widget (com.locket.Locket)"
         - "Messenger (com.facebook.orca)"

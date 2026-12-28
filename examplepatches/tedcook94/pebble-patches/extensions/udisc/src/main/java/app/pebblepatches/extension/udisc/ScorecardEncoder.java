@@ -5,6 +5,11 @@ import static app.pebblepatches.extension.udisc.UDiscPebbleProtocol.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.HashSet;
+import java.util.Set;
+
 import app.pebblepatches.extension.pebble.PebbleDictionary;
 
 /**
@@ -37,6 +42,18 @@ final class ScorecardEncoder {
             this.startingHolePosition = startingHolePosition;
             this.firstUnscoredHolePosition = firstUnscoredHolePosition;
             this.dictionary = dictionary;
+        }
+
+        int id() {
+            return scorecardId.hashCode();
+        }
+
+        /** Position of the player with the id that {@link #playerIds} sent, or -1. */
+        int playerPositionOf(int playerId) {
+            for (int i = 0; i < entryIds.length; i++) {
+                if (entryIds[i].hashCode() == playerId) return i;
+            }
+            return -1;
         }
 
         int holePositionOf(int holeIndex) {
@@ -133,10 +150,25 @@ final class ScorecardEncoder {
                 .putText(KEY_PLAYER_NAMES, names.toString())
                 .putBytes(KEY_PLAYER_SCORES, scores)
                 .putBytes(KEY_PLAYER_START, startingScores);
+        byte[] playerIds = playerIds(entryIds);
+        if (playerIds != null) {
+            dictionary.putInt32(KEY_ROUND_ID, scorecardId.hashCode()).putBytes(KEY_PLAYER_IDS, playerIds);
+        }
         if (customLabels) dictionary.putText(KEY_HOLE_LABELS, labels.toString());
 
         return new Round(scorecardId, entryIds, holeIndexes, startingHolePosition,
                 firstUnscored == -1 ? holeCount - 1 : firstUnscored, dictionary);
+    }
+
+    /** @return null if the ids can't tell the players apart; the watch then falls back to positions. */
+    private static byte[] playerIds(String[] entryIds) {
+        Set<Integer> seen = new HashSet<>();
+        ByteBuffer ids = ByteBuffer.allocate(entryIds.length * 4).order(ByteOrder.LITTLE_ENDIAN);
+        for (String entryId : entryIds) {
+            if (!seen.add(entryId.hashCode())) return null;
+            ids.putInt(entryId.hashCode());
+        }
+        return ids.array();
     }
 
     private static String oneLine(String text) {

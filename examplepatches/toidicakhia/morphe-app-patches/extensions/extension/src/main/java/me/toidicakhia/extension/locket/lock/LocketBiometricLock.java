@@ -69,6 +69,8 @@ public final class LocketBiometricLock {
     private static final int ERROR_NO_BIOMETRICS = 11;
     private static final int ERROR_HW_NOT_PRESENT = 12;
     private static final int ERROR_NO_DEVICE_CREDENTIAL = 14;
+    private static final long UNEXPECTED_DISMISS_WINDOW_MS = 2_000L;
+    private static final int MAX_RAPID_UNEXPECTED_DISMISS_RESHOWS = 3;
     private static final LockState lockState = new LockState();
     private static boolean callbacksRegistered;
     private static volatile WeakReference<Object> lockedActivity;
@@ -77,6 +79,8 @@ public final class LocketBiometricLock {
     private static volatile WeakReference<Activity> lockDialogOwnerRef;
     private static volatile WeakReference<Activity> secureFlagOwnerRef;
     private static volatile boolean secureFlagAddedByLock;
+    private static long lastUnexpectedDismissAtMs;
+    private static int rapidUnexpectedDismissCount;
     private static final List<SavedAccessibilityState> shieldedViews = new ArrayList<>();
 
     private LocketBiometricLock() {}
@@ -131,6 +135,22 @@ public final class LocketBiometricLock {
             if (activity != null) {
                 removeActivity(activity);
             }
+        }
+
+        synchronized boolean isActivityStarted(Object activity) {
+            if (activity == null) {
+                return false;
+            }
+            Iterator<WeakReference<Object>> it = startedActivities.iterator();
+            while (it.hasNext()) {
+                Object existing = it.next().get();
+                if (existing == null) {
+                    it.remove();
+                } else if (existing == activity) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void pruneAndCheckPresent(Object activity, boolean addIfMissing) {
@@ -239,6 +259,32 @@ public final class LocketBiometricLock {
         return dismissedDialog != null && activeDialog == dismissedDialog;
     }
 
+    static boolean shouldKeepShieldOnUnexpectedDismiss(boolean isLocked, boolean lockActive,
+            boolean ownerAlive, boolean ownerChangingConfigs) {
+        return isLocked && lockActive && ownerAlive && !ownerChangingConfigs;
+    }
+
+    static boolean shouldReshowOnUnexpectedDismiss(boolean isLocked, boolean lockActive,
+            boolean ownerAlive, boolean ownerChangingConfigs, boolean ownerStarted) {
+        return shouldKeepShieldOnUnexpectedDismiss(isLocked, lockActive, ownerAlive, ownerChangingConfigs)
+                && ownerStarted;
+    }
+
+    private static synchronized boolean allowRapidUnexpectedDismissReshow(long nowElapsedMs) {
+        if (lastUnexpectedDismissAtMs == 0L
+                || nowElapsedMs - lastUnexpectedDismissAtMs > UNEXPECTED_DISMISS_WINDOW_MS) {
+            rapidUnexpectedDismissCount = 0;
+        }
+        lastUnexpectedDismissAtMs = nowElapsedMs;
+        rapidUnexpectedDismissCount++;
+        return rapidUnexpectedDismissCount <= MAX_RAPID_UNEXPECTED_DISMISS_RESHOWS;
+    }
+
+    private static synchronized void resetUnexpectedDismissBudget() {
+        lastUnexpectedDismissAtMs = 0L;
+        rapidUnexpectedDismissCount = 0;
+    }
+
     static boolean shouldAddSecureFlag(int currentWindowFlags) {
         return (currentWindowFlags & WindowManager.LayoutParams.FLAG_SECURE) == 0;
     }
@@ -292,7 +338,9 @@ public final class LocketBiometricLock {
                                 return;
                             }
                             Activity dialogOwner = lockDialogOwnerRef != null ? lockDialogOwnerRef.get() : null;
-                            if (shouldCleanupDialogOnDestroy(dialogOwner, a)) {
+                            Activity secureOwner = secureFlagOwnerRef != null ? secureFlagOwnerRef.get() : null;
+                            if (shouldCleanupDialogOnDestroy(dialogOwner, a)
+                                    || shouldCleanupDialogOnDestroy(secureOwner, a)) {
                                 clearActiveLockWindow();
                             }
                             handleActivityDestroyed(a);
@@ -478,10 +526,25 @@ public final class LocketBiometricLock {
             lockDialog.setOnDismissListener(dismissed -> {
                 Dialog current = activeLockDialog != null ? activeLockDialog.get() : null;
                 if (shouldHandleUnexpectedDismiss(current, dismissed)) {
+                    Activity owner = lockDialogOwnerRef != null ? lockDialogOwnerRef.get() : null;
                     activeLockDialog = null;
                     lockDialogOwnerRef = null;
-                    restoreAccessibilityShield();
-                    restoreSecureFlag();
+                    boolean locked = lockState.isLocked();
+                    boolean lockActive = LocketSettings.BIOMETRIC_LOCK.isActive();
+                    boolean ownerAlive = LocketUiKit.isActivityAlive(owner);
+                    boolean ownerChangingConfigs = owner != null && owner.isChangingConfigurations();
+                    if (shouldKeepShieldOnUnexpectedDismiss(locked, lockActive, ownerAlive, ownerChangingConfigs)) {
+                        boolean ownerStarted = lockState.isActivityStarted(owner);
+                        if (shouldReshowOnUnexpectedDismiss(locked, lockActive, ownerAlive,
+                                ownerChangingConfigs, ownerStarted)
+                                && allowRapidUnexpectedDismissReshow(SystemClock.elapsedRealtime())) {
+                            showLock(owner);
+                        }
+                    } else {
+                        resetUnexpectedDismissBudget();
+                        restoreAccessibilityShield();
+                        restoreSecureFlag();
+                    }
                 }
             });
 
@@ -668,6 +731,7 @@ public final class LocketBiometricLock {
 
     private static void unlock(Activity activity) {
         cancelActivePrompt();
+        resetUnexpectedDismissBudget();
         lockState.onUnlocked(SystemClock.elapsedRealtime());
         lockedActivity = null;
         clearActiveLockWindow();

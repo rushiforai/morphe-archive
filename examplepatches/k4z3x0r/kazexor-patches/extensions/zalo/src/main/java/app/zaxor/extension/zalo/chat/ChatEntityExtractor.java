@@ -153,7 +153,7 @@ public final class ChatEntityExtractor {
 
     private ChatEntityExtractor() { }
 
-    public static String bakedStoreGetterClass() { return "png"; }
+    public static String bakedStoreGetterClass() { return ""; }
     public static String bakedStoreGetterMethod() { return "a"; }
     public static String bakedListMessagesMethod() { return "s"; }
     public static String bakedMessageTextField() { return "f"; }

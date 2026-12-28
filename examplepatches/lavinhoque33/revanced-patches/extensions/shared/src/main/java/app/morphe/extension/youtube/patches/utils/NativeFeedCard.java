@@ -33,6 +33,7 @@ import app.morphe.extension.youtube.patches.theme.ThemePatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch;
+import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -50,14 +51,14 @@ public final class NativeFeedCard {
     }
     public interface Image {}
     public interface Text { @Nullable CharSequence rvxText(); }
-    public record Model(String id, String label) {}
+    public record Model(String id, String label, @Nullable String viewCount) {}
 
     private static final boolean THEME_CARDS = Settings.FEED_CARD_LAYOUT.get() == FeedCardLayout.DEFAULT
             && !ThemePatch.isStockDarkTheme();
     private static final boolean ENABLED = THEME_CARDS || Settings.FEED_LONG_PRESS_MENU.get()
             || Settings.FEED_WATCH_LATER_BUTTON.get() || Settings.MARK_AS_WATCHED_FLYOUT_BUTTON.get()
             || ThumbnailQueuePatch.isEnabled() || FeedEngagementCountsPatch.ENABLED
-            || GlassThumbnailBadgesPatch.ENABLED;
+            || GlassThumbnailBadgesPatch.ENABLED || FeedViewCountPatch.ENABLED;
     private static final Map<Object, Model> models = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Object, WeakReference<ViewGroup>> roots =
             Collections.synchronizedMap(new WeakHashMap<>());
@@ -147,7 +148,10 @@ public final class NativeFeedCard {
     public static void attach(Object processor, View root) {
         if (!ENABLED) return;
         processors.put(root, new WeakReference<>(processor));
-        if (root instanceof ViewGroup group) roots.put(processor, new WeakReference<>(group));
+        if (root instanceof ViewGroup group) {
+            roots.put(processor, new WeakReference<>(group));
+            if (group.isAttachedToWindow() && cards.containsKey(group)) FeedVideoCardsPatch.requestUpdate(group);
+        }
     }
 
     @Nullable
@@ -203,6 +207,7 @@ public final class NativeFeedCard {
         String videoId = card == null ? null : card.model.id;
         FeedVideoCardsPatch.bindVideo(root, videoId);
         if (GlassThumbnailBadgesPatch.ENABLED) GlassThumbnailBadgesPatch.bindNative(root, card);
+        FeedViewCountPatch.bindNative(root, card, card == null ? null : card.model.viewCount);
         FeedEngagementCountsPatch.onCardLaidOut(root, videoId);
         FeedVideoActionsPatch.onCardLaidOut(root, videoId);
     }

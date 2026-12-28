@@ -1,5 +1,6 @@
 package app.template.patches.opera.gx
 
+import app.template.patches.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
@@ -67,6 +68,6 @@ val gxRemoveSponsoredTilesPatch = resourcePatch(
             )
         }
 
-        println("Opera GX sponsored tiles: removed $removed entr(y/ies) — ${touched.joinToString(", ")}")
+        patchLog.info("Opera GX sponsored tiles: removed $removed entr(y/ies) — ${touched.joinToString(", ")}")
     }
 }

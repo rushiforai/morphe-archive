@@ -20,7 +20,7 @@ import dev.hyzor.patches.util.returnEarlyVoid
  * Stops Nova's telemetry and ad-mediation traffic without touching the manifest, so it works on
  * its own or alongside [removeInternetPatch].
  *
- * Four hooks, in the order they matter:
+ * Five hooks, in the order they matter:
  *
  * 1. **The consent gate** (`vm.e0.R(Context)`) is forced to `true`, i.e. "consent not
  *    granted". Up to 9.0.2 that predicate returned "consented" and the patch forced it to
@@ -34,7 +34,10 @@ import dev.hyzor.patches.util.returnEarlyVoid
  * 3. **The Novalytics raw upload** returns `true` without a request. That value means "the
  *    batch was handled", which makes the worker delete the local file instead of retrying;
  *    returning `false` would schedule a WorkManager retry against a removed permission.
- * 4. **The ad-mediation fetch** returns `null`, so no ad-unit mapping is cached.
+ * 4. **The Novalytics recorder never starts.** Besides having nothing left to upload to, one of its sources is a Wi-Fi
+ *    callback created with `FLAG_INCLUDE_LOCATION_INFO`. Android can count every Wi-Fi update to it as location use by Nova.
+ *    Nova skips the same method while its Korea location gate is closed, so the launcher already copes without it.
+ * 5. **The ad-mediation fetch** returns `null`, so no ad-unit mapping is cached.
  *
  * ### No functional degradation
  *
@@ -43,7 +46,7 @@ import dev.hyzor.patches.util.returnEarlyVoid
  * feature flags from it, so forcing it to fail would silently pin those flags to the bundled
  * defaults — a functional change. Cutting the network is [removeInternetPatch]'s job; that
  * separate patch is enabled by default, but can be deselected to keep weather, Nova Now, Sesame,
- * Nova AI and update checks available. If the internet-removal patch is deselected to keep Nova
+ * and update checks available. If the internet-removal patch is deselected to keep Nova
  * online, the Firebase SDK's own plumbing still runs: `FirebaseInitProvider` initialises
  * `FirebaseApp`, and Nova's Remote Config fetch plus its Firebase Installations registration
  * still reach Google. Those are
@@ -67,7 +70,7 @@ val disableTelemetryPatch = patch(
     name = "Disable telemetry",
     description = "Stops Nova's telemetry and ad traffic at the source: the analytics consent " +
         "gate that re-enables Firebase Analytics and Crashlytics, Amplitude (including Session " +
-        "Replay), the Novalytics raw-data upload, and the ad-mediation configuration fetch. " +
+        "Replay), the Novalytics usage recorder and its upload, and the ad-mediation configuration fetch. " +
         "Nothing the launcher does changes; for a fully offline launcher use the internet patch.",
     default = true,
 ) {
@@ -82,6 +85,8 @@ val disableTelemetryPatch = patch(
         AmplitudeInitFingerprint.method.returnEarlyVoid()
 
         NovalyticsRawUploadFingerprint.method.returnEarlyBoxedBoolean(true)
+
+        NovalyticsRecorderStartFingerprint.method.returnEarlyVoid()
 
         MediationConfigFingerprint.method.returnEarlyNull()
     }

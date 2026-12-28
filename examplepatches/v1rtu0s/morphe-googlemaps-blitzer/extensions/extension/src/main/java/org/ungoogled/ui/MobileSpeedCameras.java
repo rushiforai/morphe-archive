@@ -184,8 +184,8 @@ public final class MobileSpeedCameras {
 
     private static final float[] OVERLAY_MARKER_SCALES = {0.78f, 0.90f, 1.00f, 1.30f};
 
-    private static final double WATCHER_MIN_LOOKAHEAD_M = 380.0;
-    private static final double WATCHER_MAX_LOOKAHEAD_M = 1050.0;
+    private static final double WATCHER_MIN_LOOKAHEAD_M = 320.0;
+    private static final double WATCHER_MAX_LOOKAHEAD_M = 1600.0;
 
     /** Wide-spread polling profiles: Balanced (default), Frequent, Relaxed, Minimal. */
     public static final int PROFILE_BALANCED = 0;
@@ -403,10 +403,19 @@ public final class MobileSpeedCameras {
         }
     }
 
-    static volatile boolean ON, MAP, MAP_BUTTON, NAV, FILTER_REDLIGHT, POLICE, DEBUG_HUD, WATCHER, AA_ALERTS, BATTERY_SAVER;
+    static volatile boolean ON = Shapes.mobileSpeedCamerasPatched();
+    static volatile boolean MAP = ON;
+    static volatile boolean MAP_BUTTON = ON;
+    static volatile boolean NAV = ON;
+    static volatile boolean FILTER_REDLIGHT = true;
+    static volatile boolean POLICE = true;
+    static volatile boolean DEBUG_HUD = false;
+    static volatile boolean WATCHER = false;
+    static volatile boolean AA_ALERTS = ON;
+    static volatile boolean BATTERY_SAVER = false;
     static volatile int PROFILE = PROFILE_BALANCED;
     static volatile int MIN_CONFIRMS_IDX = 0;
-    static volatile int SOURCE_MODE = SOURCE_BLITZER_MOBILE;
+    static volatile int SOURCE_MODE = SOURCE_BLITZER_ALL;
     static volatile int MOBILE_SOUND = Chime.SOUND_BLITZER_BEEP;
     static volatile int RENDER_MODE = RENDER_NATIVE;
     static volatile int MARKER_SIZE = MARKER_SIZE_STANDARD;
@@ -1304,7 +1313,7 @@ public final class MobileSpeedCameras {
     }
 
     public static boolean enabled(Context c) {
-        return Shapes.mobileSpeedCamerasPatched() && prefs(c).getBoolean(KEY_ON, false);
+        return Shapes.mobileSpeedCamerasPatched() && prefs(c).getBoolean(KEY_ON, true);
     }
 
     public static boolean onMap(Context c) {
@@ -1329,7 +1338,7 @@ public final class MobileSpeedCameras {
     }
 
     public static int sourceMode(Context c) {
-        int s = prefs(c).getInt(KEY_SOURCES, SOURCE_BLITZER_MOBILE);
+        int s = prefs(c).getInt(KEY_SOURCES, SOURCE_BLITZER_ALL);
         return Math.max(0, Math.min(SOURCE_LABELS.length - 1, s));
     }
 
@@ -1339,7 +1348,7 @@ public final class MobileSpeedCameras {
     }
 
     public static boolean includePolice(Context c) {
-        return prefs(c).getBoolean(KEY_POLICE, false);
+        return prefs(c).getBoolean(KEY_POLICE, true);
     }
 
     public static boolean debugHud(Context c) {
@@ -1722,9 +1731,85 @@ public final class MobileSpeedCameras {
         return BlitzerApiClient.cached.size();
     }
 
+    private static boolean looksLikeMotorwayStreet(String street) {
+        if (street == null || street.isEmpty()) return false;
+        String s = street.trim();
+        String low = s.toLowerCase(Locale.ROOT);
+        if (low.contains("autobahn") || low.contains("motorway")
+                || low.contains("freeway") || low.contains("schnellweg")) {
+            return true;
+        }
+        int len = s.length();
+        for (int i = 0; i < len; i++) {
+            char ch = s.charAt(i);
+            if ((ch == 'A' || ch == 'a') && (i == 0 || !Character.isLetterOrDigit(s.charAt(i - 1)))) {
+                int j = i + 1;
+                while (j < len && s.charAt(j) == ' ') j++;
+                if (j < len && s.charAt(j) >= '0' && s.charAt(j) <= '9') {
+                    int digits = 0;
+                    while (j < len && s.charAt(j) >= '0' && s.charAt(j) <= '9') {
+                        digits++;
+                        j++;
+                    }
+                    if (digits >= 1 && digits <= 3 && (j == len || !Character.isLetter(s.charAt(j)))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    static double effectiveWarnSpeedKmh(MobileCamera cam, float speedMs) {
+        double liveKmh = (speedMs >= 1.5f) ? (speedMs * 3.6) : 0.0;
+        double limitKmh;
+        if (cam != null && cam.speedLimitKmh > 0) {
+            limitKmh = cam.speedLimitKmh;
+        } else if (cam != null && cam.kind == KIND_MOBILE_DISTANCE) {
+            limitKmh = 120.0;
+        } else if (cam != null && cam.kind == KIND_MOBILE_REDLIGHT) {
+            limitKmh = 50.0;
+        } else if (cam != null && looksLikeMotorwayStreet(cam.street)) {
+            limitKmh = 110.0;
+        } else {
+            limitKmh = 55.0;
+        }
+        double eff = Math.max(limitKmh, liveKmh);
+        return Math.max(30.0, Math.min(180.0, eff));
+    }
+
+    static double navWarnDistanceMeters(MobileCamera cam, float speedMs) {
+        double effKmh = effectiveWarnSpeedKmh(cam, speedMs);
+        return Math.max(340.0, Math.min(1800.0, effKmh * 10.0 + 50.0));
+    }
+
+    static double navImminentDistanceMeters(MobileCamera cam, float speedMs) {
+        double effKmh = effectiveWarnSpeedKmh(cam, speedMs);
+        return Math.max(130.0, Math.min(650.0, effKmh * 3.6 + 30.0));
+    }
+
+    static double navElevatedDistanceMeters(MobileCamera cam, float speedMs) {
+        double effKmh = effectiveWarnSpeedKmh(cam, speedMs);
+        return Math.max(240.0, Math.min(1150.0, effKmh * 6.2 + 40.0));
+    }
+
+    static double navRailScaleForDistance(double distM, MobileCamera cam, float speedMs) {
+        double ref = Math.max(distM, navWarnDistanceMeters(cam, speedMs));
+        if (ref <= 480.0) return 500.0;
+        if (ref <= 730.0) return 750.0;
+        if (ref <= 980.0) return 1000.0;
+        if (ref <= 1480.0) return 1500.0;
+        return 2000.0;
+    }
+
+    static double watcherWarnDistanceMeters(MobileCamera cam, float speedMs) {
+        return Math.max(WATCHER_MIN_LOOKAHEAD_M,
+                Math.min(WATCHER_MAX_LOOKAHEAD_M, navWarnDistanceMeters(cam, speedMs) * 0.85));
+    }
+
     static double watcherLookaheadMeters(float speedMs) {
         if (speedMs < 2.2f) return WATCHER_MIN_LOOKAHEAD_M;
-        return Math.max(WATCHER_MIN_LOOKAHEAD_M, Math.min(WATCHER_MAX_LOOKAHEAD_M, speedMs * 24.0));
+        return Math.max(WATCHER_MIN_LOOKAHEAD_M, Math.min(WATCHER_MAX_LOOKAHEAD_M, speedMs * 30.0));
     }
 
     static double activeWatcherLookaheadM() {
@@ -3486,7 +3571,7 @@ public final class MobileSpeedCameras {
         double drivenHeading = OsmRoadMatcher.computeSmoothedDrivenHeading(lat, lng, speedMs, headingDeg, track);
         if (rm == null && Double.isNaN(drivenHeading)) return;
 
-        double reachM = Math.max(650.0, Math.min(1500.0, speedMs * 32.0));
+        double searchReachM = Math.max(1450.0, Math.min(1850.0, speedMs * 38.0));
 
         MobileCamera bestCam = null;
         double bestAlertDistM = Double.MAX_VALUE;
@@ -3503,8 +3588,9 @@ public final class MobileSpeedCameras {
             MobileCamera cam = snapshot.get(i);
             if (!passesTypeAndConfirmFilter(cam, minConfs, FILTER_REDLIGHT, POLICE)) continue;
 
+            double camWarnReachM = navWarnDistanceMeters(cam, speedMs);
             double directDist = distMeters(lat, lng, cam.lat, cam.lng);
-            if (directDist > reachM + 260.0) continue;
+            if (directDist > camWarnReachM + 260.0) continue;
 
             ApproachState st = approaches.get(cam.id);
             if (st == null) {
@@ -3521,12 +3607,15 @@ public final class MobileSpeedCameras {
             boolean exactFixed = isExactStationaryCamera(cam);
 
             if (rm != null) {
-                if (!projectPointOnRouteStrict(rm.route, rm.alongM, -6.0, reachM,
+                if (!projectPointOnRouteStrict(rm.route, rm.alongM, -6.0, searchReachM,
                         cam.lat, cam.lng, exactFixed, cam.street, alongOut)) {
                     continue;
                 }
 
                 double alongAhead = alongOut[0];
+                if (alongAhead > camWarnReachM) {
+                    continue;
+                }
                 // If multiple Google candidate routes still overlap at our current position, wait until committed past the fork
                 if (sharedAltRoutes != null && alongAhead > 350.0
                         && !isPointOnAllRoutes(sharedAltRoutes, cam.lat, cam.lng, 26.0)) {
@@ -3555,21 +3644,26 @@ public final class MobileSpeedCameras {
                 OsmRoadMatcher.DriverWayLock lock = OsmRoadMatcher.lockDriverOntoRoadWay(tile, lat, lng, drivenHeading, track);
                 if (lock != null) {
                     usedGraph = true;
-                    OsmRoadMatcher.RoadMatchedCandidate matched = OsmRoadMatcher.findClosestTrapAlongRoadGraph(
-                            tile, lock, Math.min(reachM, 900.0), fallbackCandidates);
-                    if (matched != null) {
-                        bestCam = matched.cam;
-                        bestAlertDistM = matched.roadDistM;
-                        bestOnRoute = false;
-                        bestReason = OsmRoadMatcher.formatMatchedRoadReason(lock.way);
+                    List<OsmRoadMatcher.RoadMatchedCandidate> graphMatches = new ArrayList<>(4);
+                    OsmRoadMatcher.collectTrapsAlongRoadGraph(
+                            tile, lock, searchReachM, fallbackCandidates, graphMatches);
+                    for (int gi = 0; gi < graphMatches.size(); gi++) {
+                        OsmRoadMatcher.RoadMatchedCandidate matched = graphMatches.get(gi);
+                        if (matched.roadDistM <= navWarnDistanceMeters(matched.cam, speedMs)) {
+                            bestCam = matched.cam;
+                            bestAlertDistM = matched.roadDistM;
+                            bestOnRoute = false;
+                            bestReason = OsmRoadMatcher.formatMatchedRoadReason(lock.way);
+                            break;
+                        }
                     }
                 }
             }
             if (!usedGraph) {
-                double maxCorridorM = Math.min(reachM, 550.0);
                 double clampedYaw = Math.max(-4.0, Math.min(4.0, smoothedYawRateDegPerSec));
                 for (int i = 0; i < fallbackCandidates.size(); i++) {
                     MobileCamera cam = fallbackCandidates.get(i);
+                    double maxCorridorM = Math.min(1200.0, navWarnDistanceMeters(cam, speedMs));
                     double directDist = distMeters(lat, lng, cam.lat, cam.lng);
                     if (directDist > maxCorridorM || directDist < 8.0) continue;
                     boolean exactFixed = isExactStationaryCamera(cam);
@@ -3648,7 +3742,7 @@ public final class MobileSpeedCameras {
         activeWarnMinDistM = bestAlertDistM;
         activeWarnLastDistM = bestAlertDistM;
         activeWarnLastDistElapsed = now;
-        activeWarnRailScaleM = bestAlertDistM > 980.0 ? 1500.0 : 1000.0;
+        activeWarnRailScaleM = navRailScaleForDistance(bestAlertDistM, bestCam, speedMs);
         activeWarnApproaching = true;
         activeWarnOnRouteLock = bestOnRoute;
         activeWarnReason = bestReason;
@@ -3698,7 +3792,8 @@ public final class MobileSpeedCameras {
         boolean gotRouteProj = false;
 
         if (rm != null) {
-            RouteProjection proj = rm.route.projectAhead(cam.lat, cam.lng, rm.alongM - 175.0, rm.alongM + 1650.0);
+            double trackMaxAheadM = Math.max(1950.0, activeWarnRailScaleM + 200.0);
+            RouteProjection proj = rm.route.projectAhead(cam.lat, cam.lng, rm.alongM - 175.0, rm.alongM + trackMaxAheadM);
             double offCross = exactFixed ? 18.0 : 25.0;
             boolean routeConflict = false;
             if (proj != null && proj.crossTrackM <= offCross) {
@@ -4743,7 +4838,7 @@ public final class MobileSpeedCameras {
         List<MobileCamera> snap = BlitzerApiClient.withLiveExternalSources(BlitzerApiClient.cached, lat, lng);
         if (snap.isEmpty()) return;
 
-        double lookaheadM = watcherLookaheadMeters(speedMs);
+        double scanLookaheadM = Math.max(1250.0, watcherLookaheadMeters(speedMs));
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
 
         // Prune expired cooldown entries
@@ -4755,14 +4850,15 @@ public final class MobileSpeedCameras {
             }
         }
 
-        // Collect eligible un-cooled cameras within rough bounding distance first
+        // Collect eligible un-cooled cameras within per-trap speed-limit warning distance first
         List<MobileCamera> candidates = new ArrayList<>();
         for (int i = 0; i < snap.size(); i++) {
             MobileCamera cam = snap.get(i);
             if (!passesTypeAndConfirmFilter(cam, minConfs, FILTER_REDLIGHT, POLICE)) continue;
+            double camWatchM = watcherWarnDistanceMeters(cam, speedMs);
             double directD = distMeters(lat, lng, cam.lat, cam.lng);
-            if (directD > lookaheadM + 260.0) {
-                if (directD > lookaheadM + 450.0) {
+            if (directD > camWatchM + 260.0) {
+                if (directD > Math.max(scanLookaheadM, camWatchM) + 450.0) {
                     watcherAlerted.remove(cam.id);
                 }
                 continue;
@@ -4802,23 +4898,28 @@ public final class MobileSpeedCameras {
             OsmRoadMatcher.DriverWayLock lock = OsmRoadMatcher.lockDriverOntoRoadWay(tile, lat, lng, drivenHeading, track);
             if (lock != null) {
                 usedGraph = true;
-                OsmRoadMatcher.RoadMatchedCandidate matched = OsmRoadMatcher.findClosestTrapAlongRoadGraph(
-                        tile, lock, lookaheadM, candidates);
-                if (matched != null) {
-                    bestCam = matched.cam;
-                    bestDistM = matched.roadDistM;
-                    matchKind = "road:" + (lock.way.ref.isEmpty() ? lock.way.name : lock.way.ref);
-                    matchReason = OsmRoadMatcher.formatMatchedRoadReason(lock.way);
+                List<OsmRoadMatcher.RoadMatchedCandidate> graphMatches = new ArrayList<>(4);
+                OsmRoadMatcher.collectTrapsAlongRoadGraph(
+                        tile, lock, WATCHER_MAX_LOOKAHEAD_M, candidates, graphMatches);
+                for (int gi = 0; gi < graphMatches.size(); gi++) {
+                    OsmRoadMatcher.RoadMatchedCandidate matched = graphMatches.get(gi);
+                    if (matched.roadDistM <= watcherWarnDistanceMeters(matched.cam, speedMs)) {
+                        bestCam = matched.cam;
+                        bestDistM = matched.roadDistM;
+                        matchKind = "road:" + (lock.way.ref.isEmpty() ? lock.way.name : lock.way.ref);
+                        matchReason = OsmRoadMatcher.formatMatchedRoadReason(lock.way);
+                        break;
+                    }
                 }
             }
         }
 
         // Tight geometric heading/corridor fallback only when road tile is not yet available or off-network
         if (!usedGraph) {
-            double maxCorridorM = Math.min(lookaheadM, 650.0);
             double clampedYaw = Math.max(-4.0, Math.min(4.0, smoothedYawRateDegPerSec));
             for (int i = 0; i < candidates.size(); i++) {
                 MobileCamera cam = candidates.get(i);
+                double maxCorridorM = Math.min(1050.0, watcherWarnDistanceMeters(cam, speedMs));
                 double d = distMeters(lat, lng, cam.lat, cam.lng);
                 if (d > maxCorridorM || d < 8.0) continue;
                 boolean exactFixed = isExactStationaryCamera(cam);
@@ -4857,7 +4958,7 @@ public final class MobileSpeedCameras {
 
         watcherWakeCam = bestCam;
         watcherWakeDistM = bestDistM;
-        watcherWakeLookaheadM = lookaheadM;
+        watcherWakeLookaheadM = watcherWarnDistanceMeters(bestCam, speedMs);
         watcherWakeElapsed = now;
         watcherWakeReason = matchReason;
         watcherLastTriggerElapsed = now;

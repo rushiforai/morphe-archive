@@ -182,7 +182,7 @@ public class InboxSwipeRobolectricTest {
         pager.layout(0, 0, 1080, 2000);
     }
 
-    @Test public void rowBadgesRespectParentSwitchAndPreservePreview() {
+    @Test public void rowBadgesSurviveFilterTabsOffAndPreservePreview() {
         ChatTags.testPatchAppliedOverride = Boolean.TRUE;
         ChatTags.testAccountOverride = "test_acct";
         assertFalse(ChatTags.isRowBadgeEnabled(activity));
@@ -196,8 +196,12 @@ public class InboxSwipeRobolectricTest {
         assertTrue(result.toString().endsWith(preview));
         assertEquals(result, ChatTags.decoratePreviewWithTags(activity, "fixture", result, false));
         assertEquals(preview, ChatTags.decoratePreviewWithTags(activity, "other", preview, false));
+        // Tags and row badges are independent of the filter tabs (issue #404).
         InboxFilter.setEnabled(activity, false);
-        assertEquals(preview, ChatTags.decoratePreviewWithTags(activity, "fixture", preview, false));
+        CharSequence filterOff = ChatTags.decoratePreviewWithTags(activity, "fixture", preview, false);
+        assertEquals(result.toString(), filterOff.toString());
+        assertEquals(1, ((android.text.Spanned) filterOff)
+            .getSpans(0, filterOff.length(), ChatTags.TagPillSpan.class).length);
         InboxFilter.setEnabled(activity, true);
         assertTrue(ChatTags.isEnabled(activity));
         ChatTags.setEnabled(activity, false);

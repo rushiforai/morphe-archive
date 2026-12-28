@@ -556,6 +556,7 @@ val zaloRichComposerVnCalculatorPatch = patch(
         richTextFormattingPatch,
         unlimitedQuickMessagesPatch,
         messageInputLinesPatch,
+        composerIconArrangerPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
 }
@@ -1021,6 +1022,53 @@ val zaloHiddenFeaturesLabPatch = patch(
         nativeSignaturePatch,
         bugLogPatch,
         hiddenZaloFeaturesPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloCustomLocationPickerPatch = patch(
+    name = "Custom Location Picker (Map, Search & Coordinates)",
+    description = "Adds 'Send custom location' inside Zalo's chat location sheet with interactive map pinning, address search, coordinate/URL parsing, and recent pins.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("03 · Studios & Productivity")
+    dependsOn(
+        nativeSignaturePatch,
+        customLocationPickerPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloConversationNotifAndTypingPatch = patch(
+    name = "Per-Conversation Notifications & Inbox Typing",
+    description = "Separates message notifications into per-conversation stacks and displays live typing indicators directly on inbox conversation rows.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("03 · Studios & Productivity")
+    dependsOn(
+        nativeSignaturePatch,
+        conversationNotifGroupingPatch,
+        inboxTypingIndicatorPatch,
+    )
+    extendWith(ZALO_EXTENSION_FILE)
+}
+
+@Suppress("unused")
+val zaloSmartwatchCallAndAudioGuardPatch = patch(
+    name = "Smartwatch Call Notice & Bluetooth Audio Guard",
+    description = "Enhances incoming call notifications with clean caller identity for smartwatches and blocks automatic Bluetooth audio route hijacking during speakerphone calls.",
+    default = true,
+) {
+    compatibleWith(ZALO_COMPATIBILITY)
+    category("02 · Calls & Media")
+    dependsOn(
+        nativeSignaturePatch,
+        smartwatchCallNoticePatch,
+        callAudioRouteGuardPatch,
     )
     extendWith(ZALO_EXTENSION_FILE)
 }

@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
@@ -653,6 +654,15 @@ final class BlurRegion {
 
     /** Draws the backdrop. True while a snapshot is still fading in, so the caller must draw another frame. */
     boolean draw(Canvas canvas) {
+        return draw(canvas, true);
+    }
+
+    /** A refracting lens also samples the padding just outside the panel. */
+    boolean drawUnclipped(Canvas canvas) {
+        return draw(canvas, false);
+    }
+
+    private boolean draw(Canvas canvas, boolean clip) {
         RenderNode node = recorded;
         if (node == null || !node.hasDisplayList()) return false;
 
@@ -662,10 +672,12 @@ final class BlurRegion {
         }
 
         int save = canvas.save();
-        int relativeX = offsetX - copiedArea.left;
-        int relativeY = offsetY - copiedArea.top;
-        canvas.clipRect(requestedPanel.left + relativeX, requestedPanel.top + relativeY,
-                requestedPanel.right + relativeX, requestedPanel.bottom + relativeY);
+        if (clip) {
+            int relativeX = offsetX - copiedArea.left;
+            int relativeY = offsetY - copiedArea.top;
+            canvas.clipRect(requestedPanel.left + relativeX, requestedPanel.top + relativeY,
+                    requestedPanel.right + relativeX, requestedPanel.bottom + relativeY);
+        }
         canvas.translate(offsetX, offsetY);
         canvas.scale((float) copiedArea.width() / node.getWidth(), (float) copiedArea.height() / node.getHeight());
         boolean fading = drawCrossfade(canvas, node);

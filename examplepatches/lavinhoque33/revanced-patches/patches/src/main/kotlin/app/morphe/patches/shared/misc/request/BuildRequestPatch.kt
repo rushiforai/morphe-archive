@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -54,6 +55,7 @@ internal fun hookBuildRequest(
     hookHeader: Boolean = false,
     includeBody: Boolean = false,
     first: Boolean = false,
+    bodyFromHeaders: String? = null,
 ) {
     val index = if (first) firstHookIndex else builderIndex
     val registers = if (includeBody) "v$urlRegister, v$mapRegister, v$bodyRegister" else "v$urlRegister, v$mapRegister"
@@ -62,7 +64,19 @@ internal fun hookBuildRequest(
         index,
         if (hookHeader) "$call\nmove-result-object v$mapRegister" else call
     )
-    builderIndex += if (hookHeader) 2 else 1
+    val count = if (hookHeader) 2 else 1
+    builderIndex += count
+    if (bodyFromHeaders != null) {
+        require(hookHeader && includeBody)
+        buildRequestMethod.get()!!.addInstructions(
+            index + count,
+            """
+                invoke-static { v$mapRegister, v$bodyRegister }, $bodyFromHeaders
+                move-result-object v$bodyRegister
+            """
+        )
+        builderIndex += 2
+    }
 }
 
 internal fun hookBuildRequestUrl(descriptor: String) {

@@ -1,3 +1,13 @@
+## [1.10.0](https://github.com/RikoDEV/morphed-pl/compare/v1.9.1...v1.10.0) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* add eduVULCAN 26.09.02 support ([e668cc0](https://github.com/RikoDEV/morphed-pl/commit/e668cc0bc96cb84e49833f2f09e15550a2963eed)), closes [#72](https://github.com/RikoDEV/morphed-pl/issues/72)
+
+### ✨ New Features
+
+* add GG, Blix and POLOmarket patches ([71a3600](https://github.com/RikoDEV/morphed-pl/commit/71a3600471f150b3bc25f08a524a6d51b81bc854))
+
 ## [1.9.1](https://github.com/RikoDEV/morphed-pl/compare/v1.9.0...v1.9.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

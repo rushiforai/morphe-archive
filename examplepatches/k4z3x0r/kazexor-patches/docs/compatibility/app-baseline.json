@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "generatedUtc": "2026-12-23T07:00:53.405184+00:00",
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
-  "catalogVersion": "1.161.0",
+  "catalogVersion": "1.165.0-dev.16",
   "summary": {
     "totalApps": 6,
-    "totalPatches": 292,
+    "totalPatches": 395,
     "singleTargetPerAppEnforced": false,
-    "reaVerifiedApps": 6,
+    "reaVerifiedApps": 7,
     "deviceVerifiedApps": 0,
     "deviceTestedApps": 0,
     "deviceLaunchPassedApps": 0
@@ -31,7 +31,7 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 35,
+        "patchCount": 36,
         "declaredStableVersions": [
           "8.4.0.1038368332"
         ],
@@ -65,7 +65,7 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 60,
+        "patchCount": 150,
         "declaredStableVersions": [
           "2.6.2",
           "2.6.0"
@@ -133,65 +133,23 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 85,
+        "patchCount": 88,
         "declaredStableVersions": [
           "26.12.01"
         ],
         "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt",
         "declaredExperimentalVersions": [
-          "26.12.02"
+          "26.12.02",
+          "26.12.02.r1"
         ]
       },
       "verification": {
         "status": "REAL_DEVICE_TEST_REQUIRED",
         "deviceTested": false,
-        "note": "Zalo 26.12.02 ARM64 (261202903) is an experimental catalog target. Morphe application and physical-device behavior for this target are unverified."
+        "note": "Zalo 26.12.02 (261202903) and 26.12.02.r1 (261202911) are experimental ARM64 targets. Morphe application and physical-device behavior for this target are unverified."
       },
       "historicalVersions": [],
       "researchPath": "research/apps/zalo"
-    },
-    {
-      "id": 5,
-      "slug": "capcut",
-      "appName": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "activeBaseline": {
-        "versionName": "20.8.0",
-        "versionCode": 20800100,
-        "minSdk": 23,
-        "targetSdk": 36,
-        "baseApkSha256": "0d14ffb2247378382f48ab290de98dc88a79162a6edbd783b6d7415b0c9bb024",
-        "splitCount": 5,
-        "splitSha256": {
-          "split_config.arm64_v8a.apk": "4cf11ebb7b3fff770a6661d13a1ad89264d7e9d7815b5c06f3341bde29ee9058",
-          "split_config.vi.apk": "fa61b89e5babd3f2ffc4ad83f7d14facdfee9d988ca3cf1551397658c36f0c80",
-          "split_config.xxhdpi.apk": "fb6484fbf58bd39fe6b6423dcfd95f89348da95b3ee595e8662406bed8a57355",
-          "split_df_lyra_cli.apk": "b6b95cdb4438567d1846bea5a8aab6c115e3a7e4c56202f54092121f65b6a676",
-          "split_df_lyra_cli.config.arm64_v8a.apk": "7ecca47261c64f7b08086d2115bfc577639217398bc2bfb1857f23d2645ee88b"
-        },
-        "totalDexCount": 30,
-        "abis": [
-          "arm64-v8a"
-        ]
-      },
-      "patchRegistry": {
-        "patchCount": 2,
-        "declaredStableVersions": [
-          "20.8.0"
-        ],
-        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/capcut/CapCutPatches.kt"
-      },
-      "verification": {
-        "status": "REAL_DEVICE_TEST_REQUIRED",
-        "deviceTested": false,
-        "note": "Morphe validation passed locally for standard, combined and isolated-only selections."
-      },
-      "historicalVersions": [
-        "20.5.0",
-        "20.6.0",
-        "20.7.0"
-      ],
-      "researchPath": "engineering/capcut-208"
     },
     {
       "id": 6,
@@ -212,8 +170,10 @@
         ]
       },
       "patchRegistry": {
-        "patchCount": 60,
-        "declaredStableVersions": [],
+        "patchCount": 62,
+        "declaredStableVersions": [
+          "591.1.0.72.94"
+        ],
         "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/messenger/MessengerPatches.kt"
       },
       "verification": {
@@ -225,6 +185,44 @@
         "590.0.0.61.199"
       ],
       "researchPath": "engineering/messenger-591.md"
+    },
+    {
+      "id": 7,
+      "slug": "booking",
+      "appName": "Booking",
+      "packageName": "com.booking",
+      "activeBaseline": {
+        "versionName": "71.8.1",
+        "versionCode": 32257,
+        "minSdk": 32,
+        "targetSdk": 37,
+        "baseApkSha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+        "splitSha256": {
+          "split_config.arm64_v8a.apk": "6d267c454313cee7117048c79b85edea6a5a6bf0ef30900dcea95b1f21122ffc",
+          "split_config.xxhdpi.apk": "144ed6bf4ce3dbd0e98623ef37668fa9b9d238098061e4d936015609c6b215d6"
+        },
+        "splitCount": 2,
+        "totalDexCount": 17,
+        "abis": [
+          "arm64-v8a"
+        ]
+      },
+      "patchRegistry": {
+        "patchCount": 9,
+        "declaredStableVersions": [
+          "71.8.1"
+        ],
+        "constantsFile": "patches/src/main/kotlin/app/zaxor/patches/booking/BookingPatches.kt"
+      },
+      "verification": {
+        "status": "REAL_DEVICE_TEST_REQUIRED",
+        "deviceTested": false,
+        "note": "Stock split inventory only. Morphe application and on-device behavior require validation."
+      },
+      "historicalVersions": [
+        "71.8"
+      ],
+      "researchPath": "research/apps/booking"
     }
   ]
 }

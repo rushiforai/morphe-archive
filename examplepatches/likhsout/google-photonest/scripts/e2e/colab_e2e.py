@@ -126,7 +126,7 @@ if not ARGS.skip_build:
     ks = f"{TOOLS}/e2e-debug.keystore"
     if not os.path.exists(ks):
         sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosE2E,O=Morphe,C=US'")
-    sh(f"rm -f '{u}' '{a}' '{s}' && set -o pipefail && {cli} patch -f -p '{MPP}' -e 'GmsCore support' -e 'Full-Speed Background Network' -e 'Backup Health & Pipeline Ledger' -e 'Comfort & Cleanup' -e 'Flag Snapshots & Diff' -e 'Storage Rescue Planner' -e 'Library Power' --unsigned -o '{u}' '{STOCK_APK}' 2>&1 | tail -5")
+    sh(f"rm -f '{u}' '{a}' '{s}' && set -o pipefail && {cli} patch -f -p '{MPP}' -e 'MicroG support' -e 'Full-Speed Background Network' -e 'Backup Health & Pipeline Ledger' -e 'Comfort & Cleanup' -e 'Flag Snapshots & Diff' -e 'Storage Rescue Planner' -e 'Library Power' --unsigned -o '{u}' '{STOCK_APK}' 2>&1 | tail -5")
     sh(f"zipalign -f -p 4 '{u}' '{a}' && apksigner sign --ks '{ks}' --ks-pass pass:android --key-pass pass:android --out '{s}' '{a}' && apksigner verify --verbose '{s}' | head -n 6")
 
     for i in range(90):

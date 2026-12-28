@@ -42,7 +42,7 @@ public final class GmsCoreSignIn {
 
     private static final String TAG = "GmsCoreSignIn";
 
-    private static final String ACCOUNT_TYPE = "app.revanced";
+    private static final String ACCOUNT_TYPE = "app.morphe";
 
     private static final char MARKER = '\u0001';
 
@@ -206,7 +206,7 @@ public final class GmsCoreSignIn {
                 Bundle result = future.getResult();
                 String idToken = result.getString(AccountManager.KEY_AUTHTOKEN);
                 if (idToken == null) {
-                    fail(this.callback, "NO_CREDENTIAL", "GmsCore returned no token");
+                    fail(this.callback, "NO_CREDENTIAL", "Morphe MicroG returned no token");
                     return;
                 }
                 succeed(this.callback, idToken, result.getString(AccountManager.KEY_ACCOUNT_NAME));

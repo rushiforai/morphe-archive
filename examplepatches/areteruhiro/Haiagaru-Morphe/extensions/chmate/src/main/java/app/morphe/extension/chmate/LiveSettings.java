@@ -92,7 +92,8 @@ final class LiveSettings {
         v.setTag(SettingLinkEntry.KEY_TAG,key);
         if(prefs==SettingsProfiles.prefs(v.getContext())){SettingsProfiles.booleanKey(key);SettingsProfiles.observedValue(key,v.isChecked());}
         final boolean initial=v.isChecked();
-        SettingsProfiles.observeRowSetting(key,prefs.getBoolean(key,initial),initial);
+        final String marker=SettingsProfiles.toggleMarker(v,prefs,key,initial);
+        if(key.equals(marker))SettingsProfiles.observeRowSetting(key,prefs.getBoolean(key,initial),initial);
         final boolean[] previous={initial};
         Toggle widget=(Toggle)v;
         widget.readSavedValue=()->{
@@ -100,15 +101,17 @@ final class LiveSettings {
             if(saved!=previous[0]){previous[0]=saved;widget.setChecked(saved);}
         };
         widget.changed=()->{boolean value=v.isChecked();if(previous[0]==value)return;previous[0]=value;
-            prefs.edit().putBoolean(key,value).apply();SettingsProfiles.observeRowValue(key,value);if(effect!=null)effect.run();refreshed.run();SettingsEffects.changed(v.getContext(),key,value);};
+            prefs.edit().putBoolean(key,value).apply();SettingsProfiles.observeRowValue(marker,value);if(effect!=null)effect.run();refreshed.run();SettingsEffects.changed(v.getContext(),key,value);};
     }
     void choice(Spinner v,String key){choice(v,key,i->i);}
     interface NumberValue { int value(int position); }
     void choice(Spinner v,String key,NumberValue value){
         if(v!=null)v.setTag(SettingLinkEntry.KEY_TAG,key);
         if(v!=null&&prefs==SettingsProfiles.prefs(v.getContext())){java.util.Set<Integer> allowed=new java.util.HashSet<>();for(int i=0;i<v.getCount();i++)allowed.add(value.value(i));SettingsProfiles.choiceKey(key,allowed);SettingsProfiles.observedValue(key,value.value(v.getSelectedItemPosition()));}
-        if(v!=null)SettingsProfiles.observeRowSetting(key,prefs.getInt(key,value.value(v.getSelectedItemPosition())),value.value(v.getSelectedItemPosition()));
-        choice(v,()->{int selected=value.value(v.getSelectedItemPosition());prefs.edit().putInt(key,selected).apply();SettingsProfiles.observeRowValue(key,selected);});
+        boolean managed=v!=null&&prefs==SettingsProfiles.prefs(v.getContext());
+        if(managed)SettingsProfiles.observeRowSetting(key,prefs.getInt(key,value.value(v.getSelectedItemPosition())),value.value(v.getSelectedItemPosition()));
+        else if(v!=null)v.setTag(SettingsProfiles.CHANGE_MARKER_TAG,Boolean.FALSE);
+        choice(v,()->{int selected=value.value(v.getSelectedItemPosition());prefs.edit().putInt(key,selected).apply();if(managed)SettingsProfiles.observeRowValue(key,selected);});
     }
     void choice(Spinner v,Runnable save){
         if(v==null)return;
@@ -123,13 +126,23 @@ final class LiveSettings {
             public void afterTextChanged(Editable e){}
         });
     }
-    void string(EditText v,String key){if(v!=null){v.setTag(SettingLinkEntry.KEY_TAG,key);SettingsProfiles.observeRowSetting(key,prefs.getString(key,v.getText().toString().trim()),v.getText().toString().trim());}watch(v,()->{String value=v.getText().toString().trim();prefs.edit().putString(key,value).apply();SettingsProfiles.observeRowValue(key,value);refreshed.run();});}
-    void number(EditText v,String key,int min,int max){if(v!=null){v.setTag(SettingLinkEntry.KEY_TAG,key);try{
+    void string(EditText v,String key){
+        boolean managed=v!=null&&prefs==SettingsProfiles.prefs(v.getContext())&&!"archiveRouteTemplates".equals(key);
+        if(v!=null){v.setTag(SettingLinkEntry.KEY_TAG,key);if(managed){SettingsProfiles.stringKey(key);SettingsProfiles.observeRowSetting(key,prefs.getString(key,v.getText().toString().trim()),v.getText().toString().trim());}
+            else v.setTag(SettingsProfiles.CHANGE_MARKER_TAG,Boolean.FALSE);}
+        watch(v,()->{String value=v.getText().toString().trim();prefs.edit().putString(key,value).apply();if(managed)SettingsProfiles.observeRowValue(key,value);refreshed.run();});
+    }
+    void number(EditText v,String key,int min,int max){
+        boolean managed=v!=null&&prefs==SettingsProfiles.prefs(v.getContext());
+        Object externalDefault=v!=null&&prefs==v.getContext().getSharedPreferences(SiteBoardGateway.PREFS,0)?SettingsProfiles.bakusaiDefaults().get(key):null;
+        String marker=managed?key:externalDefault instanceof Integer?"row.bakusai."+key:null;
+        if(v!=null){v.setTag(SettingLinkEntry.KEY_TAG,key);if(marker==null)v.setTag(SettingsProfiles.CHANGE_MARKER_TAG,Boolean.FALSE);try{
         int shown=Integer.parseInt(v.getText().toString().trim());
-        if(shown>=min&&shown<=max)SettingsProfiles.observeRowSetting(key,prefs.getInt(key,shown),shown);
+        if(managed&&shown>=min&&shown<=max)SettingsProfiles.observeRowSetting(key,prefs.getInt(key,shown),shown);
+        else if(externalDefault instanceof Integer)SettingsProfiles.markExternalSetting(v,marker,shown,externalDefault,externalDefault,externalDefault);
     }catch(NumberFormatException ignored){}}watch(v,()->{
         try{int value=Integer.parseInt(v.getText().toString().trim());if(value<min||value>max)throw new NumberFormatException();
-            v.setError(null);prefs.edit().putInt(key,value).apply();SettingsProfiles.observeRowValue(key,value);refreshed.run();
+            v.setError(null);prefs.edit().putInt(key,value).apply();SettingsProfiles.observeRowValue(marker,value);refreshed.run();
         }catch(NumberFormatException e){v.setError(min+"〜"+max);}
     });if(v!=null&&prefs==SettingsProfiles.prefs(v.getContext()))SettingsProfiles.numberKey(key,min,max);}
     void decimalSeconds(EditText v, String key, int minMillis, int maxMillis) {

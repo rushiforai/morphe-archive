@@ -16,6 +16,7 @@ val disableUpdateNagPatch = patch(
     default = true,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         val classDef = mutableClassDefBy(UPDATE_MANAGER)

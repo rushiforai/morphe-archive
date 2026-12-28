@@ -2,9 +2,8 @@ package app.orangetree.ytmaitag.patches.youtube.navigation
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -34,7 +33,7 @@ private object CreateSubscriptionsItemFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val shortsToSubscriptionsPatch = bytecodePatch(
+val shortsToSubscriptionsPatch = patch(
     name = "Shorts to Subscriptions",
     description = "Replaces the Shorts button in the bottom navigation bar with a Subscriptions button.",
     default = true
@@ -67,7 +66,7 @@ val shortsToSubscriptionsPatch = bytecodePatch(
                         null,
                         MutableMethodImplementation(3),
                     ).toMutable().apply {
-                        addInstructionsWithLabels(
+                        addInstructions(
                             0,
                             """
                                 iget-object v0, p0, $messageLiteField
@@ -171,7 +170,7 @@ val shortsToSubscriptionsPatch = bytecodePatch(
 
                 val freeRegister = findFreeRegister(insertIndex, listRegister)
 
-                addInstructionsWithLabels(
+                addInstructions(
                     insertIndex,
                     """
                         invoke-static/range { v$listRegister .. v$listRegister }, $EXTENSION_CLASS->swapShortsWithSubscriptions(Ljava/util/List;)Ljava/util/List;

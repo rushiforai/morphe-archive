@@ -3,8 +3,9 @@
 import "./kit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART } from "../core.js";
-import { SCN_HOLD, scen, footPill, device, playerArea, rotate, scStretch, situation, buzz, later, at, KEEP, fingerTo,
-  tapF, miniSeek, miniTime, miniVideo, haptic } from "./kit.js";
+import { PARTS } from "../parts.js";
+import { SCN_HOLD, scen, footPill, part7, device, playerArea, rotate, scStretch, situation, buzz, later, at, KEEP,
+  fingerTo, tapF, miniSeek, miniTime, miniVideo, haptic } from "./kit.js";
 import { keepPillIn, flash7 } from "./fullscreen.js";
 import { ico7 } from "./kit-more.js";
 
@@ -126,7 +127,7 @@ scen("player", "loop_video", (box, on) => {
   at(100, () => { mp.style.transition = `width ${1000 * scStretch}ms linear`; mp.style.width = "100%"; runClock(23, 42, 1000); });
   at(1150, () => {
     if (on) { mp.style.transition = "none"; mp.style.width = "0%"; t.textContent = "0:00 / 0:42"; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:30%">⟲ Replaying</div>`); }
-    else dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:rgba(0,0,0,.65);display:grid;place-content:center;gap:4px;justify-items:center;font-size:10px"><span style="color:#aaa;font-size:8px">Up next in 3</span><b style="font-weight:500">Night train to Bodø</b></div>`);
+    else dev.insertAdjacentHTML("beforeend", part7(PARTS.player.upnext, `<div style="position:absolute;inset:0;background:rgba(0,0,0,.65);display:grid;place-content:center;gap:4px;justify-items:center;font-size:10px"><span style="color:#aaa;font-size:8px">Up next in 3</span><b style="font-weight:500">Night train to Bodø</b></div>`, false, true));
   });
   // with the option on, the same video really plays again from the start
   at(1500, () => { if (!on) return; situation("…and plays again from the start"); dev.querySelectorAll(".toastin").forEach(e => { e.style.transition = "opacity .3s"; e.style.opacity = 0; }); void mp.offsetWidth; mp.style.transition = `width ${2200 * scStretch}ms linear`; mp.style.width = "48%"; runClock(0, 20, 2200); });

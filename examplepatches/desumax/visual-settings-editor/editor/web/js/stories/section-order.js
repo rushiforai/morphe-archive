@@ -53,19 +53,26 @@ const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_play
 // a picture drawn for both sides at once that still plays its story more than once a round (Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
-const DUO_OTHER = { morphe_watched_video_percentage: 50, morphe_daily_video_limit_max: 3, morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
+const DUO_OTHER = { morphe_hold_gesture_launcher_actions: "SCREENSHOT,TIMESTAMP_URL", morphe_shorts_like_photo: "PHOTO", morphe_shorts_seekbar_position: "MOVED", morphe_watched_video_percentage: 50, morphe_daily_video_limit_max: 3, morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
   // far apart until the slider is moved (seekbar stories need "more difference on the comparison")
   morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25,
   // free text: the default label against another one (both phones drew "Watch on YouTube")
-  morphe_discord_rpc_button_label: "Watch with me", morphe_discord_rpc_custom_activity_name: "Cabin videos" };
+  morphe_discord_rpc_button_label: "Watch with me", morphe_discord_rpc_custom_activity_name: "{video.name} by {channel.name}", morphe_music_playlist_words: "music" };
 const DUO_UNIT = { morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
-const duoShown = (k, v) => { const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
+const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") { const n = String(v || "").split(",").filter(Boolean).length; return n === 1 ? "1 action" : `${n || "No"} actions`; } const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
 // Short words beside the phones where Morphe's option names don't read as a contrast on their own
 // ("Default" next to "Disabled, always show the autoplay countdown"). Only the comparison
 // labels change; the list keeps Morphe's names.
 const DUO_LABEL = {
+  morphe_live_chat_translate_text_color: { none: "As the message" },
+  // (two rows that open a studio of Morphe's and hold no value: the picture without it and one made with it)
+  morphe_shorts_like_photo: { "": "Red heart", null: "Red heart", undefined: "Red heart", PHOTO: "Your photo" }, morphe_shorts_seekbar_position: { "": "Bottom", null: "Bottom", undefined: "Bottom", MOVED: "Moved up" },
+  morphe_hold_gesture_launcher_actions: { "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER": "Default" },
+  morphe_music_playlist_words: { "": "No words" }, morphe_dearrow_icon: { TITLES: "Titles", THUMBNAILS: "Thumbnails", TITLES_AND_THUMBNAILS: "Both" },
   morphe_continue_watching_prompt: { DEFAULT: "Asks to continue", DISABLED: "Never asks", ALWAYS_COUNTDOWN: "Countdown only" },
+  // (Morphe's names say the tap and the long press, three lines in a pill; the story shows both)
+  morphe_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" }, morphe_toolbar_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" },
   morphe_niconico_comments_max_length: { 100: "No limit" }, // Settings.NICONICO_COMMENTS_MAX_LENGTH_NO_LIMIT
 };
 // a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone
@@ -152,7 +159,7 @@ function playScenario(k, prevValue) {
   // a tab with no preview opens the preview area for the comparison; stopping it closes the area again
   // (the comparison loops now, so there is no end of story to do it)
   // (it eases open and shut: stageEase, select.js)
-  const shutting = stick.classList.contains("stageshut"), opens = !scClose && (shutting || stick.hidden || stick.classList.contains("noscene"));
+  const shutting = stick.classList.contains("stageshut"), opens = shutting || stick.hidden || stick.classList.contains("noscene");
   if (opens) {
     stick.hidden = false; stick.classList.remove("noscene", "stageshut"); $("stage").innerHTML = `<div style="height:320px"></div>`;
     scClose = () => { if (!SCENES[section]) stageShut(); };

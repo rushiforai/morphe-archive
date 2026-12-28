@@ -1,3 +1,26 @@
+## [1.16.4](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.3...v1.16.4) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **locket:** keep ghost mode cache test ViewModels reachable ([8bd76f8](https://github.com/toidicakhia/morphe-app-patches/commit/8bd76f8e3c8e373d9c4ef845d7f523b1a5e77f4d))
+* resolve 20 ponytail audit findings across patches, extensions, and CI ([#304](https://github.com/toidicakhia/morphe-app-patches/issues/304)) ([0530435](https://github.com/toidicakhia/morphe-app-patches/commit/05304358da43ed7d6b2c8cdf653d420b9f281f4d))
+* **warp:** use native WARP About dialog ([#303](https://github.com/toidicakhia/morphe-app-patches/issues/303)) ([edd18da](https://github.com/toidicakhia/morphe-app-patches/commit/edd18da77f8b5f5c086f6182c04767b966a81af5))
+
+### ✨ New Features
+
+* **claude:** support 1.261224.19 (26122419) ([#300](https://github.com/toidicakhia/morphe-app-patches/issues/300)) ([#302](https://github.com/toidicakhia/morphe-app-patches/issues/302)) ([670ff5f](https://github.com/toidicakhia/morphe-app-patches/commit/670ff5fb5057de3aef0a6a096a38be2b101712f8))
+* **claude:** support 1.261225.19 (26122519) ([#313](https://github.com/toidicakhia/morphe-app-patches/issues/313)) ([9f4ecfb](https://github.com/toidicakhia/morphe-app-patches/commit/9f4ecfbb9b2d48e8c50b2a3819d7564405c7a38e))
+* **gnav:** support G Navigation 3.1 (2213) and add Bypass PairIP patch ([#307](https://github.com/toidicakhia/morphe-app-patches/issues/307)) ([03dbd89](https://github.com/toidicakhia/morphe-app-patches/commit/03dbd89cd88e8ad049fe805f3d0ab14e88a465b0))
+* **locket:** camera, moment, chat and account improvements ([#297](https://github.com/toidicakhia/morphe-app-patches/issues/297)) ([54e5969](https://github.com/toidicakhia/morphe-app-patches/commit/54e5969baddcea56f0cca7b14f5573b8941784e6))
+* **shopee:** support 3.88.18 (38818) ([#301](https://github.com/toidicakhia/morphe-app-patches/issues/301)) ([b117690](https://github.com/toidicakhia/morphe-app-patches/commit/b1176908995eff9d6daf4a278d5a896127b8cf08))
+* **warp:** add always-on About with author credits ([#295](https://github.com/toidicakhia/morphe-app-patches/issues/295)) ([30fcb9b](https://github.com/toidicakhia/morphe-app-patches/commit/30fcb9b81a50a4f5241365a843d433c8154afe3e))
+* **warp:** compact the About dialog layout ([#311](https://github.com/toidicakhia/morphe-app-patches/issues/311)) ([d856403](https://github.com/toidicakhia/morphe-app-patches/commit/d856403fc36f98d3fda9da2bfadf742f8ec4c12e))
+* **wifikey:** save Wi-Fi passwords to system settings ([#294](https://github.com/toidicakhia/morphe-app-patches/issues/294)) ([1589ea2](https://github.com/toidicakhia/morphe-app-patches/commit/1589ea25af313bfeb337a60db22bd24d7b10992e))
+
+### 🚀 Updated App Support
+
+* **proxyman:** support Proxyman 1.35.0 ([#312](https://github.com/toidicakhia/morphe-app-patches/issues/312)) ([3147d94](https://github.com/toidicakhia/morphe-app-patches/commit/3147d94cf0145671a28dcc900ddcb649393ce442)), closes [#309](https://github.com/toidicakhia/morphe-app-patches/issues/309)
+
 ## [1.16.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.2...v1.16.3) (2026-12-25)
 
 ### 🐛 Bug Fixes

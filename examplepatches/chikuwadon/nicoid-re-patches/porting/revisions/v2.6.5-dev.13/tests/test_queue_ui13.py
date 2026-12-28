@@ -1,0 +1,172 @@
+"""Exercise actual QueueDialog265 via its user entry show(), including queue edits,
+recycled row binding, batching, close lifecycle and stale drag validation.
+Widget/duration/image doubles are deliberately not Android geometry/rendering proof.
+Usage: python test_queue_ui13.py ecj.jar QueueDialog265.java SessionOrder265.java
+"""
+from pathlib import Path
+import subprocess,sys,tempfile
+with tempfile.TemporaryDirectory(prefix="queue-ui13-") as tmp:
+ d=Path(tmp)
+ def add(pkg,name,s):
+    p=d/pkg.replace(".","/")/(name+".java");p.parent.mkdir(parents=True,exist_ok=True);p.write_text("package "+pkg+";"+s)
+ add("android.content","Context","public class Context{public android.content.res.Resources getResources(){return new android.content.res.Resources();}}")
+ add("android.content.res","Resources","public class Resources{public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();}}")
+ add("android.util","DisplayMetrics","public class DisplayMetrics{public float density=1;}")
+ add("android.os","SystemClock","public class SystemClock{public static long uptimeMillis(){return 500;}}")
+ add("android.graphics","Typeface","public class Typeface{public static final int NORMAL=0,BOLD=1;}")
+ add("android.graphics","Color","public class Color{public static final int TRANSPARENT=0;}")
+ add("android.graphics.drawable","StateListDrawable","public class StateListDrawable{public java.util.List<Object> colors=new java.util.ArrayList<>(); public void addState(int[] s,Object d){colors.add(d);}}")
+ add("android.text","TextUtils","public class TextUtils{public enum TruncateAt{END}public static boolean isEmpty(CharSequence s){return s==null||s.length()==0;}public static boolean equals(CharSequence a,CharSequence b){return java.util.Objects.equals(a,b);}}")
+ add("android.content","ClipData","public class ClipData{public static ClipData newPlainText(String a,String b){return null;}}")
+ add("android.view","DragEvent","""public class DragEvent{public static final int ACTION_DRAG_LOCATION=2,ACTION_DROP=3,ACTION_DRAG_ENDED=4; final int action,position;final Object local;
+ public DragEvent(int a,Object token,int p){action=a;local=token;position=p;} public int getAction(){return action;}public Object getLocalState(){return local;}public float getX(){return 0;}public float getY(){return position;}}""")
+ add("android.view","Gravity","public class Gravity{public static final int CENTER_VERTICAL=16,CENTER=17,BOTTOM=80,END=8388613;}")
+ add("android.view","View","""public class View{
+ public static final int VISIBLE=0,GONE=8,IMPORTANT_FOR_ACCESSIBILITY_NO=2;
+ public static class DragShadowBuilder{public final View source; public DragShadowBuilder(View v){source=v;}}
+ public interface Click{void onClick(View v);}public interface LongClick{boolean onLongClick(View v);}public interface Drag{boolean onDrag(View v,DragEvent e);}
+ public Object tag,bg,dragToken,params;public View dragShadow;public CharSequence desc;public int vis,color,padL,padT,padR,padB,minH,animationsCleared;public boolean activated,enabled=true;
+ public Click click;public LongClick hold;public Drag drag;public java.util.ArrayList<Runnable> tasks=new java.util.ArrayList<>();
+ public Object getTag(){return tag;}public void setTag(Object t){tag=t;}public void setVisibility(int i){vis=i;}public void setContentDescription(CharSequence d){desc=d;}
+ public void setPadding(int a,int b,int c,int d){padL=a;padT=b;padR=c;padB=d;}public void setPaddingRelative(int a,int b,int c,int d){setPadding(a,b,c,d);}
+ public void setFocusable(boolean b){}public void setBackground(Object b){bg=b;}public void setBackgroundColor(int i){color=i;}public void setBackgroundTintList(Object t){}public void setEnabled(boolean v){enabled=v;}
+ public void setOnClickListener(Click c){click=c;}public void setOnLongClickListener(LongClick c){hold=c;}public void setOnDragListener(Drag d){drag=d;}
+ public boolean startDragAndDrop(android.content.ClipData data,DragShadowBuilder b,Object s,int flags){dragToken=s;dragShadow=b.source;return true;}
+ public void setMinimumHeight(int n){minH=n;} public void setImportantForAccessibility(int a){}public void setActivated(boolean a){activated=a;}
+ public void postOnAnimation(Runnable r){tasks.add(r);}public boolean removeCallbacks(Runnable r){return tasks.remove(r);}
+ public void frame(){if(!tasks.isEmpty())tasks.remove(0).run();} public void clearAnimation(){animationsCleared++;}
+ }""")
+ add("android.view","ViewGroup","""public class ViewGroup extends View{
+ public final java.util.ArrayList<View> children=new java.util.ArrayList<>();
+ public void addView(View v){addView(v,null);}public void addView(View v,Object p){v.params=p;children.add(v);}
+ }""")
+ add("android.widget","LinearLayout","""public class LinearLayout extends android.view.ViewGroup{public static final int VERTICAL=1;
+ public static class LayoutParams{public int w,h;public float weight;public LayoutParams(int w,int h){this(w,h,0);}public LayoutParams(int w,int h,float f){this.w=w;this.h=h;weight=f;}}
+ public LinearLayout(android.content.Context c){}public void setGravity(int g){}public void setOrientation(int i){}
+ }""")
+ add("android.widget","FrameLayout","""public class FrameLayout extends android.view.ViewGroup {public static class LayoutParams{public int bottomMargin,endMargin,w,h,g; public LayoutParams(int w,int h){this(w,h,0);}public LayoutParams(int w,int h,int g){this.w=w;this.h=h;this.g=g;}public void setMarginEnd(int n){endMargin=n;}}public FrameLayout(android.content.Context c){}}
+ """)
+ add("android.widget","TextView","""public class TextView extends android.view.View{public CharSequence text="";public int type,ems,textColor,maxLines; public TextView(android.content.Context c){}
+ public void setGravity(int i){}public void setMaxLines(int i){maxLines=i;}public void setSingleLine(boolean b){}public void setEllipsize(android.text.TextUtils.TruncateAt e){}public void setTextSize(float n){}
+ public void setTextColor(int n){textColor=n;}public void setText(CharSequence s){text=s;}public CharSequence getText(){return text;}public void setTypeface(android.graphics.Typeface f,int i){type=i;} public void setMinWidth(int n){ems=n;}public static class Paint{public float measureText(String s){return 7;}} public Paint getPaint(){return new Paint();}
+ }""")
+ add("android.widget","ImageView","public class ImageView extends android.view.View{public enum ScaleType{CENTER_CROP}public ImageView(android.content.Context c){}public void setScaleType(ScaleType s){}public void setImageDrawable(Object d){}}")
+ add("android.widget","BaseAdapter","public class BaseAdapter{public int changes,invalid;public void notifyDataSetChanged(){changes++;}public void notifyDataSetInvalidated(){invalid++;}}")
+ add("android.widget","ListView","""public class ListView extends android.view.ViewGroup{public interface Click{void go(Object p,android.view.View v,int position,long key);}
+ public int selection=-1;public Click itemClick;public BaseAdapter adapter;public ListView(android.content.Context c){}public void setEmptyView(android.view.View v){}public void setAdapter(BaseAdapter a){adapter=a;}public void setDivider(Object o){}
+ public void setOnItemClickListener(Click c){itemClick=c;}public void setSelection(int i){selection=i;} public int pointToPosition(int x,int y){return y;}public int getHeight(){return 600;} public boolean canScrollVertically(int d){return false;}public void smoothScrollBy(int dy,int t){} public void setCacheColorHint(int c){}
+ }""")
+ add("android.widget","Button","public class Button extends TextView{public Button(android.content.Context c){super(c);}}")
+ add("android.app","Activity","public class Activity extends android.content.Context{}")
+ add("android","R","public class R{public static class attr{public static final int state_activated=1;}public static class string{public static final int cancel=2;}}")
+ add("android.app","AlertDialog","""public class AlertDialog{
+ public interface Dismiss{void on(Object v);}public interface Click{void on(Object d,int j);}public Dismiss dismiss;public Click itemsClick;
+ public final android.widget.Button neutral,positive; public android.view.View view; public CharSequence title;public String[] items;
+ public AlertDialog(android.content.Context c){neutral=new android.widget.Button(c);positive=new android.widget.Button(c);positive.setOnClickListener(v->dismiss());}
+ public static class Builder{final android.content.Context c;final AlertDialog d;public Builder(android.content.Context c0){c=c0;d=new AlertDialog(c);}
+ public android.content.Context getContext(){return c;}public Builder setTitle(String s){d.title=s;return this;}public Builder setView(android.view.View v){d.view=v;return this;}
+ public Builder setPositiveButton(String s,Object o){d.positive.setText(s);return this;}public Builder setNeutralButton(String s,Object o){d.neutral.setText(s);return this;}
+ public Builder setNegativeButton(int i,Object o){return this;} public Builder setItems(String[] opts,Click c){d.items=opts;d.itemsClick=c;return this;}public AlertDialog create(){return d;}
+ } public void setOnDismissListener(Dismiss d){dismiss=d;}public android.widget.Button getButton(int i){return i==-3?neutral:positive;}
+ public void dismiss(){if(dismiss!=null)dismiss.on(this);}
+ }""")
+ add("e.e.a","Fixtures",'''import android.app.*;import android.content.*;import android.view.*;import android.widget.*;import java.util.*;
+ class x1 {CharSequence d;}
+ class Row extends x1 {String title,id,thumb,owner,length;Row(String i,String t,String u,String o,String l){id=i;title=t;thumb=u;owner=o;length=l;}}
+ class QueueSession265 {
+ static State s=new State();static class State {final SessionOrder265 order=new SessionOrder265();boolean playing;}
+ static State displayed(){return s;}static boolean editable(State s0){return s==s0&&s.order.pending()==null;}
+ static boolean reorder(State s0,long a,long b){if(!editable(s0)||!s.order.move(a,b))return false;QueueDialog265.changed();return true;}
+ static boolean play(State s0,long key){if(!editable(s0))return false;boolean ok=s.order.accept(s.order.generation(),s.order.select(s.order.generation(),key));if(ok)QueueDialog265.changed();return ok;}
+ static boolean remove(State s0,long key){if(!editable(s0)||!s.order.remove(key))return false;QueueDialog265.changed();return true;}
+ static Object field(Object row,String key){return null;}static String title(SessionOrder265.Item i){return ((Row)i.row).title;}
+ }
+ class MenuOptions119{static String queueTitleD11(Context c){return "queue";}}
+ class LocalPlaylists{static String tr(Context c,String j,String e,String z){return e;}}
+ class UiDialogs {static AlertDialog dialog;static boolean glass=true;static boolean glassPref27(Context c,String key){return glass;}static int glassTabSelection36(Context c,int v){return (v&0xffffff)|0x48000000;}static void insetContent(View v){v.setPadding(24,0,24,0);}static AlertDialog.Builder builder(Context c){return new AlertDialog.Builder(c);}static void show(AlertDialog a){dialog=a;if(a.view instanceof android.widget.LinearLayout){android.widget.LinearLayout box=(android.widget.LinearLayout)a.view;for(View v:box.children)if(v instanceof ListView)v.setBackgroundColor(0xffeeeeee);}}static int accent(Context c){return 0xff126743;}static int actionTextAccent(Context c){return accent(c);}}
+ class ExpressiveControl264{static Object action(Context c,int s,int n){return s;}}
+ class PlaylistVisualD2{static int surface(Context c){return 0xffeeeeee;}static int mix(int a,int b,int p){return (a+b)/2;}}
+ class PlayingRows265{static String id;static View thumb;static void bind(View r,View t,View title,String id0){id=id0;thumb=t;}}
+ class ListActions{static int reads;static String value(Object o,String key){reads++;return ((Row)o).length;}}
+ // Existing shared helpers stand in for API calls; independent native linker validates their exact ABI.
+ class PlaylistSummary262{static long seconds(String s){if(s==null||s.isEmpty())return -1;try{long n=0;int i=0;for(String x:s.split(":",-1)){long v=Long.parseLong(x);if(v<0||(i++>0&&v>59))return -1;n=n*60+v;}return n>0&&n<=Integer.MAX_VALUE?n:-1;}catch(Exception e){return -1;}}
+ static String time(long n){return n>=3600?String.format("%d:%02d:%02d",n/3600,n/60%60,n%60):String.format("%d:%02d",n/60,n%60);}}
+ class ThumbnailCorners{static void apply(View v){}}
+ class ShortImages{static int loads;static String url;static void load(String u,ImageView v,TextView t){url=u;loads++;}}
+ class PanelUi{static TextView text(Context c,String s,int sp){TextView v=new TextView(c);v.setPadding(8,8,8,8);return v;}static int ink(Context c){return 0xffeeeeee;}}
+ class VideoRows191{static String owner(Object r){return ((Row)r).owner;}}
+ class QueueUi120{static String first(Object r,String... k){return ((Row)r).thumb;}}
+ class ReorderMotion98{static int drops;static void grip(TextView v){v.setText("material drag");}
+ static View.DragShadowBuilder shadow(View v){return new View.DragShadowBuilder(v);}static int videoDropPosition(ListView v,int x,int y){drops++;return v.pointToPosition(x,y);}
+ static void installVideo(View v,View.Drag drag){v.setOnDragListener(drag);}}
+ ''')
+ add("e.e.a","QueueScenario",'''import android.view.*;import android.widget.*;import android.app.*;import java.util.*;
+ public class QueueScenario{
+ static int n;static void check(boolean ok,String why){n++;if(!ok)throw new AssertionError(why);}
+ static Row row(String id,String title,String len){return new Row(id,title,"","",len);}
+ static QueueDialog265 open(Activity a){check(QueueDialog265.show(a),"user entry");return QueueDialog265.opened.get();}
+ public static void main(String[] args){
+ Activity c=new Activity();QueueSession265.State s=QueueSession265.s;Row a=row("sm1","first",""),b=new Row("sm1","second","http://one","creator","10:21"),z=new Row("sm2","third","https://other","uploader","05:26");
+ List<Row> rows=Arrays.asList(a,b,z);List<String> ids=Arrays.asList("sm1","sm1","sm2");s.order.start(rows,ids,0,false);s.playing=true;
+ QueueDialog265 u=open(c);AlertDialog q=UiDialogs.dialog;check("Close".contentEquals(q.positive.text)&&"Current".contentEquals(q.neutral.text),"immediate close, current position");
+ check(u.panel.padL==24&&u.panel.padR==24,"one standard inset");
+ check(u.list.color==0,"common dialog restyle cannot re-cover glass");u.list.setBackgroundColor(0xff123456);check(u.list.color==0,"repeated restyle keeps glass surface");
+ check(u.panel.children.get(0)==u.summary&&u.panel.children.get(2)==u.list,"summary fixed outside bounded list");
+ check(((LinearLayout.LayoutParams)u.list.params).weight==1,"list can fit constrained landscape/dialog");
+ check(u.summary.text.toString().contains("1 / 3 videos")&&u.summary.text.toString().contains("Known 15:47")&&u.summary.text.toString().contains("1 with unknown"),"only available duration subtotal counted");
+ int reads=ListActions.reads;QueueDialog265.changed();check(ListActions.reads==reads,"play state refresh not recompute aggregate");
+ View v=u.getView(0,null,null);QueueDialog265.Holder h=(QueueDialog265.Holder)v.getTag();
+ check("1".contentEquals(h.number.text)&&h.line.activated&&"sm1".equals(PlayingRows265.id)&&PlayingRows265.thumb==h.image,"actual occurrence + left ordinal");
+ check(h.title.desc.toString().contains("Current position")&&h.title.type==1,"current spoken and visual");
+ check(h.owner.vis==8&&h.duration.vis==8,"missing meta hidden");
+ check(h.line.minH==72&&h.title.padL==0&&h.owner.padT==0&&h.title.maxLines==3,"preserve baseline minimum row and remove duplicate label insets");
+ LinearLayout.LayoutParams media=(LinearLayout.LayoutParams)h.line.children.get(1).params;
+ check(media.w==100&&media.h==56&&((LinearLayout.LayoutParams)h.handle.params).w==48,"thumbnail dimensions and independent grab touch width unchanged");
+ check("material drag".contentEquals(h.handle.text),"common Material-style grip");
+ check(((android.graphics.drawable.StateListDrawable)h.line.bg).colors.equals(Arrays.asList(0x48126743,0)),"only active row gets translucent accent");
+ check(u.getView(1,v,null)==v&&PlayingRows265.id==null&&!h.line.activated&&"2".contentEquals(h.number.text),"next duplicate not marked current, recycling reset");
+ check(h.title.desc.toString().contains("Up next")&&h.title.type==0,"upcoming occurrence");
+ check("10:21".contentEquals(h.duration.text)&&"creator".contentEquals(h.owner.text)&&h.duration.vis==0,"existing duration and owner");
+ check("https://one".equals(ShortImages.url),"same loader HTTPS");int loads=ShortImages.loads;
+ u.getView(1,v,null);check(ShortImages.loads==loads,"same row no thumbnail reload");
+ check(h.handle.hold.onLongClick(h.handle)&&h.handle.dragShadow==h.line,"drag from grip, whole row shadow");
+ int drops=ReorderMotion98.drops;long second=s.order.item(1).occurrence;
+ u.list.drag.onDrag(u.list,new DragEvent(DragEvent.ACTION_DROP,h.handle.dragToken,2));
+ check(s.order.item(2).occurrence==second&&ReorderMotion98.drops==drops+1,"same shared preview target commits stable occurrence");
+ check(rows.get(1)==b&&rows.get(2)==z,"source playlist never edited");
+ q.neutral.click.onClick(q.neutral);check(u.list.selection==0,"current stays reachable after reorder");
+ u.getView(2,v,null);h.handle.hold.onLongClick(h.handle);Object stale=h.handle.dragToken;QueueSession265.remove(s,s.order.item(1).occurrence);
+ u.list.drag.onDrag(u.list,new DragEvent(DragEvent.ACTION_DROP,stale,0));check(s.order.item(1).occurrence==second,"old order generation cannot reorder a different row");
+ s.playing=false;u.getView(1,v,null);u.actions(second);UiDialogs.dialog.itemsClick.on(null,0);
+ u.getView(1,v,null);check("sm1".equals(PlayingRows265.id)&&h.line.activated&&h.title.desc.toString().contains("Current position"),"play menu changes one occurrence and paused state");
+ u.getView(0,v,null);check(PlayingRows265.id==null&&!h.title.desc.toString().contains("Played"),"prior duplicate not falsely active/history");
+ check(h.duration.vis==8&&h.owner.vis==8&&"".equals(ShortImages.url),"recycled row clears metadata/image");
+ QueueSession265.remove(s,second);check(!q.neutral.enabled&&u.summary.text.toString().contains("– / 1 videos"),"removed current position absent, not silently mapped");
+ q.positive.click.onClick(q.positive);check(QueueDialog265.opened.get()==null&&u.panel.tasks.isEmpty(),"close does not undo edits and cleans callbacks");
+
+ // Independently exercise both source modes and existing duration/ordering constraints.
+ for(boolean shuffled:new boolean[]{false,true}){
+  UiDialogs.glass=shuffled;
+  s=new QueueSession265.State();QueueSession265.s=s;ArrayList<Row> many=new ArrayList<>();ArrayList<String> vids=new ArrayList<>();
+  for(int i=0;i<300;i++){many.add(row("sm"+i,"v"+i,"1:00"));vids.add("sm"+i);}s.order.start(many,vids,299,shuffled);
+  int before=ListActions.reads;u=open(c);q=UiDialogs.dialog;
+  check(ListActions.reads-before==128&&u.panel.tasks.size()==1&&u.summary.text.toString().contains("Checking duration"),"large list bounded first batch");
+  check(u.list.selection==299,"initial current lookup");
+  check(u.list.color==(shuffled?0:0xffeeeeee),"solid fallback not suppressed");
+  QueueDialog265.changed();check(ListActions.reads-before==128&&u.panel.tasks.size()==1,"coalesce repeated callbacks");
+  u.panel.frame();check(ListActions.reads-before==256&&u.panel.tasks.size()==1,"bounded one frame batch");
+  u.panel.frame();check(ListActions.reads-before==300&&u.panel.tasks.isEmpty()&&u.summary.text.toString().contains("Total 5:00:00"),"accurate total after complete batch");
+  u.getView(299,null,null);check(s.order.currentPosition()==299,"last item retained");
+  QueueSession265.remove(s,s.order.item(0).occurrence);check(u.panel.tasks.size()==1,"order change schedules summary refresh");
+  q.dismiss();int prior=ListActions.reads;u.panel.frame();check(ListActions.reads==prior,"dismiss cancels pending scans");
+ }
+ // An old dialog must not edit a newly displayed player.
+ s=new QueueSession265.State();QueueSession265.s=s;Row f=row("sm7","one","invalid");f.d="1:02";s.order.start(Arrays.asList(f),Arrays.asList("sm7"),0,false);u=open(c);q=UiDialogs.dialog;check(u.summary.text.toString().contains("Total 1:02"),"actual legacy duration fallback");
+ h=(QueueDialog265.Holder)u.getView(0,null,null).getTag();h.handle.hold.onLongClick(h.handle);Object token=h.handle.dragToken;
+ QueueSession265.s=new QueueSession265.State();QueueDialog265.changed();
+ check(u.getCount()==0&&u.invalid>0&&!q.neutral.enabled&&!u.list.drag.onDrag(u.list,new DragEvent(DragEvent.ACTION_DROP,token,0)),"owner change invalidates data and old edits");
+ q.dismiss();
+ System.out.println("PASS "+n+" queue UI entry/adapter/summary/reorder assertions (host substitute widgets; no Android renderer)");
+ }}''')
+ cmd=["java","-jar",sys.argv[1],"-8","-nowarn","-proc:none","-d",str(d/"out")]+[str(f) for f in d.rglob("*.java")]+sys.argv[2:4]
+ subprocess.run(cmd,check=True);subprocess.run(["java","-cp",str(d/"out"),"e.e.a.QueueScenario"],check=True)

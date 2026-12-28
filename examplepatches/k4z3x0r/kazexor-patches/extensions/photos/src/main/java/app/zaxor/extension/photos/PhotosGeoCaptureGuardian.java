@@ -643,7 +643,7 @@ public final class PhotosGeoCaptureGuardian {
                     deleteQuiet(tmpIn);
                 }
             } else {
-                byte[] origBytes = readBoundedHead(cr, uploadUri, MAX_IN_MEMORY_MEDIA_BYTES);
+                byte[] origBytes = readWholeMedia(cr, uploadUri);
                 if (origBytes == null || origBytes.length < 12) return uploadUri;
                 byte[] stamped = PhotosUniversalMetadataEngine.injectMetadataLossless(origBytes, meta);
                 if (stamped == null || stamped.length < 12) return uploadUri;
@@ -921,45 +921,49 @@ public final class PhotosGeoCaptureGuardian {
         ContentResolver cr = ctx.getContentResolver();
         if (cr == null) return false;
 
-        if (item.isVideo || PhotosUniversalMetadataEngine.FMT_MP4.equals(item.format)) {
-            File tmpIn = null;
-            File tmpOut = null;
-            try {
-                tmpIn = new File(ctx.getCacheDir(), "geo_in_" + System.nanoTime() + ".mp4");
-                tmpOut = new File(ctx.getCacheDir(), "geo_out_" + System.nanoTime() + ".mp4");
-                if (!copyUriToFile(cr, item.uri, tmpIn)) return false;
-                if (!PhotosUniversalMetadataEngine.injectMp4MetadataFileLossless(tmpIn, tmpOut, meta)) return false;
-                if (!writeFileToMediaUri(cr, item.uri, tmpOut)) return false;
-                touchMediaDateTaken(cr, item.uri, meta.captureEpochMs);
-                return true;
-            } catch (SecurityException se) {
-                return false;
-            } catch (Throwable e) {
-                PhotosLogger.warn("In-place MP4 geo stamp failed", e);
-                return false;
-            } finally {
-                deleteQuiet(tmpIn);
-                deleteQuiet(tmpOut);
-            }
-        } else {
-            try {
-                byte[] orig = readBoundedHead(cr, item.uri, MAX_IN_MEMORY_MEDIA_BYTES);
+        // "rw" opens without emptying the file, so items we may not change are skipped before anything is copied.
+        try (ParcelFileDescriptor probe = cr.openFileDescriptor(item.uri, "rw")) {
+            if (probe == null) return false;
+        } catch (Exception denied) {
+            return false;
+        }
+
+        File backup = null;
+        File stampedFile = null;
+        boolean writing = false;
+        try {
+            // The backup lives outside the cache folder because Android may clear caches when storage runs low.
+            File safetyDir = new File(ctx.getFilesDir(), "geo_safety");
+            if (!safetyDir.isDirectory() && !safetyDir.mkdirs()) return false;
+            backup = new File(safetyDir, "orig_" + System.nanoTime());
+            stampedFile = new File(ctx.getCacheDir(), "geo_out_" + System.nanoTime());
+            if (!copyUriToFile(cr, item.uri, backup)) return false;
+
+            if (item.isVideo || PhotosUniversalMetadataEngine.FMT_MP4.equals(item.format)) {
+                if (!PhotosUniversalMetadataEngine.injectMp4MetadataFileLossless(backup, stampedFile, meta)) return false;
+            } else {
+                byte[] orig;
+                try (FileInputStream in = new FileInputStream(backup)) {
+                    orig = PhotosSafeMediaRewrite.readWhole(in, MAX_IN_MEMORY_MEDIA_BYTES);
+                }
                 if (orig == null || orig.length < 12) return false;
                 byte[] stamped = PhotosUniversalMetadataEngine.injectMetadataLossless(orig, meta);
                 if (stamped == null || stamped.length < 12) return false;
-                try (OutputStream out = cr.openOutputStream(item.uri, "wt")) {
-                    if (out == null) return false;
+                try (FileOutputStream out = new FileOutputStream(stampedFile)) {
                     out.write(stamped);
-                    out.flush();
                 }
-                touchMediaDateTaken(cr, item.uri, meta.captureEpochMs);
-                return true;
-            } catch (SecurityException se) {
-                return false;
-            } catch (Throwable e) {
-                PhotosLogger.warn("In-place image geo stamp failed", e);
-                return false;
             }
+            writing = true;
+            if (!PhotosSafeMediaRewrite.replace(() -> cr.openOutputStream(item.uri, "wt"), stampedFile, backup)) return false;
+            touchMediaDateTaken(cr, item.uri, meta.captureEpochMs);
+            return true;
+        } catch (Throwable e) {
+            PhotosLogger.warn("In-place geo stamp failed", e);
+            return false;
+        } finally {
+            deleteQuiet(stampedFile);
+            // Once the overwrite starts, replace() alone decides whether the backup is still needed.
+            if (!writing) deleteQuiet(backup);
         }
     }
 
@@ -1001,7 +1005,7 @@ public final class PhotosGeoCaptureGuardian {
                 deleteQuiet(tmpOut);
             }
         } else {
-            byte[] raw = readBoundedHead(cr, srcUri, MAX_IN_MEMORY_MEDIA_BYTES);
+            byte[] raw = readWholeMedia(cr, srcUri);
             if (raw == null) return null;
             String detected = PhotosUniversalMetadataEngine.detectFormat(raw);
             byte[] stamped = PhotosUniversalMetadataEngine.injectMetadataLossless(raw, meta);
@@ -1423,17 +1427,12 @@ public final class PhotosGeoCaptureGuardian {
         }
     }
 
-    private static boolean writeFileToMediaUri(ContentResolver cr, Uri uri, File src) throws Exception {
-        try (FileInputStream fis = new FileInputStream(src);
-             OutputStream out = cr.openOutputStream(uri, "wt")) {
-            if (out == null) return false;
-            byte[] buf = new byte[128 * 1024];
-            int n;
-            while ((n = fis.read(buf)) != -1) {
-                out.write(buf, 0, n);
-            }
-            out.flush();
-            return true;
+    private static byte[] readWholeMedia(ContentResolver cr, Uri uri) {
+        if (cr == null || uri == null) return null;
+        try (InputStream in = cr.openInputStream(uri)) {
+            return PhotosSafeMediaRewrite.readWhole(in, MAX_IN_MEMORY_MEDIA_BYTES);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

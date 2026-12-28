@@ -6,6 +6,8 @@ import android.view.View;
 
 import java.lang.reflect.Method;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+
 /**
  * Settings host for the GboardTweaks features (Swipe Selection, Favemoji, KeyShortcut snippets and
  * the two dynamic Phenotype flag overrides).
@@ -35,6 +37,9 @@ public final class CustomSettingsHelper {
     public static final String KEY_SWIPE_HORIZONTAL_SENSITIVITY = "swipe_horizontal_sensitivity";
     public static final String KEY_SWIPE_VERTICAL_SENSITIVITY = "swipe_vertical_sensitivity";
     public static final String KEY_SNIPPET_PREFIX = "digit_snippet_";
+    public static final String KEY_GEMINI_API_KEY = "gemini_api_key";
+    public static final String KEY_GEMINI_ACTION_1_PROMPT = "gemini_action_1_prompt";
+    public static final String KEY_GEMINI_ACTION_2_PROMPT = "gemini_action_2_prompt";
 
     private static Context appContext;
     private static volatile boolean cacheLoaded;
@@ -56,7 +61,7 @@ public final class CustomSettingsHelper {
         if (context == null) {
             return null;
         }
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return GboardPatchesSettings.openPreferences(context, PREFS_NAME);
     }
 
     /**************************************************************************
@@ -344,11 +349,59 @@ public final class CustomSettingsHelper {
         return applyOverriddenFlagValue(FLAG_EMOJI_PICKER_COLUMNS, stockResult);
     }
 
+    /**************************************************************************
+     *                           GEMINI TEXT ACTIONS                          *
+     **************************************************************************/
+
+    public static String getGeminiApiKey() {
+        return readString(KEY_GEMINI_API_KEY, "");
+    }
+
+    public static void setGeminiApiKey(String value) {
+        writeString(KEY_GEMINI_API_KEY, value);
+    }
+
+    public static String getGeminiAction1Prompt() {
+        return readString(KEY_GEMINI_ACTION_1_PROMPT, "");
+    }
+
+    public static void setGeminiAction1Prompt(String value) {
+        writeString(KEY_GEMINI_ACTION_1_PROMPT, value);
+    }
+
+    public static String getGeminiAction2Prompt() {
+        return readString(KEY_GEMINI_ACTION_2_PROMPT, "");
+    }
+
+    public static void setGeminiAction2Prompt(String value) {
+        writeString(KEY_GEMINI_ACTION_2_PROMPT, value);
+    }
+
+    private static String readString(String key, String fallback) {
+        if (!ready() || appContext == null) {
+            return fallback;
+        }
+        String value = preferences(appContext).getString(key, fallback);
+        return value != null ? value : fallback;
+    }
+
+    private static void writeString(String key, String value) {
+        if (appContext == null) {
+            ensureInitializedFromActivityThread();
+        }
+        if (appContext == null) {
+            return;
+        }
+        preferences(appContext).edit()
+                .putString(key, value == null ? "" : value)
+                .apply();
+    }
+
     /**
      * The Gemini API key and the flag store live in their own store; keep them out of the settings
      * backup. The name matches the key used by {@code GboardPatchesSettings}.
      */
     public static boolean isSensitiveKey(String key) {
-        return "gemini_api_key".equals(key);
+        return KEY_GEMINI_API_KEY.equals(key);
     }
 }

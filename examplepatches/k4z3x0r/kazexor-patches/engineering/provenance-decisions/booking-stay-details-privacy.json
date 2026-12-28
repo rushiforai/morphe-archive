@@ -1,0 +1,27 @@
+{
+  "patch": "Booking Stay Details Privacy",
+  "package": "com.booking",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "own_analysis",
+      "url": "",
+      "note": "Booking 71.8.1 host DEX and manifest inspection, recorded in research/apps/booking/versions/71.8.1/discovery.json. No external patch source used."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors (Codex)",
+    "basis": "Filters query keys in the two Uri builder results before routing. Field selection is based on observed property and confirmation URLs.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "target": {
+    "versionName": "71.8.1",
+    "versionCode": 32257,
+    "baseApkSha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203"
+  },
+  "evidence": [
+    "research/apps/booking/versions/71.8.1/inventory.json",
+    "research/apps/booking/versions/71.8.1/morphe-candidates.json"
+  ]
+}

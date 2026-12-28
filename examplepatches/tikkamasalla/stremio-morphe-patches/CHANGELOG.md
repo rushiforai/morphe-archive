@@ -1,3 +1,15 @@
+## [1.10.0](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-27)
+
+### New Features
+
+* distinct coral-red recap mark, 1.6.12 player clock patch, privacy patches, and updated docs ([72122e8](https://github.com/tikkamasalla/stremio-morphe-patches/commit/72122e8adc5d1a4b9bb15d8f3077c9294508fd5e))
+
+## [1.10.0-dev.1](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.9.0...v1.10.0-dev.1) (2026-12-27)
+
+### New Features
+
+* distinct coral-red recap mark, 1.6.12 player clock patch, privacy patches, and updated docs ([72122e8](https://github.com/tikkamasalla/stremio-morphe-patches/commit/72122e8adc5d1a4b9bb15d8f3077c9294508fd5e))
+
 ## [1.9.0](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.8.2...v1.9.0) (2026-12-23)
 
 ### New Features

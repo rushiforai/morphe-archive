@@ -64,6 +64,16 @@ internal val biometricAppLockPatch = patch {
         )
         registerTouched(PatchId.BIOMETRIC_APP_LOCK, chatViewCreated)
 
+        // Locked chats are not offered as Share / Forward targets.
+        val (shareList, shareFields, shareUidField) = resolveShareTargetList()
+        bakeStringStub(BIOMETRIC_LOCK, "bakedShareListFields", shareFields.joinToString(","))
+        bakeStringStub(BIOMETRIC_LOCK, "bakedShareProfileUidField", shareUidField)
+        shareList.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $BIOMETRIC_LOCK->hideLockedShareTargets(Ljava/lang/Object;)V",
+        )
+        registerTouched(PatchId.BIOMETRIC_APP_LOCK, shareList)
+
         attachZaxorSettings("attachBiometricAppLock")
     }
 }

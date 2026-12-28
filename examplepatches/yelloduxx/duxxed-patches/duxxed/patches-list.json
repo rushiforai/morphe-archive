@@ -1,0 +1,69 @@
+{
+  "version": "1.0.5",
+  "patches": [
+    {
+      "name": "Без рекламы",
+      "description": "Всё как в оригинальном Едадиле, только без рекламы. Главная, вкладки и иконка остаются прежними.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.edadeal.android",
+          "name": "Едадил",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35C668",
+          "signatures": [
+            "51ccadf967c6eec705ac6f62c7f0d98d79c6dc827dc6a947a9c1c15997c9442d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": {
+                "ARM64_V8A": 47103,
+                "ARMEABI_V7A": 47101
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": "APKMirror · Свои Плюсы Едадил — кешбэк 26.50.0 · ARM64 47103 / ARM 47101"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "duxxed",
+      "description": "Без рекламы. Товары на главной, три вкладки и уточка. Достаточно этой галочки.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.edadeal.android",
+          "name": "Едадил",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#35C668",
+          "signatures": [
+            "51ccadf967c6eec705ac6f62c7f0d98d79c6dc827dc6a947a9c1c15997c9442d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": {
+                "ARM64_V8A": 47103,
+                "ARMEABI_V7A": 47101
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": "APKMirror · Свои Плюсы Едадил — кешбэк 26.50.0 · ARM64 47103 / ARM 47101"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

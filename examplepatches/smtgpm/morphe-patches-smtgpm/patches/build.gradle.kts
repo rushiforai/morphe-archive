@@ -15,7 +15,7 @@ group = "app.smtgpm"
 patches {
     about {
         name = "smtgpm patches"
-        description = "Patches for Belote.com and French Tarot, for use with Morphe"
+        description = "Patches for Belote.com, French Tarot and French Coinche, for use with Morphe"
         source = "git@github.com:smtgpm/morphe-patches-smtgpm.git"
         author = "smtgpm"
         contact = "https://github.com/smtgpm/morphe-patches-smtgpm/issues"
@@ -29,6 +29,8 @@ patches {
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
 dependencies {
+    testImplementation(libs.coroutines)
+    testImplementation(libs.junit)
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
 
@@ -114,4 +116,20 @@ tasks {
     publish {
         dependsOn("generatePatchesList")
     }
+}
+
+tasks.register<JavaExec>("testPatches") {
+    group = "verification"
+    description = "Check the compiled patch catalog and optionally apply patches to local APKs."
+    val bundle = tasks.jar.flatMap { it.archiveFile }
+    dependsOn(tasks.test, "buildAndroid")
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("PatchTestsKt")
+    maxHeapSize = "4g"
+    val fixtures = providers.gradleProperty("fixtures").orElse("").get()
+    args(
+        bundle.get().asFile.absolutePath,
+        providers.gradleProperty("patch").orElse("").get(),
+        if (fixtures.isBlank()) "" else rootProject.file(fixtures).absolutePath,
+    )
 }

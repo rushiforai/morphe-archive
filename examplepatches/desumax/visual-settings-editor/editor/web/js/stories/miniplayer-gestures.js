@@ -3,10 +3,11 @@
 import "./nav.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV } from "../core.js";
-import { scen, device, playerArea, scStretch, scAgain, situation, at, fingerTo, tapF } from "./kit.js";
+import { PARTS } from "../parts.js";
+import { scen, part7, device, playerArea, scStretch, scAgain, situation, at, fingerTo, tapF } from "./kit.js";
 import { VE } from "./version.js";
 import { pageRows, toast7 } from "../demos/more.js";
-import { ico7, row7, big7, nav7, feed7 } from "./kit-more.js";
+import { ico7, row7, big7, nav7, feed7, next7, acts7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ miniplayer gestures (scenarios)
 const miniDev = () => `${playerArea(3)}<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;transition:all .55s var(--ease)"></div><div style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #333"></div>`;
@@ -74,7 +75,7 @@ const miniTuck = (box, situationText) => {
   box.innerHTML = device("port", miniDev());
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), m = box.querySelector(".mp2"); const W = dev.clientWidth, H = dev.clientHeight;
   m.style.overflow = "hidden";
-  m.innerHTML = `<span class="mpi chg7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;transition:left .55s var(--ease),translate .55s var(--ease);display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.5)">${ico7("pause", 7)}</span><div class="mpp" style="position:absolute;left:0;bottom:0;height:1.5px;width:22%;background:#f03"></div>`;
+  m.innerHTML = part7(PARTS.miniplayer.buttons, `<span class="mpi chg7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;transition:left .55s var(--ease),translate .55s var(--ease);display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.5)">${ico7("pause", 7)}</span>`, false, true) + `<div class="mpp" style="position:absolute;left:0;bottom:0;height:1.5px;width:22%;background:#f03"></div>`;
   const prog = m.querySelector(".mpp");
   requestAnimationFrame(() => { prog.style.transition = `width ${9000 * scStretch}ms linear`; prog.style.width = "100%"; }); // playing
   const pause = () => { prog.style.width = getComputedStyle(prog).width; prog.style.transition = "none"; m.querySelector(".mpi").innerHTML = ico7("play", 7); };
@@ -124,10 +125,10 @@ scen("miniplayer", "miniplayer_swipe_up_expand", (box, on) => {
   const pill = t => `<span class="pl7" style="flex:none;padding:2.5px 5px;border-radius:7px;background:#272727;font-size:5.5px">${t}</span>`;
   m.insertAdjacentHTML("beforeend", `<div class="wp7" style="position:absolute;left:0;right:0;top:${W * 9 / 16}px;padding:4px 5px;display:flex;flex-direction:column;gap:4px;opacity:0;transition:opacity .35s var(--ease) .2s">`
     + `<div style="font-size:7px;font-weight:600;line-height:1.2">Lo-fi beats to build a cabin to</div><div style="font-size:5.5px;color:#aaa">1.2M views · 3 days ago</div>`
-    + `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[2]};flex:none"></span><span style="font-size:6px;flex:1">Fjord Radio</span><span style="padding:2px 5px;border-radius:7px;background:#f1f1f1;color:#000;font-size:5.5px">Subscribe</span></div>`
-    + `<div style="display:flex;gap:3px;overflow:hidden">${pill("👍 48K")}${pill("Share")}${pill("Save")}${pill("Clip")}</div>`
-    + `<div style="height:22px;border-radius:4px;background:#272727;padding:3px 4px;font-size:5.5px;color:#aaa">Comments 312</div>`
-    + row7(4, "Night train to Bodø") + row7(5, "Rain on a tin roof") + `</div>`);
+    + part7(PARTS.watch.channel, `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[2]};flex:none"></span><span style="font-size:6px;flex:1">Fjord Radio</span>${part7(PARTS.watch.subscribe, `<span style="padding:2px 5px;border-radius:7px;background:#f1f1f1;color:#000;font-size:5.5px">Subscribe</span>`)}</div>`)
+    + acts7([["like", pill("👍 48K")], ["share", pill("Share")], ["save", pill("Save")], ["clip", pill("Clip")]], "", false)
+    + part7(PARTS.watch.comments, `<div style="height:22px;border-radius:4px;background:#272727;padding:3px 4px;font-size:5.5px;color:#aaa">Comments 312</div>`)
+    + next7(4, "Night train to Bodø") + next7(5, "Rain on a tin roof") + `</div>`);
   at(800, () => { f.classList.remove("show"); if (on) { m.style.bottom = "0"; m.style.height = H + "px"; m.style.alignItems = "start"; m.style.padding = "0"; m.style.background = "#0f0f0f"; [...m.children].forEach(c => { if (c !== v && !c.classList.contains("wp7")) c.style.display = "none"; }); m.querySelector(".wp7").style.opacity = 1; v.style.width = W + "px"; v.style.height = (W * 9 / 16) + "px"; v.style.borderRadius = "0"; } else m.style.bottom = (H - 30) + "px"; });
   return "";
 });

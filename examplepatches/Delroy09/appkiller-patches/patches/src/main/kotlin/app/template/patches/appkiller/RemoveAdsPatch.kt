@@ -2,22 +2,30 @@ package app.template.patches.appkiller
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_APP_KILLER
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
+private var menuRateUsId: Long? = null
+
 private val removeAdsResourcePatch = resourcePatch(default = false) {
     compatibleWith(COMPATIBILITY_APP_KILLER)
 
     execute {
+        menuRateUsId = resourceIds.getOrNull(ResourceType.ID, "menu_rate_us")
+            ?: throw IllegalStateException("Required resource id @id/menu_rate_us was not found.")
+
         document("res/layout/activity_result.xml").use { resultLayout ->
             listOf("cv_ad_container", "fl_ad_container").forEach { id ->
                 val container = resultLayout.findViewByAndroidId(id)
@@ -60,20 +68,20 @@ val removeAdsPatch = bytecodePatch(
 
     execute {
         listOf(
-            mobileAdsInitializeFingerprint,
-            mobileAdsInitializeWithCallbackFingerprint,
-            bannerAndNativeAdLoaderFingerprint,
-            nativeAdRequestFingerprint,
-            *interstitialLoaderFingerprints.toTypedArray(),
+            mobileAdsInitializeFingerprint(),
+            mobileAdsInitializeWithCallbackFingerprint(),
+            bannerAndNativeAdLoaderFingerprint(),
+            nativeAdRequestFingerprint(),
+            *interstitialLoaderFingerprints().toTypedArray(),
         ).forEach { fingerprint ->
             fingerprint.method.addInstructions(0, "return-void")
         }
 
-        cleanPhoneClickFingerprint.method.addInstructions(0, "return-void")
-        cleanPromoUpdaterFingerprint.method.addInstructions(0, "return-void")
-        premiumDialogFingerprint.method.addInstructions(0, "return-void")
+        cleanPhoneClickFingerprint().method.addInstructions(0, "return-void")
+        cleanPromoUpdaterFingerprint().method.addInstructions(0, "return-void")
+        premiumDialogFingerprint().method.addInstructions(0, "return-void")
 
-        val appOpenAdLoadMethod = appOpenAdLoadFingerprint.method
+        val appOpenAdLoadMethod = appOpenAdLoadFingerprint().method
         val appOpenAdLoadIndexes = appOpenAdLoadMethod.implementation?.instructions
             ?.mapIndexedNotNull { index, instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference
@@ -92,27 +100,51 @@ val removeAdsPatch = bytecodePatch(
         }
         appOpenAdLoadMethod.addInstructions(appOpenAdLoadIndexes.single(), "return-void")
 
-        resultFeedbackDialogFingerprint.method.addInstructions(0, "return-void")
+        resultFeedbackDialogFingerprint().method.addInstructions(0, "return-void")
 
-        val rateUsMenuMethod = rateUsMenuClickFingerprint.method
+        val rateUsMenuMethod = rateUsMenuClickFingerprint().method
         val rateUsInstructions = rateUsMenuMethod.implementation?.instructions?.toList()
             ?: throw IllegalStateException("MainA menu click handler has no implementation.")
-        val rateUsFieldIndex = rateUsInstructions.indexOfFirst { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference
+        val rateUsFieldMatches = rateUsInstructions.indices.filter { index ->
+            val reference = (rateUsInstructions[index] as? ReferenceInstruction)?.reference
             reference is FieldReference && reference.name == "menu_rate_us"
         }
-        check(rateUsFieldIndex >= 0) {
-            "Could not locate the Rate us menu item check in MainA.onMenuItemClick."
+        val rateUsLoadIndex = when (rateUsFieldMatches.size) {
+            1 -> rateUsFieldMatches.single()
+            0 -> {
+                val resolvedMenuRateUsId = menuRateUsId
+                    ?: throw IllegalStateException("menu_rate_us resource id was not resolved before bytecode patching.")
+                rateUsInstructions.indices.singleOrNull { index ->
+                    (rateUsInstructions[index] as? WideLiteralInstruction)?.wideLiteral == resolvedMenuRateUsId
+                } ?: throw IllegalStateException(
+                    "Could not uniquely locate the inlined Rate us menu item id ($resolvedMenuRateUsId) in MainA.onMenuItemClick.",
+                )
+            }
+            else -> throw IllegalStateException(
+                "Expected one menu_rate_us field reference in MainA.onMenuItemClick, found ${rateUsFieldMatches.size}.",
+            )
         }
-        val rateUsBranchIndex = (rateUsFieldIndex + 1 until rateUsInstructions.size)
-            .firstOrNull { rateUsInstructions[it].opcode == Opcode.IF_NE }
-            ?: throw IllegalStateException("Could not locate the Rate us menu branch.")
+        val rateUsBranchIndex = (rateUsLoadIndex + 1..minOf(rateUsLoadIndex + 2, rateUsInstructions.lastIndex))
+            .firstOrNull { index ->
+                val opcode = rateUsInstructions[index].opcode
+                if (opcode == Opcode.IF_NE) return@firstOrNull true
+                check(
+                    opcode == Opcode.CONST_4 ||
+                        opcode == Opcode.MOVE ||
+                        opcode == Opcode.MOVE_FROM16 ||
+                        opcode == Opcode.MOVE_16,
+                ) {
+                    "Unexpected instruction $opcode between menu_rate_us load and IF_NE in MainA.onMenuItemClick."
+                }
+                false
+            }
+            ?: throw IllegalStateException("Could not locate the Rate us menu IF_NE branch immediately after the id load.")
         rateUsMenuMethod.addInstructions(
             rateUsBranchIndex + 1,
             "const/4 v0, 0x1\nreturn v0",
         )
 
-        val menuMethod = homeMenuFingerprint.method
+        val menuMethod = homeMenuFingerprint().method
         val inflateIndex = menuMethod.implementation?.instructions?.indexOfFirst { instruction ->
             val reference = (instruction as? ReferenceInstruction)?.reference
             reference is MethodReference &&
@@ -124,7 +156,7 @@ val removeAdsPatch = bytecodePatch(
         }
         menuMethod.addInstructions(inflateIndex + 1, "const/4 v0, 0x1\nreturn v0")
 
-        val splashMethod = splashStartupFingerprint.method
+        val splashMethod = splashStartupFingerprint().method
         val splashInstructions = splashMethod.implementation?.instructions?.toList()
             ?: throw IllegalStateException("Splash startup method has no implementation.")
         val timeoutIndex = splashInstructions.indices.singleOrNull { index ->
@@ -137,9 +169,7 @@ val removeAdsPatch = bytecodePatch(
         }
         val consentRequestIndex = splashInstructions.indexOfFirst { instruction ->
             val reference = (instruction as? ReferenceInstruction)?.reference
-            reference is MethodReference &&
-                reference.definingClass == "Lcom/google/android/ump/ConsentInformation;" &&
-                reference.name == "requestConsentInfoUpdate"
+            reference is MethodReference && isSplashConsentCall(reference)
         }
         check(consentRequestIndex >= 0) {
             "Could not locate the splash consent-info request."
@@ -154,13 +184,20 @@ val removeAdsPatch = bytecodePatch(
         check(consentSetupIndex >= 0) {
             "Could not locate the start of splash consent initialization."
         }
+        check(timeoutIndex < consentSetupIndex) {
+            "Expected splash ad timeout (index $timeoutIndex) before consent initialization (index $consentSetupIndex)."
+        }
+        val afterTimeout = splashInstructions.getOrNull(timeoutIndex + 1) as? BuilderInstruction
+        check(afterTimeout == null || afterTimeout.location.labels.isEmpty()) {
+            "Cannot safely replace splash ad timeout because a branch targets the next instruction."
+        }
         splashMethod.addInstructions(consentSetupIndex, "return-void")
-        splashMethod.addInstructions(
-            timeoutIndex + 1,
+        splashMethod.replaceInstruction(
+            timeoutIndex,
             "const-wide/16 v$timeoutRegister, 0x32",
         )
 
-        val splashFallbackMethod = splashFallbackFingerprint.method
+        val splashFallbackMethod = splashFallbackFingerprint().method
         val fallbackInstructions = splashFallbackMethod.implementation?.instructions?.toList()
             ?: throw IllegalStateException("Splash fallback callback has no implementation.")
         val splashRouteBranchIndexes = fallbackInstructions.indices.filter { branchIndex ->
@@ -232,14 +269,20 @@ private const val mainActivity = "Lcom/killapps/closeapps/closerunningapps/main/
 private const val resultActivity = "Lcom/killapps/closeapps/closerunningapps/main/ResultA;"
 private const val splashActivity = "Lcom/killapps/closeapps/closerunningapps/main/SplashA;"
 
-private val mobileAdsInitializeFingerprint = Fingerprint(
+private fun isSplashConsentCall(reference: MethodReference): Boolean =
+    (reference.definingClass == "Lcom/google/android/ump/ConsentInformation;" &&
+        reference.name == "requestConsentInfoUpdate") ||
+        (reference.definingClass == "Lcom/wifi/adsdk/GoogleMobileAdsConsentManager;" &&
+            reference.name == "gatherConsent")
+
+private fun mobileAdsInitializeFingerprint() = Fingerprint(
     definingClass = "Lcom/google/android/gms/ads/MobileAds;",
     name = "initialize",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
 )
 
-private val mobileAdsInitializeWithCallbackFingerprint = Fingerprint(
+private fun mobileAdsInitializeWithCallbackFingerprint() = Fingerprint(
     definingClass = "Lcom/google/android/gms/ads/MobileAds;",
     name = "initialize",
     returnType = "V",
@@ -249,32 +292,34 @@ private val mobileAdsInitializeWithCallbackFingerprint = Fingerprint(
     ),
 )
 
-private val bannerAndNativeAdLoaderFingerprint = Fingerprint(
+private fun bannerAndNativeAdLoaderFingerprint() = Fingerprint(
     returnType = "V",
     custom = { method, _ ->
-        method.parameterTypes.size == 4 &&
-            method.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
-            method.parameterTypes[1].toString() == "Landroid/widget/FrameLayout;" &&
-            method.parameterTypes[2].toString() == "Ljava/lang/String;" &&
-            method.parameterTypes[3].toString().startsWith("L")
+        val params = method.parameterTypes
+        if (params.size < 4 ||
+            params[0].toString() != "Landroid/app/Activity;" ||
+            params[1].toString() != "Landroid/widget/FrameLayout;" ||
+            params[2].toString() != "Ljava/lang/String;" ||
+            !params.drop(3).all { it.toString().startsWith("L") }
+        ) {
+            false
+        } else {
+            val methodCalls = method.implementation?.instructions
+                ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .orEmpty()
+            val delegatesToAdManager = methodCalls.any {
+                it.definingClass == "Lcom/wifi/adsdk/WiFiADManager;" && it.name == "loadAd"
+            }
+            val hasInlinedConfigLookup =
+                methodCalls.any { it.definingClass == "Landroid/text/TextUtils;" && it.name == "isEmpty" } &&
+                    methodCalls.any { it.definingClass == "Ljava/util/ArrayList;" && it.name == "get" } &&
+                    methodCalls.any { it.definingClass == "Ljava/lang/String;" && it.name == "equals" }
+            delegatesToAdManager || hasInlinedConfigLookup
+        }
     },
-    filters = listOf(
-        methodCall(
-            definingClass = "Landroid/text/TextUtils;",
-            name = "isEmpty",
-        ),
-        methodCall(
-            definingClass = "Ljava/util/ArrayList;",
-            name = "get",
-        ),
-        methodCall(
-            definingClass = "Ljava/lang/String;",
-            name = "equals",
-        ),
-    ),
 )
 
-private val nativeAdRequestFingerprint = Fingerprint(
+private fun nativeAdRequestFingerprint() = Fingerprint(
     returnType = "V",
     parameters = emptyList(),
     filters = listOf(
@@ -297,7 +342,7 @@ private val nativeAdRequestFingerprint = Fingerprint(
     ),
 )
 
-private val interstitialLoaderFingerprints = listOf(
+private fun interstitialLoaderFingerprints() = listOf(
     "ca-app-pub-8364346218942106/3337780982",
     "ca-app-pub-8364346218942106/5633585881",
     "ca-app-pub-8364346218942106/8259749224",
@@ -317,7 +362,7 @@ private val interstitialLoaderFingerprints = listOf(
     )
 }
 
-private val appOpenAdLoadFingerprint = Fingerprint(
+private fun appOpenAdLoadFingerprint() = Fingerprint(
     returnType = "V",
     filters = listOf(
         string("ca-app-pub-8364346218942106/6545572255"),
@@ -328,14 +373,14 @@ private val appOpenAdLoadFingerprint = Fingerprint(
     ),
 )
 
-private val cleanPhoneClickFingerprint = Fingerprint(
+private fun cleanPhoneClickFingerprint() = Fingerprint(
     definingClass = mainActivity,
     name = "onCleanPhoneClick",
     returnType = "V",
     parameters = listOf("Landroid/view/View;"),
 )
 
-private val cleanPromoUpdaterFingerprint = Fingerprint(
+private fun cleanPromoUpdaterFingerprint() = Fingerprint(
     returnType = "V",
     filters = listOf(
         string("com.cleanmyphone.cleanmyandroid.freeupspace"),
@@ -343,7 +388,7 @@ private val cleanPromoUpdaterFingerprint = Fingerprint(
     ),
 )
 
-private val premiumDialogFingerprint = Fingerprint(
+private fun premiumDialogFingerprint() = Fingerprint(
     definingClass = mainActivity,
     returnType = "V",
     filters = listOf(
@@ -352,7 +397,7 @@ private val premiumDialogFingerprint = Fingerprint(
     ),
 )
 
-private val resultFeedbackDialogFingerprint = Fingerprint(
+private fun resultFeedbackDialogFingerprint() = Fingerprint(
     definingClass = resultActivity,
     returnType = "V",
     parameters = emptyList(),
@@ -369,7 +414,7 @@ private val resultFeedbackDialogFingerprint = Fingerprint(
     ),
 )
 
-private val rateUsMenuClickFingerprint = Fingerprint(
+private fun rateUsMenuClickFingerprint() = Fingerprint(
     definingClass = mainActivity,
     name = "onMenuItemClick",
     returnType = "Z",
@@ -382,7 +427,7 @@ private val rateUsMenuClickFingerprint = Fingerprint(
     ),
 )
 
-private val homeMenuFingerprint = Fingerprint(
+private fun homeMenuFingerprint() = Fingerprint(
     definingClass = mainActivity,
     name = "onCreateOptionsMenu",
     returnType = "Z",
@@ -395,7 +440,7 @@ private val homeMenuFingerprint = Fingerprint(
     ),
 )
 
-private val splashStartupFingerprint = Fingerprint(
+private fun splashStartupFingerprint() = Fingerprint(
     definingClass = splashActivity,
     returnType = "V",
     parameters = emptyList(),
@@ -408,14 +453,16 @@ private val splashStartupFingerprint = Fingerprint(
             definingClass = "Ljava/lang/System;",
             name = "currentTimeMillis",
         ),
-        methodCall(
-            definingClass = "Lcom/google/android/ump/ConsentInformation;",
-            name = "requestConsentInfoUpdate",
-        ),
     ),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference
+            reference is MethodReference && isSplashConsentCall(reference)
+        } == true
+    },
 )
 
-private val splashFallbackFingerprint = Fingerprint(
+private fun splashFallbackFingerprint() = Fingerprint(
     name = "run",
     returnType = "V",
     parameters = emptyList(),

@@ -1,3 +1,9 @@
+## [2.16.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.15.0...v2.16.0) (2026-12-27)
+
+### ✨ New Features
+
+* Add hide video and date search, and keep blocked videos covered in search ([37fec44](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/37fec44a2c1de1d6654ea03ce4c3f5d315781267))
+
 ## [2.15.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.14.0...v2.15.0) (2026-12-26)
 
 ### ✨ New Features

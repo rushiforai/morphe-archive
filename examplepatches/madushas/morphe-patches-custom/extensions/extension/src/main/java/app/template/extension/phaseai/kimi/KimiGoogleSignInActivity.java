@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
+import app.template.extension.extension.GmsCoreSupportPatch;
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,7 +13,6 @@ import java.util.HashMap;
 /** Private transparent activity that launches MicroG's classic account UI for Kimi. */
 public class KimiGoogleSignInActivity extends Activity {
     private static final int REQUEST_SIGN_IN = 41023;
-    private static final String MICROG_PACKAGE = "app.revanced.android.gms";
     private static final String CLIENT_ID =
             "626581754197-v82pavblj7tgk6ap9ouqbi9lv821l6qo.apps.googleusercontent.com";
 
@@ -62,8 +62,9 @@ public class KimiGoogleSignInActivity extends Activity {
                 "com.google.android.gms.auth.api.signin.internal.SignInConfiguration")
                 .getConstructor(String.class, optionsClass)
                 .newInstance(getPackageName(), options);
-        Intent intent = new Intent(MICROG_PACKAGE + ".auth.GOOGLE_SIGN_IN")
-                .setPackage(MICROG_PACKAGE)
+        String microgPackage = GmsCoreSupportPatch.getGmsCorePackageName();
+        Intent intent = new Intent(microgPackage + ".auth.GOOGLE_SIGN_IN")
+                .setPackage(microgPackage)
                 .putExtra("config", (Parcelable) configuration);
         // MicroG's AuthSignInActivity reads the nonce from this extra and embeds its
         // hash in the returned ID token; the app's server validates it.

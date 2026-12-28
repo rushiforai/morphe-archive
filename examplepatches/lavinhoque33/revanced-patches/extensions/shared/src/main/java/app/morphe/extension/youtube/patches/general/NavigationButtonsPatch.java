@@ -101,6 +101,7 @@ import app.morphe.extension.youtube.innertube.IconOuterClass.Icon;
 import app.morphe.extension.youtube.innertube.IconOuterClass.YTIconType;
 import app.morphe.extension.youtube.patches.CommandRouterPatch;
 import app.morphe.extension.youtube.patches.general.offline.OfflineScreens;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings;
 import app.morphe.extension.youtube.patches.theme.ThemePatch.StatusBarTranslucency;
 import app.morphe.extension.youtube.patches.FixPagePaddingPatch;
 import app.morphe.extension.youtube.settings.Settings;
@@ -267,6 +268,17 @@ public final class NavigationButtonsPatch {
             context.startActivity(intent);
         }
     };
+
+    /**
+     * Opens the search, as the search button of the navigation bar does.
+     */
+    public static void openSearch(View view) {
+        openSearchBarOnClickListener.onClick(view);
+    }
+
+    private static boolean usesSearchButton() {
+        return SHOW_SEARCH_BUTTON || LiquidGlassSettings.DETACHED_SEARCH;
+    }
 
     private static int libraryCairoId = -1;
 
@@ -802,7 +814,7 @@ public final class NavigationButtonsPatch {
      * Injection point.
      */
     public static void setSearchBarOnClickListener(MessageLite messageLite, View.OnClickListener listener) {
-        if (SHOW_SEARCH_BUTTON) {
+        if (usesSearchButton()) {
             try {
                 var buttonRenderer = ButtonRenderer.parseFrom(messageLite.toByteArray());
                 if (buttonRenderer.hasIcon()) {
@@ -1653,7 +1665,7 @@ public final class NavigationButtonsPatch {
      * Injection point.
      */
     public static void searchQueryViewLoaded(TextView searchQuery) {
-        if (SHOW_SEARCH_BUTTON) {
+        if (usesSearchButton()) {
             searchQueryRef = new WeakReference<>(searchQuery);
         }
     }
@@ -1683,6 +1695,14 @@ public final class NavigationButtonsPatch {
     /** Injection point in PivotBar.dispatchTouchEvent. Only consumes the end of a recognized long press. */
     public static boolean handleAccountSwitcherTouch(View pivotBar, MotionEvent event) {
         return ACCOUNT_SWITCHER_ENABLED && AccountSwitcherShortcut.onTouch(pivotBar, event);
+    }
+
+    /**
+     * @param event The start of a touch of the navigation bar.
+     * @return If the touched button has a long press of its own.
+     */
+    public static boolean hasTabLongPress(View pivotBar, MotionEvent event) {
+        return ACCOUNT_SWITCHER_ENABLED && AccountSwitcherShortcut.hasLongPress(pivotBar, event);
     }
 
     /** Injection point in the host detector, whose long-click can arrive after the touch has ended. */
@@ -1803,17 +1823,28 @@ public final class NavigationButtonsPatch {
             startX = touchX = event.getRawX();
             startY = touchY = event.getRawY();
 
+            WeakReference<View> candidate = findTab(pivotBar, touchX, touchY);
+            View tab = candidate == null ? null : candidate.get();
+            if (tab == null) return;
+
+            armedTab = candidate;
+            int slop = ViewConfiguration.get(tab.getContext()).getScaledTouchSlop();
+            touchSlopSquared = (float) slop * slop;
+            handler.postAtTime(longPress, downTime + ViewConfiguration.getLongPressTimeout());
+        }
+
+        private static boolean hasLongPress(View pivotBar, MotionEvent event) {
+            return findTab(pivotBar, event.getRawX(), event.getRawY()) != null;
+        }
+
+        @Nullable
+        private static WeakReference<View> findTab(View pivotBar, float rawX, float rawY) {
             for (int index = tabs.size() - 1; index >= 0; index--) {
                 WeakReference<View> candidate = tabs.get(index);
                 View tab = candidate.get();
-                if (tab == null || !belongsTo(tab, pivotBar) || !isHit(tab, touchX, touchY)) continue;
-
-                armedTab = candidate;
-                int slop = ViewConfiguration.get(tab.getContext()).getScaledTouchSlop();
-                touchSlopSquared = (float) slop * slop;
-                handler.postAtTime(longPress, downTime + ViewConfiguration.getLongPressTimeout());
-                break;
+                if (tab != null && belongsTo(tab, pivotBar) && isHit(tab, rawX, rawY)) return candidate;
             }
+            return null;
         }
 
         private static void performLongPress() {

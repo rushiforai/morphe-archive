@@ -23,6 +23,11 @@ You can still use both packs together, on **Gboard `18.8.3`** (GboardWu `v5.0.0+
 ### I added GboardWu and this pack, but only one of them is used
 Morphe Manager's normal mode uses one source at a time. Turn on **Expert mode** in its settings, then patch again with both sources turned on.
 
+### The app won't install after I added a GboardWu patch
+In `v4.0.1-dev.7` and older, picking only some GboardWu patches could leave the app with Google's own ID, and Android refuses to install that. Update this pack, or also turn on GboardWu's **Package Rename** and **Add Gboard Signature Bypass**.
+
+In newer versions, **App Name & ID** sets the name and ID whenever GboardWu's **Package Rename** is off. Rambler and AI Rewrite keep working too, even without GboardWu's own patches for them. One thing still needs **Package Rename**: opening **Developer options** from GboardWu's page.
+
 ### It says "Rambler is off"
 Open **Rambler Enhancements** and tap **Turn on**. The keyboard restarts for a second and you can try it right there. This happens when you chose **No thanks** in Google's introduction, or when you are new to Rambler and use GboardWu, which starts with normal voice typing. On Gboard `18.5.4`, choose Rambler in GboardWu under **Advanced Voice Typing** instead.
 
@@ -30,10 +35,10 @@ Open **Rambler Enhancements** and tap **Turn on**. The keyboard restarts for a s
 Yes, if you patch with the same Morphe Manager and the same app ID. Both ways use the same ID by default, so the new version installs over the old one and keeps everything. If you changed the ID in GboardWu's **Package Rename**, type the same ID in **App Name & ID** before you patch without GboardWu.
 
 ### Patching stops with "You typed the app ID ..."
-You typed an ID in this pack's **App Name & ID** patch, but GboardWu sets the ID when both are used. Type your ID in GboardWu's **Package Rename** patch and set the one in **App Name & ID** back to its default. Morphe stops here on purpose: otherwise you would get a second, empty keyboard.
+You typed an ID in this pack's **App Name & ID** patch, but GboardWu's **Package Rename** is on and sets the ID. Type your ID in GboardWu's **Package Rename** patch and set the one in **App Name & ID** back to its default. Morphe stops here on purpose: otherwise you would get a second, empty keyboard.
 
 ### I have root, or a phone that skips signature checks, and want to keep Google's app ID
-Root installs without GboardWu have **not been tested yet**, so keep a way back to your current keyboard.
+These steps are also needed with GboardWu if its **Package Rename** is off. Root installs without GboardWu have **not been tested yet**, so keep a way back to your current keyboard.
 - **Root install in Morphe Manager:** **App Name & ID** should be skipped automatically. If it isn't, turn it off.
 - **Root install from the command line:** add `-d "App Name & ID"`, because the command line doesn't skip it.
 - **No signature checks (CorePatch and similar):** type `com.google.android.inputmethod.latin` as the app ID in **App Name & ID**. Otherwise the update installs as a second keyboard.
@@ -56,7 +61,7 @@ Your **AI service** is only used for **"Describe your edit"** and your **saved p
 
 ### Long paragraphs, translations, or script conversions get cut off or hallucinate on Google's server
 Google's built-in Gboard Server model has a tight output limit (~256 tokens) and frequently struggles with long paragraphs, translations, or non-Latin scripts.
-- Open **Rambler Enhancements -> AI -> AI service**, choose a service, paste your key and turn on **Use my AI service for AI Rewrite**.
+- Open **Rambler Enhancements -> AI -> AI service**, choose a service, paste your key and turn on **Use my AI service**. The top of **AI Rewrite & saved prompts** shows who does your edits, for example **Edits use: Groq**.
 - **Groq (free tier, selected by default)** is usually the fastest (~250 to 600 ms). Gemini (free tier), OpenRouter (free tier) and OpenAI are also built in, with a link to get a key for each. For Ollama or another server, tap **Advanced (custom server or model)**.
 - Tap **Test connection** to check your key before saving.
 
@@ -69,13 +74,15 @@ Google's built-in Gboard Server model has a tight output limit (~256 tokens) and
 ### My AI service shows an error. What does it mean?
 | Message | What to do |
 |---|---|
-| **Can't reach the AI service** | Check your internet connection. |
-| **API key rejected** | Open **AI service** and paste the key again. Keys are not included in backups, so you need to add them again on a new phone. |
-| **Rate limit reached** | You have used up the free allowance for now. Wait a moment, or add a backup service. |
-| **Model or server not found** | Open **AI service -> Advanced** and check the model name and server address. |
-| **AI service problem (HTTP 5xx)** | The service itself is having trouble. Try again later. |
+| **Couldn't reach Groq** (or your service) | Your text didn't arrive there. Check your internet connection. |
+| **Couldn't send this to Groq** | Your text never left for your service. Please send a report from **Help**. |
+| **Google's AI is doing this edit** | You have no AI service yet, or it is paused. Turn it on at the top of **AI Rewrite & saved prompts**. |
+| **Rejected your API key** | Open **AI service** and paste the key again. Keys are not included in backups, so you need to add them again on a new phone. |
+| **Limit reached** | You have used up the free allowance for now. Wait a moment, or add a backup service. |
+| **Can't find the model** | Open **AI service -> Advanced** and check the model name and server address. |
+| **Has a problem right now (HTTP 5xx)** | The service itself is having trouble. Try again later. |
 
-To keep working when one service fails, choose a **Backup AI service** under **AI service -> Advanced**. For AI Rewrite, you can also keep **Use Gboard if my service fails** on.
+To keep working when one service fails, choose a **Backup AI service** under **AI service -> Advanced**.
 
 ### Does my AI service affect dictation speed or accuracy?
 Not on its own. Rambler turns your speech into text without it. It adds a short wait after you speak only if you turn on **Translate what I say** or **Use custom prompts** under **AI -> Translate & AI actions**.
@@ -103,6 +110,11 @@ If Rambler suddenly feels much slower than stock GboardWu or sticks to English w
 4. **Writing style by app:** Check whether you have an English instruction for all apps, since strong English instructions can keep Rambler from switching languages cleanly.
 5. **Dictation -> Add new words only, never rewrite:** In very long notes or chats, sending the surrounding text takes extra time. Turning this **ON** stops that.
 6. **Waveform animation (Hex) -> Listening animation:** On slower phones, choose **Gboard Default** to check whether the animation is causing the lag.
+
+### "Send it" or "search it" does nothing
+- Turn on **Send by voice** or **Search by voice** first, and say the phrase at the very end.
+- **"Send it" needs a Send key.** It only works in apps where the keyboard shows a Send key instead of `↵` (new line). In WhatsApp, turn on **Settings -> Chats -> Enter is send**.
+- **The phrase isn't in your text either?** Rambler sometimes takes it as a command and leaves it out, so there is nothing left to react to. For searching, turn on **Search automatically** and pick your apps. The search then starts as soon as you finish speaking.
 
 ### Rambler keeps getting the same word or name wrong
 - **Save the right spelling:** open **Voice dictionary & contacts**, tap **+ Add words** and add it. Check that **Use dictionary words** is on.

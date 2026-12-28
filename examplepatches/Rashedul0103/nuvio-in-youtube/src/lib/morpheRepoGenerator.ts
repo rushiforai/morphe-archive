@@ -189,7 +189,15 @@ export function generateMorpheRepoFiles(config: PatchConfig): GeneratedRepoFile[
                 appNode.attributes.setNamedItem(attr)
             }
 
-            fun addActivity(className: String, configChanges: String, theme: String) {
+            fun addActivity(
+                className: String,
+                configChanges: String,
+                theme: String,
+                exported: Boolean = false,
+                excludeFromRecents: Boolean = false,
+                noHistory: Boolean = false,
+                taskAffinity: String? = null
+            ) {
                 val exists = (0 until appNode.childNodes.length).any { idx ->
                     val node = appNode.childNodes.item(idx)
                     node.attributes?.getNamedItem("android:name")?.nodeValue == className
@@ -198,9 +206,12 @@ export function generateMorpheRepoFiles(config: PatchConfig): GeneratedRepoFile[
 
                 val activity = doc.createElement("activity")
                 activity.setAttribute("android:name", className)
-                activity.setAttribute("android:exported", "false")
+                activity.setAttribute("android:exported", if (exported) "true" else "false")
                 activity.setAttribute("android:configChanges", configChanges)
                 activity.setAttribute("android:theme", theme)
+                if (excludeFromRecents) activity.setAttribute("android:excludeFromRecents", "true")
+                if (noHistory) activity.setAttribute("android:noHistory", "true")
+                if (taskAffinity != null) activity.setAttribute("android:taskAffinity", taskAffinity)
                 appNode.appendChild(activity)
             }
 
@@ -213,6 +224,15 @@ export function generateMorpheRepoFiles(config: PatchConfig): GeneratedRepoFile[
                 "${pkg}.extension.stremio.YouTubeStyledPlayerActivity",
                 "orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden",
                 "@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            )
+            addActivity(
+                "${pkg}.extension.stremio.TubeStreamShortcutActivity",
+                "orientation|screenSize|keyboardHidden|uiMode",
+                "@android:style/Theme.Translucent.NoTitleBar",
+                exported = true,
+                excludeFromRecents = true,
+                noHistory = true,
+                taskAffinity = ""
             )
         }`;
 
@@ -469,7 +489,7 @@ ${manifestSnippet}
                 el.textContent = value
                 resources.appendChild(el)
             }
-            addString("tubestream_tab_label", "Stremio")
+            addString("tubestream_tab_label", "TubeStream")
             addString("tubestream_addon_error", "Addon unavailable. YouTube playback is unaffected.")
         }
     }
@@ -477,7 +497,7 @@ ${manifestSnippet}
 
 @Suppress("unused")
 val stremioIntegrationPatch = bytecodePatch(
-    name = "Stremio inside YouTube",
+    name = "TubeStream inside YouTube",
     description = "Update-safe (${sizeEst.formattedTotal}) Stremio addon browser with TubeStream UI, Media3 ExoPlayer, caching, and backup/restore.",
     default = true
 ) {

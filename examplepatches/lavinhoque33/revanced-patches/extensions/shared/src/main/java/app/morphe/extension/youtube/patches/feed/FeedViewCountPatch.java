@@ -24,7 +24,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.icu.text.CompactDecimalFormat;
 import android.text.SpannableString;
-import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,10 +42,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -76,8 +73,8 @@ import app.morphe.extension.youtube.settings.Settings;
 public final class FeedViewCountPatch {
 
     public static final boolean ENABLED = isPatchIncluded() && Settings.FEED_VIEW_COUNT.get();
-    private static final boolean HIDE_SUBTITLE_VIEWS = isPatchIncluded() && Settings.HIDE_FEED_SUBTITLE_VIEWS.get();
-    private static final boolean HIDE_SUBTITLE_AGE = isPatchIncluded() && Settings.HIDE_FEED_SUBTITLE_AGE.get();
+    static final boolean HIDE_SUBTITLE_VIEWS = isPatchIncluded() && Settings.HIDE_FEED_SUBTITLE_VIEWS.get();
+    static final boolean HIDE_SUBTITLE_AGE = isPatchIncluded() && Settings.HIDE_FEED_SUBTITLE_AGE.get();
 
     /**
      * Delimiters of the texts below the title. Older layouts show a dot as text,
@@ -157,7 +154,7 @@ public final class FeedViewCountPatch {
     private static final Set<String> viewWords = new LinkedHashSet<>();
 
     /** Root hosts that show a view count. Used only on the main thread. */
-    private static final Map<ComponentHost, ViewCountBadge> badges = new WeakHashMap<>();
+    private static final Map<ViewGroup, ViewCountBadge> badges = new WeakHashMap<>();
 
     /**
      * Hosts of a video whose view count is not known yet, as the texts below the title are not shown,
@@ -178,96 +175,7 @@ public final class FeedViewCountPatch {
      * so it is copied with the text. Equal by value, so texts with it are still equal
      * to the same texts created again.
      */
-    private static final class ViewCountSpan {
-        final String viewCount;
-        /** Elements of the Litho path of the text, or null if not known yet. */
-        @Nullable
-        final String path;
-        /** If the view count was removed from the text. */
-        final boolean removed;
-
-        ViewCountSpan(String viewCount, @Nullable String path, boolean removed) {
-            this.viewCount = viewCount;
-            this.path = path;
-            this.removed = removed;
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            return obj instanceof ViewCountSpan other && other.viewCount.equals(viewCount)
-                    && Objects.equals(other.path, path) && other.removed == removed;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(viewCount, path, removed);
-        }
-    }
-
-    /**
-     * Litho paths of the texts of the cards that show the badge, such as the videos of the home feed.
-     * Texts of other paths, such as the videos of a playlist, keep their view count.
-     * Used on more than one thread.
-     */
-    private static final Set<String> cardPaths = ConcurrentHashMap.newKeySet();
-    private static final int MAX_CARD_PATHS = 40;
-    private static final int MAX_PATH_LENGTH = 400;
-    private static final String PATH_SEPARATOR = "\n";
-
-    static {
-        if (ENABLED) {
-            loadCardPaths();
-        }
-    }
-
-    private static void loadCardPaths() {
-        try {
-            for (String path : Settings.FEED_VIEW_COUNT_PATHS.get().split(PATH_SEPARATOR)) {
-                if (!path.isEmpty()) {
-                    cardPaths.add(path);
-                }
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "Could not load the card paths", ex);
-            Settings.FEED_VIEW_COUNT_PATHS.resetToDefault();
-        }
-    }
-
-    /**
-     * The badge is shown on a card whose text still shows the view count,
-     * so the view count is removed from the texts of this path from now on.
-     */
-    private static synchronized void addCardPath(String path) {
-        if (cardPaths.size() >= MAX_CARD_PATHS || !cardPaths.add(path)) {
-            return;
-        }
-        Logger.printDebug(() -> "Card text path: " + path);
-        Settings.FEED_VIEW_COUNT_PATHS.save(String.join(PATH_SEPARATOR, cardPaths));
-    }
-
-    /**
-     * @return The element names of the path, such as 'video_lockup_with_attachment.eml',
-     *         without the hashes and the types, which are the same for the same layout.
-     */
-    @Nullable
-    private static String getElementPath(@Nullable CharSequence path) {
-        if (path == null || path.length() == 0) {
-            return null;
-        }
-        StringBuilder elements = new StringBuilder();
-        for (String part : path.toString().split("\\|")) {
-            if (part.indexOf('.') > 0) {
-                if (elements.length() > 0) {
-                    elements.append('|');
-                }
-                elements.append(part);
-            }
-        }
-        if (elements.length() == 0 || elements.length() > MAX_PATH_LENGTH) {
-            return null;
-        }
-        return elements.toString();
-    }
+    private record ViewCountSpan(String viewCount, boolean removed) {}
 
     // region view count text
 
@@ -400,13 +308,9 @@ public final class FeedViewCountPatch {
      */
     private static final class Segment {
         final String text;
-        final int start;
-        final int end;
 
-        Segment(String text, int start, int end) {
+        Segment(String text) {
             this.text = text;
-            this.start = start;
-            this.end = end;
         }
 
         boolean startsWithNumber() {
@@ -421,14 +325,6 @@ public final class FeedViewCountPatch {
             }
             return false;
         }
-    }
-
-    /**
-     * The view count found in the texts below the title.
-     *
-     * @param index Index of the segment of the view count.
-     */
-    private record ViewCountMatch(List<Segment> segments, int index, ParsedViewCount parsed) {
     }
 
     private static List<Segment> splitSegments(String text) {
@@ -454,7 +350,7 @@ public final class FeedViewCountPatch {
             end--;
         }
         if (end > start) {
-            segments.add(new Segment(text.substring(start, end), start, end));
+            segments.add(new Segment(text.substring(start, end)));
         }
     }
 
@@ -462,7 +358,7 @@ public final class FeedViewCountPatch {
      * @return The view count of the texts below the title, or null if not found.
      */
     @Nullable
-    private static ViewCountMatch findViewCount(String text, Locale locale) {
+    private static ParsedViewCount findViewCount(String text, Locale locale) {
         if (text.length() > MAX_SUBTITLE_LENGTH) {
             return null;
         }
@@ -503,70 +399,7 @@ public final class FeedViewCountPatch {
             return null;
         }
         addViewWords(parsed[index].words);
-        return new ViewCountMatch(segments, index, parsed[index]);
-    }
-
-    /**
-     * @return Where the icon right before the view count starts, or -1 if there is none.
-     *         Newer layouts draw icons as spans in place of spaces: the dots between the texts,
-     *         and a play icon before the view count. Older layouts show the dots as text.
-     */
-    private static int findIconBefore(Spanned text, List<Segment> segments, int index) {
-        final int runStart = index == 0 ? 0 : segments.get(index - 1).end;
-        final int runEnd = segments.get(index).start;
-        String run = text.subSequence(runStart, runEnd).toString();
-        if (run.indexOf('\u00B7') >= 0 || run.indexOf('\u2022') >= 0) {
-            return -1;
-        }
-        int iconStart = -1;
-        for (Object span : text.getSpans(runStart, runEnd, Object.class)) {
-            final int spanStart = text.getSpanStart(span);
-            final int spanEnd = text.getSpanEnd(span);
-            // Only spans inside the spaces, not spans of the whole text.
-            if (spanStart >= runStart && spanEnd <= runEnd && spanEnd > spanStart
-                    && spanStart > iconStart) {
-                iconStart = spanStart;
-            }
-        }
-        return iconStart;
-    }
-
-    /**
-     * @return The text without the view count and the delimiter next to it,
-     *         or null if the text has no view count.
-     */
-    @Nullable
-    private static SpannableString removeViewCount(CharSequence text) {
-        ViewCountMatch match = findViewCount(text.toString(), Locale.getDefault());
-        if (match == null) {
-            return null;
-        }
-        List<Segment> segments = match.segments;
-        final int index = match.index;
-        // The view count and the delimiter after it, or before it if it is the last text.
-        Segment segment = segments.get(index);
-        int start;
-        final int end;
-        if (index < segments.size() - 1) {
-            start = segment.start;
-            end = segments.get(index + 1).start;
-        } else {
-            start = segments.get(index - 1).end;
-            end = segment.end;
-        }
-        // Newer layouts show a play icon before the view count, which is removed with it.
-        if (text instanceof Spanned spanned) {
-            final int iconStart = findIconBefore(spanned, segments, index);
-            if (iconStart >= 0) {
-                start = Math.min(start, iconStart);
-            }
-        }
-        SpannableStringBuilder builder = new SpannableStringBuilder(text);
-        for (ViewCountSpan span : builder.getSpans(0, builder.length(), ViewCountSpan.class)) {
-            builder.removeSpan(span);
-        }
-        builder.delete(start, end);
-        return new SpannableString(builder);
+        return parsed[index];
     }
 
     @Nullable
@@ -613,8 +446,8 @@ public final class FeedViewCountPatch {
     }
 
     static SpannableString attachOriginalViewCount(SpannableString text) {
-        ViewCountMatch match = findViewCount(text.toString(), Locale.getDefault());
-        return match == null ? text : withSpan(text, new ViewCountSpan(match.parsed.count, null, false));
+        ParsedViewCount match = findViewCount(text.toString(), Locale.getDefault());
+        return match == null ? text : withSpan(text, new ViewCountSpan(match.count, false));
     }
 
     @Nullable
@@ -627,16 +460,16 @@ public final class FeedViewCountPatch {
      * Injection point.
      * <p>
      * Called when a Litho text is created or reused. Usually called off the main thread.
-     * The view count is removed from the texts of the paths of the cards that show the badge.
+     * Showing a badge does not change which fields are visible below the title.
      */
     public static CharSequence onLithoTextLoaded(@Nullable Object conversionContext, CharSequence text) {
-        if ((!ENABLED && !HIDE_SUBTITLE_VIEWS && !HIDE_SUBTITLE_AGE) || text == null
+        if ((!HIDE_SUBTITLE_VIEWS && !HIDE_SUBTITLE_AGE) || text == null
                 || !(conversionContext instanceof ContextInterface context)) {
             return text;
         }
         try {
             return transformSubtitle(context.patch_getPathBuilder(), text,
-                    ENABLED, HIDE_SUBTITLE_VIEWS, HIDE_SUBTITLE_AGE, cardPaths);
+                    ENABLED, HIDE_SUBTITLE_VIEWS, HIDE_SUBTITLE_AGE);
         } catch (Exception ex) {
             Logger.printException(() -> "onLithoTextLoaded failure", ex);
         }
@@ -644,46 +477,24 @@ public final class FeedViewCountPatch {
     }
 
     static CharSequence transformSubtitle(@Nullable CharSequence rawPath, CharSequence text, boolean badge,
-                                          boolean hideViews, boolean hideAge, Set<String> learnedPaths) {
+                                          boolean hideViews, boolean hideAge) {
+        if (!hideViews && !hideAge) return text;
         ViewCountSpan span = badge ? getViewCountSpan(text) : null;
-        if (span != null && span.removed) {
-            return text;
-        }
-        String path = span == null ? null : getElementPath(rawPath);
-        boolean moveViews = path != null && learnedPaths.contains(path);
+        if (span != null && span.removed) return text;
 
-        if (hideViews || hideAge) {
-            FeedSubtitle.Edit edit = FeedSubtitle.hide(rawPath, text, hideViews || moveViews, hideAge);
-            if (edit != null) {
-                if (!badge) {
-                    return edit.text();
-                }
-                String count = span == null ? shortenViewCount(edit.views()) : span.viewCount;
-                if (count == null) {
-                    return edit.text();
-                }
+        FeedSubtitle.Edit edit = FeedSubtitle.hide(rawPath, text, hideViews, hideAge);
+        if (edit == null) return text;
+        if (!badge) return edit.text();
+        String count = span == null ? shortenViewCount(edit.views()) : span.viewCount;
+        if (count == null) return edit.text();
 
-                // Litho can discard empty text items. Keep the badge span mounted without visible text.
-                SpannableString badgeText = edit.text().length() == 0 ? new SpannableString("\u200b") : edit.text();
-                String badgePath = span == null ? getElementPath(rawPath) : path;
-                return setViewCountSpan(badgeText, new ViewCountSpan(count, badgePath, edit.viewsRemoved()));
-            }
-        }
-
-        if (span == null || path == null) {
-            return text;
-        }
-        if (moveViews) {
-            SpannableString removed = removeViewCount(text);
-            return removed == null ? text
-                    : setViewCountSpan(removed, new ViewCountSpan(span.viewCount, path, true));
-        }
-        // The path is learned only if the existing badge is placed on the card.
-        return path.equals(span.path) ? text : withSpan(text, new ViewCountSpan(span.viewCount, path, false));
+        // Litho can discard empty text items. Keep the badge span mounted without visible text.
+        SpannableString badgeText = edit.text().length() == 0 ? new SpannableString("\u200b") : edit.text();
+        return setViewCountSpan(badgeText, new ViewCountSpan(count, edit.viewsRemoved()));
     }
 
     @Nullable
-    private static String shortenViewCount(@Nullable String label) {
+    static String shortenViewCount(@Nullable String label) {
         if (label == null) {
             return null;
         }
@@ -701,9 +512,6 @@ public final class FeedViewCountPatch {
     private static final class CardInfo {
         @Nullable
         String viewCount;
-        /** Span of the text below the title, if the text was created with it. */
-        @Nullable
-        ViewCountSpan span;
         @Nullable
         Rect duration;
         /** If the card shows a duration or a live badge, which videos do. */
@@ -736,7 +544,7 @@ public final class FeedViewCountPatch {
 
         void addText(CharSequence text, Rect rect) {
             if (viewCount == null) {
-                span = getViewCountSpan(text);
+                ViewCountSpan span = getViewCountSpan(text);
                 if (span != null) {
                     viewCount = span.viewCount;
                 }
@@ -841,9 +649,9 @@ public final class FeedViewCountPatch {
         // The title is the first text, and can have numbers and delimiters too.
         final int first = texts.size() > 1 ? 1 : 0;
         for (int i = texts.size() - 1; i >= first; i--) {
-            ViewCountMatch match = findViewCount(texts.get(i).text, locale);
+            ParsedViewCount match = findViewCount(texts.get(i).text, locale);
             if (match != null) {
-                return match.parsed.count;
+                return match.count;
             }
         }
         return null;
@@ -1015,7 +823,6 @@ public final class FeedViewCountPatch {
             return;
         }
         String viewCount = null;
-        ViewCountSpan span = null;
         Rect duration = null;
         Rect thumbnail = null;
         // Videos of shelves are not known, but the view count is shown by the card itself,
@@ -1030,7 +837,6 @@ public final class FeedViewCountPatch {
             findCardInfo(host, host, info, new Rect());
             if (videoId != null || info.hasDuration) {
                 viewCount = info.viewCount;
-                span = info.span;
                 duration = info.duration;
                 thumbnail = info.thumbnail;
                 if (duration == null && thumbnail == null) {
@@ -1064,31 +870,34 @@ public final class FeedViewCountPatch {
             }
         }
 
+        setViewCountPending(host, viewCount == null && videoId != null && isEnteringFromBottom(host)
+                && !FeedVideoCardsPatch.isInDialog(host));
+        bindBadge(host, viewCount, duration, thumbnail);
+    }
+
+    public static void bindNative(ViewGroup host, @Nullable NativeFeedCard card, @Nullable String count) {
+        if (!ENABLED) return;
+        if (card == null || count == null || FeedVideoCardsPatch.isInDialog(host)) {
+            bindBadge(host, null, null, null);
+            return;
+        }
+        bindBadge(host, count, card.hasTimer() ? card.duration : null, card.thumbnail);
+    }
+
+    static void bindBadge(ViewGroup host, @Nullable String viewCount, @Nullable Rect duration, @Nullable Rect thumbnail) {
         ViewCountBadge badge = badges.get(host);
         if (viewCount == null) {
-            // Litho draws only the part of a card that is shown, so the view count of a card whose texts below
-            // the title are below the bottom of the list is not found until they are shown.
-            // The like count badge, which is placed after this one for the same layout pass, waits for it.
-            setViewCountPending(host, videoId != null && isEnteringFromBottom(host)
-                    && !FeedVideoCardsPatch.isInDialog(host));
             if (badge != null) {
                 badge.detach(host);
                 badges.remove(host);
             }
             return;
         }
-        pendingViewCounts.remove(host);
         if (badge == null) {
             badge = new ViewCountBadge(host);
             badges.put(host, badge);
         }
         badge.bind(host, viewCount, duration, thumbnail);
-
-        if (span != null && !span.removed && span.path != null) {
-            // The badge is shown, but the text below the title still shows the view count,
-            // as its path was not known yet. Texts of this path do not show it from now on.
-            addCardPath(span.path);
-        }
     }
 
     /**
@@ -1181,7 +990,7 @@ public final class FeedViewCountPatch {
                 ? new GlassThumbnailBadgesPatch.Glass() : null;
         private final float density;
         private final float maxTextSize;
-        private final WeakReference<ComponentHost> hostRef;
+        private final WeakReference<ViewGroup> hostRef;
 
         @Nullable
         private String viewCount;
@@ -1194,7 +1003,7 @@ public final class FeedViewCountPatch {
         @Nullable
         private ValueAnimator fadeIn;
 
-        ViewCountBadge(ComponentHost host) {
+        ViewCountBadge(ViewGroup host) {
             hostRef = new WeakReference<>(host);
             density = host.getResources().getDisplayMetrics().density;
             maxTextSize = TEXT_SP * density * host.getResources().getConfiguration().fontScale;
@@ -1220,7 +1029,7 @@ public final class FeedViewCountPatch {
          * @param thumbnail The thumbnail, or null if not found.
          *                  Then a 16:9 thumbnail as wide as the card is used.
          */
-        void bind(ComponentHost host, String newViewCount, @Nullable Rect duration, @Nullable Rect thumbnail) {
+        void bind(ViewGroup host, String newViewCount, @Nullable Rect duration, @Nullable Rect thumbnail) {
             // Fades in when shown, or when the card shows another video.
             // Not when the card is only laid out again.
             final boolean changed = !newViewCount.equals(viewCount);
@@ -1240,7 +1049,10 @@ public final class FeedViewCountPatch {
             if (duration != null) {
                 top = duration.top;
                 bottom = duration.bottom;
-                left = frame.left + Math.max(0, frame.right - duration.right) + px(EXTRA_LEFT_MARGIN_DP);
+                // A neighboring icon can push the timer inward. Do not mirror that icon as empty space.
+                int margin = Math.max(0, frame.right - duration.right);
+                if (margin > duration.height()) margin = px(FALLBACK_MARGIN_DP);
+                left = frame.left + margin + px(EXTRA_LEFT_MARGIN_DP);
             } else {
                 bottom = frame.bottom - px(FALLBACK_MARGIN_DP);
                 top = bottom - px(FALLBACK_HEIGHT_DP);
@@ -1287,7 +1099,7 @@ public final class FeedViewCountPatch {
             }
         }
 
-        void detach(ComponentHost host) {
+        void detach(ViewGroup host) {
             if (glass != null) glass.releaseWindowBlur();
             endFadeIn();
             if (added) {
@@ -1319,7 +1131,12 @@ public final class FeedViewCountPatch {
         public void draw(@NonNull Canvas canvas) {
             if (GlassThumbnailBadgesPatch.isDrawingCopy()) return;
 
-            ComponentHost host = hostRef.get();
+            ViewGroup host = hostRef.get();
+            // The processor can switch models before the next layout pass. Never paint the previous count.
+            if (host instanceof NativeFeedCard.Owner && NativeFeedCard.get(host) == null) {
+                if (glass != null) glass.releaseWindowBlur();
+                return;
+            }
             if (viewCount == null || host == null) {
                 if (glass != null) glass.releaseWindowBlur();
                 if (viewCount == null) return;

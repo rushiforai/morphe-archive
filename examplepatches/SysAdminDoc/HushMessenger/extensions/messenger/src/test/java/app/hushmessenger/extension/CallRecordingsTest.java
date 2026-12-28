@@ -442,6 +442,7 @@ public class CallRecordingsTest {
                 "call_recording_keep_days", "call_recording_keep_picked", CallRecordings.NOTIFY, "call_recording_notify_help",
                 "call_recording_saved_channel", "call_recording_saved_title", "call_recording_share",
                 "call_recording_send", CallRecordings.HIDE_BUTTONS, "call_recording_hide_buttons_help",
+                CallRecordings.FOLD_BUTTONS, "call_recording_fold_buttons_help", "call_recording_folded_open",
                 CallRecordings.VIDEO, "call_recording_video_help", "call_recording_video_on",
                 CallRecordings.SCOPE, "call_recording_scope_tap", "call_recording_scope_all", "call_recording_scope_chosen",
                 "call_recording_scope_help", "call_recording_scope_picked", "call_recording_recent_empty",
@@ -449,7 +450,11 @@ public class CallRecordingsTest {
                 "call_recording_folder_choose", "call_recording_folder_reset", "call_recording_folder_picked",
                 "call_recording_folder_refused", CallRecordings.FORMAT, "call_recording_format_wav",
                 "call_recording_format_ogg", "call_recording_format_help", "call_recording_format_picked",
-                "call_recording_format_unavailable", CallRecordings.TRACKS, "call_recording_tracks_mixed",
+                "call_recording_format_unavailable", "call_recording_format_m4a", CallRecordings.BITRATE,
+                "call_recording_bitrate_auto", "call_recording_bitrate_rate", "call_recording_bitrate_kbps", "call_recording_bitrate_help",
+                "call_recording_bitrate_picked", CallRecordings.VIDEO_QUALITY, "call_recording_video_quality_size",
+                "call_recording_video_quality_help", "call_recording_video_quality_picked", CallRecordings.HEVC,
+                "call_recording_video_hevc_help", CallRecordings.TRACKS, "call_recording_tracks_mixed",
                 "call_recording_tracks_sides", "call_recording_tracks_help", "call_recording_tracks_picked"}) {
             assertNotNull("English " + id, SettingsText.ENGLISH.get(id));
         }
@@ -474,7 +479,7 @@ public class CallRecordingsTest {
     /** A phone with no Opus encoder writes the WAV rather than nothing, whatever the setting says. */
     @Test public void withNoOpusEncoderThePickStillSavesTheWav() {
         Settings.preferences.edit().putString(CallRecordings.FORMAT, CallRecordings.OGG).commit();
-        assertFalse(CallOpus.available());
+        assertFalse(CallEncoder.available());
         assertEquals(VoiceMessages.Format.WAV, CallRecordings.format());
         assertTrue(CallRecording.name(new java.util.Date()).endsWith(".wav"));
     }
@@ -482,7 +487,7 @@ public class CallRecordingsTest {
     @Test public void withAnOpusEncoderThePickNamesTheFileOgg() {
         withAnOpusEncoder();
         Settings.preferences.edit().putString(CallRecordings.FORMAT, CallRecordings.OGG).commit();
-        assertTrue(CallOpus.available());
+        assertTrue(CallEncoder.available());
         assertEquals(VoiceMessages.Format.OGG, CallRecordings.format());
         assertEquals("audio/ogg", CallRecordings.format().mime);
         String saved = CallRecording.name(new java.util.Date(), "Alex Kim");
@@ -576,14 +581,80 @@ public class CallRecordingsTest {
 
     /** Puts an Opus encoder on the phone, which Robolectric's own list has none of. */
     private static void withAnOpusEncoder() {
-        android.media.MediaFormat opus = android.media.MediaFormat.createAudioFormat(CallOpus.MIME, CallMix.RATE, 1);
+        withAnEncoderFor(CallEncoder.Codec.OPUS);
+    }
+
+    private static void withAnEncoderFor(CallEncoder.Codec codec) {
+        android.media.MediaFormat format = android.media.MediaFormat.createAudioFormat(codec.mime, CallMix.RATE, 1);
         org.robolectric.shadows.ShadowMediaCodecList.addCodec(
             org.robolectric.shadows.MediaCodecInfoBuilder.newBuilder()
-                .setName("test.opus.encoder")
+                .setName("test." + codec.label.toLowerCase(java.util.Locale.ROOT) + ".encoder")
                 .setIsEncoder(true)
                 .setCapabilities(org.robolectric.shadows.MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder()
-                    .setMediaFormat(opus).setIsEncoder(true).build())
+                    .setMediaFormat(format).setIsEncoder(true).build())
                 .build());
+    }
+
+    /** M4A is AAC in an MP4 box: the file is named for it, and it goes out as audio/mp4 even once the pick has moved on (#432). */
+    @Test public void anM4aPickNamesTheFileM4aAndItGoesOutAsAudioMp4() {
+        withAnEncoderFor(CallEncoder.Codec.AAC);
+        Settings.preferences.edit().putString(CallRecordings.FORMAT, CallRecordings.M4A).commit();
+        assertEquals(VoiceMessages.Format.M4A, CallRecordings.format());
+        String saved = CallRecording.name(new java.util.Date(), "Alex Kim");
+        assertTrue(saved, saved.startsWith(CallRecordings.PREFIX) && saved.endsWith(".m4a"));
+
+        Settings.preferences.edit().putString(CallRecordings.FORMAT, CallRecordings.WAV).commit();
+        assertEquals(VoiceMessages.Format.M4A, CallRecordings.formatOf(saved));
+        assertEquals("audio/mp4", CallRecordings.mimeOf(saved));
+    }
+
+    /**
+     * The quality picked is each compressed track's bits a second, twice that with a side each, and Automatic keeps each
+     * format's own: Opus 24 kbps a track as before, and M4A 64 (#432).
+     */
+    @Test public void theQualityPickSetsEveryCompressedTracksBitsAndAutomaticKeepsTheOldOnes() {
+        assertEquals(CallRecordings.AUTOMATIC, CallRecordings.bitratePicked());
+        assertEquals(24_000, CallEncoder.bitsPerSecond(CallEncoder.Codec.OPUS, 1));
+        assertEquals(64_000, CallEncoder.bitsPerSecond(CallEncoder.Codec.AAC, 1));
+        assertEquals(32_000, CallRecordings.bitsPerSecond(32_000));
+        Settings.preferences.edit().putString(CallRecordings.BITRATE, "100").commit();
+        assertEquals("A quality nobody could have picked reads as Automatic", CallRecordings.AUTOMATIC, CallRecordings.bitratePicked());
+
+        Settings.preferences.edit().remove(CallRecordings.BITRATE).putBoolean(CallRecording.KEY, true).commit();
+        try (var page = org.robolectric.Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            android.view.View root = page.get().getWindow().getDecorView();
+            android.widget.RadioButton automatic = root.findViewWithTag("call_recording_bitrate_auto");
+            android.widget.RadioButton picked = root.findViewWithTag("call_recording_bitrate_48");
+            assertTrue("Automatic to start with", automatic.isChecked());
+            assertEquals("48 kbps, about 0.4 MB a minute", picked.getText().toString());
+
+            picked.performClick();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertEquals("48", Settings.preferences.getString(CallRecordings.BITRATE, null));
+            assertTrue(picked.isChecked());
+            assertFalse(automatic.isChecked());
+        }
+        assertEquals(96_000, CallEncoder.bitsPerSecond(CallEncoder.Codec.OPUS, 2));
+        assertEquals(48_000, CallEncoder.bitsPerSecond(CallEncoder.Codec.AAC, 1));
+        assertEquals(48_000, CallRecordings.bitsPerSecond(32_000));
+    }
+
+    @Test public void settingsOffersTheScreenVideosQualityAndH265() {
+        Settings.preferences.edit().putBoolean(CallRecording.KEY, true).commit();
+        try (var page = org.robolectric.Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            android.view.View root = page.get().getWindow().getDecorView();
+            android.widget.RadioButton automatic = root.findViewWithTag("call_recording_video_quality_auto");
+            android.widget.RadioButton picked = root.findViewWithTag("call_recording_video_quality_720_30");
+            assertTrue("Automatic to start with", automatic.isChecked());
+            assertEquals("720p, 30 frames a second", picked.getText().toString());
+            assertNotNull(root.findViewWithTag(CallRecordings.HEVC));
+
+            picked.performClick();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertEquals("720_30", Settings.preferences.getString(CallRecordings.VIDEO_QUALITY, null));
+            assertTrue(picked.isChecked());
+            assertFalse(automatic.isChecked());
+        }
     }
 
     @Test public void recordingsGoToThePhonesOwnFolderUntilOneIsPicked() {

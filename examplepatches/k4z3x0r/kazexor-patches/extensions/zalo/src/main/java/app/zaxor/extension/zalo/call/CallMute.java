@@ -30,7 +30,7 @@ public final class CallMute {
     static final long WINDOW_MS = 1500;
 
     public static boolean available() {
-        return route.length == 14 && Wave901.installed("call-automation") && Wave901.installed("call-recording");
+        return (route.length == 14 || route.length == 16) && Wave901.installed("call-automation") && Wave901.installed("call-recording");
     }
 
     public static String account() { return ZaloEnv.currentAccount(Patch.CALL_AUTOMATION); }
@@ -112,7 +112,6 @@ public final class CallMute {
             if (model == null || peer == null) return;
             long pointer = field(peer.getClass(), route[10]).getLong(peer);
             if (pointer <= 0 || field(model.getClass(), route[13]).getBoolean(model)) return;
-            Method submit = method(Class.forName(route[4]), route[5], Runnable.class);
             Runnable guarded = () -> {
                 try {
                     if (!eligible(screen, owner, uid, video, token, start) || model != CallRecorder.callModel()
@@ -121,10 +120,21 @@ public final class CallMute {
                             && peer == CallRecorder.peerHandle())) Hits.callAutomation();
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) { /* Skip stale bindings. */ }
             };
-            submit.invoke(null, guarded);
+            submit(route, guarded);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             // The original call must remain usable if an optional binding is unavailable.
         }
+    }
+
+    /** Routes of 16 fields submit through send(Enum, Runnable, int); 14 through send(Runnable). */
+    static void submit(String[] path, Runnable command) throws ReflectiveOperationException {
+        Class<?> queue = Class.forName(path[4]);
+        if (path.length == 14) {
+            method(queue, path[5], Runnable.class).invoke(null, command);
+            return;
+        }
+        Class<?> type = Class.forName(path[14]);
+        method(queue, path[5], type, Runnable.class, int.class).invoke(null, field(type, path[15]).get(null), command, 0);
     }
 
     static boolean execute(String[] path, Object model, Object peer, long pointer,

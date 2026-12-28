@@ -25,6 +25,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * Each action is known by its name in Messenger's code (REPLY, FORWARD, PIN), read off the action with Enum.name(), and
  * settings show it with the words Messenger puts on it, saved the first time it comes by. Off, Pause and safe mode hand
  * the list back as Messenger made it, and keep the order for later.
+ * <p>
+ * Messenger only makes More when the actions don't all fit the bar, and then More takes at least two of them. Save voice
+ * message and Copy transcript live only in the More sheet, so when they'd show for the held message and everything fits,
+ * the last action goes in again, twice when the bar has room to spare and once when it's exactly full, and the bar is cut
+ * one past the real actions. The sheet takes the copies out as it reads its list, so More opens with only those rows, or
+ * with the one action that didn't fit (#428).
  */
 public final class MessageActions {
     static final String KEY = "message_actions";
@@ -47,6 +53,23 @@ public final class MessageActions {
     private static final Map<Class<?>, Field[]> fields = new ConcurrentHashMap<>();
     /** Titles already saved this run, so a long press writes settings only when something new or renamed comes by. */
     private static final Map<String, String> savedLabels = new ConcurrentHashMap<>();
+    /** The message being held while its menu is made, handed in just before the list. Weak, like the menu. */
+    private static volatile WeakReference<Object> holding;
+    /** The copies the last menu got so Messenger would make More, or null when it got none. */
+    private static volatile Padding padding;
+
+    /** The action copied, the padded list's size, how many the bar holds now, and how many copies the sheet keeps. */
+    private static final class Padding {
+        final WeakReference<Object> copy;
+        final int size, width, keep;
+
+        Padding(Object copy, int size, int width, int keep) {
+            this.copy = new WeakReference<>(copy);
+            this.size = size;
+            this.width = width;
+            this.keep = keep;
+        }
+    }
 
     private static final class Menu {
         final List<WeakReference<Object>> items;
@@ -69,8 +92,85 @@ public final class MessageActions {
 
     static void resetForTests() {
         last = null;
+        holding = null;
+        padding = null;
         fields.clear();
         savedLabels.clear();
+    }
+
+    /** The held message whose menu is being made. The patch hands it in just before the list. */
+    public static void hold(Object held) {
+        holding = held == null ? null : new WeakReference<>(held);
+    }
+
+    /**
+     * The patched menu builder's finished list, before Messenger splits it into the bar and More, with how many actions
+     * fit in the bar. Arranged as below, then padded when the held message's More sheet has rows only Hush adds and the
+     * bar would otherwise leave More out.
+     */
+    public static List<?> arrange(List<?> items, int sent, int max) {
+        return keepMore(arrange(items, sent), max);
+    }
+
+    /**
+     * The list with copies of its last action when the held message's More sheet gets Save voice message or Copy
+     * transcript and every action fits the bar: two copies when the bar has room to spare, so the real ones all stay in
+     * the bar, or one when it's exactly full, which moves the last real one under More.
+     */
+    static List<?> keepMore(List<?> items, int max) {
+        padding = null;
+        WeakReference<Object> held = holding;
+        holding = null;
+        try {
+            if (items == null || items.isEmpty() || max < 2 || items.size() > max || held == null) return items;
+            if (!SaveVoiceMenu.sheetRows(held.get())) return items;
+            int count = items.size();
+            Object last = items.get(count - 1);
+            int copies = count < max ? 2 : 1;
+            List<Object> padded = new ArrayList<>(items);
+            for (int i = 0; i < copies; i++) padded.add(last);
+            padding = new Padding(last, padded.size(), Math.min(count + 1, max), copies == 1 ? 1 : 0);
+            return padded;
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(SaveVoiceMenu.KEY, "Can't keep More for the voice message's rows", error);
+            return items;
+        }
+    }
+
+    /**
+     * How many actions the bar holds, Messenger's own count unless this is the list {@link #keepMore} padded: then one
+     * past its real actions, so Messenger cuts the bar just before the copies and adds More.
+     */
+    public static int width(List<?> items, int max) {
+        Padding padded = padding;
+        if (padded == null || items == null || items.size() != padded.size || items.isEmpty()) return max;
+        Object copy = padded.copy.get();
+        return copy != null && items.get(items.size() - 1) == copy ? padded.width : max;
+    }
+
+    /**
+     * A More sheet's list as it's read, without the copies {@link #keepMore} added. Messenger never puts one action in a
+     * list twice, so only a list holding the copied action twice or more has any to take out.
+     */
+    public static List<?> sheet(List<?> handed) {
+        try {
+            Padding padded = padding;
+            Object copy = padded == null ? null : padded.copy.get();
+            if (copy == null || handed == null) return handed;
+            int copies = 0;
+            for (Object item : handed) if (item == copy) copies++;
+            if (copies < 2) return handed;
+            List<Object> kept = new ArrayList<>(handed.size());
+            int left = padded.keep;
+            for (Object item : handed) {
+                if (item == copy && left-- <= 0) continue;
+                kept.add(item);
+            }
+            return kept;
+        } catch (Throwable error) {
+            Settings.hookFailedPrivately(SaveVoiceMenu.KEY, "Can't take the copies out of the More sheet", error);
+            return handed;
+        }
     }
 
     /**
@@ -79,7 +179,7 @@ public final class MessageActions {
      * the same list when nothing changes, and a new one otherwise, which the patch copies into the kind of list Messenger
      * expects.
      */
-    public static List<?> arrange(List<?> items, int sent) {
+    static List<?> arrange(List<?> items, int sent) {
         try {
             if (items == null || items.isEmpty()) return items;
             if (sent < 0) {
@@ -106,6 +206,7 @@ public final class MessageActions {
      */
     public static List<?> more(List<?> reordered, List<?> handed) {
         try {
+            handed = sheet(handed);
             if (handed == null || handed.isEmpty() || !Settings.enabled(KEY)) return reordered;
             String side = sideOf(handed);
             if (side == null || !customized(side)) return reordered;

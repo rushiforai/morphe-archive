@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import app.template.extension.extension.GmsCoreSupportPatch;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -45,8 +46,9 @@ public final class GrokGoogleSignInActivity extends Activity {
                 .getConstructor(String.class,
                         Class.forName("com.google.android.gms.auth.api.signin.GoogleSignInOptions"))
                 .newInstance(context.getPackageName(), options);
-        return new Intent("app.revanced.android.gms.auth.GOOGLE_SIGN_IN")
-                .setPackage("app.revanced.android.gms")
+        String microgPackage = GmsCoreSupportPatch.getGmsCorePackageName();
+        return new Intent(microgPackage + ".auth.GOOGLE_SIGN_IN")
+                .setPackage(microgPackage)
                 .putExtra("config", (android.os.Parcelable) configuration);
     }
 

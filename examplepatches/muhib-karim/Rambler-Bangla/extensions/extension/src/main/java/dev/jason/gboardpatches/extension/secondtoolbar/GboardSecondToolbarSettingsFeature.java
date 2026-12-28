@@ -46,7 +46,8 @@ public final class GboardSecondToolbarSettingsFeature implements GboardPatchesSe
                         v -> { GboardSecondToolbarSettings.writeToolbarToggleEnabled(context, v); GboardPatchesSettingsContract.refresh(host); })
                         .setRestartRequired(GboardSecondToolbarConfig.PREF_KEY_TOOLBAR_TOGGLE_ENABLED),
                 new GboardPatchesSettingsContract.NavigationRow(text(context, R.string.gboard_patches_second_toolbar_edit_buttons_title),
-                        "", String.valueOf(s.selectedTokens.size()), configEnabled, () -> {
+                        text(context, R.string.gboard_patches_second_toolbar_edit_buttons_summary),
+                        String.valueOf(s.selectedTokens.size()), configEnabled, () -> {
                     if (context instanceof Activity activity) {
                         GboardSecondToolbarEditorDialog.show(activity, s.selectedTokens, s.catalog, updated -> {
                             GboardSecondToolbarSettings.writeSelectedTokens(context, updated); GboardPatchesSettingsContract.refresh(host);

@@ -148,9 +148,16 @@ call_recording_folder_refused	No se pudo usar esa carpeta. Elige una en la que p
 call_recording_format	Guardar las llamadas como
 call_recording_format_wav	WAV, la mejor calidad
 call_recording_format_ogg	OGG Opus, una décima parte del tamaño
-call_recording_format_help	Una hora de llamada ocupa unos 115 MB en WAV y cerca de 10 MB en Opus, y las voces suenan casi igual. El WAV se reproduce en cualquier sitio, mientras que algunos reproductores antiguos no conocen Opus.
+call_recording_format_m4a	M4A (AAC), se reproduce en cualquier sitio
+call_recording_format_help	Una hora de llamada ocupa unos 115 MB en WAV, cerca de 10 MB en Opus y unos 30 MB en M4A, y las voces suenan casi igual. WAV y M4A se reproducen en cualquier sitio, mientras que algunos reproductores antiguos no conocen Opus.
 call_recording_format_picked	Guardar las llamadas como: %1$s
-call_recording_format_unavailable	Este teléfono no tiene codificador de Opus, así que las llamadas se guardan en WAV elijas lo que elijas.
+call_recording_format_unavailable	Este teléfono no tiene codificador de Opus, así que OGG Opus se guarda en WAV.
+call_recording_bitrate	Calidad de Opus y M4A
+call_recording_bitrate_auto	Automática
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s, unos %2$s MB por minuto
+call_recording_bitrate_help	Más alta suena un poco más clara y da archivos más grandes. Las llamadas llegan como voz a 16 kHz, así que más de 64 kbps no añade nada que se oiga. Automática da 24 kbps a Opus y 64 kbps a M4A. Con una pista por lado, cada lado recibe esto. El WAV no se comprime, así que esto no le afecta. Grabar también la pantalla lo usa para el sonido del vídeo, que va a 32 kbps en Automática.
+call_recording_bitrate_picked	Calidad de Opus y M4A: %1$s
 call_recording_tracks	Las dos voces
 call_recording_tracks_mixed	Juntas en una sola pista
 call_recording_tracks_sides	Una cada una, tú a la izquierda
@@ -165,9 +172,18 @@ call_recording_notify	Avisar cuando se guarde una llamada
 call_recording_notify_help	Una notificación en cuanto se escribe la grabación, con el nombre del archivo. Tócala para escucharla, Enviar a un chat para dejarla en un chat tuyo, o Compartir para enviarla a cualquier otro sitio.
 call_recording_hide_buttons	Ocultar Pausar y Detener mientras graba
 call_recording_hide_buttons_help	Pausar y Detener no aparecen en la pantalla de la llamada mientras se graba. Detén la grabación desde su notificación o colgando. Si Messenger no puede mostrar notificaciones, o descartas esa notificación, los botones vuelven.
+call_recording_fold_buttons	Plegar Pausar y Detener
+call_recording_fold_buttons_help	Mientras se graba una llamada, Pausar y Detener se pliegan en un botón pequeño con un punto y el tiempo. Tócalo para ver Pausar y Detener; se vuelven a plegar a los 5 segundos. Si también está activado Ocultar Pausar y Detener mientras graba, manda ese.
+call_recording_folded_open	Grabando, %1$s. Toca para Pausar y Detener
 call_recording_video	Grabar también la pantalla
 call_recording_video_help	Al empezar una grabación, también se pide a Android que grabe la pantalla. Si aceptas, la llamada se guarda como un solo vídeo con el sonido de ambas partes, en Movies/Messenger Calls o en la carpeta que elegiste, en lugar del archivo de sonido. Android lo pregunta cada vez, y desde Android 14 nada puede saltarse esa pregunta. Si dices que no, o si no se puede crear el vídeo, obtienes el archivo de sonido como siempre. Todo lo que aparece en la pantalla queda grabado, también las notificaciones. Una llamada que se graba sola con Messenger en segundo plano solo guarda el sonido.
 call_recording_video_on	Grabando la pantalla
+call_recording_video_quality	Calidad del vídeo de la pantalla
+call_recording_video_quality_size	%1$dp, %2$d fotogramas por segundo
+call_recording_video_quality_help	Para Grabar también la pantalla. Automática deja el lado largo en 1280 y 30 fotogramas por segundo. El tamaño es el lado corto de la pantalla, nunca mayor que la propia pantalla ni que lo que admite el codificador del teléfono. Más píxeles y fotogramas dan archivos más grandes.
+call_recording_video_quality_picked	Vídeo de la pantalla: %1$s
+call_recording_video_hevc	Vídeos de pantalla más pequeños (H.265)
+call_recording_video_hevc_help	Graba la pantalla en H.265, que guarda la misma imagen en un archivo más pequeño. Algunos teléfonos, navegadores y ordenadores antiguos no reproducen H.265. Un teléfono sin codificador de H.265 graba en H.264 como antes.
 call_recording_saved_channel	Grabaciones de llamadas guardadas
 call_recording_saved_title	Grabación de llamada guardada
 call_recording_share	Compartir
@@ -1037,7 +1053,7 @@ mark_read	Marcar como leído
 mark_read_done	Marcado como leído
 mark_read_nothing	No hay nada nuevo que marcar como leído
 save_view_once	Botón Guardar en el contenido de una sola vez
-save_view_once_help	Pone un botón Guardar en las fotos de una sola vez y en Quicksnap mientras Permitir capturas de pantalla está activado. Un toque guarda lo que hay en pantalla en tus imágenes, en Pictures/Messenger, para que no lo pierdas cuando la foto se cierre o la eliminen. En un video guarda el fotograma que estás viendo.
+save_view_once_help	Pone un botón Guardar en las fotos de una sola vez y en Quicksnap mientras Permitir capturas de pantalla está activado. Un toque guarda la foto en sí, sin los botones ni el cuadro de mensaje de Messenger, en tus imágenes, en Pictures/Messenger, para que no la pierdas cuando la foto se cierre o la eliminen. En un video guarda el fotograma que estás viendo.
 save_view_once_button	Guardar
 save_view_once_saved	Guardado en %1$s
 save_view_once_failed	No se pudo guardar.

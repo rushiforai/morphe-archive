@@ -54,6 +54,7 @@ interface YouTubePlayerOverlayProps {
   reuseHostOverlay?: boolean;
   hostPlayerReuse?: boolean;
   doubleTapSeekSec?: 5 | 10 | 15 | 30;
+  defaultAspectMode?: AspectMode;
   autoplayNext?: boolean;
   autoExternalOnError?: boolean;
   demoMode?: boolean;
@@ -63,6 +64,7 @@ interface YouTubePlayerOverlayProps {
   isLandscapeFrame?: boolean;
   onSelectStream?: (stream: ResolvedHttpStream) => void;
   onSelectEpisode?: (episode: PreviewEpisodeOption) => void;
+  onAspectModeChange?: (mode: AspectMode) => void;
   onProgress: (positionSec: number, durationSec: number) => void;
   onEnded: () => void;
   onNextEpisode: () => void;
@@ -122,6 +124,7 @@ export function YouTubePlayerOverlay({
   hasNextEpisode,
   nextEpisodeTitle,
   doubleTapSeekSec = 10,
+  defaultAspectMode = 'fit',
   autoplayNext = true,
   autoExternalOnError = false,
   demoMode = false,
@@ -131,6 +134,7 @@ export function YouTubePlayerOverlay({
   isLandscapeFrame = false,
   onSelectStream,
   onSelectEpisode,
+  onAspectModeChange,
   onProgress,
   onEnded,
   onNextEpisode,
@@ -154,7 +158,7 @@ export function YouTubePlayerOverlay({
   const [duration, setDuration] = useState(demoMode ? DEMO_DURATION_SEC : 0);
   const [showRemaining, setShowRemaining] = useState(true);
   const [speed, setSpeed] = useState(1);
-  const [aspectMode, setAspectMode] = useState<AspectMode>('fit');
+  const [aspectMode, setAspectMode] = useState<AspectMode>(defaultAspectMode);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isLocked, setIsLocked] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -1239,6 +1243,7 @@ export function YouTubePlayerOverlay({
                         key={mode}
                         onClick={() => {
                           setAspectMode(mode);
+                          onAspectModeChange?.(mode);
                           showInfoHud(`Aspect · ${ASPECT_LABELS[mode]}`);
                           setActiveMenu('none');
                         }}

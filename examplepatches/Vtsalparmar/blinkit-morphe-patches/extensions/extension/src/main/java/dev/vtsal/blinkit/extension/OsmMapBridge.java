@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * OSM basemap adapter for the verified Blinkit 18.45.1 map-ready callbacks.
+ * OSM basemap adapter for the verified Blinkit 18.49.1 map-ready callbacks.
  * Stock map remains the source of truth for gestures, projection, selection,
  * native camera callbacks and application data. Never synthesize an address,
  * order position or success callback.
@@ -79,6 +79,12 @@ public final class OsmMapBridge {
             ViewParent parent=v.getParent();v=parent instanceof View?(View)parent:null;
         }
         return null;
+    }
+    private static final int CHAT = 4;
+    public static void attachChat(Object view, Object map) {
+        if(view instanceof FrameLayout && map!=null &&
+                "com.zomato.chatsdk.location.ui.ChatCustomMapView".equals(view.getClass().getName()))
+            schedule(view,map,CHAT,0);
     }
     public static void observeView(Object owner) {
         if(owner==null)return;
@@ -161,7 +167,7 @@ public final class OsmMapBridge {
             if(active==null||active.closed)observeLegacy(owner);
         } catch (Exception ignored) { Log.w(TAG, "Invalid native camera target"); }
     }
-    // Exact parent fragment / binding / model fields from build 280180451.
+    // Exact parent fragment / binding / model fields from build 280180491.
     // Read only the initial coordinate and interaction policy, never address text.
     // A response can replace the Java page model without changing its actual
     // delivery location. Keep the painted camera only when the new page's
@@ -178,7 +184,7 @@ public final class OsmMapBridge {
                 Object binding=field(fragment,"J1");
                 Object owner=field(binding,"d");
                 if(!(owner instanceof View)||!ADDRESS_VIEW.equals(owner.getClass().getName()))return;
-                Object model=call(fragment,"I4");
+                Object model=call(fragment,"W4");
                 if(model==null){return;}
 
                 LegacyState s=legacy(owner);
@@ -229,7 +235,7 @@ public final class OsmMapBridge {
         try{
             Object owner=field(field(fragment,"J1"),"d");
             if(!(owner instanceof FrameLayout)||!ADDRESS_VIEW.equals(owner.getClass().getName()))return;
-            Object model=call(fragment,"I4");
+            Object model=call(fragment,"W4");
             if(model==null)return;
             LegacyState s=legacy(owner);
             s.pageFragment=new WeakReference<>(fragment);
@@ -419,7 +425,7 @@ public final class OsmMapBridge {
         if(s.installedConfig!=null&&s.installedConfig.get()==action&&s.modernListener&&optionalField(owner,"d")!=null)return;
         try{
             if(field(field(fragment,"J1"),"d")!=owner)return;
-            Object model=call(fragment,"I4");
+            Object model=call(fragment,"W4");
             if(s.pageModel==null||s.pageModel.get()!=model||Boolean.TRUE.equals(field(model,"shouldDisableMapInteraction")))return;
             Object marker=field(action,"draggableMarker");
             boolean hasMarker=OsmMapBridge.marker(marker)!=null;
@@ -519,7 +525,7 @@ public final class OsmMapBridge {
         try {
             Object address = optionalField(owner, "Q1");
             if (address == null) return false;
-            double lat = number(call(address, "U")), lon = number(call(address, "Z"));
+            double lat = number(call(address,"V")), lon = number(call(address,"a0"));
             return actual(lat, lon) &&
                 Math.abs(lat-s.chosenLat) <= .0002 &&
                 Math.abs(OsmGeometry.wrapLongitude(lon-s.chosenLon)) <= .0002;
@@ -574,7 +580,7 @@ public final class OsmMapBridge {
                     kind == 0 ? optionalField(owner,"e") : kind==1?optionalField(owner,"b1"):null;
                 if(kind==3)try{current=call(owner,"getGoogleMapForProjection");}catch(Exception ignored){}
                 if(current==null && kind!=2)current=map;
-                Object container = kind == 1 ? ((Fragment) owner).getView() :
+                Object container = kind == CHAT ? owner : kind == 1 ? ((Fragment) owner).getView() :
                     kind==3&&owner instanceof View?findMapView((View)owner):optionalField(owner, kind == 2 ? "b2" : "d");
                 // A locked review is a separate preview, not a GoogleMap overlay.
                 // AddressMapView is a verified FrameLayout with the whole map area.
@@ -595,7 +601,7 @@ public final class OsmMapBridge {
                     return;
                 }
                 FrameLayout frame = (FrameLayout) container;
-                if (kind != 1 && !MAP_VIEW.equals(frame.getClass().getName()) &&
+                if (kind != CHAT && kind != 1 && !MAP_VIEW.equals(frame.getClass().getName()) &&
                     !(kind==3 && frame==owner && parentSurface(legacy(owner)))) return;
                 // Attach above the Google MapView, inside the dedicated map slot only.
                 if(kind==2&&frame.getParent() instanceof FrameLayout){
@@ -859,7 +865,7 @@ public final class OsmMapBridge {
             directEditor=type==3 && f==o && directEditor(legacy(o));
             getCamera = map==null?null:map.getClass().getMethod("h");
             getProjection = map==null?null:map.getClass().getMethod("i");
-            legacyState = type >= 2 ? legacy(o) : null;
+            legacyState = (type==2 || type==3) ? legacy(o) : null;
             if (legacyState != null) {legacyState.session = new WeakReference<>(this);legacyState.boundView=new WeakReference<>(type==2?optionalField(o,"b2"):f);}
             web = new PassiveWebView(frame, this);
             status = new TextView(frame.getContext());
@@ -1020,7 +1026,7 @@ public final class OsmMapBridge {
             if (Math.abs(tilt) > 1 || !Double.isFinite(bearing) || !Double.isFinite(zoom)
                     || zoom < 2 || zoom > 24 || (lat == 0 && lon == 0)) return null;
             Object projection = getProjection.invoke(map);
-            Method screen = projection.getClass().getMethod("J", ll.getClass());
+            Method screen = projection.getClass().getMethod("e0", ll.getClass());
             Point center = (Point)screen.invoke(projection, ll);
             // Calibrate the MapLibre 512px world scale to Google's actual projection
             // rather than assuming a particular density or Google zoom offset.
@@ -1133,7 +1139,7 @@ public final class OsmMapBridge {
             try {
                 if(kind==3&&directEditor&&manualPicker(s)&&idle&&sendSelectedPin(s))return;
                 if(kind==3&&(directPreview||readOnly(s)||(!directEditor&&map==null)||!s.modernListener))return;
-                Class<?> callback = Class.forName(kind==3?"com.blinkit.commons.ui.ui.customviews.e":"com.blinkit.consumerapp.ui.screens.address.map.g", false, owner.getClass().getClassLoader());
+                Class<?> callback = Class.forName(kind==3?"com.blinkit.commons.ui.ui.customviews.e":"com.blinkit.consumerapp.ui.screens.address.map.f", false, owner.getClass().getClassLoader());
                 java.lang.reflect.Constructor<?> constructor=callback.getDeclaredConstructor(owner.getClass());
                 constructor.setAccessible(true);
                 Object listener = constructor.newInstance(owner);
@@ -1149,7 +1155,7 @@ public final class OsmMapBridge {
                             initial.setAccessible(true);
                             initial.setBoolean(owner,false);
                         }
-                        try { Method idleMethod=callback.getDeclaredMethod("d");idleMethod.setAccessible(true);idleMethod.invoke(listener); }
+                        try { Method idleMethod=callback.getDeclaredMethod("f");idleMethod.setAccessible(true);idleMethod.invoke(listener); }
                         finally { if(initial!=null)initial.setBoolean(owner,true); }
                     }
                     finally { s.dispatching = false; }
@@ -1169,11 +1175,11 @@ public final class OsmMapBridge {
             try{
 
                 if(fragment==null||field(field(fragment,"J1"),"d")!=owner)return false;
-                Object model=call(fragment,"I4");
+                Object model=call(fragment,"W4");
                 if(s.pageModel.get()!=model||Boolean.TRUE.equals(field(model,"shouldDisableMapInteraction"))||call(model,"n")==null)return false;
 
-                Method make=fragment.getClass().getDeclaredMethod("D4",Double.class,Double.class,Float.class);
-                Method send=fragment.getClass().getDeclaredMethod("F4",java.util.List.class);
+                Method make=fragment.getClass().getDeclaredMethod("S4",Double.class,Double.class,Float.class);
+                Method send=fragment.getClass().getDeclaredMethod("T4",java.util.List.class);
                 make.setAccessible(true);send.setAccessible(true);
                 Object change=make.invoke(fragment,s.chosenLat,s.chosenLon,(float)s.chosenZoom);
                 if(change==null)return false;
@@ -1250,7 +1256,7 @@ public final class OsmMapBridge {
                 Object cam = getCamera.invoke(map);
                 Object ll = field(cam, "a");
                 Object projection = getProjection.invoke(map);
-                Point p = (Point)projection.getClass().getMethod("J", ll.getClass()).invoke(projection, ll);
+                Point p = (Point)projection.getClass().getMethod("e0", ll.getClass()).invoke(projection, ll);
                 double x = (double)p.x / frame.getWidth(), y = (double)p.y / frame.getHeight();
                 if (x >= .05 && x <= .95 && y >= .05 && y <= .95) { pinX=x; pinY=y; }
             } catch (Exception ignored) {}
@@ -1264,7 +1270,7 @@ public final class OsmMapBridge {
             try {
                 Object address = optionalField(owner, "Q1");
                 double lat=Double.NaN,lon=Double.NaN;
-                if(address!=null){lat=number(call(address,"U"));lon=number(call(address,"Z"));}
+                if(address!=null){lat=number(call(address,"V"));lon=number(call(address,"a0"));}
                 if(!actual(lat,lon)){
                     JSONArray p=coordinate(optionalField(owner,"V1"));
                     if(p==null)return;
@@ -1533,7 +1539,7 @@ public final class OsmMapBridge {
             if(visible && frame.isShown())updateShimmer(true);else restoreShimmer();
             // Keep the basemap above any native renderer child added after attach.
             // Only reorder children INSIDE the map container, never app controls.
-            if(visible && (kind==2||directPreview||directEditor||MAP_VIEW.equals(frame.getClass().getName())) && frame.isShown() && frame.getChildCount()>0){
+            if(visible && (kind==CHAT||kind==2||directPreview||directEditor||MAP_VIEW.equals(frame.getClass().getName())) && frame.isShown() && frame.getChildCount()>0){
                 View top=frame.getChildAt(frame.getChildCount()-1);
                 if(top!=web&&top!=status){web.bringToFront();status.bringToFront();}
             }

@@ -1,18 +1,17 @@
 name: Sort Uploads
 
 # Trabaja directo sobre la rama en la que se suben los archivos (en este proyecto, main). No abre pull requests.
-# Corre solo cuando se suben archivos a "Drop-Files" en main. También se puede lanzar a mano (Actions > Sort Uploads > Run workflow).
+# Corre solo cuando se suben archivos a "0-sort-uploads" en main. También se puede lanzar a mano (Actions > Sort Uploads > Run workflow).
 # Cuando termina de colocar los archivos sin problemas, lanza solo el workflow Release.
-# Si hay un ZIP en "Drop-Files", lo abre, lo borra y coloca su contenido PISANDO lo que ya existe:
-#    - los archivos sueltos del ZIP (sin carpeta) se ordenan como siempre: por ROUTES.txt o por nombre.
-#    - los archivos que vienen con carpeta se copian a esa ruta.
-#    - se salta .github/workflows, que GitHub no deja tocar a un robot.
-# Si hay un "Drop-Files/DELETE.txt" (una ruta por línea), borra esos archivos del repositorio.
+# Si hay un ZIP en "0-sort-uploads", lo abre y copia su contenido al repositorio: los archivos nuevos se colocan
+#    y los que ya existen se PISAN con la versión del ZIP (se salta .github/workflows, que GitHub no deja tocar a un robot).
+#    Dentro del ZIP puede ir un ROUTES.txt (Nombre.ext = ruta/completa/Nombre.ext) y un DELETE.txt.
+# Si hay un "0-sort-uploads/DELETE.txt" (una ruta por línea), borra esos archivos del repositorio.
 on:
   push:
     branches: [main]
     paths:
-      - 'Drop-Files/**'
+      - '0-sort-uploads/**'
   workflow_dispatch:
 
 permissions:
@@ -43,61 +42,18 @@ jobs:
           RAMA: ${{ steps.rama.outputs.nombre }}
         run: |
           set -u
-          INBOX=Drop-Files
+          INBOX=0-sort-uploads
           ROUTES="$INBOX/ROUTES.txt"
           DELETE="$INBOX/DELETE.txt"
           movidos=0
           borrados=0
           pendientes=0
+          listas=0
           hubo_zip=0
           : > /tmp/informe.md
 
-          # Abrir los ZIP: lo que viene suelto (sin carpeta) pasa a Drop-Files para ordenarlo abajo;
-          # lo que viene con carpeta se copia a su ruta. Siempre pisa lo que ya existe. Luego se borra el ZIP.
-          for z in "$INBOX"/*.zip; do
-            [ -f "$z" ] || continue
-            zname=$(basename "$z")
-            rm -rf /tmp/zipx && mkdir /tmp/zipx
-            if ! unzip -q -o "$z" -d /tmp/zipx; then
-              echo "- \`$zname\`: no se pudo abrir el ZIP." >> /tmp/informe.md
-              pendientes=1; continue
-            fi
-            rm -rf /tmp/zipx/__MACOSX
-            find /tmp/zipx -name '.DS_Store' -delete
-            raiz=/tmp/zipx
-            n_dirs=$(find /tmp/zipx -mindepth 1 -maxdepth 1 -type d | wc -l)
-            n_files=$(find /tmp/zipx -mindepth 1 -maxdepth 1 -type f | wc -l)
-            if [ "$n_dirs" -eq 1 ] && [ "$n_files" -eq 0 ]; then
-              unica=$(find /tmp/zipx -mindepth 1 -maxdepth 1 -type d)
-              # Solo se quita la carpeta envoltorio si no es una carpeta del proyecto (ej. "patches")
-              if [ ! -e "$(basename "$unica")" ]; then
-                raiz="$unica"
-              fi
-            fi
-            sueltos=0
-            conruta=0
-            while IFS= read -r -d '' rel; do
-              rel=${rel#./}
-              case "$rel" in "$INBOX"/*|.git/*|.github/workflows/*|/*|*..*) continue;; esac
-              case "$rel" in
-                */*)
-                  mkdir -p "$(dirname "$rel")"
-                  cp -p "$raiz/$rel" "$rel"
-                  conruta=$((conruta+1));;
-                *)
-                  cp -p "$raiz/$rel" "$INBOX/$rel"
-                  sueltos=$((sueltos+1));;
-              esac
-            done < <(cd "$raiz" && find . -type f -print0)
-            rm -f "$z"
-            hubo_zip=1
-            movidos=$((movidos+conruta))
-            echo "- ZIP \`$zname\`: abierto y borrado. $sueltos archivos sueltos para ordenar y $conruta copiados a su carpeta. \`.github/workflows\` se omite: súbelo a mano." >> /tmp/informe.md
-          done
-          [ -f gradlew ] && chmod +x gradlew
-
-          # Borrar los archivos listados en DELETE.txt (una ruta por línea; # = comentario)
-          if [ -f "$DELETE" ]; then
+          # Borra los archivos listados en un DELETE.txt (una ruta por línea; # = comentario)
+          borrar_lista() {
             while IFS= read -r linea || [ -n "$linea" ]; do
               ruta=$(printf '%s' "$linea" | tr -d '\r' | sed 's/^[ \t]*//; s/[ \t]*$//')
               case "$ruta" in ""|"#"*) continue;; esac
@@ -113,7 +69,83 @@ jobs:
                 echo "- borrar \`$ruta\`: no existe o no es un archivo." >> /tmp/informe.md
                 pendientes=1
               fi
-            done < "$DELETE"
+            done < "$1"
+          }
+
+          # Abrir los ZIP: cada archivo nuevo se coloca y cada archivo que ya existe se PISA con la versión
+          # del ZIP (si es igual no se toca). El ZIP puede traer carpetas completas (app/src/...) o archivos
+          # sueltos; los sueltos se ubican por su nombre o con el ROUTES.txt del ZIP. Un DELETE.txt dentro
+          # del ZIP borra los archivos que lista.
+          for z in "$INBOX"/*.zip; do
+            [ -f "$z" ] || continue
+            zname=$(basename "$z")
+            rm -rf /tmp/zipx && mkdir /tmp/zipx
+            if ! unzip -q -o "$z" -d /tmp/zipx; then
+              echo "- \`$zname\`: no se pudo abrir el ZIP." >> /tmp/informe.md
+              pendientes=1; continue
+            fi
+            rm -rf /tmp/zipx/__MACOSX
+            find /tmp/zipx -name '.DS_Store' -delete
+            raiz=/tmp/zipx
+            n_dirs=$(find /tmp/zipx -mindepth 1 -maxdepth 1 -type d | wc -l)
+            n_files=$(find /tmp/zipx -mindepth 1 -maxdepth 1 -type f | wc -l)
+            if [ "$n_dirs" -eq 1 ] && [ "$n_files" -eq 0 ]; then
+              unica=$(find /tmp/zipx -mindepth 1 -maxdepth 1 -type d)
+              # Una carpeta que ya existe en el repo (ej. "app") es parte del proyecto, no un envoltorio
+              if [ ! -e "$(basename "$unica")" ]; then raiz="$unica"; fi
+            fi
+            zroutes="$raiz/ROUTES.txt"
+            colocados=0
+            while IFS= read -r -d '' rel; do
+              rel=${rel#./}
+              case "$rel" in ROUTES.txt|DELETE.txt|NOTICE|LICENSE|*.keystore|*.jks|"$INBOX"/*|.git/*|.github/*) continue;; esac
+              dest=""
+              case "$rel" in
+                */*) dest="$rel" ;;
+                *)
+                  if [ -f "$zroutes" ]; then
+                    dest=$(awk -F'=' -v n="$rel" '{k=$1; gsub(/^[ \t]+|[ \t\r]+$/,"",k); if(k==n){sub(/^[^=]*=[ \t]*/,""); gsub(/[ \t\r]+$/,""); print; exit}}' "$zroutes")
+                  fi
+                  # Un archivo suelto que ya existe en la raíz del repo (build.gradle.kts, AGENTS.md...) es ese
+                  if [ -z "$dest" ] && [ -f "$rel" ]; then dest="$rel"; fi
+                  if [ -z "$dest" ]; then
+                    matches=$(find . -type f -name "$rel" -not -path './.git/*' -not -path "./$INBOX/*" -not -path '*/build/*')
+                    count=$(printf '%s' "$matches" | grep -c . || true)
+                    if [ "$count" -eq 1 ]; then
+                      dest="${matches#./}"
+                    elif [ "$count" -eq 0 ]; then
+                      echo "- \`$rel\` (en \`$zname\`): no existe en el repositorio. Pon su ruta en el \`ROUTES.txt\` del ZIP: \`$rel = ruta/completa/$rel\`" >> /tmp/informe.md
+                      pendientes=1; continue
+                    else
+                      echo "- \`$rel\` (en \`$zname\`): hay $count archivos con ese nombre. Pon su ruta en el \`ROUTES.txt\` del ZIP. Opciones:" >> /tmp/informe.md
+                      printf '%s\n' "$matches" | sed 's/^\.\//    - `/; s/$/`/' >> /tmp/informe.md
+                      pendientes=1; continue
+                    fi
+                  fi
+                  ;;
+              esac
+              case "$dest" in /*|*..*|.git/*|.github/*|"$INBOX"/*|*.keystore|*.jks)
+                echo "- \`$rel\` (en \`$zname\`): ruta no permitida (\`$dest\`)." >> /tmp/informe.md
+                pendientes=1; continue;;
+              esac
+              if [ -e "$dest" ] && cmp -s "$raiz/$rel" "$dest"; then continue; fi
+              if [ -e "$dest" ]; then estado="actualizado"; else estado="nuevo"; fi
+              mkdir -p "$(dirname "$dest")"
+              cp -p "$raiz/$rel" "$dest"
+              colocados=$((colocados+1))
+              echo "- \`$dest\` ($estado)" >> /tmp/informe.md
+            done < <(cd "$raiz" && find . -type f -print0)
+            [ -f "$raiz/DELETE.txt" ] && borrar_lista "$raiz/DELETE.txt"
+            rm -f "$z"
+            hubo_zip=1
+            movidos=$((movidos+colocados))
+            echo "- ZIP \`$zname\`: $colocados archivos colocados o actualizados. \`.github/workflows\` se omite: súbelo a mano." >> /tmp/informe.md
+          done
+          [ -f gradlew ] && chmod +x gradlew
+
+          # Borrar los archivos listados en 0-sort-uploads/DELETE.txt
+          if [ -f "$DELETE" ]; then
+            borrar_lista "$DELETE"
             rm -f "$DELETE"
           fi
 
@@ -121,6 +153,12 @@ jobs:
             [ -f "$f" ] || continue
             name=$(basename "$f")
             case "$name" in PLACEHOLDER.md|ROUTES.txt|DELETE.txt|*.zip) continue;; esac
+            # Las listas de trabajo (gracie-APP-vNN-lista-xxx.md) no son parte del proyecto: se borran
+            case "$name" in gracie-*-lista-*.md)
+              git rm -q -f -- "$f" 2>/dev/null || rm -f -- "$f"
+              echo "- \`$name\`: lista borrada (no se coloca en el proyecto)." >> /tmp/informe.md
+              listas=$((listas+1)); continue;;
+            esac
 
             dest=""
             # 1) Ruta indicada a mano en ROUTES.txt (formato: Nombre.kt = ruta/completa/Nombre.kt)
@@ -134,10 +172,10 @@ jobs:
               if [ "$count" -eq 1 ]; then
                 dest="${matches#./}"
               elif [ "$count" -eq 0 ]; then
-                echo "- \`$name\`: no existe en el repositorio. Añade una línea a \`Drop-Files/ROUTES.txt\`: \`$name = ruta/completa/$name\`" >> /tmp/informe.md
+                echo "- \`$name\`: no existe en el repositorio. Añade una línea a \`0-sort-uploads/ROUTES.txt\`: \`$name = ruta/completa/$name\`" >> /tmp/informe.md
                 pendientes=1; continue
               else
-                echo "- \`$name\`: hay $count archivos con ese nombre y no sé cuál es. Añade su ruta a \`Drop-Files/ROUTES.txt\`. Opciones:" >> /tmp/informe.md
+                echo "- \`$name\`: hay $count archivos con ese nombre y no sé cuál es. Añade su ruta a \`0-sort-uploads/ROUTES.txt\`. Opciones:" >> /tmp/informe.md
                 printf '%s\n' "$matches" | sed 's/^\.\//    - `/; s/$/`/' >> /tmp/informe.md
                 pendientes=1; continue
               fi
@@ -158,23 +196,25 @@ jobs:
           # Si no queda nada pendiente, borrar también ROUTES.txt
           if [ "$pendientes" -eq 0 ] && [ -f "$ROUTES" ]; then rm "$ROUTES"; fi
 
-          # Se sube todo lo que haya cambiado (incluido el ZIP borrado), aunque no se haya movido nada.
-          git add -A
-          if ! git diff --cached --quiet; then
+          # También se guarda cuando solo se quitó el ZIP ya procesado, para que no se quede en 0-sort-uploads
+          if [ $((movidos+borrados+listas)) -gt 0 ] || [ "$hubo_zip" -eq 1 ]; then
             # chore = no crea versión (carga de plantilla). fix = crea una pre-versión al compilar.
             if [ "$hubo_zip" -eq 1 ]; then
               MSG="chore: cargar archivos del ZIP subido"
+            elif [ $((movidos+borrados)) -eq 0 ]; then
+              MSG="chore: borrar lista subida"
             else
               MSG="fix: colocar archivos subidos y borrar los indicados"
             fi
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
             git commit -m "$MSG"
             git pull --rebase --autostash origin "$RAMA"
             git push origin "HEAD:refs/heads/$RAMA"
           fi
 
-          [ -s /tmp/informe.md ] || echo "- No había archivos nuevos en Drop-Files." >> /tmp/informe.md
+          [ -s /tmp/informe.md ] || echo "- No había archivos nuevos en 0-sort-uploads." >> /tmp/informe.md
           {
             echo "## Archivos subidos"
             cat /tmp/informe.md

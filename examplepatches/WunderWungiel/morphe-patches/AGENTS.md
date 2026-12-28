@@ -19,6 +19,7 @@ These apply to every change, also to docs, tests, scripts and the build.
 - Read the matching skill first, and the closest existing code of the same kind. Copy its structure, names, user-facing wording, tests and analysis sections.
 - A new app or patch is only done with everything the existing ones have: the build check, tests, the analysis and the entries in the app lists.
 - If existing code disagrees with these guidelines or with itself, follow the guidelines and tell the user. Do not add another variant.
+- `ConventionsTest` checks the rules that can be read from the sources. If it fails, fix the code, not the test. A new entry in its reflection list needs a reason, which you tell the user.
 - Before finishing, compare the diff with "Coding style" and with a similar earlier change in `git log`. Report what was left out and why.
 
 ## Repository layout

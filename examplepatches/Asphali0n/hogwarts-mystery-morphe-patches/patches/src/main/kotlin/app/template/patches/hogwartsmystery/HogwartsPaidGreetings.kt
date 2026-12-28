@@ -2,59 +2,83 @@ package app.template.patches.hogwartsmystery
 
 import app.morphe.patcher.patch.ResourcePatchContext
 
-// Full first campaign ID followed by the eight alternate bytes of the second.
-// bundle10fq_v3_RegularModal and bundle5ah_v69_RegularModal
-private const val STARTER_OFFER_IDS = "62756e646c65313066715f76335f526567756c61724d6f64616c3561685f7636395f"
-
 internal fun ResourcePatchContext.hidePotterPaidGreetings() {
     // Hogwarts Mystery 7.4.2 (7040200).
-    // The first edit bypasses the void queuePurchasableGreetingModal wrapper.
-    // The second redirects only tryToDisplay's automatic featured call (the fifth of its five
-    // showFeaturedModal calls, unchanged from 7.3.4; the GreetingType values shifted by one).
-    // Its trampoline matches the exact 26-byte libc++ string, returns false on a match and
-    // otherwise tail-calls the original PLT entry with the original arguments.
-    //
-    // ARM64: same three padding caves as 7.3.4 (after CRYPTO_memcmp and inside the
-    // sha256_block_data_order alignment), so the intra-trampoline branches are unchanged.
-    // The IDs move to the zero padding between .eh_frame and .text.
-    //
-    // x86-64: 7.4.2 has no single cave large enough, so the same instruction sequence is laid
-    // out across ten consecutive 15-byte int3 pads after the cocos2d::PUAffector stubs
-    // (0x0454c831-0x0454c8de), linked by short jumps. The IDs use the zero padding between
-    // .gcc_except_table and .rodata.
+    // Compiled from native/hide_offers.c, placed over BundleModalManager::evaluateStartupModals, which now returns at once.
+    // The first five edits redirect the FeaturedModalConfig::canShowModal calls that pick a modal to open without a tap:
+    // GreetingManager::showFeaturedModal, tryToDisplay, FeaturedModalManager::evaluateModals, getAutoexecModals and
+    // runAutoexecModals. The next three make BundleModalManager::onUpdateProgress, queuePurchasableGreetingModal and
+    // queueTargetedOffer return at once.
     editPotterLibraries(
         arm64 = listOf(
+            PotterEdit(0x02d011e8, "629c6b94", "3af2e297"),
+            PotterEdit(0x02d05ab8, "2e8a6b94", "06e0e297"),
+            PotterEdit(0x03e49ae8, "227a2694", "facf9d97"),
+            PotterEdit(0x03e4a1f0, "60782694", "38ce9d97"),
+            PotterEdit(0x03e4aa28, "52762694", "2acc9d97"),
+            PotterEdit(0x025bd790, "ffc301d1", "c0035fd6"),
             PotterEdit(0x02cff728, "e20301aa", "c0035fd6"),
-            PotterEdit(0x02d06210, "44886b94", "9f8f6794"),
+            PotterEdit(0x02cff734, "e20301aa", "c0035fd6"),
             PotterEdit(
-                0x046ea08c,
-                "1f2003d5".repeat(13),
-                "29004039298d073629a840a93f6900f1c18cff548be1feb06b4124914c6140f86d6140f8" +
-                    "6ea141f89f010deb84114efa56000014",
+                0x025bdac0,
+                "ff0302d1fd7b03a9fa6704a9f85f05a9f65706a9f44f07a9fdc3009157d03bd5f30300aae81640f9" +
+                "a8831ff8e823009188098894e00740f9800e00b4080040f9088940f900013fd6000e0036e00740f9" +
+                "00278894a00d00378e32889408004039080d0036e00740f94100805289388894c00c0036330e8894" +
+                "16a040a9080116ebc002005408fd44933424019035240190949e45f9b53e43f91f0500f118859f9a" +
+                "04000014180700f1d642009160010054c00240f980ffffb4e10314aae20315aae3031faafb018894" +
+                "e0feffb4f40300aa94178894800c0036786641a91f0319eb400900547a2201911499ffb094ce1a91" +
+                "06000014e00315aa3aff8794182300911f0319eb20080054150340f9a0c20b912803889460030036" +
+                "a0c20091ed0e889400030036010340f9a1031ff860020191a34300d1a44700d1e20314aa59388894" +
+                "080340f9094040b9f50300aa081943b93f01086b4afdff54e0031faa6d0d8894010340f9a81e40f9" +
+                "f60300aa298841f9080008cb1f0109eb2dfcff543d000014010340f9600201914a388894f50300aa" +
+                "5f0300eb40fbff54a90640f9a90000b4e80309aa2901",
+                "c0035fd61f2003d51f2003d51f2003d5fe0f1df8f44f02a9f30300aa1f2003d5c10b007000200091" +
+                "f65701a922000094e00200351f2003d5010b007060e201911d000094400200356802483988000037" +
+                "08fd41d3c80100b503000014680641f9680100b5745a46a91f2003d5d50900509f0216eb60010054" +
+                "e00314aae10315aa0d0000949462009140ffff34f44f42a9e0031f2af65741a9fe0743f8c0035fd6" +
+                "e00313aaf44f42a9f65741a9fe0743f8d7e9641409004039a900003708040091a9000036090440f9" +
+                "04000014080840f9a9ff073729fd41d31f2003d54a0400105f0101eba2030054eb031faa4d696b38" +
+                "ec030baa6b050091adffff35ed031faaee0308aa6f010d8bef0500d1ff0109eb0c020054ef031faa" +
+                "9f010febe0010054d0696f3851696f3810021b321f02116b61000054ef050091f8ffff179f010feb" +
+                "ad050091ce050091e1fdff54030000144a010b8be3ffff175f0101ebe0279f1ac0035fd662756e64" +
+                "6c6500696170006f666665720073616c650070757263686173007375627363726900646973636f75" +
+                "6e74007072656d69756d0073746f72650073686f7000",
             ),
-            PotterEdit(
-                0x046ea214,
-                "1f2003d5".repeat(11),
-                "0181ff544c0140f96d0140f98c010dca9fbd40f24cd140f86dd140f880014dfa4c2141f8" +
-                    "6d2141f8fafbff17",
-            ),
-            PotterEdit(0x046e9224, "00".repeat(20), "80014dfa61000054e0031f2ac0035fd63bfc0314"),
-            PotterEdit(0x0231b910, "00".repeat(34), STARTER_OFFER_IDS),
         ),
         x64 = listOf(
-            PotterEdit(0x02c6f6d0, "4889f2", "c36690"),
-            PotterEdit(0x02c76b7d, "e8ce59ca01", "e8af5c8d01"),
-            PotterEdit(0x0454c831, "cc".repeat(11), "f606010f8416fd3c00eb05"),
-            PotterEdit(0x0454c841, "cc".repeat(13), "48837e081a0f8504fd3c00eb03"),
-            PotterEdit(0x0454c851, "cc".repeat(13), "4c8b4e104c8d153c2125fdeb03"),
-            PotterEdit(0x0454c861, "cc".repeat(10), "498b4106493b4206eb06"),
-            PotterEdit(0x0454c871, "cc".repeat(12), "0f8410000000493b421aeb04"),
-            PotterEdit(0x0454c881, "cc".repeat(14), "0f85c9fc3c00498b01493302eb02"),
-            PotterEdit(0x0454c891, "cc".repeat(12), "48c1e0100f85b5fc3c00eb04"),
-            PotterEdit(0x0454c8a1, "cc".repeat(10), "498b410d493b420deb06"),
-            PotterEdit(0x0454c8b1, "cc".repeat(12), "0f8599fc3c00498b4112eb14"),
-            PotterEdit(0x0454c8d1, "cc".repeat(13), "493b42120f8575fc3c0031c0c3"),
-            PotterEdit(0x0179e998, "00".repeat(34), STARTER_OFFER_IDS),
+            PotterEdit(0x02c710c8, "e8d3b4ca01", "e883bd82ff"),
+            PotterEdit(0x02c7641b, "e88061ca01", "e8306a82ff"),
+            PotterEdit(0x03eb8653, "e8483fa600", "e8f8475efe"),
+            PotterEdit(0x03eb8d79, "e82238a600", "e8d2405efe"),
+            PotterEdit(0x03eb9557, "e84430a600", "e8f4385efe"),
+            PotterEdit(0x0249cab0, "55", "c3"),
+            PotterEdit(0x02c6f6d0, "48", "c3"),
+            PotterEdit(0x02c6f6e0, "48", "c3"),
+            PotterEdit(
+                0x0249ce40,
+                "554889e54157415641554154534883ec384889fb64488b042528000000488945d0488d7db0e86675" +
+                "4502488b7db04885ff0f84ea010000488b07ff901001000084c00f84d9010000488b7db0e85feb45" +
+                "0284c00f85c8010000e8721946028038000f84b6010000488b7db0be02000000e84b31460284c00f" +
+                "84a4010000e81e8845024c8b60084c8b68104d29e5745849c1fd044983fd014983d5004c8b357690" +
+                "6d024c8b3daf8b6d02eb0e0f1f4400004983c41049ffcd742e498b3c244885ff74ee4c89f64c89fa" +
+                "31c9e8415745024885c074dc4989c64889c7e8a1ad450284c00f84840100004c8b6b10488b431848" +
+                "8945a04939c50f84250100004c8d7340488d4348488945a8eb1c660f1f4400004c89ffe8184d4502" +
+                "4983c5084c3b6da00f84fb0000004d8b7d00498dbff0020000e89a5b450284c074664983c7304c89" +
+                "ffe8ea8a450284c07456498b7500488975c84c89f7488d1597dc41ff488d4dc84c8d45c7e8673046" +
+                "024989c78b4040498b4d003b81180300007d9d31ffe8de8445024989c4492b4738498b7500483b86" +
+                "100300007e82e9da0000000f1f44000049",
+                "c3662e0f1f8400000000000f1f44000041574156415453504889fb4883c708488d3570010000e87b" +
+                "00000085c07556488d7b78488d355c010000e86700000085c075420fb68300020000a8017504d1e8" +
+                "eb07488b83080200004885c075274c8b73604c8b63684c8d3d340100004d39e674214c89f74c89fe" +
+                "e8290000004983c61885c074e831c04883c4085b415c415e415fc34889df4883c4085b415c415e41" +
+                "5fe99a16ad01554157415641554154530fb607a8017506488d4f01eb04488b4f10a8017504d1e8eb" +
+                "04488b4708488d158b00000048bf01000000000000004839f273694531db4989f84989d24d89d949" +
+                "ffc841803a004d8d52014d8d5b0175ec49f7d84989cb31db4d8d34184939c67f364d89ce4531ff4d" +
+                "89cc4983ec01722c430fb62c3b83cd20460fbe2c3a4439ed750849ffc74d89e6ebe048ffc349ffc3" +
+                "4d85f675c3eb054c89d2eb9231c04839f20f92c05b415c415d415e415f5dc362756e646c65006961" +
+                "70006f666665720073616c650070757263686173007375627363726900646973636f756e74007072" +
+                "656d69756d0073746f72650073686f7000",
+            ),
         ),
     )
 }

@@ -11,8 +11,9 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1E88E5,
         targets = listOf(
-            // Перевірена версія (versionCode 28).
-            AppTarget(version = "1.15"),
+            // Перевірені версії.
+            AppTarget(version = "1.16"), // versionCode 29
+            AppTarget(version = "1.15"), // versionCode 28
             // Новіші версії: fingerprints спираються на рядки, тож, імовірно, працюватимуть.
             AppTarget(version = null, isExperimental = true),
         ),

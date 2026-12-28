@@ -1,7 +1,38 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.2",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "Allow any name",
+      "description": "Experimental. Accepts the first names, last names and pet names that the game's banned list refuses. Empty names, unsupported characters and names that are too long are still refused.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Change character",
       "description": "Experimental. Changes your character's gender and house when the game loads. Nothing changes until you choose a value in the options. The Animagus form cannot be changed yet.",
@@ -68,6 +99,52 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "Duel damage and healing multiplier",
+      "description": "Experimental. Multiplies the damage your opponent takes and the health you recover in duels and other turn-based fights. The damage you take is unchanged.",
+      "default": false,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tinyco.potter",
+          "name": "Harry Potter: Hogwarts Mystery",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#709CA0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 7040200,
+                "X86_64": 7040200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Requires the original 7.4.2 APKM and an ARM64 or x86_64 device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "multiplier",
+          "title": "Damage and healing multiplier",
+          "description": "Whole number from 1. With 3, a hit of 10 takes 30 health. A hit stops at the health your opponent has left, and healing at your maximum. \"No limit\" gets there every time.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 10,
+          "values": {
+            "2": 2,
+            "5": 5,
+            "10": 10,
+            "No limit": 2147483647
+          }
         }
       ]
     },
@@ -393,7 +470,7 @@
     },
     {
       "name": "Hide automatic paid greeting",
-      "description": "Hides the paid greeting and two verified automatic starter offers. The shop and manually opened offers remain available.",
+      "description": "Hides the paid offers that the game opens by itself. The shop and the offers you open yourself remain available.",
       "default": false,
       "dependencies": [
         "RawResourcePatch"

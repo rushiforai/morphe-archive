@@ -150,7 +150,7 @@ val simejiMicroGSupportPatch = patch(
     name = "MicroG で Google ログイン",
     description = "Google Play サービスの代わりに MicroG RE を使って、Google アカウントで Simeji に" +
         "ログインできるようにします。MicroG RE 8.0 以降がインストールされている必要があります。",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SIMEJI)
 

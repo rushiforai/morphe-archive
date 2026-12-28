@@ -3,13 +3,15 @@
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "../env.js";
 import { $ } from "../dom.js";
-import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, V,
-  C } from "../core.js";
+import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, replaced,
+  V, C } from "../core.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
+import { headerLogo } from "../scenes/nav.js";
 import { SCN, SCN_KNOWS, scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
 import { inVersion } from "./version.js";
 import { inkOn } from "./sponsorblock.js";
 import { DEMOS } from "../demos/gestures.js";
+import { cssColor } from "./playback.js";
 import { sectionOf } from "./members.js";
 import { previewResize, stageEase, stageShut } from "../select.js";
 
@@ -51,7 +53,7 @@ SECTIONS.find(s => s.id === "feed").scopes.push(["FEED", "morphe_post_buttons_sc
 // something new. Its preview: none until a setting is pressed, then the page that setting lives on, with its story
 // when it has one, the frame growing open (Dec 9: "spawn dynamically ... on request/demand when pressing the target pill").
 const NEW_TAB = "new";
-const newKeys = () => Object.keys(PREF).filter(k => isNewKey(k) && PREF[k].type !== "screen" && inVersion(k));
+const newKeys = () => Object.keys(PREF).filter(k => isNewKey(k) && PREF[k].type !== "screen" && inVersion(k) && !replaced(k));
 SECTIONS.push({ id: NEW_TAB, icon: "list", title: "New settings", scopes: [], byPlace: true, keys: newKeys });
 function syncNewTab() {
   const app = GROUPS.find(g => g.id === "g_app"); if (!app) return;
@@ -71,8 +73,9 @@ Object.defineProperty(SCENES, NEW_TAB, { enumerable: true, get: () => { const o 
 SCENE_SEL[NEW_TAB] = (k, previous) => {
   // (by what is drawn too: a value the preview now shows, on the setting already pressed, opened it in one frame)
   const stick = $("stick"), o = newOrigin(k), open = !stick.classList.contains("noscene");
-  if (o === newOrigin(previous) && !!o === open) return false;
-  if (!o) { if (open && !stick.classList.contains("stageshut")) stageShut(); return true; }
+  if (o === newOrigin(previous) && !!o === open) return !!(o && SCENE_SEL[o] && SCENE_SEL[o](k, previous)); // (the page redraws for what it would redraw for on its own tab)
+  // (a story keeps the preview it plays in: the second press on Clear search when opened shut it for good, Dec 27)
+  if (!o) { if (open && !SCN[k] && !stick.classList.contains("stageshut")) stageShut(); return !SCN[k]; }
   const box = document.querySelector(".stagebox"), h0 = box && box.offsetParent ? box.offsetHeight : 0;
   requestAnimationFrame(() => { // the frame grows (or shrinks) to its new height
     previewResize?.cancel();
@@ -184,6 +187,11 @@ function indicatorColor(dark, get = V) {
   const t = String(get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || "");
   return /^MATERIAL_YOU_/.test(t) ? { bg: lchHex(dark ? 90 : 80, 36, youHue()), ink: lchHex(10, 4, youHue()) } : null;
 }
+// The color Use theme color for player icons gives the player's icons (PlayerIconTint.color): the dark theme's text
+// color, or white when its luminance is under 0.2
+const playerInk = (get = V) => { const c = themeInk(true, get), m = /^#([0-9a-f]{6})/i.exec(cssColor(c)); if (!m) return "#fff";
+  const n = parseInt(m[1], 16), lin = x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; };
+  return .2126 * lin(n >> 16) + .7152 * lin(n >> 8 & 255) + .0722 * lin(n & 255) < .2 ? "#fff" : c; };
 // YouTube's foreground (text and icons) in a theme: its own white / black, or the other theme's colour
 function themeInk(dark, get = V) {
   const t = get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light");
@@ -208,7 +216,7 @@ SCENES.look = () => {
   return `<div class="look7${dark ? "" : " lite7"}" style="--ink7:${ink};background:${bg};color:${ink};fill:${ink};height:330px;position:relative;overflow:hidden;font-family:${font};transition:background .3s,color .3s">
     <div data-proxy="morphe_hide_status_bar">${statusBar()}</div>
     <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px">
-      ${extra ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:#ff0033;flex:none"></div><b style="font-size:16px;letter-spacing:-.4px">YouTube</b>${wide ? "" : `<div style="flex:1"></div>`}`}
+      ${extra ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:${headerLogo()[1]};flex:none"></div><b style="font-size:16px;letter-spacing:-.4px">${headerLogo()[0]}</b>${wide ? "" : `<div style="flex:1"></div>`}`}
       ${C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:${extra ? 250 : 0}px;white-space:nowrap;overflow:hidden">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? `flex:1;min-width:0${extra ? "" : ";margin-left:8px"}` : "" })}
       <div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>
     </div>
@@ -245,13 +253,13 @@ def("snackbar", "vis", "hide_snackbar");
 def("snackbar", "style", "custom_snackbar_theme custom_snackbar_color_dark custom_snackbar_color_light custom_snackbar_corner_radius custom_snackbar_stroke_color");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { syncNewTab, lchHex, youHue, hexHue, youColor, themeColor, indicatorColor, themeInk };
+export { syncNewTab, lchHex, youHue, hexHue, youColor, themeColor, indicatorColor, playerInk, themeInk };
 expose({ NEW_TAB: () => NEW_TAB, newKeys: () => newKeys, syncNewTab: () => syncNewTab, newOrigin: () => newOrigin,
   statusBar: () => statusBar, THEME_FIXED_DARK: () => THEME_FIXED_DARK, THEME_FIXED_LIGHT: () => THEME_FIXED_LIGHT,
   THEME_YOU: () => THEME_YOU, ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES, androidColor: () => androidColor,
   lchHex: () => lchHex, YOU_SEED_HUE: () => YOU_SEED_HUE, youHue: () => youHue, hexHue: () => hexHue,
   youColor: () => youColor, themeColor: () => themeColor, indicatorColor: () => indicatorColor,
-  themeInk: () => themeInk, LIGHT_LOOK: () => LIGHT_LOOK },
+  playerInk: () => playerInk, themeInk: () => themeInk, LIGHT_LOOK: () => LIGHT_LOOK },
   { syncNewTab: v => (syncNewTab = v), statusBar: v => (statusBar = v), androidColor: v => (androidColor = v),
   lchHex: v => (lchHex = v), youHue: v => (youHue = v), hexHue: v => (hexHue = v), youColor: v => (youColor = v),
   themeColor: v => (themeColor = v), indicatorColor: v => (indicatorColor = v), themeInk: v => (themeInk = v) });

@@ -6,29 +6,34 @@ Patches for card games, Doctolib, WeatherPro and Le Monde, for use with [Morphe]
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-Or add `https://github.com/smtgpm/morphe-patches-smtgpm` as a patch source in Morphe Manager.
-The patched app is signed differently, so **uninstall the original first**.
+1. Use the button above or add `https://github.com/smtgpm/morphe-patches-smtgpm` as a source in Morphe Manager.
+2. Choose the APK or APKM for your app. Expand its section below to see the patches.
+3. Pick your patches, build and install. If an optional patch is hidden, check **Settings → Expert mode**.
+
+**Back up your data first.** Android may ask you to uninstall the original app because the signatures differ. Uninstalling deletes local data.
+
+[Balatro setup](docs/balatro.md) · [Mod list and screenshots](docs/balatro-mods.md) · [All patches](PATCHES.md)
 
 ## 🎮 Patched apps
 
-| App | Package | Tested version | Get the APK |
+| App | Package | Tested version | Input |
 |---|---|---|---|
 | **Belote.com** (GameDuell) | `com.gameduell.mobile.belote` | 2.12.9 (arm64-v8a) | APKMirror `.apkm` |
 | **French Tarot** (Eryod Soft) | `com.eryodsoft.android.cards.tarot.lite` | 3.3.2 (arm64-v8a) | [APKPure](https://apkpure.com/french-tarot/com.eryodsoft.android.cards.tarot.lite) |
+| **French Coinche** (Eryod Soft) | `com.eryodsoft.android.cards.coinche.lite` | 3.3.3 (arm64-v8a) | APKPure `.apk` |
 | **Doctolib** | `fr.doctolib.www` | 5.21.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-21-0-release/) `.apkm` |
 | **WeatherPro** (MeteoGroup) | `com.mg.android` | 5.6.14 | APKMirror `.apkm` |
 | **Le Monde** | `com.lemonde.androidapp` | 9.30 (arm64-v8a) | APKMirror `.apkm` |
-| **Balatro** ⚠️ cracked AN1 build only | `com.playstack.balatro.android` | 1.9 (AN1 repack) | since [this build](https://an1.com/7388-balatro-apk.html) was pirated, and not by me, I highly recommend using my patches before installing it, see the warnings below. |
+| **Balatro** ⚠️ | `com.playstack.balatro.android` | 1.9 build 48 | [AN1 or APKVision · setup guide](docs/balatro.md) |
 
-Newer versions can be patched as experimental. A patch that can't find its target stops with
-the reason instead of changing the wrong code.
+Some apps also accept newer versions as experimental. Balatro requires one of the two builds listed in its guide.
 
 <details>
 <summary><img src=".github/assets/icons/belote.png" alt="" height="36" align="center">&nbsp; <b>Belote.com</b> · 9 patches</summary>
 
 | Patch | What it does |
 |---|---|
-| Claim rewards automatically | Claims the free daily wheel spin, opens every unopened card pack fast, and claims daily missions as soon as they are done. |
+| Claim rewards automatically | Spins the daily wheel, opens unopened packs and claims completed daily missions. |
 | Remove full-screen ads | Removes full-screen ads. Optional reward videos stay. |
 | Speed up the game | Stops the loading screen from hanging when a download stalls (e.g. behind a VPN), and shows the result screen right after the last trick. |
 | Show win rates at the table | Shows each player's win rate in a small box above their name, without opening their profile. |
@@ -38,9 +43,9 @@ the reason instead of changing the wrong code.
 | Rotate in both landscape directions | Turns with the phone when it is held upside down. |
 | MicroG-RE support | Allows Google sign-in through MicroG-RE. |
 
-**Before patching:** install [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) and
-sign in there, and link your progress to Google or Facebook before uninstalling the original.
-Input is the split APK as an `.apkm`; to build one from a phone:
+Link your progress to Google or Facebook before uninstalling. For Google sign-in, install [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) and sign in there first.
+
+To build an APKM from your phone, use the paths printed by the first command in the two `adb pull` commands.
 
 ```bash
 adb shell pm path com.gameduell.mobile.belote
@@ -48,7 +53,7 @@ adb pull <path>/base.apk && adb pull <path>/split_config.arm64_v8a.apk
 zip -0 belote-2.12.9.apkm base.apk split_config.arm64_v8a.apk
 ```
 
-Details: [docs/belote.md](docs/belote.md) · New game version: [docs/UPDATING.md](docs/UPDATING.md)
+[Belote guide](docs/belote.md) · [Updating Belote](docs/UPDATING.md)
 
 </details>
 
@@ -60,10 +65,22 @@ Details: [docs/belote.md](docs/belote.md) · New game version: [docs/UPDATING.md
 | Remove ads | Removes all ads, like the paid version. The ads consent ("cookies") screen goes with them. |
 | Disable analytics and crash reports | Turns off Firebase Analytics, crash reports and the advertising ID. |
 
-Input is the single APK from APKPure. Game statistics stay on the phone and are lost when the
-original is uninstalled.
+Use the single APK from APKPure. Uninstalling the original deletes your local statistics.
 
-Details: [docs/tarot.md](docs/tarot.md)
+[Patch details](docs/tarot.md)
+
+</details>
+
+<details>
+<summary><img src=".github/assets/icons/coinche.png" alt="" height="36" align="center">&nbsp; <b>French Coinche</b> · 2 patches</summary>
+
+| Patch | What it does |
+|---|---|
+| Remove ads | Skips banners, full-screen ads, reward videos and the ad consent form. |
+| Disable analytics and crash reports | Disables Firebase Analytics and automatic Crashlytics reporting, and removes advertising ID permissions. |
+
+Use the single APK from APKPure (version code 50000032). Both patches share the
+[French Tarot implementation](patches/src/main/kotlin/app/smtgpm/patches/tarot).
 
 </details>
 
@@ -77,23 +94,13 @@ Details: [docs/tarot.md](docs/tarot.md)
 | Disable AI features | Hides the AI assistant chat, its suggestions and its consent screen. |
 | Disable over-the-air updates | Keeps the app's built-in interface code instead of downloading newer code from Doctolib, so the patched app does not change behind your back. |
 | Allow Doctolib assistant | Lets the [Doctolib assistant](https://github.com/smtgpm/doctolib-alerts) app search for appointments and watch for free slots through Doctolib, even while it is closed, and notify you. Does nothing until that app is installed. |
-| Log network requests (off by default) | For development: writes the app's requests and responses, which contain your personal and health data, to the system log. |
+| Log network requests (off by default) | Writes requests and responses to the system log. These can contain personal and health data. |
 
-Patches "off by default" can only be selected with **Expert mode** turned on in Morphe Manager's
-settings.
+For appointment alerts, keep **Allow Doctolib assistant** enabled and [install the companion app](https://github.com/smtgpm/doctolib-alerts#installation). It checks availability through your Doctolib session. Leave **Log network requests** off during normal use.
 
-**Doctolib assistant:** a companion app that searches Doctolib for free slots, with each
-practitioner's next one, and notifies you when one of the practitioners you picked has a free slot
-in the period you chose. Patch Doctolib (**Allow Doctolib assistant** is on by default) and install
-the app from its [releases](https://github.com/smtgpm/doctolib-alerts/releases/latest): the app sends
-no request of its own, everything goes through Doctolib, with your session when you are signed in.
-I have no idea whether this can affect your Doctolib account: use it at your own risk. Step-by-step guide:
-[doctolib-alerts](https://github.com/smtgpm/doctolib-alerts#installation).
+Use the APKMirror `.apkm`. To update, patch a newer version. The Play Store cannot update the patched app.
 
-Input is the `.apkm` bundle from APKMirror. The patched app no longer updates from the Play Store;
-patch a newer version to update.
-
-Details: [docs/doctolib.md](docs/doctolib.md) · New Doctolib version: [docs/UPDATING-doctolib.md](docs/UPDATING-doctolib.md)
+[Doctolib guide](docs/doctolib.md) · [Updating Doctolib](docs/UPDATING-doctolib.md)
 
 </details>
 
@@ -109,7 +116,7 @@ Details: [docs/doctolib.md](docs/doctolib.md) · New Doctolib version: [docs/UPD
 
 Premium features stay locked. Input is the `.apkm` bundle from APKMirror.
 
-Details: [docs/weatherpro.md](docs/weatherpro.md)
+[Patch details](docs/weatherpro.md)
 
 </details>
 
@@ -123,59 +130,49 @@ Details: [docs/weatherpro.md](docs/weatherpro.md)
 | Add link to read full article under paywalls | Adds a button under the paywall of articles for subscribers that opens the article on archive.is. |
 | Disable cookie notice | Never shows the cookie and consent notice. |
 
-Subscriber-only articles stay locked; breaking news notifications still work. Input is the
-`.apkm` bundle from APKMirror.
+Use the APKMirror `.apkm`. Breaking news alerts still work. Subscriber-only articles stay locked.
 
-Details: [docs/lemonde.md](docs/lemonde.md)
+[Patch details](docs/lemonde.md)
 
 </details>
 
 <details>
-<summary><img src=".github/assets/icons/balatro.png" alt="" height="36" align="center">&nbsp; <b>Balatro</b> (⚠️ AN1 cracked build only) · 5 patches</summary>
+<summary><img src=".github/assets/icons/balatro.png" alt="" height="36" align="center">&nbsp; <b>Balatro</b> (AN1 or APKVision) · 5 patches</summary>
 
-> [!CAUTION]
-> **These patches only apply to the [cracked AN1 repack](https://an1.com/7388-balatro-apk.html) of Balatro**, not to the Play Store app:
-> `balatro_1.9-an1.com.apk`, version 1.9 (build 48), signed `CN=A1, L=Lazyland, C=RU`,
-> sha256 `1069415b3c419eff2593734df2ed4368979ff6c54298c77e12fcdc01edc819df`.
-> No other file has been checked.
-
-> [!WARNING]
-> - **The AN1 build is pirated.** AN1 removed Google's anti-piracy protection (PairIP) and
->   re-signed the game. These patches don't undo that. Balatro is a paid game: buy it from
->   Playstack on Google Play.
-> - The patches remove any trace of pirated source, and sandboxes the app from anything else 
->   (no internet acces, no permissions).
-> - **It comes from an anonymous source.** The [security audit](docs/balatro-security-audit.md)
->   covers this exact file only. Any other download, even with the same name, may contain
->   something else.
-> - **Your progress doesn't carry over.** The patched game never uses Google sign-in or cloud
->   saves. Saves exist only on the phone, and uninstalling the Play Store version to install
->   this one deletes its local data.
+**Balatro 1.9, build 48, ARM64 only.** These are third-party repacks. Cleanup removes known additions but cannot guarantee the APK is safe.
 
 | Patch | What it does |
 |---|---|
-| Clear all AN1 Repack additions | Removes AN1's update checker, pop-up and string encryption. |
-| Offline sandbox | Disables Google sign-in, cloud saves, network access, tracking and billing. Saves stay on the phone. |
-| Skip intro animation | Opens straight on the main menu. |
-| In-game mods | Open Settings → Mods to configure [all 12 mods](docs/balatro-mods.md) independently. |
+| Remove potential malicious code (AN1 or APKVision) | Removes the AN1 updater and pop-up or the APKVision startup loader, plus the shared string library. |
+| Offline sandbox | Blocks network access, Google sign-in and cloud saves. Progress stays on your device. |
+| Skip intro animation | Takes you straight to the main menu. |
+| In-game mods | Adds **Mods** to the title screen and settings. Includes 16 mods and Pocket Grove. |
+| Pokermon (experimental) | Adds Pokermon to the catalog. Morphe downloads about 55 MB the first time you patch. |
 
-Details: [docs/balatro.md](docs/balatro.md) · Security audit: [docs/balatro-security-audit.md](docs/balatro-security-audit.md)
+[Setup and saves](docs/balatro.md) · [Mod settings and screenshots](docs/balatro-mods.md) · [Pokermon](tools/pokermon/README.md) · [Cleanup findings](docs/balatro-cleanup.md)
+
+### Balatro credits
+
+- **Balatro** was created by LocalThunk and published by Playstack.
+- **[Pokermon](https://github.com/InertSteak/Pokermon)** is led by InertSteak. See the [team credits](tools/pokermon/README.md#credits) for development, artwork, sound, testing and localization.
+- **[Steamodded](https://github.com/Steamodded/smods)** provides the mod loader and game APIs. **[Lovely](https://github.com/ethangreen-dev/lovely-injector)** by Ethan Green and contributors defines the patch format used by the Android build tool.
 
 </details>
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.12.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.12.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**29 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.13.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Balatro (AN1 build)**](PATCHES.md#balatro-an1-build-complaystackbalatroandroid) | 4 | `1.9` | [`com.playstack.balatro.android`](https://play.google.com/store/apps/details?id=com.playstack.balatro.android) |
+| 1 | [**Balatro (AN1 or APKVision)**](PATCHES.md#balatro-an1-or-apkvision-complaystackbalatroandroid) | 5 | `1.9` | [`com.playstack.balatro.android`](https://play.google.com/store/apps/details?id=com.playstack.balatro.android) |
 | 2 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
 | 3 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.21.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
-| 4 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
-| 5 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.30` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
-| 6 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
+| 4 | [**French Coinche**](PATCHES.md#french-coinche-comeryodsoftandroidcardscoinchelite) | 2 | `3.3.3` | [`com.eryodsoft.android.cards.coinche.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.coinche.lite) |
+| 5 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
+| 6 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.30` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
+| 7 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
 <!-- PATCHES_END -->
 
 <details>
@@ -191,13 +188,15 @@ Details: [docs/balatro.md](docs/balatro.md) · Security audit: [docs/balatro-sec
 
 </details>
 
+## Testing
+
+[Run the release checks or test a single patch against a local APK](docs/testing.md).
+
 ## ⚠️ Disclaimer
 
 Not affiliated with GameDuell, Eryod Soft, Doctolib or the Morphe project. Patching changes the
 app and may break its terms of service. Use at your own risk.
 
-With **Allow Doctolib assistant**, the Doctolib assistant app makes its checks through your Doctolib
-app, with its session: while you are signed in, they are made as your account. I have no idea
-whether Doctolib can notice them, or whether they can affect your account.
+When you’re signed in, Doctolib assistant checks availability under your account. The impact on your account is unknown.
 
 Licensed under the [GNU General Public License v3.0](LICENSE).

@@ -120,6 +120,7 @@ export interface ResolvedHttpStream {
   sourceLabel: string;
   filename?: string;
   notWebReady?: boolean;
+  languages?: string[];
   raw: StremioStreamItem;
 }
 
@@ -174,7 +175,7 @@ export type LibrarySortOrder = 'recent' | 'title' | 'year';
 
 export type InstantPlayScope = 'continue' | 'movies' | 'all';
 export type InstantPlayMinQuality = 'any' | '720p' | '1080p' | '4k';
-export type InstantPlayQualityKey = '4k' | '1080p' | '720p' | '480p' | 'unknown';
+export type InstantPlayQualityKey = '4k' | '1080p' | '720p' | '480p' | 'auto' | 'unknown';
 export type InstantPlayMaxSizeGb = number;
 export type FolderViewMode = 'auto' | 'tabs' | 'rows';
 export type BufferMode = 0 | 1 | 2;
@@ -193,6 +194,7 @@ export interface NuvioLayoutPrefs {
   streamSort: StreamSortOrder;
   librarySort: LibrarySortOrder;
   doubleTapSeekSec: 5 | 10 | 15 | 30;
+  aspectMode?: 0 | 1 | 2;
   bufferMode?: BufferMode;
   folderView?: FolderViewMode;
   autoExternalOnError: boolean;
@@ -212,6 +214,8 @@ export interface NuvioLayoutPrefs {
   instantPlayMaxSizeGb?: InstantPlayMaxSizeGb;
   instantPlayAddon?: string;
   instantPlayAddons?: string[];
+  instantPlayLanguages?: string[];
+  instantPlayRequireLang?: boolean;
   instantPlayWifiOnly?: boolean;
 }
 

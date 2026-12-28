@@ -16,9 +16,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import me.toidicakhia.patches.gnav.integrity.computeLiveness
+import me.toidicakhia.patches.gnav.computeLiveness
+import me.toidicakhia.patches.gnav.instructionReadRegisters
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
-import me.toidicakhia.patches.gnav.integrity.instructionReadRegisters
 import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
 import me.toidicakhia.patches.gnav.referencesString
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY

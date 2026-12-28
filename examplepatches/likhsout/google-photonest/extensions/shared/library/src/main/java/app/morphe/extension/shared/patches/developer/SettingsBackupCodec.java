@@ -29,7 +29,7 @@ public final class SettingsBackupCodec {
     /** Key fragments that mark device-, account- or time-bound state, which must not travel. */
     private static final String[] EXCLUDED_FRAGMENTS = {
             "bucket", "timed_until", "last_time", "launch_", "account", "seeded", "token", "gaia",
-            "media_key", "saved_creations", "snapshot", "card_", "file_", "manifest"};
+            "media_key", "saved_creations", "snapshot", "card_", "file_", "manifest", "hidden_since"};
 
     public static final class Backup {
         public final Map<String, Map<String, Object>> sections = new LinkedHashMap<>();

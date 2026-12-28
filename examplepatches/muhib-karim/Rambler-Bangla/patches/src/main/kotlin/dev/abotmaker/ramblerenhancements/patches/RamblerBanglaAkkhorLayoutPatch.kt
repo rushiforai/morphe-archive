@@ -32,6 +32,13 @@ internal const val AKKHOR_LABEL_KEY = "rambler_layout_akkhor"
 internal const val AKKHOR_SOFTKEYS_XML_NAME = "rambler_softkeys_bn_akkhor"
 internal const val AKKHOR_KEYMAPPING_XML_NAME = "rambler_keymapping_bn_akkhor"
 internal const val AKKHOR_KEYBOARD_XML_NAME = "rambler_keyboard_bn_akkhor"
+internal const val AKKHOR_BODY_TAG = "rambler_akkhor_body"
+internal const val AKKHOR_BODY_MARKER_ID_NAME = "rambler_bangla_body_marker"
+internal const val AKKHOR_DEFAULT_ZWNJ_VIEW_ID = 0x7F0B0006
+internal const val AKKHOR_BODY_TABLET_LAYOUT_NAME = "rambler_akkhor_body_tablet"
+internal const val AKKHOR_BODY_SPLIT_DUP_LAYOUT_NAME = "rambler_akkhor_body_split_dup"
+internal const val AKKHOR_BODY_SPLIT_NORMAL_LAYOUT_NAME = "rambler_akkhor_body_split_normal"
+internal const val AKKHOR_BODY_PHONE_LAYOUT_NAME = "rambler_akkhor_body_phone"
 private const val AKKHOR_MIN_HELPER_XMLS = 5
 private const val XML_RES_TYPE_HIGH16 = 0x7f17
 
@@ -113,8 +120,38 @@ private fun resolveSwitchCaseXmlIds(helperClass: ClassDef, caseId: Int): Set<Int
 }
 
 internal val ramblerBanglaAkkhorLayoutBytecodePatch = bytecodePatch(
-    description = "Resolve Gboard bn-BD and ru-RU keyboard XML resource anchors for Bangla Akkhor.",
-) { compatibleWith(COMPATIBILITY_GBOARD); execute { resolvedAkkhorDexAnchors.set(resolveAkkhorDexAnchors(this)) } }
+    description = "Resolve Gboard bn-BD and ru-RU keyboard XML resource anchors for Bangla Akkhor and hook Bangla ZWNJ/ZWJ visibility toggle.",
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    execute {
+        resolvedAkkhorDexAnchors.set(resolveAkkhorDexAnchors(this))
+        installBanglaZwnjLayoutHook(this)
+    }
+}
+
+internal fun installBanglaZwnjLayoutHook(context: BytecodePatchContext) {
+    val dex = RamblerDynamicResolver.dexIndex(context)
+    val keyboardCls = dex.byType[TYPE_SOFT_KEYBOARD_VIEW]
+        ?.let(context::mutableClassDefBy)
+        ?: failPatch("FAIL-CLOSED: Could not find $TYPE_SOFT_KEYBOARD_VIEW for Bangla ZWNJ/ZWJ toggle")
+    val onLayout = keyboardCls.singleMethodOrFail("onLayout(ZIIII)V") { it.matchesSig("onLayout", listOf("Z", "I", "I", "I", "I"), "V") }
+        .also { it.requireImpl("FAIL-CLOSED: ${keyboardCls.type}->onLayout(ZIIII)V") }
+    onLayout.addEntryHookIfMissing(
+        AKKHOR_LAYOUT_RUNTIME_TYPE, "beforeKeyboardLayout",
+        "invoke-static/range {p0 .. p0}, $AKKHOR_LAYOUT_RUNTIME_TYPE->beforeKeyboardLayout(Landroid/view/View;)V",
+        minRegs = 6, label = "SoftKeyboardView.onLayout Bangla ZWNJ toggle",
+    )
+    val rowCls = dex.byType[TYPE_EXPANDED_CHILD_LINEAR_LAYOUT]
+        ?.let(context::mutableClassDefBy)
+        ?: failPatch("FAIL-CLOSED: Could not find $TYPE_EXPANDED_CHILD_LINEAR_LAYOUT for Bangla ZWNJ/ZWJ toggle")
+    val onMeasure = rowCls.singleMethodOrFail("onMeasure(II)V") { it.matchesSig("onMeasure", listOf("I", "I"), "V") }
+        .also { it.requireImpl("FAIL-CLOSED: ${rowCls.type}->onMeasure(II)V") }
+    onMeasure.addEntryHookIfMissing(
+        AKKHOR_LAYOUT_RUNTIME_TYPE, "beforeBottomRowMeasure",
+        "invoke-static/range {p0 .. p0}, $AKKHOR_LAYOUT_RUNTIME_TYPE->beforeBottomRowMeasure(Landroid/view/View;)V",
+        minRegs = 3, label = "ExpandedChildLinearLayout.onMeasure Bangla ZWNJ toggle",
+    )
+}
 
 internal val ramblerBanglaAkkhorLayoutResourcePatch = resourcePatch(
     description = "Inject optional Bangla (Bangladesh) Akkhor layout resources and IME metadata.",
@@ -140,6 +177,8 @@ internal val ramblerBanglaAkkhorLayoutResourcePatch = resourcePatch(
 
         val (basePrimeRef, bnSoftkeysRef, bottomPunctRef) = resolveBnMainDefRefs(bnStockMainDefPath)
         val ruLayoutRefs = parseRuLayoutRefs(parseXmlReadOnly(this[ruMainDefPath, false]))
+        val taggedRuLayoutRefs = writeTaggedAkkhorBodyLayouts(ruLayoutRefs)
+        val stockBanglaBodyLayoutNames = writeTaggedStockBanglaBodyLayouts(bnStockMainDefPath)
         val bnSoftkeysPath = xmlRefToResPath(bnSoftkeysRef); decode(bnSoftkeysPath)
         val softkeyTemplatesRef = parseXmlReadOnly(this[bnSoftkeysPath, false]).documentElement.childElements("include").firstOrNull { it.getAttribute("href").startsWith("@xml/") }?.getAttribute("href")
             ?: failPatch("FAIL-CLOSED: Missing <include href=\"@xml/...\"> in $bnSoftkeysPath")
@@ -154,16 +193,28 @@ internal val ramblerBanglaAkkhorLayoutResourcePatch = resourcePatch(
 
         this["res/xml/$AKKHOR_SOFTKEYS_XML_NAME.xml", false].writeUtf8WithParents(buildAkkhorSoftkeysXml(softkeyTemplatesRef, simpleTemplateIdRef, AKKHOR_KEYS))
         this["res/xml/$AKKHOR_KEYMAPPING_XML_NAME.xml", false].writeUtf8WithParents(buildAkkhorKeymappingXml(AKKHOR_KEYS))
-        this["res/xml/$AKKHOR_KEYBOARD_XML_NAME.xml", false].writeUtf8WithParents(buildAkkhorKeyboardXml(basePrimeRef, bottomPunctRef, ruLayoutRefs))
+        this["res/xml/$AKKHOR_KEYBOARD_XML_NAME.xml", false].writeUtf8WithParents(buildAkkhorKeyboardXml(basePrimeRef, bottomPunctRef, taggedRuLayoutRefs))
+
+        val idNameToId = parsePublicXmlTypeEntries(this["res/values/public.xml", false], "id").entries.associate { (k, v) -> v to k }
+        val zwnjViewRef = helperXmlPaths.firstNotNullOfOrNull { findBnZwnjViewIdRef(parseXmlReadOnly(this[it, false])) }
+        if (zwnjViewRef != null) {
+            val zwnjIdName = zwnjViewRef.removePrefix("@id/")
+            val resolvedId = idNameToId[zwnjIdName]
+            if (resolvedId != null && resolvedId != AKKHOR_DEFAULT_ZWNJ_VIEW_ID) {
+                failPatch("FAIL-CLOSED: Expected bn ZWNJ/ZWJ view_id 0x${AKKHOR_DEFAULT_ZWNJ_VIEW_ID.toString(16)}, found $zwnjViewRef (0x${resolvedId.toString(16)})")
+            }
+        }
 
         document("res/values/strings.xml").use { ensureString(it, AKKHOR_LABEL_KEY, "Akkhor") }
         if (hasBnStrings && this["res/values-bn/strings.xml", false].isFile) document("res/values-bn/strings.xml").use { ensureString(it, AKKHOR_LABEL_KEY, "\u0985\u0995\u09CD\u09B7\u09B0") }
-        document("res/values/ids.xml").use { ensureIdDeclarations(it, AKKHOR_KEYS.map { k -> k.softkeyIdName }) }
+        document("res/values/ids.xml").use { ensureIdDeclarations(it, AKKHOR_KEYS.map { k -> k.softkeyIdName } + AKKHOR_BODY_MARKER_ID_NAME) }
         PublicXmlManager(this["res/values/public.xml"]).use { publicIds ->
             fun ensurePublic(type: String, name: String) { if (!publicIds.idExists(type, name)) publicIds.createPublicId(type, name) }
             ensurePublic("string", AKKHOR_LABEL_KEY)
             listOf(AKKHOR_SOFTKEYS_XML_NAME, AKKHOR_KEYMAPPING_XML_NAME, AKKHOR_KEYBOARD_XML_NAME).forEach { ensurePublic("xml", it) }
-            AKKHOR_KEYS.forEach { ensurePublic("id", it.softkeyIdName) }
+            listOf(AKKHOR_BODY_TABLET_LAYOUT_NAME, AKKHOR_BODY_SPLIT_DUP_LAYOUT_NAME, AKKHOR_BODY_SPLIT_NORMAL_LAYOUT_NAME, AKKHOR_BODY_PHONE_LAYOUT_NAME).forEach { ensurePublic("layout", it) }
+            stockBanglaBodyLayoutNames.forEach { ensurePublic("layout", it) }
+            (AKKHOR_KEYS.map { it.softkeyIdName } + AKKHOR_BODY_MARKER_ID_NAME).forEach { ensurePublic("id", it) }
         }
         document(bnBdImePath).use { injectAkkhorVariantIntoImeDocument(it, bnGroupRef) }
     }
@@ -172,7 +223,7 @@ internal val ramblerBanglaAkkhorLayoutResourcePatch = resourcePatch(
 @Suppress("unused")
 val ramblerBanglaAkkhorLayoutPatch = ramblerFeaturePatch(
     name = "Rambler Bangla Akkhor Keyboard Layout",
-    description = "Adds the optional Akkhor Bengali keyboard layout (11-11-9 two-page Shift layout) under Bangla (Bangladesh) in Gboard's language settings. Stays unchecked/off by default so existing Bangla (Bangladesh) users keep their stock layout until they explicitly enable Akkhor. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+    description = "Adds the optional Akkhor Bengali keyboard layout (11-11-9 two-page Shift layout) under Bangla (Bangladesh) in Gboard's language settings. Stays unchecked/off by default so existing Bangla (Bangladesh) users keep their stock layout until they explicitly enable Akkhor. Hides the stock Bangla ZWNJ/ZWJ key (◀┆▶) by default on stock Bangla (Bangladesh) and Akkhor layouts; an optional toggle under Patches → Layout & Toolbar → Keyboard Layouts restores it. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
     feature = RamblerFeature.BANGLA_AKKHOR_LAYOUT,
     ramblerBanglaAkkhorLayoutBytecodePatch,
     ramblerBanglaAkkhorLayoutResourcePatch,
@@ -180,6 +231,70 @@ val ramblerBanglaAkkhorLayoutPatch = ramblerFeaturePatch(
 
 internal fun File.writeUtf8WithParents(text: String) {
     parentFile?.let { check(it.isDirectory || it.mkdirs()) { "Cannot create parent directory for $this" } }; writeText(text, Charsets.UTF_8)
+}
+
+internal fun layoutRefToResPath(ref: String): String { require(ref.startsWith("@layout/")) { "Expected @layout/ reference, got $ref" }; return "res/layout/${ref.removePrefix("@layout/")}.xml" }
+
+internal fun tagAkkhorBodyLayout(doc: Document) {
+    val root = doc.documentElement
+    if (root.getAttribute("xmlns:android").isNullOrEmpty()) root.setAttribute("xmlns:android", ANDROID_NS)
+    // Do not set android:tag here: SoftKeyboardView's style sets `.keyboard-body-area`,
+    // which Gboard's styled inflater uses to apply the active theme's keyboard background.
+    // An explicit tag would override that style tag and fall back to the default teal background.
+    root.setAttributeNS(ANDROID_NS, "android:id", "@id/$AKKHOR_BODY_MARKER_ID_NAME")
+}
+
+internal fun findBnZwnjViewIdRef(doc: Document): String? {
+    fun visit(el: Element): String? {
+        if (el.tagName in setOf("if", "else_if", "cond") && el.getAttribute("language") == "bn" && "bengali_bangladesh" in el.getAttribute("variant").split('|')) {
+            val mapping = collectElementsByTag(el, "mapping").singleOrNull()
+            val viewId = mapping?.getAttribute("view_id")?.takeIf { it.startsWith("@id/") }
+            if (viewId != null) return viewId
+        }
+        for (child in el.childElements()) visit(child)?.let { return it }
+        return null
+    }
+    return visit(doc.documentElement)
+}
+
+private fun ResourcePatchContext.writeTaggedAkkhorBodyLayouts(ruRefs: AkkhorRuLayoutRefs): AkkhorRuLayoutRefs {
+    val srcPaths = listOf(ruRefs.tabletLayoutRef, ruRefs.splitDupLayoutRef, ruRefs.splitNormalLayoutRef, ruRefs.phoneLayoutRef).map(::layoutRefToResPath).distinct()
+    decode(*srcPaths.toTypedArray())
+    fun cloneTagged(srcRef: String, dstName: String): String {
+        val doc = parseXmlReadOnly(this[layoutRefToResPath(srcRef), false])
+        tagAkkhorBodyLayout(doc)
+        this["res/layout/$dstName.xml", false].writeUtf8WithParents(documentToXmlString(doc))
+        return "@layout/$dstName"
+    }
+    return ruRefs.copy(
+        tabletLayoutRef = cloneTagged(ruRefs.tabletLayoutRef, AKKHOR_BODY_TABLET_LAYOUT_NAME),
+        splitDupLayoutRef = cloneTagged(ruRefs.splitDupLayoutRef, AKKHOR_BODY_SPLIT_DUP_LAYOUT_NAME),
+        splitNormalLayoutRef = cloneTagged(ruRefs.splitNormalLayoutRef, AKKHOR_BODY_SPLIT_NORMAL_LAYOUT_NAME),
+        phoneLayoutRef = cloneTagged(ruRefs.phoneLayoutRef, AKKHOR_BODY_PHONE_LAYOUT_NAME),
+    )
+}
+
+private fun ResourcePatchContext.writeTaggedStockBanglaBodyLayouts(bnMainDefPath: String): List<String> {
+    val mainDoc = parseXmlReadOnly(this[bnMainDefPath, false])
+    val layoutRefs = collectElementsByTag(mainDoc.documentElement, "view")
+        .filter { it.getAttribute("type") == "body" && it.getAttribute("layout").startsWith("@layout/") }
+        .map { it.getAttribute("layout") }
+        .distinct()
+    if (layoutRefs.isEmpty()) failPatch("FAIL-CLOSED: Missing stock Bangla body <view layout=...> in $bnMainDefPath")
+    decode(*layoutRefs.map(::layoutRefToResPath).toTypedArray())
+    val mapping = layoutRefs.mapIndexed { index, ref -> ref to "rambler_bangla_body_$index" }.toMap()
+    for ((srcRef, dstName) in mapping) {
+        val doc = parseXmlReadOnly(this[layoutRefToResPath(srcRef), false])
+        tagAkkhorBodyLayout(doc)
+        this["res/layout/$dstName.xml", false].writeUtf8WithParents(documentToXmlString(doc))
+    }
+    document(bnMainDefPath).use { doc ->
+        collectElementsByTag(doc.documentElement, "view").forEach { view ->
+            val ref = view.getAttribute("layout")
+            mapping[ref]?.let { view.setAttribute("layout", "@layout/$it") }
+        }
+    }
+    return mapping.values.toList()
 }
 internal fun xmlRefToResPath(ref: String): String { require(ref.startsWith("@xml/")) { "Expected @xml/ reference, got $ref" }; return "res/xml/${ref.removePrefix("@xml/")}.xml" }
 internal fun parseXmlReadOnly(xmlFile: File): Document { check(xmlFile.isFile) { "FAIL-CLOSED: Missing decoded $xmlFile" }; return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xmlFile) }

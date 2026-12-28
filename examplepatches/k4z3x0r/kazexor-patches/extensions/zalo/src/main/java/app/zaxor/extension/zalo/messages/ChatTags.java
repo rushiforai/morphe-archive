@@ -125,7 +125,7 @@ public final class ChatTags {
     }
 
     public static boolean isEnabled(Context context) {
-        if (context == null || !InboxFilter.isEnabled(context)) return false;
+        if (context == null || ZaxorPrefs.isMasterPaused(context)) return false;
         Boolean v = cachedEnabled;
         if (v != null) return v;
         boolean loaded = ZaxorPrefs.rawBool(context, ZaxorPrefs.CHAT_TAGS_ENABLED, false);
@@ -155,7 +155,11 @@ public final class ChatTags {
 
     public static void setRowBadgeEnabled(Context context, boolean enabled) {
         if (context == null) return;
-        ZaxorPrefs.of(context).edit().putBoolean(ZaxorPrefs.CHAT_TAGS_SHOW_ROW_BADGE, enabled).apply();
+        // Row badges need tags, so turning them on turns tags on too.
+        SharedPreferences.Editor editor = ZaxorPrefs.of(context).edit()
+            .putBoolean(ZaxorPrefs.CHAT_TAGS_SHOW_ROW_BADGE, enabled);
+        if (enabled) editor.putBoolean(ZaxorPrefs.CHAT_TAGS_ENABLED, true);
+        editor.apply();
         invalidateCache();
         MessagesTab.refreshList(Patch.INBOX_FILTER_CHIPS);
     }

@@ -3,7 +3,7 @@
   "generatedUtc": "2026-12-15T18:28:23.232832+00:00",
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
   "principle": "Research is cumulative. APKs are replaceable. Knowledge is permanent.",
-  "totalApps": 19,
+  "totalApps": 18,
   "apps": [
     {
       "id": 1,
@@ -30,21 +30,6 @@
       "patchCount": 6,
       "compatibilityRisk": "LOW",
       "path": "research/apps/booking"
-    },
-    {
-      "id": 3,
-      "slug": "capcut",
-      "appName": "CapCut",
-      "packageName": "com.lemon.lvoverseas",
-      "activeBaseline": "20.6.0",
-      "versionCode": 20601600,
-      "baseApkSha256": "9cad12ba2dafbeea9cd21e71dbf7038f747caa213dd8e920174e431ed08c934f",
-      "historicalVersions": [
-        "20.5.0"
-      ],
-      "patchCount": 6,
-      "compatibilityRisk": "LOW",
-      "path": "research/apps/capcut"
     },
     {
       "id": 4,

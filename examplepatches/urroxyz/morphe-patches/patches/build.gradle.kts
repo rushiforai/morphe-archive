@@ -3,7 +3,7 @@ group = "xyz.urro.patches"
 patches {
     about {
         name = "Urro"
-        description = "Amazon dark mode, Transit GO enhancements, configurable Niagara weather, universal activity recognition overrides and Gboard clipboard/translation tools."
+        description = "Amazon dark mode, Transit GO enhancements, configurable Niagara weather, universal activity recognition overrides, Gboard clipboard/translation tools and Motion Cues auto-start and overlay fixes."
         source = "https://github.com/urroxyz/morphe-patches"
         author = "urroxyz"
         contact = "https://github.com/urroxyz"
@@ -80,6 +80,18 @@ tasks.register<JavaExec>("validateGboard") {
         providers.gradleProperty("validationOut").getOrElse("build/private-validation"),
     )
     providers.gradleProperty("communityBundle").orNull?.let { args(it) }
+}
+
+tasks.register<JavaExec>("validateMotionCues") {
+    dependsOn("build")
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("util.ValidateMotionCuesKt")
+    args(
+        layout.buildDirectory.file("libs/patches-${project.version}.mpp").get().asFile.absolutePath,
+        providers.gradleProperty("motionCuesApk").getOrElse("missing.apk"),
+        providers.gradleProperty("validationOut").getOrElse("build/private-validation"),
+    )
+    providers.gradleProperty("motionCuesTestPackage").orNull?.let { args(it) }
 }
 
 // Deliberately changed R8 names exercise the resolver independently of release numbers.

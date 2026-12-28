@@ -166,6 +166,8 @@ module.exports = [{
         setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme();
         setPicker(false); quickSection("playback");
         window.testSwitch = () => document.querySelector("[data-sw=morphe_custom_speed_menu]");
+        // (new settings without a preview come first: Morphe 2.9's HDR video pushed this switch below the screen, Dec 27)
+        testSwitch().scrollIntoView({ block: "center", behavior: "instant" });
         const r = testSwitch().getBoundingClientRect();
         return [r.left + r.width / 2, r.top + r.height / 2];
       });

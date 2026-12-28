@@ -33,6 +33,11 @@ In Maps, open **Customization** and select **WYN** under **Alert source** after 
 with **WYN Share Alerts**. Open **Manage alert access** and grant permission in WYN. The overlay uses
 WYN's driving data while its floating window or Android Auto screen is supplying it.
 
+The microG-RE patches for Maps, Waze and WYN target
+[microG-RE 8.0.0](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0)
+(`app.morphe.android.gms`). Repatch each app to switch it to the new service.
+You can keep 7.x installed alongside 8.0.0 for apps that still use `app.revanced.android.gms`.
+
 For WYN's Google services, use **Add microG-RE support for WYN** with official
 [MicroG-RE](https://github.com/MorpheApp/MicroG-RE), or **Add original microG support for WYN**
 with system [microG](https://github.com/microg/GmsCore/wiki/Prerequisites) on a ROM that supports
@@ -69,11 +74,11 @@ and Brazilian Portuguese.
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.19.0](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.19.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**42 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.20.0](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.20.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**43 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 33 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
+| 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 34 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
 | 2 | [**Waze**](PATCHES.md#waze-comwaze) | 4 | `5.27.90.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
 | 3 | [**WYN**](PATCHES.md#wyn-comwynautowyn) | 5 | `2.3.0` | [`com.wynauto.wyn`](https://play.google.com/store/apps/details?id=com.wynauto.wyn) |
 <!-- PATCHES_END -->

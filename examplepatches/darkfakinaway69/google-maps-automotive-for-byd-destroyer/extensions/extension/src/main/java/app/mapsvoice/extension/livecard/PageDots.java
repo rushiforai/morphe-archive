@@ -102,13 +102,23 @@ public final class PageDots extends View {
         return Math.round(v * density);
     }
 
-    // Dots 6 dp, the current one 16 dp long, 4 dp apart, in a pill with 5 dp around them.
-    private static final float DOT = 6, CURRENT = 16, GAP = 4, PAD = 5;
+    // Dots 6 dp, the current one 16 dp long, 4 dp apart, in a pill with 5 dp around them (16 dp); slim: 10 dp in all.
+    private float dotSize = 6, currentSize = 16, gapSize = 4, padSize = 5;
+
+    /** Small enough for the 12 dp free along the top of portrait's cards. */
+    public void setSlim(boolean slim) {
+        dotSize = slim ? 4 : 6;
+        currentSize = slim ? 12 : 16;
+        gapSize = slim ? 3 : 4;
+        padSize = slim ? 3 : 5;
+        requestLayout();
+        invalidate();
+    }
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        float along = PAD * 2 + (count - 1) * (DOT + GAP) + CURRENT;
-        float across = DOT + PAD * 2;
+        float along = padSize * 2 + (count - 1) * (dotSize + gapSize) + currentSize;
+        float across = dotSize + padSize * 2;
         int w = dp(vertical ? across : along), h = dp(vertical ? along : across);
         setMeasuredDimension(w, h);
     }
@@ -119,15 +129,15 @@ public final class PageDots extends View {
         r.set(0, 0, w, h);
         float round = Math.min(w, h) / 2f;
         canvas.drawRoundRect(r, round, round, pill);
-        float start = dp(PAD);
+        float start = dp(padSize);
         float current = at.value();
         float pos = start;
         int full = dot.getAlpha();
         for (int i = 0; i < count; i++) {
             // The current dot is longer; it grows as the spring arrives, and the last one shrinks.
             float near = Math.max(0f, 1f - Math.abs(i - current));
-            float len = dp(DOT) + (dp(CURRENT) - dp(DOT)) * near;
-            float thick = dp(DOT);
+            float len = dp(dotSize) + (dp(currentSize) - dp(dotSize)) * near;
+            float thick = dp(dotSize);
             if (vertical) {
                 float cx = w / 2f;
                 r.set(cx - thick / 2f, pos, cx + thick / 2f, pos + len);
@@ -137,7 +147,7 @@ public final class PageDots extends View {
             }
             dot.setAlpha(Math.round(full * (0.45f + 0.55f * near)));
             canvas.drawRoundRect(r, thick / 2f, thick / 2f, dot);
-            pos += len + dp(GAP);
+            pos += len + dp(gapSize);
         }
         dot.setAlpha(full);
     }

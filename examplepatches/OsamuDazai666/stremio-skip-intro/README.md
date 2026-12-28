@@ -10,11 +10,11 @@ A regular Stremio addon can't do this, because addons have no access to the play
 - **The Stremio app for Android phones**, through a [Morphe](https://morphe.software) patch (in `android/`). The phone app is native, so it gets its own Java version of the same lookup.
 - **[Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced)**, which has a built-in plugin system. Note that its Chromium player can't play some files, such as HEVC 10-bit MKV.
 
-## Subtitles (Windows)
+## Subtitles (Windows and macOS)
 
 A second, separate plugin, `subtitles.plugin.js`. It adds an **Add subtitles** button to the player bar, which works even when the stream has no subtitles:
 
-- **Open file from PC:** `.srt`, `.vtt`, `.ass` or `.ssa`. You can also drop the file on the player. Files Stremio would normally refuse (odd numbering, old encodings) are repaired first.
+- **Open file from PC (or Mac):** `.srt`, `.vtt`, `.ass` or `.ssa`. You can also drop the file on the player. Files Stremio would normally refuse (odd numbering, old encodings) are repaired first.
 - **Search online:** subtitles from OpenSubtitles, grouped by language, with the ones that best match your file first. No account needed. It works for videos with an IMDb or Kitsu id.
 
 What you choose turns on straight away and is listed in Stremio's own subtitles menu, where you can change its size and delay.
@@ -98,7 +98,7 @@ No admin rights are needed. Afterwards, open Stremio with the new **Stremio Skip
 - When Stremio creates its WebKit view, the library adds `skip-intro.plugin.js` to the page as a `WKUserScript`. The app bundle is never modified.
 - On macOS, Stremio's page talks to mpv through the same `window.chrome.webview` bridge as on Windows, so the plugin needs no changes.
 
-**Tested** on macOS 27.0.1 (Apple Silicon) with Stremio 5.1.31. The plugin loads, the mpv bridge works, Skip Intro seeks mpv, and Next Episode opens the next episode. The library is universal (it includes Intel), but it hasn't been tested on an Intel Mac.
+**Tested** on macOS 27.0.1 (Apple Silicon) with Stremio 5.1.31. The plugin loads, the mpv bridge works, Skip Intro seeks mpv, and Next Episode opens the next episode. The Subtitles plugin was tested there too (5.1.33): search, download, automatic timing, the file picker and the text on screen. Dropping a file from Finder hasn't been tested. The library is universal (it includes Intel), but it hasn't been tested on an Intel Mac.
 
 To uninstall:
 
@@ -106,7 +106,7 @@ To uninstall:
 curl -fsSL https://osamudazai666.github.io/stremio-skip-intro/uninstall-mac.sh | bash
 ```
 
-**Development:** build with `macos/build.sh`, which needs the Xcode Command Line Tools. `macos/dev-launch.sh` starts Stremio in developer mode: debug log, Safari Web Inspector, and an eval channel used by `macos/dev-eval.sh`.
+**Development:** build with `macos/build.sh`, which needs the Xcode Command Line Tools, and put the new SHA-256 in `docs/install-mac.sh`. `macos/dev-launch.sh` starts Stremio in developer mode: debug log, Safari Web Inspector, and an eval channel used by `macos/dev-eval.sh`.
 
 ## Install: Linux (official Stremio Flatpak)
 

@@ -17,6 +17,7 @@ val managedDeviceBypassPatch = patch(
     default = false,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpAboutPatch)
 
     execute {
         val managerClass = mutableClassDefBy(POLICY_MANAGER)

@@ -2,10 +2,12 @@
 // The navigation bar and its screen.
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, VIDEOS, thumb, av, PREF, slid, V, C } from "../core.js";
+import { I, esc, VIDEOS, thumb, av, PREF, selected, slid, V, C } from "../core.js";
+import { PARTS } from "../parts.js";
 import { BTNS, ADDS, isShown, inOrder } from "../btnorder.js";
-import { SCENES } from "./shared.js";
+import { SCENES, SCENE_SEL } from "./shared.js";
 import { indicatorColor } from "../stories/misc.js";
+import { cssColor } from "../stories/playback.js";
 
 // The two buttons Swap Create button with Notifications button trades stand for that setting too: picking it outlines
 // both and a change lights up both (only the whole navigation bar flashed, the top bar's button didn't)
@@ -15,7 +17,7 @@ const barPaint = () => { const s = V("morphe_navigation_bar_style"); return "bac
 // Hide account picture: a plain account icon in place of the picture; Show the tab as Library: a video library icon and
 // the name Library, whether the first is on or not (NavigationBarPatch.hideAccountPicture)
 const youIcon = () => V("morphe_hide_account_picture_as_library") ? I("vbooklib") : V("morphe_hide_account_picture") ? I("you") : av(6, 24);
-const YOU_ALSO = "hide_account_picture hide_account_picture_as_library move_you_button_to_toolbar";
+const YOU_ALSO = "you_tab_icon hide_account_picture hide_account_picture_as_library move_you_button_to_toolbar";
 const youMoved = () => !!V("morphe_move_you_button_to_toolbar"); // You sits in the toolbar instead (Morphe 2.8)
 function navBar(plain) {
   const swap = !!V("morphe_swap_create_with_notifications_button");
@@ -56,7 +58,11 @@ function setNavBar(v) { return (navBar = v); } // set from another file
 // (Glass miniplayer changed nothing): the app background lifted 14% toward white at `alpha` (0.5 x Glass
 // opacity / 50), a soft white sheen at the top, a rim lit from outside (top 30%, ends 20%, bottom 6%) with a dark line
 // inside it, a faint shadow, and the blurred page behind showing through
-const glassPaint = (alpha, rim = 1) => { const w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`; return `background:linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 55%) rgba(49,49,49,${alpha.toFixed(3)});backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1.5px solid ${w(.12)};border-top-color:${w(.3)};border-bottom-color:${w(.06)};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 1px 0 0 ${w(.2)},inset -1px 0 0 ${w(.2)},0 2px 10px rgba(0,0,0,.1)`; };
+const glassPaint = (alpha, rim = 1, even = false) => { const w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`; return `background:linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 55%) rgba(49,49,49,${alpha.toFixed(3)});backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);${even ? `${evenRim(rim)}0 2px 10px rgba(0,0,0,.1)` : `border:1.5px solid ${w(.12)};border-top-color:${w(.3)};border-bottom-color:${w(.06)};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 1px 0 0 ${w(.2)},inset -1px 0 0 ${w(.2)},0 2px 10px rgba(0,0,0,.1)`}`; };
+// Match glass player controls edge (navigation_bar_glass_edge_match_player, GlassCapsuleDrawable.setUniformRim): the thin
+// even line around the glass of the player controls (UNIFORM_RIM_WIDTH_DP, _COLOR) in place of the rim lit from above
+const evenRim = rim => `border:0;box-shadow:${rim ? "inset 0 0 0 .7px rgba(255,255,255,.2)," : ""}`;
+const glassEven = () => !!V("morphe_navigation_bar_glass_edge_match_player");
 // (rim: how bright the light edge is, YouTubeGlassNavigationBar.getRimScale: 1, or 0 with Glass navigation bar edge Off)
 // the glass opacity the glass bars share (Glass opacity of the navigation bar, 20 by default)
 const glassAlpha = () => { const k = "morphe_navigation_bar_glass_opacity"; return Math.min(1, .5 * (PREF[k] ? slid(k) : Number(V(k)) || 20) / 50); };
@@ -74,6 +80,21 @@ const liquidPaint = (rim = 1, { dark = false, blur = 0 } = {}) => {
   const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04, .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
   return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};border:1px solid ${w(.2)};border-top-color:${w(.55)};border-bottom-color:${w(.3)};box-shadow:inset 0 1px 3px ${w(.18)},inset 0 -1px 3px ${w(.1)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
 };
+// Glass player controls (GlassPlayerControlsPatch): the glass behind the player's buttons, time, quick actions and
+// SponsorBlock's skip button, null while it is off. bg is the background it is drawn over (Control buttons background
+// opacity still darkens it). Frosted: the video behind blurred 12 dp, the tint, a sheen over the top half, a thin even edge.
+// Liquid glass for the player buttons takes its place: clear, the tint (else Liquid glass's own), a stronger sheen and rim
+const GLASS_AMBIENT = "#d0697a"; // the vivid average of the sample video's picture (ART_LAKE), for the tint "Ambient"
+const playerGlass = (bg = "rgba(0,0,0,.3)", { on = V("morphe_glass_player_control_buttons"), lg = liquid("player_buttons"), get = V } = {}) => {
+  if (!on || get("morphe_hide_player_control_buttons_background")) return null;
+  // (the intensity colors nothing without a tint: pressed then, it is shown on the first of the list)
+  const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? GLASS_AMBIENT : pick;
+  const n = Number(get("morphe_glass_player_control_buttons_tint_intensity") ?? 30), veil = c => `linear-gradient(${c}, ${c})`;
+  const tint = pick === "none" ? lg ? veil(`rgba(11,14,20,${(liquidTint() * .42).toFixed(3)})`) + "," : "" : veil(`color-mix(in srgb, ${own} ${n}%, transparent)`) + ",";
+  if (lg) return { bg: `linear-gradient(rgba(255,255,255,.16), transparent 42%),${tint}transparent`, blur: "blur(.8px) saturate(1.24)", edge: "inset 0 0 0 .9px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.4),0 1px 4px rgba(0,0,0,.18)" };
+  return { bg: `linear-gradient(rgba(255,255,255,.08), transparent 50%),${tint}${bg}`, blur: "blur(12px)", edge: get("morphe_glass_player_control_buttons_edge") === false ? "none" : "inset 0 0 0 .7px rgba(255,255,255,.2)" };
+};
+const glassCss = g => `background:${g.bg};-webkit-backdrop-filter:${g.blur};backdrop-filter:${g.blur};box-shadow:${g.edge};`;
 // Detached search button: a search button in a glass circle of its own beside the bar, as tall as it, 9 dp from it
 // (LiquidGlassCapsule.placeSearch; left out over a Short)
 const SEARCH_GAP = 9;
@@ -91,13 +112,34 @@ const glassRim = () => V("morphe_navigation_bar_glass_edge") === false ? 0 : 1;
 function glassShape(anyLabel, dark = false) {
   const minH = (anyLabel ? 38 : 24) + 8, h = Math.max(minH, Math.round(Math.max(52, minH) * glassNum("height", 100) / 100));
   const r = (V("morphe_navigation_bar_glass_round") ? .5 : .3) * h, lift = Math.max(0, glassNum("bottom_margin", 0));
-  return { h, r, under: 10 + lift, css: `height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${liquid("navigation_bar") ? liquidPaint(glassRim(), { dark }) : glassPaint(glassAlpha(), glassRim())}` };
+  return { h, r, under: 10 + lift, css: `height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${liquid("navigation_bar") ? liquidPaint(glassRim(), { dark }) : glassPaint(glassAlpha(), glassRim(), glassEven())}` };
 }
 // getButtonsLayout: the most width is the screen less 12 dp each side, times Maximum width; a button is its content
 // plus Button spacing (at least 48 dp, content + 8 dp to fit). beside: the room a detached search button takes
+// (the usual content is the median, as in GlassNavigationBarLayout.measureButtons: with the widest label, Subscriptions, five
+// buttons filled the bar at every Button spacing and the slider moved nothing). least, most: the spacings between which
+// the bar still changes with these buttons on this screen
 function glassButton(labels, W, beside = 0) {
-  const content = contentW(labels), maxW = Math.max(0, Math.min((W - 24) * glassNum("width", 100) / 100, W - 24 - beside));
-  return { bw: Math.floor(Math.min(Math.max(48, content + glassNum("button_spacing", 48)), maxW / Math.max(1, labels.length))), min: Math.max(48, content + 8) };
+  const usual = labels.map(t => contentW([t])).sort((a, b) => a - b)[labels.length >> 1] || 24, maxW = Math.max(0, Math.min((W - 24) * glassNum("width", 100) / 100, W - 24 - beside));
+  const share = Math.floor(maxW / Math.max(1, labels.length));
+  return { bw: Math.floor(Math.min(Math.max(48, usual + glassNum("button_spacing", 48)), share)), min: Math.max(48, contentW(labels) + 8), least: 48 - usual, most: share - usual };
+}
+// Button spacing pressed past what the bar can show (Max, Dec 27: "broken in the live preview at higher numbers"): the bar
+// stands still there in the app too, so the preview says which number is the last that counts
+const SPACING = "morphe_navigation_bar_glass_button_spacing";
+const EDGE = "morphe_navigation_bar_glass_edge_match_player";
+SCENE_SEL.nav = (k, prev) => glassNavOn() && [k, prev].some(x => x === SPACING || x === EDGE);
+// Match glass player controls edge pressed (Max, Dec 27: "doesn't seem to change anything"): the edges are about 1 dp thin, so
+// the bar's end and a button of the player are shown side by side five times as large, each with the edge it has now
+function edgeNote() {
+  if (selected !== EDGE || liquid("navigation_bar")) return "";
+  const tile = (t, r, css) => `<div style="display:grid;gap:4px;justify-items:center"><div style="position:relative;width:104px;height:60px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#1f4037,#5fb592)"><i class="ed7" style="position:absolute;left:2.6px;top:2.4px;width:80px;height:52px;box-sizing:border-box;border-radius:${r}px;zoom:5;${css}"></i></div><span>${t}</span></div>`;
+  return `<div class="edgenote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;display:flex;gap:10px;padding:8px 10px 6px;border-radius:16px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${tile("Navigation bar", 10, glassPaint(glassAlpha(), glassRim(), glassEven()))}${tile("Player controls", 10, glassPaint(glassAlpha(), 1, true))}</div>`;
+}
+function spacingNote({ least, most }) {
+  if (selected !== SPACING) return edgeNote();
+  const n = glassNum("button_spacing", 48), say = n > most ? most <= least ? "No room for more spacing" : `Full width from ${most} dp` : n < least ? `Narrowest from ${least} dp` : "";
+  return say && `<span class="spnote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;padding:4px 10px;border-radius:999px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${say}</span>`;
 }
 
 // Swap Create button with Notifications button turned on or off: while the two buttons trade places, a two-headed arrow
@@ -124,9 +166,10 @@ function swapArrows() {
   path.animate([{ strokeDashoffset: `${L}px` }, { strokeDashoffset: "0px" }], { duration: 300, easing: "ease-out", fill: "forwards" });
   svg.animate([{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: 1000, fill: "forwards" }).finished.then(() => svg.remove(), () => svg.remove());
 }
+// Header logo (ChangeHeaderPatch): its word and its tile's colour, the same on every page that has the logo
+const headerLogo = (v = V("morphe_header_logo")) => v === "PREMIUM" ? ["Premium", "#ff0033"] : v === "MORPHE" ? ["Morphe", "#1e5aa8"] : ["YouTube", "#ff0033"];
 SCENES.nav = () => {
-  const logo = V("morphe_header_logo");
-  const logoTxt = logo === "PREMIUM" ? "Premium" : logo === "MORPHE" ? "Morphe" : "YouTube";
+  const [logoTxt, logoTile] = headerLogo();
   const swap = !!V("morphe_swap_create_with_notifications_button");
   if (navSwapWas !== undefined && navSwapWas !== swap) requestAnimationFrame(swapArrows);
   navSwapWas = swap;
@@ -134,8 +177,9 @@ SCENES.nav = () => {
   const meta = i => `<div style="display:flex;gap:10px;padding:10px 12px">${av(i, 34)}<div><div class="t1">${esc(VIDEOS[i].t)}</div><div class="t2">${VIDEOS[i].c} · ${VIDEOS[i].v}</div></div></div>`;
   // (a glass bar's part is as wide as its capsule and centred itself: hugComponents pinned the capsule's own centring in px,
   // measured before it glided to its new width, and it came to rest off centre or past the screen's edge)
-  // the feed scrolls behind a glass bar: it is drawn one video further on, so a thumbnail (not a line of
-  // text cut at the frame) shows through the capsule and the room under it
+  // The feed scrolls under the bar (Max, Dec 27: "it must be scrollable. Improve also the default position ... changes are
+  // not clear/visible until scrolling or background changes happen"). It opens with a light, detailed picture behind
+  // the bar: clear glass, blur, tint and edge all show on it, which a dark or one-coloured one hid
   const glassBar = glassNavOn();
   // the page goes on under the navigation bar unless the Opaque style ends it above the bar (also under the glass capsule)
   const under = glassBar || (V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar"));
@@ -148,30 +192,33 @@ SCENES.nav = () => {
   const ghostTop = V("morphe_ghost_play_toolbar_button") && V("morphe_ghost_play_enabled") ? C("ghost_play_toolbar_button", `<div class="pbtn" style="opacity:.72">${I("ghost")}</div>`) : "";
   return `<div style="background:#0f0f0f;height:330px;position:relative;overflow:hidden">
     <div class="fitrow" style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
-      ${C("header_logo", `<div style="display:flex;align-items:center;gap:4px"><div style="width:28px;height:20px;border-radius:6px;background:${logo === "MORPHE" ? "#1e5aa8" : "#ff0033"};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${logoTxt}</b></div>`)}
+      ${C("header_logo", `<div style="display:flex;align-items:center;gap:4px"><div style="width:28px;height:20px;border-radius:6px;background:${logoTile};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${logoTxt}</b></div>`)}
       <div style="flex:1"></div>
-      ${tb("hide_toolbar_cast_button", I("cast"))}${C("hide_toolbar_companion_button", `<div class="pbtn">${I("phone")}</div>`)}${ghostTop}${inOrder("morphe_toolbar_buttons_order", [["MESSAGE_BUBBLE_OVERLAP", tb("hide_toolbar_chat_button", I("chat"))],
+      ${tb(PARTS.toolbar.cast, I("cast"))}${C(PARTS.toolbar.phone, `<div class="pbtn">${I("phone")}</div>`)}${ghostTop}${inOrder("morphe_toolbar_buttons_order", [["MESSAGE_BUBBLE_OVERLAP", tb("hide_toolbar_chat_button", I("chat"))],
       swap ? ["CREATION_ENTRY", tb("hide_toolbar_create_button", I("plus"), SWAP)] : ["FEactivity", tb("hide_toolbar_notification_button", I("bell"), SWAP)],
       ["SEARCH_CAIRO", tb("hide_toolbar_search_button", I("search"))], ["SETTINGS_CAIRO", tb("show_toolbar_settings_button", I("gear"))],
       ...(youMoved() ? [["FElibrary", tb("hide_you_button", youIcon(), YOU_ALSO)]] : [])]).join("")}
     </div>
+    <div class="inner-scroll" style="position:absolute;left:0;right:0;top:52px;bottom:${under || V("morphe_hide_navigation_bar") ? 0 : 52}px;overflow-y:auto;scrollbar-width:none">
     <div style="display:flex;gap:8px;padding:4px 12px 10px">${["All", "New to you", "Music"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>
-    ${under ? meta(1) : ""}${thumb(2, "border-radius:0")}
-    ${under ? "" : meta(2)}
-    ${C("hide_navigation_bar", navBar(false), { also: "disable_icon_only_navigation_buttons", style: "position:absolute;left:0;right:0;bottom:0" + (glassBar ? ";width:fit-content;margin:0 auto" : "") })}
+    ${under ? meta(1) : ""}${[7, 0, 3, 5, 2, 4].map(i => thumb(i, "border-radius:0") + meta(i % VIDEOS.length)).join("")}<div style="height:72px"></div></div>
+    ${C(PARTS.app.navBar, navBar(false), { also: "disable_icon_only_navigation_buttons", style: "position:absolute;left:0;right:0;bottom:0" + (glassBar ? ";width:fit-content;margin:0 auto" : "") })}
   </div>`;
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { barPaint, navBar, glassNavOn, setNavBar, glassPaint, glassAlpha, liquid, liquidTint, liquidPaint, SEARCH_GAP,
-  searchOrb, contentW, glassShape, glassButton };
+export { barPaint, youMoved, navBar, glassNavOn, setNavBar, glassPaint, glassAlpha, liquid, liquidTint, liquidPaint,
+  playerGlass, glassCss, SEARCH_GAP, searchOrb, contentW, glassRim, glassShape, glassButton, spacingNote, headerLogo };
 expose({ SWAP: () => SWAP, barPaint: () => barPaint, youIcon: () => youIcon, YOU_ALSO: () => YOU_ALSO,
   youMoved: () => youMoved, navBar: () => navBar, glassNavOn: () => glassNavOn, setNavBar: () => setNavBar,
-  glassPaint: () => glassPaint, glassAlpha: () => glassAlpha, liquid: () => liquid, liquidTint: () => liquidTint,
-  liquidPaint: () => liquidPaint, SEARCH_GAP: () => SEARCH_GAP, searchOrb: () => searchOrb, glassNum: () => glassNum,
-  measure: () => measure, textW: () => textW, contentW: () => contentW, glassRim: () => glassRim,
-  glassShape: () => glassShape, glassButton: () => glassButton, navSwapWas: () => navSwapWas,
-  swapArrows: () => swapArrows },
+  glassPaint: () => glassPaint, evenRim: () => evenRim, glassEven: () => glassEven, glassAlpha: () => glassAlpha,
+  liquid: () => liquid, liquidTint: () => liquidTint, liquidPaint: () => liquidPaint,
+  GLASS_AMBIENT: () => GLASS_AMBIENT, playerGlass: () => playerGlass, glassCss: () => glassCss,
+  SEARCH_GAP: () => SEARCH_GAP, searchOrb: () => searchOrb, glassNum: () => glassNum, measure: () => measure,
+  textW: () => textW, contentW: () => contentW, glassRim: () => glassRim, glassShape: () => glassShape,
+  glassButton: () => glassButton, SPACING: () => SPACING, EDGE: () => EDGE, edgeNote: () => edgeNote,
+  spacingNote: () => spacingNote, navSwapWas: () => navSwapWas, swapArrows: () => swapArrows,
+  headerLogo: () => headerLogo },
   { navBar: v => (navBar = v), setNavBar: v => (setNavBar = v), measure: v => (measure = v),
-  glassShape: v => (glassShape = v), glassButton: v => (glassButton = v), navSwapWas: v => (navSwapWas = v),
-  swapArrows: v => (swapArrows = v) });
+  glassShape: v => (glassShape = v), glassButton: v => (glassButton = v), edgeNote: v => (edgeNote = v),
+  spacingNote: v => (spacingNote = v), navSwapWas: v => (navSwapWas = v), swapArrows: v => (swapArrows = v) });

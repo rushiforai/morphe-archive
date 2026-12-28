@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Google Photonest icon concept: Dusk outline">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A2452"/><stop offset="1" stop-color="#120F2B"/></linearGradient><linearGradient id="p1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9EB5"/><stop offset="1" stop-color="#F0668D"/></linearGradient><linearGradient id="p2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B592FF"/><stop offset="1" stop-color="#7C55E0"/></linearGradient><linearGradient id="p3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6FC3FF"/><stop offset="1" stop-color="#2F86D9"/></linearGradient><linearGradient id="p4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EDE3FF"/><stop offset="1" stop-color="#C9B6FF"/></linearGradient></defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <g>
+    <path d="M256 256 L256 112 A 72 72 0 0 1 256 256 Z" fill="none" stroke="url(#p1)" stroke-width="14" stroke-linejoin="round" transform="rotate(0 256 256) translate(13 -13)"/>
+    <path d="M256 256 L256 112 A 72 72 0 0 1 256 256 Z" fill="none" stroke="url(#p2)" stroke-width="14" stroke-linejoin="round" transform="rotate(90 256 256) translate(13 -13)"/>
+    <path d="M256 256 L256 112 A 72 72 0 0 1 256 256 Z" fill="none" stroke="url(#p3)" stroke-width="14" stroke-linejoin="round" transform="rotate(180 256 256) translate(13 -13)"/>
+    <path d="M256 256 L256 112 A 72 72 0 0 1 256 256 Z" fill="none" stroke="url(#p4)" stroke-width="14" stroke-linejoin="round" transform="rotate(270 256 256) translate(13 -13)"/>
+  </g>
+</svg>

@@ -108,7 +108,7 @@ val quickerHogwartsRewardReveals = hogwartsPatch(
 @Suppress("unused")
 val hideHogwartsPaidGreeting = hogwartsPatch(
     name = "Hide automatic paid greeting",
-    description = "Hides the paid greeting and two verified automatic starter offers. The shop and manually opened offers remain available.",
+    description = "Hides the paid offers that the game opens by itself. The shop and the offers you open yourself remain available.",
 ) {
     execute {
         hidePotterPaidGreetings()

@@ -7,6 +7,7 @@
 package app.morphe.patches.ather.misc.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
@@ -41,9 +42,21 @@ val bypassSecurityCheckPatch = bytecodePatch(
     description = "Stops the Developer Options warning and the root / Frida detection " +
         "that otherwise block the app from starting.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     execute {
+        val current1400 = SecurityCheck1400Fingerprint.matchOrNull()
+        if (current1400 != null) {
+            current1400.method.addInstructions(
+                0,
+                """
+                    sget-object v0, Lcom/ather/common/utils/coreUtils/o0${'$'}a${'$'}c;->a:Lcom/ather/common/utils/coreUtils/o0${'$'}a${'$'}c;
+                    return-object v0
+                """,
+            )
+            return@execute
+        }
+
         val current = SecurityCheck1360Fingerprint.matchOrNull()
         if (current != null) {
             current.method.addInstructions(

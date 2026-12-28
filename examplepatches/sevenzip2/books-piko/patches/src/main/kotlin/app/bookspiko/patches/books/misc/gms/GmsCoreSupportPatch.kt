@@ -45,7 +45,7 @@ private const val PLAY_BOOKS_SIGNATURE = "38918a453d07199354f8b19af05ec6562ced57
 @Suppress("unused")
 val gmsCoreSupportPatch = bytecodePatch(
     name = "GmsCore support",
-    description = "Lets a re-signed Play Books sign in through GmsCore (ReVanced GmsCore / microG) " +
+    description = "Lets a re-signed Play Books sign in through GmsCore (Morphe MicroG / ReVanced GmsCore) " +
         "without root. Only the account, token and account picker paths are redirected; " +
         "every other Google Play services API keeps talking to the installed Play services.",
 ) {
@@ -53,11 +53,15 @@ val gmsCoreSupportPatch = bytecodePatch(
 
     val vendorGroupIdOption = stringOption(
         key = "gmsCoreVendorGroupId",
-        default = "app.revanced",
-        values = mapOf("ReVanced GmsCore" to "app.revanced"),
+        default = "app.morphe",
+        values = mapOf(
+            "Morphe MicroG 8.0 or later" to "app.morphe",
+            "ReVanced GmsCore / MicroG RE 7.x" to "app.revanced",
+        ),
         title = "GmsCore vendor group ID",
         description = "Prefix of the GmsCore build to use. The GmsCore package is <vendor>.android.gms " +
-            "and its account type is <vendor>.",
+            "and its account type is <vendor>. Morphe MicroG 8.0 and later use app.morphe; ReVanced " +
+            "GmsCore and MicroG RE 7.x and older use app.revanced.",
         required = true,
     ) { !it.isNullOrBlank() && !it.contains(' ') }
 
@@ -72,9 +76,9 @@ val gmsCoreSupportPatch = bytecodePatch(
     val microgReOption = booleanOption(
         key = "microgReCompatibility",
         default = false,
-        title = "MicroG RE compatibility",
-        description = "Turn on when using MicroG RE 7.5.0 (including 7.5.0-dev.1 and 7.5.1-dev.1); " +
-            "7.4.x and 7.6.0-dev.1 or later do not need it. MicroG RE 7.5.0 issues tokens for Play " +
+        title = "MicroG RE 7.5 compatibility",
+        description = "Turn on only when using MicroG RE 7.5.0 (including 7.5.0-dev.1 and 7.5.1-dev.1, " +
+            "vendor app.revanced); 7.4.x, 7.6 and Morphe MicroG 8.0 or later do not need it. MicroG RE 7.5.0 issues tokens for Play " +
             "services instead of Play Books when the spoofed signature is Google's shared key, " +
             "which breaks library sync and shelves. The signature is written in upper case, which " +
             "MicroG RE does not recognize as Play services but still sends as the same key. " +
@@ -144,7 +148,7 @@ val gmsCoreSupportPatch = bytecodePatch(
         // region Account picker and account types used by the app itself.
 
         // Open GmsCore's AccountPickerActivity instead of the Play services one that rejects the
-        // re-signed caller. ReVanced GmsCore handles Google's CHOOSE_ACCOUNT action, MicroG RE only
+        // re-signed caller. ReVanced GmsCore handles Google's CHOOSE_ACCOUNT action, Morphe MicroG only
         // its own ("<gmsCorePackage>.common.account.CHOOSE_ACCOUNT"): the extension picks the one
         // the installed GmsCore handles.
         mutableClassDefBy(GMS_EXTENSION_CLASS).methods.single { it.name == "gmsCorePackage" }.addInstructions(
@@ -247,7 +251,7 @@ val gmsCoreSupportPatch = bytecodePatch(
         // region Account type validators.
 
         // Accept the GmsCore account type in addition to the Google ones
-        // ("Unexpected Account type app.revanced, only Google accounts are supported.").
+        // ("Unexpected Account type app.morphe, only Google accounts are supported.").
         GoogleAccountTypeValidatorFingerprint.method.apply {
             if (implementation!!.registerCount - parameters.size < 1) {
                 throw PatchException("No free register in $definingClass->$name")

@@ -14,7 +14,7 @@ internal val FeatureSetIsAvailableFingerprint = Fingerprint(
     name = "isAvailable",
     returnType = "Z",
     parameters = listOf(
-        "Lcom/life360/android/core/models/FeatureKey;",
+        "Lu2h;",
         "Lcom/life360/inapppurchase/Premium;",
     ),
 )
@@ -24,7 +24,7 @@ internal val FeatureSetIsEnabledForAnyCircleFingerprint = Fingerprint(
     name = "isEnabledForAnyCircle",
     returnType = "Z",
     parameters = listOf(
-        "Lcom/life360/android/core/models/FeatureKey;",
+        "Lu2h;",
         "Lcom/life360/inapppurchase/Premium;",
     ),
 )
@@ -34,7 +34,7 @@ internal val FeatureSetIsEnabledForCircleFingerprint = Fingerprint(
     name = "isEnabledForCircle",
     returnType = "Z",
     parameters = listOf(
-        "Lcom/life360/android/core/models/FeatureKey;",
+        "Lu2h;",
         "Ljava/lang/String;",
         "Lcom/life360/inapppurchase/Premium;",
     ),
@@ -96,7 +96,7 @@ internal val FeatureSetIsAvailableForPerSkusFingerprint = Fingerprint(
     name = "isAvailableForPerSkus",
     returnType = "Ljava/util/Map;",
     parameters = listOf(
-        "Lcom/life360/android/core/models/FeatureKey;",
+        "Lu2h;",
         "Lcom/life360/inapppurchase/Premium;",
     ),
 )
@@ -111,35 +111,35 @@ internal val FeatureSetResolvePlaceAlertsPerSkusFingerprint = Fingerprint(
 internal val FeatureSetResolveIdTheftReimbursementForCircleFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/FeatureSetEntitlementManager;",
     name = "resolveIdTheftReimbursementForCircle",
-    returnType = "Lcom/life360/android/core/models/ReimbursementValue;",
+    returnType = "Lho10;",
     parameters = listOf("Ljava/lang/String;", "Lcom/life360/inapppurchase/Premium;"),
 )
 
 internal val FeatureSetResolveStolenPhoneReimbursementForCircleFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/FeatureSetEntitlementManager;",
     name = "resolveStolenPhoneReimbursementForCircle",
-    returnType = "Lcom/life360/android/core/models/ReimbursementValue;",
+    returnType = "Lho10;",
     parameters = listOf("Ljava/lang/String;", "Lcom/life360/inapppurchase/Premium;"),
 )
 
 internal val FeatureSetResolveRoadsideAssistanceForCircleFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/FeatureSetEntitlementManager;",
     name = "resolveRoadsideAssistanceForCircle",
-    returnType = "Lcom/life360/android/core/models/RoadsideAssistanceValue;",
+    returnType = "Li130;",
     parameters = listOf("Ljava/lang/String;", "Lcom/life360/inapppurchase/Premium;"),
 )
 
 internal val FeatureSetResolveSosEmergencyDispatchForCircleFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/FeatureSetEntitlementManager;",
     name = "resolveSosEmergencyDispatchForCircle",
-    returnType = "Lcom/life360/android/core/models/PremiumFeature\$SOS;",
+    returnType = "Ljwz;",
     parameters = listOf("Ljava/lang/String;", "Lcom/life360/inapppurchase/Premium;"),
 )
 
 internal val FeatureSetResolveTileDevicePackageForCircleFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/FeatureSetEntitlementManager;",
     name = "resolveTileDevicePackageForCircle",
-    returnType = "Lcom/life360/android/core/models/PremiumFeature\$TileDevicePackage;",
+    returnType = "Lqwz;",
     parameters = listOf("Ljava/lang/String;", "Lcom/life360/inapppurchase/Premium;"),
 )
 
@@ -173,77 +173,65 @@ internal val FeatureSetSkuTileClassicFulfillmentsFingerprint = Fingerprint(
 
 internal val DefaultResolveLocationHistoryForCircleValueFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
-    name = "resolveLocationHistoryForCircle\$lambda\$2",
+    name = "resolveLocationHistoryForCircle\$lambda\$1",
     returnType = "Ljava/lang/Integer;",
-    parameters = listOf(
-        "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
-        "Ljava/lang/String;",
-        "Lcom/life360/inapppurchase/Premium;",
-    ),
+    parameters = listOf("Lkotlin/jvm/functions/Function2;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
 )
 
 internal val DefaultResolveLocationHistoryPerSkusValueFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
-    name = "resolveLocationHistoryPerSkus\$lambda\$2",
+    name = "resolveLocationHistoryPerSkus\$lambda\$1",
     returnType = "Ljava/util/Map;",
-    parameters = listOf("Lcom/life360/inapppurchase/DefaultMembershipUtil;", "Lcom/life360/inapppurchase/Premium;"),
+    parameters = listOf("Lkotlin/jvm/functions/Function1;", "Ljava/lang/Object;"),
 )
 
 internal val DefaultResolvePlaceAlertsForCircleValueFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
-    name = "resolvePlaceAlertsForCircle\$lambda\$3",
+    name = "resolvePlaceAlertsForCircle\$lambda\$2",
     returnType = "Ljava/lang/Integer;",
-    parameters = listOf(
-        "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
-        "Ljava/lang/String;",
-        "Lcom/life360/inapppurchase/Premium;",
-    ),
+    parameters = listOf("Lkotlin/jvm/functions/Function2;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
 )
 
 internal val DefaultResolvePlaceAlertsPerSkusValueFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
-    name = "resolvePlaceAlertsPerSkus\$lambda\$2",
+    name = "resolvePlaceAlertsPerSkus\$lambda\$1",
     returnType = "Ljava/util/Map;",
-    parameters = listOf("Lcom/life360/inapppurchase/DefaultMembershipUtil;", "Lcom/life360/inapppurchase/Premium;"),
+    parameters = listOf("Lkotlin/jvm/functions/Function1;", "Ljava/lang/Object;"),
 )
 
 internal val PremiumCircleResolvePlaceAlertsForCircleValueFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/PremiumCircleUtilImpl;",
-    name = "resolvePlaceAlertsForCircle\$lambda\$2",
+    name = "resolvePlaceAlertsForCircle\$lambda\$1",
     returnType = "Ljava/lang/Integer;",
-    parameters = listOf(
-        "Lcom/life360/inapppurchase/PremiumCircleUtilImpl;",
-        "Ljava/lang/String;",
-        "Lcom/life360/inapppurchase/Premium;",
-    ),
+    parameters = listOf("Lkotlin/jvm/functions/Function2;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
 )
 
 internal val DefaultActiveMappedSkuOrFreeFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
     name = "getActiveMappedSkuOrFree\$lambda\$0",
-    returnType = "Lcom/life360/android/core/models/Sku;",
-    parameters = listOf("Ljava/util/Optional;"),
+    returnType = "Liq60;",
+    parameters = listOf("Lkotlin/jvm/functions/Function1;", "Ljava/lang/Object;"),
 )
 
 internal val DefaultActiveSkuOrFreeFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
     name = "getActiveSkuOrFree\$lambda\$0",
-    returnType = "Lcom/life360/android/core/models/Sku;",
-    parameters = listOf("Ljava/util/Optional;"),
+    returnType = "Liq60;",
+    parameters = listOf("Lkotlin/jvm/functions/Function1;", "Ljava/lang/Object;"),
 )
 
 internal val DefaultIsActiveCircleFreeFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/DefaultMembershipUtil;",
     name = "isActiveCircleFree\$lambda\$0",
     returnType = "Ljava/lang/Boolean;",
-    parameters = listOf("Ljava/util/Optional;"),
+    parameters = listOf("Lkotlin/jvm/functions/Function1;", "Ljava/lang/Object;"),
 )
 
 internal val PremiumCircleActiveMappedSkuOrFreeFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/PremiumCircleUtilImpl;",
     name = "getActiveMappedSkuOrFree\$lambda\$0",
-    returnType = "Lcom/life360/android/core/models/Sku;",
-    parameters = listOf("Ljava/util/Optional;"),
+    returnType = "Liq60;",
+    parameters = listOf("Lkotlin/jvm/functions/Function1;", "Ljava/lang/Object;"),
 )
 
 internal val PurchasedSkuInfoGetSkuFingerprint = Fingerprint(

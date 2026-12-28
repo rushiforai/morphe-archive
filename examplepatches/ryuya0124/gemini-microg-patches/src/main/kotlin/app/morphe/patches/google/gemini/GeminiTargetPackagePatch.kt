@@ -22,7 +22,7 @@ private const val GOOGLE_CLONE = "com.google.android.googlequicksearchbox.morphe
 private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatch {
     dependsOn(microgProviderPatch)
     execute {
-        VersionHookRegistry.requireProfile(packageMetadata)
+        val profile = VersionHookRegistry.requireProfile(packageMetadata)
         document("AndroidManifest.xml").use { doc ->
             val manifest = doc.documentElement
             val androidNs = "http://schemas.android.com/apk/res/android"
@@ -31,6 +31,17 @@ private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatc
             stamp.setAttributeNS(androidNs, "android:name", "app.geminipatch.MPP_VERSION")
             stamp.setAttributeNS(androidNs, "android:value", app.morphe.patches.google.common.MPP_VERSION)
             application.appendChild(stamp)
+
+            // The launcher finishes after handing off to a separate task in the Google app.
+            // Keep the conversation in Recents and discard the empty launcher task.
+            val entryName = requireNotNull(profile.hooks.getValue(HookId.GEMINI_TARGET_REDIRECT).className)
+                .removePrefix("L").removeSuffix(";").replace('/', '.')
+            val activities = application.getElementsByTagName("activity")
+            val entry = (0 until activities.length)
+                .map { activities.item(it) as org.w3c.dom.Element }
+                .single { it.getAttributeNS(androidNs, "name") == entryName }
+            entry.setAttributeNS(androidNs, "android:excludeFromRecents", "true")
+            entry.setAttributeNS(androidNs, "android:autoRemoveFromRecents", "true")
             val queries = (0 until manifest.childNodes.length)
                 .map { manifest.childNodes.item(it) }
                 .filterIsInstance<org.w3c.dom.Element>().singleOrNull { it.tagName == "queries" }

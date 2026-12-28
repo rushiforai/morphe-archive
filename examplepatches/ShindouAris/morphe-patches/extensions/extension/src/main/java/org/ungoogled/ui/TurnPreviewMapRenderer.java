@@ -13,6 +13,7 @@ final class TurnPreviewMapRenderer {
     static final int TILES_READY = 0;
     static final int TILES_LOADING = 1;
     static final int TILES_FAILED = 2;
+    static final int TILES_PARTIAL_READY = 3;
 
     private static final float BASE_WIDTH_DP = 156f;
     private static final int MAX_TILES = 16;
@@ -38,7 +39,7 @@ final class TurnPreviewMapRenderer {
     static final float DEFAULT_SPEED_MPS = 10.0f;
     static final long EXIT_ARM_MS = 1800L;
     static final long EXIT_EXTRA_MS = 600L;
-    static final long EXIT_MIN_URGENT_MS = 700L;
+    static final long EXIT_MIN_URGENT_MS = 350L;
     static final long FADE_MS = 280L;
 
     static float interpolateDistM(float fromM, float toM, long elapsedMs, long durationMs) {
@@ -57,8 +58,12 @@ final class TurnPreviewMapRenderer {
     static long computeExitArmTargetMs(int nextStepDistM, float speedMps) {
         float sp = clampF(speedMps, MIN_SPEED_MPS, MAX_SPEED_MPS);
         if (nextStepDistM <= 0 || nextStepDistM >= 60) return EXIT_ARM_MS;
-        long urgentCap = Math.round(((nextStepDistM * 0.55f) / sp) * 1000f);
+        long urgentCap = Math.round(((nextStepDistM * 0.35f) / sp) * 1000f);
         return Math.max(EXIT_MIN_URGENT_MS, Math.min(EXIT_ARM_MS, urgentCap));
+    }
+
+    static long computeExitExtraWaitMs(int nextStepDistM) {
+        return (nextStepDistM > 0 && nextStepDistM < 60) ? 200L : EXIT_EXTRA_MS;
     }
 
     static boolean isExitCleared(TurnPreviewData.MapPreview map, float currentDistM) {
@@ -66,7 +71,400 @@ final class TurnPreviewMapRenderer {
         int aIdx = clampI(map.anchorIdx, 0, map.polyCount - 1);
         int eIdx = clampI(map.exitIdx, aIdx, map.polyCount - 1);
         float vehCum = map.polyCumM[aIdx] - currentDistM;
-        return vehCum >= map.polyCumM[eIdx] - 0.5f;
+        float clearCum = map.polyCumM[eIdx] - 0.5f;
+        if (aIdx == eIdx && (map.maneuver == TurnPreviewData.M_UTURN_LEFT
+                || map.maneuver == TurnPreviewData.M_UTURN_RIGHT)) {
+            clearCum = map.polyCumM[eIdx] + 4.0f;
+        }
+        return vehCum >= clearCum;
+    }
+
+    static final float CHEVRON_CURB_DIST_DP = 3.5f;
+    static final double CHEVRON_MAX_TURN_RAD = 1.05;
+
+    static float resolveDrivenStartS(float upcomingFrom, boolean startInPadded, boolean isExiting,
+            float minTrailPx) {
+        if (upcomingFrom <= minTrailPx || (!startInPadded && !isExiting)) {
+            return upcomingFrom;
+        }
+        return 0f;
+    }
+
+    static boolean shouldSuppressChevron(double dA) {
+        return Math.abs(dA) > CHEVRON_MAX_TURN_RAD;
+    }
+
+    static int classifyTileStatesWithCoarse(int total, int crispHits, int crispLoading,
+            int crispFocusState, int effectiveHits, int anyLoading,
+            boolean effectiveFocusHit, boolean focusHardFailed) {
+        if (total <= 0) return TILES_FAILED;
+        if (crispHits >= total) return TILES_READY;
+        if (crispFocusState == TurnPreviewTileStore.STATE_HIT && crispHits * 2 >= total) {
+            return crispLoading == 0 ? TILES_READY : TILES_PARTIAL_READY;
+        }
+        if (effectiveFocusHit && effectiveHits * 2 >= total) {
+            return anyLoading > 0 ? TILES_PARTIAL_READY : TILES_READY;
+        }
+        if (focusHardFailed || (anyLoading == 0 && effectiveHits * 2 < total)) {
+            return TILES_FAILED;
+        }
+        return TILES_LOADING;
+    }
+
+    static boolean tileIntersectsRotatedRect(double u0, double v0, double tileSize,
+            double cosB, double sinB, float halfW, float topDy, float botDy) {
+        double u1 = u0 + tileSize;
+        double v1 = v0 + tileSize;
+        double dx00 = u0 * cosB + v0 * sinB;
+        double dy00 = -u0 * sinB + v0 * cosB;
+        double dx10 = u1 * cosB + v0 * sinB;
+        double dy10 = -u1 * sinB + v0 * cosB;
+        double dx01 = u0 * cosB + v1 * sinB;
+        double dy01 = -u0 * sinB + v1 * cosB;
+        double dx11 = u1 * cosB + v1 * sinB;
+        double dy11 = -u1 * sinB + v1 * cosB;
+        double minDx = Math.min(Math.min(dx00, dx10), Math.min(dx01, dx11));
+        double maxDx = Math.max(Math.max(dx00, dx10), Math.max(dx01, dx11));
+        double minDy = Math.min(Math.min(dy00, dy10), Math.min(dy01, dy11));
+        double maxDy = Math.max(Math.max(dy00, dy10), Math.max(dy01, dy11));
+        return maxDx > -halfW - 1.0 && minDx < halfW + 1.0
+                && maxDy > topDy - 1.0 && minDy < botDy + 1.0;
+    }
+
+    static int evaluatePlan(TilePlan plan, boolean mapNight, TurnPreviewTileStore store) {
+        if (plan == null || plan.visCount <= 0 || store == null) return TILES_FAILED;
+        int crispRamHits = 0;
+        int crispKnownLocal = 0;
+        boolean focusRamHit = false;
+        boolean focusKnownLocal = false;
+        for (int i = 0; i < plan.visCount; i++) {
+            boolean ramHit = store.peek(plan.zInt, plan.visWrappedTx[i], plan.visTy[i], mapNight) != null;
+            boolean knownLocal = ramHit
+                    || store.isKnownOnDisk(plan.zInt, plan.visWrappedTx[i], plan.visTy[i], mapNight, false);
+            if (ramHit) crispRamHits++;
+            if (knownLocal) crispKnownLocal++;
+            if (i == 0) {
+                focusRamHit = ramHit;
+                focusKnownLocal = knownLocal;
+            }
+        }
+        if (crispRamHits >= plan.visCount) return TILES_READY;
+        int coarseLoading = 0;
+        if (plan.zInt > 1 && !(focusRamHit && crispRamHits * 2 >= plan.visCount)) {
+            boolean needCoarseNetwork = !(focusKnownLocal && crispKnownLocal * 2 >= plan.visCount);
+            for (int p = 0; p < plan.coarseCount; p++) {
+                if (store.peekCoarse(plan.zInt - 1, plan.coarseWrappedPtx[p],
+                        plan.coarsePty[p], mapNight) != null) {
+                    plan.coarseStates[p] = TurnPreviewTileStore.STATE_HIT;
+                } else if (needCoarseNetwork) {
+                    int st = store.request(plan.zInt - 1, plan.coarseWrappedPtx[p],
+                            plan.coarsePty[p], mapNight, true,
+                            TurnPreviewTileStore.PRIO_COARSE + p, 0L);
+                    plan.coarseStates[p] = st;
+                    if (st == TurnPreviewTileStore.STATE_LOADING) coarseLoading++;
+                } else {
+                    plan.coarseStates[p] = -1;
+                }
+            }
+        }
+        int crispHits = 0;
+        int crispLoading = 0;
+        int crispFocusState = TurnPreviewTileStore.STATE_LOADING;
+        for (int i = 0; i < plan.visCount; i++) {
+            int priority = i == 0 ? TurnPreviewTileStore.PRIO_CURRENT_FOCUS
+                    : TurnPreviewTileStore.PRIO_CURRENT_BASE + i;
+            int st = store.request(plan.zInt, plan.visWrappedTx[i], plan.visTy[i], mapNight,
+                    false, priority, 0L);
+            plan.crispStates[i] = st;
+            if (i == 0) crispFocusState = st;
+            if (st == TurnPreviewTileStore.STATE_HIT) crispHits++;
+            else if (st == TurnPreviewTileStore.STATE_LOADING) crispLoading++;
+        }
+        int effectiveHits = 0;
+        boolean effectiveFocusHit = false;
+        for (int i = 0; i < plan.visCount; i++) {
+            int p = plan.visCoarseIdx[i];
+            boolean hit = plan.crispStates[i] == TurnPreviewTileStore.STATE_HIT
+                    || (p >= 0 && p < plan.coarseCount
+                    && plan.coarseStates[p] == TurnPreviewTileStore.STATE_HIT);
+            if (hit) {
+                effectiveHits++;
+                if (i == 0) effectiveFocusHit = true;
+            }
+        }
+        int p0 = plan.visCount > 0 ? plan.visCoarseIdx[0] : -1;
+        int p0State = (p0 >= 0 && p0 < plan.coarseCount) ? plan.coarseStates[p0] : -1;
+        boolean focusHardFailed = !effectiveFocusHit
+                && plan.crispStates[0] == TurnPreviewTileStore.STATE_FAILED
+                && (p0State == TurnPreviewTileStore.STATE_FAILED || p0State == -1);
+        int anyLoading = crispLoading + coarseLoading;
+        return classifyTileStatesWithCoarse(plan.visCount, crispHits, crispLoading,
+                crispFocusState, effectiveHits, anyLoading, effectiveFocusHit, focusHardFailed);
+    }
+
+    static void prewarm(TurnPreviewData.MapPreview map, float cardW, float density,
+            boolean mapNight, boolean isCurrent, int priorityBase, long validGen,
+            TurnPreviewTileStore store) {
+        if (map == null || cardW <= 0f || density <= 0f || store == null) return;
+        TilePlan plan = new TilePlan();
+        plan.compute(map, cardW, density);
+        if (plan.visCount <= 0) return;
+        if (isCurrent) {
+            evaluatePlan(plan, mapNight, store);
+            return;
+        }
+        for (int i = 0; i < plan.visCount; i++) {
+            store.request(plan.zInt, plan.visWrappedTx[i], plan.visTy[i], mapNight,
+                    false, priorityBase + i, validGen);
+        }
+    }
+
+    static final class TilePlan {
+        int zInt;
+        double focusWx;
+        double focusWy;
+        double metersPerWorld;
+        double tileSizePx;
+        float pxPerM;
+        int visCount;
+        final int[] visTx = new int[MAX_TILES];
+        final int[] visTy = new int[MAX_TILES];
+        final int[] visWrappedTx = new int[MAX_TILES];
+        final float[] visDistSq = new float[MAX_TILES];
+        final int[] visCoarseIdx = new int[MAX_TILES];
+        final int[] crispStates = new int[MAX_TILES];
+        int coarseCount;
+        final int[] coarsePtx = new int[MAX_TILES];
+        final int[] coarsePty = new int[MAX_TILES];
+        final int[] coarseWrappedPtx = new int[MAX_TILES];
+        final int[] coarseStates = new int[MAX_TILES];
+
+        void compute(TurnPreviewData.MapPreview map, float cardW, float densityF) {
+            visCount = 0;
+            coarseCount = 0;
+            if (map == null || cardW <= 0f) return;
+            float dens = densityF > 0f ? densityF : 1f;
+            float mapH = Math.max(1f, Math.round(cardW * 0.87f));
+            metersPerWorld = TurnPreviewData.metersPerWorld(map.focusY);
+            focusWx = TurnPreviewData.worldFracX(map.focusX);
+            focusWy = TurnPreviewData.worldFracY(map.focusY);
+            pxPerM = cardW / Math.max(1f, map.spanMeters);
+            float mapWDp = cardW / dens;
+            double zFrac = Math.log((metersPerWorld / Math.max(1f, map.spanMeters))
+                    * (mapWDp / 256.0)) / Math.log(2.0);
+            int z = (int) Math.round(zFrac);
+            if (z < 14) z = 14;
+            if (z > 19) z = 19;
+            zInt = z;
+            tileSizePx = (metersPerWorld / (double) (1 << zInt)) * pxPerM;
+            int totalVisible = collectVisible(map, cardW, mapH);
+            while (totalVisible > MAX_TILES && zInt > 14) {
+                zInt--;
+                tileSizePx = (metersPerWorld / (double) (1 << zInt)) * pxPerM;
+                totalVisible = collectVisible(map, cardW, mapH);
+            }
+            sortFocusFirst();
+            buildCoarseParents();
+        }
+
+        private int collectVisible(TurnPreviewData.MapPreview map, float mapW, float mapH) {
+            visCount = 0;
+            int totalVisible = 0;
+            int nTiles = 1 << zInt;
+            double rad = Math.toRadians(map.bearingDeg);
+            double sinB = Math.sin(rad);
+            double cosB = Math.cos(rad);
+            float halfW = mapW * 0.5f;
+            float topDy = -map.anchorYFrac * mapH;
+            float botDy = (1f - map.anchorYFrac) * mapH;
+            double denom = nTiles * tileSizePx;
+            double minWx = Double.MAX_VALUE;
+            double maxWx = -Double.MAX_VALUE;
+            double minWy = Double.MAX_VALUE;
+            double maxWy = -Double.MAX_VALUE;
+            for (int c = 0; c < 4; c++) {
+                float dxPx = (c == 0 || c == 3) ? -halfW : halfW;
+                float dyPx = (c < 2) ? topDy : botDy;
+                double uPx = dxPx * cosB - dyPx * sinB;
+                double vPx = dxPx * sinB + dyPx * cosB;
+                double wx = focusWx + uPx / denom;
+                double wy = focusWy + vPx / denom;
+                if (wx < minWx) minWx = wx;
+                if (wx > maxWx) maxWx = wx;
+                if (wy < minWy) minWy = wy;
+                if (wy > maxWy) maxWy = wy;
+            }
+            int minTx = (int) Math.floor(minWx * nTiles);
+            int maxTx = (int) Math.floor(maxWx * nTiles);
+            int minTy = Math.max(0, (int) Math.floor(minWy * nTiles));
+            int maxTy = Math.min(nTiles - 1, (int) Math.floor(maxWy * nTiles));
+            if (maxTx < minTx) maxTx = minTx;
+            if (maxTy < minTy) maxTy = minTy;
+            int focusTileTx = (int) Math.floor(focusWx * nTiles);
+            int focusTileTy = clampI((int) Math.floor(focusWy * nTiles), 0, nTiles - 1);
+            double fxPx = focusWx * nTiles * tileSizePx;
+            double fyPx = focusWy * nTiles * tileSizePx;
+            for (int ty = minTy; ty <= maxTy; ty++) {
+                for (int tx = minTx; tx <= maxTx; tx++) {
+                    boolean isFocus = tx == focusTileTx && ty == focusTileTy;
+                    if (!isFocus) {
+                        double u0 = tx * tileSizePx - fxPx;
+                        double v0 = ty * tileSizePx - fyPx;
+                        if (!tileIntersectsRotatedRect(u0, v0, tileSizePx, cosB, sinB,
+                                halfW, topDy, botDy)) {
+                            continue;
+                        }
+                    }
+                    totalVisible++;
+                    if (visCount < MAX_TILES) {
+                        int idx = visCount++;
+                        visTx[idx] = tx;
+                        visTy[idx] = ty;
+                        visWrappedTx[idx] = Math.floorMod(tx, nTiles);
+                        if (isFocus) {
+                            visDistSq[idx] = -1f;
+                        } else {
+                            double cx = (tx + 0.5) * tileSizePx - fxPx;
+                            double cy = (ty + 0.5) * tileSizePx - fyPx;
+                            visDistSq[idx] = (float) (cx * cx + cy * cy);
+                        }
+                    } else if (isFocus) {
+                        visTx[0] = tx;
+                        visTy[0] = ty;
+                        visWrappedTx[0] = Math.floorMod(tx, nTiles);
+                        visDistSq[0] = -1f;
+                    }
+                }
+            }
+            return totalVisible;
+        }
+
+        private void sortFocusFirst() {
+            for (int i = 1; i < visCount; i++) {
+                float d = visDistSq[i];
+                int tx = visTx[i];
+                int ty = visTy[i];
+                int wtx = visWrappedTx[i];
+                int j = i - 1;
+                while (j >= 0 && visDistSq[j] > d) {
+                    visDistSq[j + 1] = visDistSq[j];
+                    visTx[j + 1] = visTx[j];
+                    visTy[j + 1] = visTy[j];
+                    visWrappedTx[j + 1] = visWrappedTx[j];
+                    j--;
+                }
+                visDistSq[j + 1] = d;
+                visTx[j + 1] = tx;
+                visTy[j + 1] = ty;
+                visWrappedTx[j + 1] = wtx;
+            }
+        }
+
+        private void buildCoarseParents() {
+            coarseCount = 0;
+            for (int i = 0; i < MAX_TILES; i++) {
+                visCoarseIdx[i] = -1;
+                crispStates[i] = TurnPreviewTileStore.STATE_LOADING;
+                coarseStates[i] = -1;
+            }
+            if (zInt <= 1 || visCount <= 0) return;
+            int nTiles = 1 << zInt;
+            int parentTiles = Math.max(1, nTiles >> 1);
+            for (int i = 0; i < visCount; i++) {
+                int ptx = Math.floorDiv(visTx[i], 2);
+                int pty = Math.floorDiv(visTy[i], 2);
+                int found = -1;
+                for (int p = 0; p < coarseCount; p++) {
+                    if (coarsePtx[p] == ptx && coarsePty[p] == pty) { found = p; break; }
+                }
+                if (found < 0 && coarseCount < MAX_TILES) {
+                    found = coarseCount++;
+                    coarsePtx[found] = ptx;
+                    coarsePty[found] = pty;
+                    coarseWrappedPtx[found] = Math.floorMod(ptx, parentTiles);
+                    coarseStates[found] = -1;
+                }
+                visCoarseIdx[i] = found;
+            }
+        }
+    }
+
+    static float mapShapedUturnVehDispS(float vehCum, float startCum, float routeEndCum,
+            float anchorS, float exitS, float dispAnchorS, float dispExitS,
+            float dispTotalS, float pxPerM) {
+        float archSpanM = Math.max(0f, exitS - anchorS);
+        float visualArchM = pxPerM > 0.01f ? (dispExitS - dispAnchorS) / pxPerM : 8f;
+        float vStart = anchorS;
+        float vEnd = exitS;
+        if (archSpanM < visualArchM) {
+            float targetSpanM = clampF(visualArchM, 6f, 16f);
+            float padM = Math.max(0f, (targetSpanM - archSpanM) * 0.5f);
+            vStart = Math.max(startCum, anchorS - padM);
+            vEnd = Math.min(routeEndCum, exitS + padM);
+        }
+        if (vehCum <= vStart) {
+            float inSpan = vStart - startCum;
+            float fIn = inSpan > 0.01f ? clampF((vehCum - startCum) / inSpan, 0f, 1f) : 1f;
+            return dispAnchorS * fIn;
+        } else if (vehCum >= vEnd) {
+            float outSpan = routeEndCum - vEnd;
+            float fOut = outSpan > 0.01f ? clampF((vehCum - vEnd) / outSpan, 0f, 1f) : 1f;
+            return dispExitS + (dispTotalS - dispExitS) * fOut;
+        } else {
+            float span = vEnd - vStart;
+            float fArc = span > 0.01f ? clampF((vehCum - vStart) / span, 0f, 1f) : 0.5f;
+            return dispAnchorS + (dispExitS - dispAnchorS) * fArc;
+        }
+    }
+
+    static boolean shouldTrimUturnVertex(float qy, float yClip, float distFromApexM,
+            float shiftedX, float cx, float maxDx) {
+        return qy <= yClip && (distFromApexM <= 20f || Math.abs(shiftedX - cx) <= maxDx);
+    }
+
+    static void nudgeBadgeOffRoute(float bx, float by, float[] dispX, float[] dispY, int dispCount,
+            float minClearance, float maxNudge, float left, float top, float right, float bottom,
+            float[] outXY) {
+        float bestD2 = Float.MAX_VALUE;
+        float nearX = bx;
+        float nearY = by;
+        for (int i = 1; i < dispCount; i++) {
+            float ax = dispX[i - 1], ay = dispY[i - 1];
+            float vx = dispX[i] - ax, vy = dispY[i] - ay;
+            float len2 = vx * vx + vy * vy;
+            float t = len2 > 1e-9f ? clampF(((bx - ax) * vx + (by - ay) * vy) / len2, 0f, 1f) : 0f;
+            float px = ax + vx * t, py = ay + vy * t;
+            float dx = bx - px, dy = by - py;
+            float d2 = dx * dx + dy * dy;
+            if (d2 < bestD2) {
+                bestD2 = d2;
+                nearX = px;
+                nearY = py;
+            }
+        }
+        float bx2 = bx, by2 = by;
+        float d = (float) Math.sqrt(bestD2);
+        if (dispCount >= 2 && d < minClearance && d > 1e-3f) {
+            float push = Math.min(maxNudge, minClearance - d);
+            bx2 = bx + (bx - nearX) / d * push;
+            by2 = by + (by - nearY) / d * push;
+        }
+        if (right > left) bx2 = clampF(bx2, left, right);
+        if (bottom > top) by2 = clampF(by2, top, bottom);
+        outXY[0] = bx2;
+        outXY[1] = by2;
+    }
+
+    static int resolveV2BorderColor(boolean uiNight, boolean mapNight) {
+        if (uiNight == mapNight) {
+            return uiNight ? TurnPreviewRenderer.CARD_BORDER_NIGHT : TurnPreviewRenderer.CARD_BORDER_DAY;
+        }
+        return uiNight ? 0x42000000 : 0x47FFFFFF;
+    }
+
+    static int resolveV2DividerColor(boolean uiNight, boolean mapNight) {
+        if (uiNight == mapNight) return DIVIDER;
+        return uiNight ? 0x59000000 : 0x40FFFFFF;
     }
 
     static boolean drawViewContentScaled(Canvas canvas, View view, float x, float y, float size) {
@@ -143,10 +541,7 @@ final class TurnPreviewMapRenderer {
     private float pxPerM;
     private double metersPerWorld;
     private double tileSizePx;
-    private int minTx;
-    private int maxTx;
-    private int minTy;
-    private int maxTy;
+    private final TilePlan uiPlan = new TilePlan();
 
     private int dispCount;
     private float dispTotalS;
@@ -270,93 +665,35 @@ final class TurnPreviewMapRenderer {
     }
 
     private void computeViewport(TurnPreviewData.MapPreview map, RectF card, float s) {
-        float mapW = card.width();
-        float mapH = Math.max(1f, Math.round(mapW * 0.87f));
-        metersPerWorld = TurnPreviewData.metersPerWorld(map.focusY);
-        focusWx = TurnPreviewData.worldFracX(map.focusX);
-        focusWy = TurnPreviewData.worldFracY(map.focusY);
-        pxPerM = mapW / Math.max(1f, map.spanMeters);
-        float mapWDp = mapW / density;
-        double zFrac = Math.log((metersPerWorld / Math.max(1f, map.spanMeters))
-                * (mapWDp / 256.0)) / Math.log(2.0);
-        int z = (int) Math.round(zFrac);
-        if (z < 14) z = 14;
-        if (z > 19) z = 19;
-        zInt = z;
-        tileSizePx = (metersPerWorld / (double) (1 << zInt)) * pxPerM;
-        computeTileRange(map, mapW, mapH);
-        while ((long) (maxTx - minTx + 1) * (long) (maxTy - minTy + 1) > MAX_TILES && zInt > 14) {
-            zInt--;
-            tileSizePx = (metersPerWorld / (double) (1 << zInt)) * pxPerM;
-            computeTileRange(map, mapW, mapH);
-        }
-    }
-
-    private void computeTileRange(TurnPreviewData.MapPreview map, float mapW, float mapH) {
-        int nTiles = 1 << zInt;
-        double fx = focusWx;
-        double fy = focusWy;
-        double rad = Math.toRadians(map.bearingDeg);
-        double sinB = Math.sin(rad);
-        double cosB = Math.cos(rad);
-        double minWx = Double.MAX_VALUE;
-        double maxWx = -Double.MAX_VALUE;
-        double minWy = Double.MAX_VALUE;
-        double maxWy = -Double.MAX_VALUE;
-        float hw = mapW * 0.5f;
-        float topDy = -map.anchorYFrac * mapH;
-        float botDy = (1f - map.anchorYFrac) * mapH;
-        double denom = nTiles * tileSizePx;
-        for (int c = 0; c < 4; c++) {
-            float dxPx = (c == 0 || c == 3) ? -hw : hw;
-            float dyPx = (c < 2) ? topDy : botDy;
-            double uPx = dxPx * cosB - dyPx * sinB;
-            double vPx = dxPx * sinB + dyPx * cosB;
-            double wx = fx + uPx / denom;
-            double wy = fy + vPx / denom;
-            if (wx < minWx) minWx = wx;
-            if (wx > maxWx) maxWx = wx;
-            if (wy < minWy) minWy = wy;
-            if (wy > maxWy) maxWy = wy;
-        }
-        minTx = (int) Math.floor(minWx * nTiles);
-        maxTx = (int) Math.floor(maxWx * nTiles);
-        minTy = (int) Math.floor(minWy * nTiles);
-        maxTy = (int) Math.floor(maxWy * nTiles);
-        if (maxTx < minTx) maxTx = minTx;
-        if (maxTy < minTy) maxTy = minTy;
-        if (minTy < 0) minTy = 0;
-        if (maxTy > nTiles - 1) maxTy = nTiles - 1;
-        if (maxTy < minTy) maxTy = minTy;
+        uiPlan.compute(map, card.width(), density);
+        zInt = uiPlan.zInt;
+        focusWx = uiPlan.focusWx;
+        focusWy = uiPlan.focusWy;
+        pxPerM = uiPlan.pxPerM;
+        metersPerWorld = uiPlan.metersPerWorld;
+        tileSizePx = uiPlan.tileSizePx;
     }
 
     int evaluateTiles(TurnPreviewData.MapPreview map, RectF card, float s,
             boolean mapNight, TurnPreviewTileStore store) {
         if (map == null || card == null || card.isEmpty() || store == null) return TILES_FAILED;
         computeViewport(map, card, s);
-        int nTiles = 1 << zInt;
-        boolean anyLoading = false;
-        for (int ty = minTy; ty <= maxTy; ty++) {
-            for (int tx = minTx; tx <= maxTx; tx++) {
-                int wrappedTx = Math.floorMod(tx, nTiles);
-                int st = store.request(zInt, wrappedTx, ty, mapNight);
-                if (st == TurnPreviewTileStore.STATE_FAILED) return TILES_FAILED;
-                if (st == TurnPreviewTileStore.STATE_LOADING) anyLoading = true;
-            }
-        }
-        return anyLoading ? TILES_LOADING : TILES_READY;
+        return evaluatePlan(uiPlan, mapNight, store);
     }
 
     void prefetch(TurnPreviewData.MapPreview map, RectF card, float s,
             boolean mapNight, TurnPreviewTileStore store) {
+        prefetch(map, card, s, mapNight, TurnPreviewTileStore.PRIO_PREFETCH_STEP1, 0L, store);
+    }
+
+    void prefetch(TurnPreviewData.MapPreview map, RectF card, float s,
+            boolean mapNight, int priorityBase, long validGen, TurnPreviewTileStore store) {
         if (map == null || card == null || card.isEmpty() || store == null) return;
-        computeViewport(map, card, s);
-        int nTiles = 1 << zInt;
-        for (int ty = minTy; ty <= maxTy; ty++) {
-            for (int tx = minTx; tx <= maxTx; tx++) {
-                int wrappedTx = Math.floorMod(tx, nTiles);
-                store.request(zInt, wrappedTx, ty, mapNight);
-            }
+        TilePlan plan = new TilePlan();
+        plan.compute(map, card.width(), density);
+        for (int i = 0; i < plan.visCount; i++) {
+            store.request(plan.zInt, plan.visWrappedTx[i], plan.visTy[i], mapNight,
+                    false, priorityBase + i, validGen);
         }
     }
 
@@ -480,9 +817,20 @@ final class TurnPreviewMapRenderer {
                 float yClip = cy + dp(0.5f) * s;
                 for (int i = 0; i <= aI; i++) {
                     float qy = rawY[i];
-                    if (i > 0 && qy <= yClip) continue;
+                    float shiftedX = rawX[i] + dir * halfShift;
+                    boolean trim = i > 0 && shouldTrimUturnVertex(qy, yClip,
+                            map.polyCumM[aI] - map.polyCumM[i], shiftedX, cx, r + dp(4f) * s);
+                    if (trim) {
+                        if (rawY[i - 1] > yClip) {
+                            float denom = qy - rawY[i - 1];
+                            float t = denom != 0f ? clampF((yClip - rawY[i - 1]) / denom, 0f, 1f) : 1f;
+                            appendDisp((rawX[i - 1] + (rawX[i] - rawX[i - 1]) * t)
+                                    + dir * halfShift, yClip);
+                        }
+                        continue;
+                    }
                     if (i == aI && qy < cy) qy = cy;
-                    appendDisp(rawX[i] + dir * halfShift, qy);
+                    appendDisp(shiftedX, qy);
                 }
                 if (dispCount == 0 || Math.hypot(dispX[dispCount - 1] - xIn,
                         dispY[dispCount - 1] - cy) > dp(0.5f) * s) {
@@ -500,9 +848,19 @@ final class TurnPreviewMapRenderer {
                 for (int i = eI + 1; i < srcCount; i++) {
                     float qy = rawY[i];
                     boolean isLast = i == srcCount - 1;
-                    if (!isLast && qy <= yClip) continue;
+                    float shiftedX = rawX[i] - dir * halfShift;
+                    boolean trim = !isLast && shouldTrimUturnVertex(qy, yClip,
+                            map.polyCumM[i] - map.polyCumM[eI], shiftedX, cx, r + dp(4f) * s);
+                    if (trim) continue;
+                    if (!appendedOut && i > eI + 1 && rawY[i - 1] <= yClip
+                            && qy > yClip) {
+                        float denom = qy - rawY[i - 1];
+                        float t = denom != 0f ? clampF((yClip - rawY[i - 1]) / denom, 0f, 1f) : 0f;
+                        appendDisp((rawX[i - 1] + (rawX[i] - rawX[i - 1]) * t)
+                                - dir * halfShift, yClip);
+                    }
                     if (isLast && qy < cy + dp(1f) * s) qy = cy + dp(1f) * s;
-                    appendDisp(rawX[i] - dir * halfShift, qy);
+                    appendDisp(shiftedX, qy);
                     appendedOut = true;
                 }
                 if (!appendedOut && eI < srcCount - 1) {
@@ -598,24 +956,10 @@ final class TurnPreviewMapRenderer {
         if (!startInPadded && !isExiting) {
             return upcomingFrom;
         }
-        float step = Math.max(1f, dp(4f) * s);
-        boolean seenInside = startInPadded;
-        for (float sBack = upcomingFrom - step; sBack > 0f; sBack -= step) {
-            if (!sampleDispAtS(sBack, pt0)) continue;
-            if (isInPaddedMapRect(pt0[0], pt0[1], pad)) {
-                seenInside = true;
-            } else if (seenInside) {
-                return sBack;
-            }
-        }
-        if (sampleDispAtS(0f, pt0)) {
-            if (isInPaddedMapRect(pt0[0], pt0[1], pad)) {
-                seenInside = true;
-            } else if (seenInside) {
-                return 0f;
-            }
-        }
-        return seenInside ? 0f : upcomingFrom;
+        // Once the vehicle has entered the padded viewport (or is exiting), keep the whole
+        // driven trail: the caller already clips to mapRect, so loops that briefly leave the
+        // viewport must not truncate the already-driven segment.
+        return resolveDrivenStartS(upcomingFrom, startInPadded, isExiting, dp(0.5f) * s);
     }
 
     private void drawRouteChevrons(Canvas canvas, float fromS, float toS, float s, boolean mapNight,
@@ -627,7 +971,7 @@ final class TurnPreviewMapRenderer {
         float hw = dispFillW * 0.34f;
         float len = dispFillW * 0.40f;
         float inset = dp(4f) * s;
-        float curbDist = dp(5f) * s;
+        float curbDist = dp(CHEVRON_CURB_DIST_DP) * s;
         float vehR = dp(12f) * s;
         float badgeR = dp(14.5f) * s;
         float pinR = dp(11f) * s;
@@ -650,7 +994,7 @@ final class TurnPreviewMapRenderer {
             double dA = a2 - a1;
             while (dA > Math.PI) dA -= 2.0 * Math.PI;
             while (dA < -Math.PI) dA += 2.0 * Math.PI;
-            if (Math.abs(dA) > 0.72) continue;
+            if (shouldSuppressChevron(dA)) continue;
             if (vehIn && Math.hypot(pX - vx, pY - vy) < vehR) continue;
             if (hasBadge && Math.hypot(pX - bx, pY - by) < badgeR) continue;
             if (hasPin && (Math.hypot(pX - px, pY - py) < pinR
@@ -718,7 +1062,7 @@ final class TurnPreviewMapRenderer {
             RectF card, float s, boolean night, boolean mapNight, boolean rtl,
             TurnPreviewTileStore store) {
         int cardBg = night ? TurnPreviewRenderer.CARD_BG_NIGHT : TurnPreviewRenderer.CARD_BG_DAY;
-        int cardBorder = night ? TurnPreviewRenderer.CARD_BORDER_NIGHT : TurnPreviewRenderer.CARD_BORDER_DAY;
+        int cardBorder = resolveV2BorderColor(night, mapNight);
         float rx = dp(18f) * s;
 
         TurnPreviewData.MapPreview map = data.mapPreview;
@@ -753,22 +1097,40 @@ final class TurnPreviewMapRenderer {
         canvas.clipRect(mapRect);
         if (store != null) {
             int nTiles = 1 << zInt;
+            boolean anyMissingCrisp = false;
+            for (int i = 0; i < uiPlan.visCount; i++) {
+                if (store.peek(zInt, uiPlan.visWrappedTx[i], uiPlan.visTy[i], mapNight) == null) {
+                    anyMissingCrisp = true;
+                    break;
+                }
+            }
             canvas.save();
             canvas.translate(focusSx, focusSy);
             canvas.rotate(-map.bearingDeg);
             double fxPx = focusWx * nTiles * tileSizePx;
             double fyPx = focusWy * nTiles * tileSizePx;
-            for (int ty = minTy; ty <= maxTy; ty++) {
-                for (int tx = minTx; tx <= maxTx; tx++) {
-                    int wrappedTx = Math.floorMod(tx, nTiles);
-                    Bitmap bmp = store.peek(zInt, wrappedTx, ty, mapNight);
+            double parentFxPx = focusWx * (nTiles >> 1) * (tileSizePx * 2.0);
+            double parentFyPx = focusWy * (nTiles >> 1) * (tileSizePx * 2.0);
+            if (anyMissingCrisp && zInt > 1) {
+                for (int p = 0; p < uiPlan.coarseCount; p++) {
+                    Bitmap bmp = store.peekCoarse(zInt - 1, uiPlan.coarseWrappedPtx[p],
+                            uiPlan.coarsePty[p], mapNight);
                     if (bmp == null) continue;
-                    float leftPx = (float) (tx * tileSizePx - fxPx);
-                    float topPx = (float) (ty * tileSizePx - fyPx);
-                    tmpRect.set(leftPx, topPx, leftPx + (float) tileSizePx + 0.5f,
-                            topPx + (float) tileSizePx + 0.5f);
+                    float leftPx = (float) (uiPlan.coarsePtx[p] * tileSizePx * 2.0 - parentFxPx);
+                    float topPx = (float) (uiPlan.coarsePty[p] * tileSizePx * 2.0 - parentFyPx);
+                    float sizePx = (float) (tileSizePx * 2.0) + 0.5f;
+                    tmpRect.set(leftPx, topPx, leftPx + sizePx, topPx + sizePx);
                     canvas.drawBitmap(bmp, null, tmpRect, bitmapPaint);
                 }
+            }
+            for (int i = 0; i < uiPlan.visCount; i++) {
+                Bitmap bmp = store.peek(zInt, uiPlan.visWrappedTx[i], uiPlan.visTy[i], mapNight);
+                if (bmp == null) continue;
+                float leftPx = (float) (uiPlan.visTx[i] * tileSizePx - fxPx);
+                float topPx = (float) (uiPlan.visTy[i] * tileSizePx - fyPx);
+                tmpRect.set(leftPx, topPx, leftPx + (float) tileSizePx + 0.5f,
+                        topPx + (float) tileSizePx + 0.5f);
+                canvas.drawBitmap(bmp, null, tmpRect, bitmapPaint);
             }
             canvas.restore();
         }
@@ -791,19 +1153,8 @@ final class TurnPreviewMapRenderer {
             if (dispShapedUturn) {
                 float anchorS = map.polyCumM[map.anchorIdx];
                 float exitS = map.polyCumM[map.exitIdx];
-                if (vehCum <= anchorS) {
-                    float inSpan = anchorS - startCum;
-                    float fIn = inSpan > 0.01f ? clampF((vehCum - startCum) / inSpan, 0f, 1f) : 1f;
-                    vehDispS = dispAnchorS * fIn;
-                } else if (vehCum >= exitS) {
-                    float outSpan = routeEndCum - exitS;
-                    float fOut = outSpan > 0.01f ? clampF((vehCum - exitS) / outSpan, 0f, 1f) : 1f;
-                    vehDispS = dispExitS + (dispTotalS - dispExitS) * fOut;
-                } else {
-                    float fArc = exitS > anchorS
-                            ? clampF((vehCum - anchorS) / (exitS - anchorS), 0f, 1f) : 0f;
-                    vehDispS = dispAnchorS + (dispExitS - dispAnchorS) * fArc;
-                }
+                vehDispS = mapShapedUturnVehDispS(vehCum, startCum, routeEndCum,
+                        anchorS, exitS, dispAnchorS, dispExitS, dispTotalS, pxPerM);
             } else {
                 int n = Math.min(dispCount, map.polyCount);
                 if (n >= 2) {
@@ -841,7 +1192,13 @@ final class TurnPreviewMapRenderer {
         float pinSy = 0f;
         if (map.hasPin) {
             project(map, map.pinX, map.pinY, focusSx, focusSy, cosB, sinB);
-            pinSx = projPts[0] + dispPinShiftX;
+            pinSx = projPts[0];
+            if (dispShapedUturn && map.polyCount > 0) {
+                int eIdx = clampI(map.exitIdx, 0, Math.min(map.polyCount, MAX_RAW_VERTS) - 1);
+                if (Math.abs(projPts[0] - rawX[eIdx]) <= dp(24f) * s) {
+                    pinSx += dispPinShiftX;
+                }
+            }
             pinSy = projPts[1];
             hasPinOnScreen = pinSx >= mapRect.left - dp(12f) * s
                     && pinSx <= mapRect.right + dp(12f) * s
@@ -851,6 +1208,18 @@ final class TurnPreviewMapRenderer {
 
         boolean hasBadge = map.isRoundabout && map.roundaboutExit != null
                 && !map.roundaboutExit.isEmpty();
+        float badgeX = focusSx;
+        float badgeY = focusSy;
+        if (hasBadge) {
+            float badgeR0 = dp(11f) * s;
+            nudgeBadgeOffRoute(focusSx, focusSy, dispX, dispY, dispCount,
+                    badgeR0 + dispFillW * 0.35f, dp(14f) * s,
+                    mapRect.left + badgeR0 + dp(2f) * s, mapRect.top + badgeR0 + dp(2f) * s,
+                    mapRect.right - badgeR0 - dp(2f) * s, mapRect.bottom - badgeR0 - dp(2f) * s,
+                    ptC);
+            badgeX = ptC[0];
+            badgeY = ptC[1];
+        }
 
         int routeFill = mapNight ? ROUTE_NIGHT : ROUTE_DAY;
         int routeCasing = mapNight ? ROUTE_CASING_NIGHT : ROUTE_CASING_DAY;
@@ -869,7 +1238,7 @@ final class TurnPreviewMapRenderer {
                 drawDispRange(canvas, upcomingFrom, dispTotalS, dispFillW, routeFill);
             }
             drawRouteChevrons(canvas, upcomingFrom, dispTotalS - dp(3f) * s, s, mapNight,
-                    vehIn, vx, vy, hasBadge, focusSx, focusSy,
+                    vehIn, vx, vy, hasBadge, badgeX, badgeY,
                     hasPinOnScreen, pinSx, pinSy);
         }
 
@@ -903,13 +1272,13 @@ final class TurnPreviewMapRenderer {
         if (hasBadge) {
             float badgeR = dp(11f) * s;
             fillPaint.setColor(SHADOW);
-            canvas.drawCircle(focusSx, focusSy + dp(1f) * s, badgeR, fillPaint);
+            canvas.drawCircle(badgeX, badgeY + dp(1f) * s, badgeR, fillPaint);
             fillPaint.setColor(cardBg);
-            canvas.drawCircle(focusSx, focusSy, badgeR, fillPaint);
+            canvas.drawCircle(badgeX, badgeY, badgeR, fillPaint);
             strokePaint.setColor(TurnPreviewRenderer.WHITE);
             strokePaint.setStrokeWidth(dp(2f) * s);
-            canvas.drawCircle(focusSx, focusSy, badgeR, strokePaint);
-            shared.drawFittedCenteredText(canvas, map.roundaboutExit, focusSx, focusSy,
+            canvas.drawCircle(badgeX, badgeY, badgeR, strokePaint);
+            shared.drawFittedCenteredText(canvas, map.roundaboutExit, badgeX, badgeY,
                     badgeR * 1.5f, sp(13f) * s, sp(9f) * s, TurnPreviewRenderer.WHITE, shared.boldFace);
         }
 
@@ -951,7 +1320,7 @@ final class TurnPreviewMapRenderer {
 
         fillPaint.setColor(cardBg);
         canvas.drawRect(stripRect, fillPaint);
-        fillPaint.setColor(DIVIDER);
+        fillPaint.setColor(resolveV2DividerColor(night, mapNight));
         canvas.drawRect(stripRect.left, stripRect.top, stripRect.right, stripRect.top + 1f, fillPaint);
         {
             String distStr = distOverride != null ? distOverride

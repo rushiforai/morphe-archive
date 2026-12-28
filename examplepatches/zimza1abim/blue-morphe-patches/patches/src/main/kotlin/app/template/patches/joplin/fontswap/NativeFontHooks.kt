@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.template.patches.shared.primeTextPaints
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -14,7 +15,7 @@ private const val WEB = "Landroid/webkit/WebView;"
 private const val REQUEST = "Landroid/webkit/WebResourceRequest;"
 private const val RESPONSE = "Landroid/webkit/WebResourceResponse;"
 
-// Hidden dependency: native structure discovery is separate from versioned UI.
+// Works on the app's native code only, so no release-specific resource is needed.
 internal val joplinNativeFontHooks = bytecodePatch {
     extendWith("extensions/extension.mpe")
     execute {
@@ -42,6 +43,9 @@ internal val joplinNativeFontHooks = bytecodePatch {
         owner.methods.remove(method)
         owner.methods.add(original)
         owner.methods.add(wrapper)
+
+        // Text without any font never reaches the typeface hook above.
+        primeTextPaints("Lapp/fontism/extension/joplin/JoplinFontInjector;->prime(Landroid/graphics/Paint;)V")
 
         fun isWebClient(type: String?): Boolean {
             var next = type
@@ -95,8 +99,8 @@ internal val joplinNativeFontHooks = bytecodePatch {
         """)
         client.methods.add(intercept)
 
-        // Document-wide WebView font rule after each commit/finish; the original
-        // callback (or the WebViewClient default) always runs first.
+        // Pages the interceptor above did not style get the same rule after each
+        // commit/finish; the original callback always runs first.
         val pageHook = "invoke-static {p1}, Lapp/fontism/extension/joplin/JoplinFontWebView;->inject($WEB)V"
         listOf("onPageCommitVisible" to "morpheOriginalPageCommitVisible",
             "onPageFinished" to "morpheOriginalPageFinished").forEach { (name, preservedName) ->

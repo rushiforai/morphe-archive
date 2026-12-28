@@ -146,4 +146,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">Kifaa hiki hakiauni mtetemo wa kubofya; Gboard itabakiza mtetemo wake wa awali</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Badilisha herufi kubwa/ndogo tu maandishi yakichaguliwa ili Shift ifanye kazi kawaida</string>
     <string name="gboard_patches_shift_case_selection_only_title">Kwa maandishi yaliyochaguliwa pekee</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Weka ufunguo wa API na maagizo kwa njia za mkato za kubonyeza kwa muda wa Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Ufunguo wa API wa Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Gusa kuweka au kubadilisha ufunguo wa API wa Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Imehifadhiwa · gusa kubadilisha</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Bandika ufunguo wako wa API wa Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Maagizo ya kitendo 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Maagizo ya maandishi yaliyochaguliwa au yanayohaririwa. Tumia --- kutenganisha maandishi na maelekezo.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Maagizo ya kitendo 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Maagizo ya jibu kutoka kwenye ubao wa kunakili au maandishi yanayohaririwa.</string>
 </resources>

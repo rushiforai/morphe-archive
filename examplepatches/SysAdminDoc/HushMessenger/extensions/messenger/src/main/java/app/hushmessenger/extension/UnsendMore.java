@@ -59,12 +59,18 @@ public final class UnsendMore {
     /** How far the search for the chat's list goes from its view, and how much it reads, all of it on the main thread. */
     static final int LIST_DEPTH = 4;
     static final int LIST_OBJECTS = 1500;
-    /** How far into one list item the search for its message goes, and how much of it it reads. */
-    static final int ITEM_DEPTH = 3;
-    static final int ITEM_OBJECTS = 40;
+    /**
+     * How far into one list item the search for its message goes, and how much of it it reads. 591's chat rows keep
+     * their message four objects down (holder, render info, row component, row model), past the three 0.35.0 went to,
+     * behind holders with dozens of fields of their own (#429, #398).
+     */
+    static final int ITEM_DEPTH = 5;
+    static final int ITEM_OBJECTS = 160;
     /** The longest one list may be to be read at all, and the time the whole search gets. */
     static final int MOST_ITEMS = 5000;
-    static final long SEARCH_NANOS = 300_000_000L;
+    static final long SEARCH_NANOS = 600_000_000L;
+    /** How many items of one class may show no message before the class's nearest-message path stops being looked for. */
+    private static final int PATH_TRIES = 3;
     /**
      * Set by a caller on the main thread for one search: what the search reached, in counts and class names only, for
      * that caller's log line when it finds nothing. Null otherwise.
@@ -466,15 +472,17 @@ public final class UnsendMore {
 
     /** [items]' messages of [kind] when one of them leads to one [first] takes, else null. */
     private static List<Object> messagesIn(Object[] items, Kind kind, Wanted first, Map<Class<?>, Field[]> cache, long until) {
-        List<Field> path = null;
-        Class<?> pathFrom = null;
-        for (Object item : items) {
+        Nearest nearest = new Nearest(kind, cache);
+        Object start = heldItem(items, first, nearest, until);
+        List<Field> path = start == null ? null : pathTo(start, kind, first, cache);
+        Class<?> pathFrom = start == null ? null : start.getClass();
+        for (int i = 0; path == null && i < items.length; i++) {
             if (System.nanoTime() >= until) return null;
+            Object item = items[i];
             List<Field> found = item == null ? null : pathTo(item, kind, first, cache);
             if (found != null) {
                 path = found;
                 pathFrom = item.getClass();
-                break;
             }
         }
         if (path == null) return null;
@@ -482,10 +490,55 @@ public final class UnsendMore {
         for (Object item : items) {
             if (item == null) continue;
             Object message = item.getClass() == pathFrom ? follow(item, kind, path) : null;
+            if (message == null) message = nearest.of(item);
             if (message == null && System.nanoTime() < until) message = nearest(item, kind, cache);
             if (message != null) messages.add(message);
         }
         return messages;
+    }
+
+    /**
+     * The first of [items] whose nearest message is one [first] takes, reading each class's path to its nearest message
+     * once and following it for the rest of the class, so a long list costs one deep search per class, not per item.
+     */
+    private static Object heldItem(Object[] items, Wanted first, Nearest nearest, long until) {
+        for (Object item : items) {
+            if (item == null) continue;
+            if (System.nanoTime() >= until) return null;
+            Object message = nearest.of(item);
+            if (message != null && first.is(message)) return item;
+        }
+        return null;
+    }
+
+    /** Each item class's fields to its nearest message, found from the first few items of the class that have one. */
+    private static final class Nearest {
+        final Kind kind;
+        final Map<Class<?>, Field[]> cache;
+        final Map<Class<?>, List<Field>> paths = new HashMap<>();
+        final Map<Class<?>, Integer> misses = new HashMap<>();
+
+        Nearest(Kind kind, Map<Class<?>, Field[]> cache) {
+            this.kind = kind;
+            this.cache = cache;
+        }
+
+        /** [item]'s message along its class's path, or null. */
+        Object of(Object item) {
+            Class<?> type = item.getClass();
+            List<Field> path = paths.get(type);
+            if (path == null) {
+                int missed = misses.getOrDefault(type, 0);
+                if (missed >= PATH_TRIES) return null;
+                path = pathTo(item, kind, message -> true, cache);
+                if (path == null) {
+                    misses.put(type, missed + 1);
+                    return null;
+                }
+                paths.put(type, path);
+            }
+            return follow(item, kind, path);
+        }
     }
 
     /** The fields from [item] to the message of [kind] that [first] takes (none when the item is it), or null. */

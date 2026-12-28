@@ -4461,3 +4461,13 @@ Hide Instants when there are none	Hiç yokken Instants'ı gizle
 Takes the add Instants card out of your messages while no friend has an Instant for you. The stack comes back when one does. Restart Instagram to see the change.	Hiçbir arkadaşının sana bir Instant'ı yokken mesajlarındaki Instants ekle kartını kaldırır. Biri olduğunda yığın geri gelir. Değişikliği görmek için Instagram'ı yeniden başlat.
 Close Instants after the last one	Sonuncudan sonra Instants'ı kapat
 When you've seen every friend's Instant, Instants closes instead of opening its camera, so it doesn't ask for camera access.	Her arkadaşının Instant'ını gördüğünde Instants kamerasını açmak yerine kapanır, böylece kamera erişimi istemez.
+# context: Tab bar settings, under Hide the Messages badge; the switches that hide tabs can leave one tab, and then the whole tab bar is taken away
+Hide the tab bar with one tab left	Tek sekme kalınca sekme çubuğunu gizle
+# context: Tab bar settings > summary of Hide the tab bar with one tab left; the switches above are the ones that hide tabs, the screens grow into the room the bar had, Back is the phone's back
+When the switches above leave a single tab, the tab bar goes away and screens fill its space. Back still works. Restart Instagram to see the change.	Yukarıdaki anahtarlar tek bir sekme bıraktığında sekme çubuğu kaybolur ve ekranlar onun yerini kaplar. Geri tuşu çalışmaya devam eder. Değişikliği görmek için Instagram'ı yeniden başlat.
+# context: Reels settings: a switch that adds View transcript to a reel's three-dot menu (#993). The row opens a dialog titled Transcript that lists the reel's caption lines, each with its time, and Copy all (the existing button of that name) copies them. Captions are the subtitles Instagram shows on a video when its captions setting is on. Turn on captions first. is a short toast when the reel has no caption lines loaded yet
+Transcript in the reel menu	Reel menüsünde transkript
+Adds View transcript to the menu a reel's three dots open when the reel has captions. It lists what the captions say, each line with its time, and Copy all copies them. Turn on Instagram's captions first.	Altyazısı olan bir reel'in üç noktasının açtığı menüye Transkripti görüntüle seçeneğini ekler. Altyazıların söylediklerini her satır zamanıyla listeler ve Tümünü kopyala hepsini kopyalar. Önce Instagram'ın altyazılarını aç.
+View transcript	Transkripti görüntüle
+Transcript	Transkript
+Turn on captions first.	Önce altyazıları aç.

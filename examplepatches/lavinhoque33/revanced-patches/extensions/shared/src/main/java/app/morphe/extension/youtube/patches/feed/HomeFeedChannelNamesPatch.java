@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-24
  * Written by lavinhoque33, 2026-11-23
@@ -25,6 +26,7 @@ import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.AttributedText;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.AvatarStackViewModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.BrowseEndpoint;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ComponentType;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.DecoratedAvatarViewModel;
@@ -53,7 +55,7 @@ public final class HomeFeedChannelNamesPatch {
     private static final ByteTrieSearch TEMPLATE_SEARCH = new ByteTrieSearch(
             ByteTrieSearch.convertStringsToBytes(CLASSIC, CARD));
     private static final ByteTrieSearch HANDLE_SEARCH = new ByteTrieSearch(
-            ByteTrieSearch.convertStringsToBytes("/@"));
+            ByteTrieSearch.convertStringsToBytes("@"));
 
     @Nullable
     private static volatile BrowsePane activeBrowsePane;
@@ -223,13 +225,15 @@ public final class HomeFeedChannelNamesPatch {
             var classic = model.getVideoWithContextModel();
             var data = classic.getData();
             var video = data.getVideoData();
-            if (!isClassicVideo(video.getUrl(), data.getOnTap()) || video.hasAvatarStack()
+            if (!isClassicVideo(video.getUrl(), data.getOnTap())
                     || video.getThumbnail().getIsPlaylist() || video.getThumbnail().getIsMix()) {
                 return null;
             }
 
             Channel channel;
-            if (video.hasAvatar()) {
+            if (video.getAvatarStack().hasAvatarStackViewModel()) {
+                channel = stackChannel(video.getAvatarStack().getAvatarStackViewModel());
+            } else if (video.hasAvatar()) {
                 var avatar = video.getAvatar();
                 channel = new Channel(browseEndpoint(avatar.getEndpoint()), avatar.getAccessibilityText());
             } else {
@@ -261,8 +265,15 @@ public final class HomeFeedChannelNamesPatch {
         }
 
         LockupMetadata metadata = video.getMetadata();
-        var avatar = metadata.getLockupMetadataViewModel().getImage().getDecoratedAvatarViewModel();
-        return rewriteMetadata(metadata, channel(avatar), "");
+        var image = metadata.getLockupMetadataViewModel().getImage();
+        Channel author = image.hasAvatarStackViewModel()
+                ? stackChannel(image.getAvatarStackViewModel())
+                : channel(image.getDecoratedAvatarViewModel());
+        return rewriteMetadata(metadata, author, "");
+    }
+
+    static String watchUrl(String id) {
+        return VIDEO_ID.matcher(id).matches() ? WATCH_URL + id : "";
     }
 
     private static boolean isClassicVideo(String url, ByteString onTap) throws InvalidProtocolBufferException {
@@ -276,12 +287,37 @@ public final class HomeFeedChannelNamesPatch {
         return VIDEO_ID.matcher(command.getWatchEndpoint().getVideoId()).matches();
     }
 
-    private record Channel(BrowseEndpoint endpoint, String avatarLabel) {
+    private record Channel(BrowseEndpoint endpoint, String avatarLabel, boolean stack) {
+        Channel(BrowseEndpoint endpoint, String avatarLabel) {
+            this(endpoint, avatarLabel, false);
+        }
     }
 
     private static Channel channel(DecoratedAvatarViewModel avatar) throws InvalidProtocolBufferException {
-        ByteString command = avatar.getRendererContext().getCommandContext().getOnTap();
-        return new Channel(browseEndpoint(command), avatar.getA11YLabel());
+        var context = avatar.getRendererContext();
+        String label = avatar.getA11YLabel();
+        return new Channel(browseEndpoint(context.getCommandContext().getOnTap()),
+                label.isEmpty() ? context.getAccessibilityContext().getLabel() : label);
+    }
+
+    private static Channel stackChannel(AvatarStackViewModel stack) throws InvalidProtocolBufferException {
+        var context = stack.getRendererContext();
+        return new Channel(browseEndpoint(context.getCommandContext().getOnTap()),
+                context.getAccessibilityContext().getLabel(), true);
+    }
+
+    private static Channel uploader(Channel stack, AttributedText text) {
+        // A collaboration sheet is not a channel endpoint. Look only at the leading author link.
+        int start = bylineStart(text.getContent());
+        for (var run : text.getCommandRunsList()) {
+            if (run.getStartIndex() == start && run.getLength() > 0) {
+                var target = run.getOnTap().getInnertubeCommand().getBrowseEndpoint();
+                if (!target.getBrowseId().isEmpty()) {
+                    return new Channel(target, stack.avatarLabel, true);
+                }
+            }
+        }
+        return stack;
     }
 
     private static BrowseEndpoint browseEndpoint(ByteString command) throws InvalidProtocolBufferException {
@@ -290,19 +326,6 @@ public final class HomeFeedChannelNamesPatch {
 
     @Nullable
     private static LockupMetadata rewriteMetadata(LockupMetadata metadata, Channel channel, String knownChannelId) {
-        String channelId = channel.endpoint.getBrowseId();
-        String canonical = channel.endpoint.getCanonicalBaseUrl();
-        if (!CHANNEL_ID.matcher(channelId).matches()
-                || (!knownChannelId.isEmpty() && !knownChannelId.equals(channelId))
-                || !canonical.startsWith("/@")) {
-            return null;
-        }
-
-        String handle = Uri.decode(canonical.substring(1));
-        if (handle.length() <= 1 || handle.indexOf('/', 1) >= 0) {
-            return null;
-        }
-
         var viewModel = metadata.getLockupMetadataViewModel();
         var metadataWrapper = viewModel.getMetadata();
         var details = metadataWrapper.getContentMetadataViewModel();
@@ -315,7 +338,7 @@ public final class HomeFeedChannelNamesPatch {
                 }
 
                 // In both templates the author is the first visible metadata part, after any empty rows.
-                MetadataPart replacement = rewritePart(part, handle, channel);
+                MetadataPart replacement = rewritePart(part, knownChannelId, channel);
                 if (replacement == null) {
                     return null;
                 }
@@ -330,11 +353,38 @@ public final class HomeFeedChannelNamesPatch {
     }
 
     @Nullable
-    private static MetadataPart rewritePart(MetadataPart part, String handle, Channel channel) {
+    private static MetadataPart rewritePart(MetadataPart part, String knownChannelId, Channel channel) {
         AttributedText text = part.getText();
         String content = text.getContent();
-        int start = handleStart(content, handle);
-        if (start < 0 || text.getContextualRunsCount() != 0) {
+        int start = bylineStart(content);
+        if (start >= content.length() || content.charAt(start) != '@' || text.getContextualRunsCount() != 0) {
+            return null;
+        }
+
+        if (channel.stack && channel.endpoint.getBrowseId().isEmpty()) {
+            channel = uploader(channel, text);
+        }
+        String channelId = channel.endpoint.getBrowseId();
+        String canonical = channel.endpoint.getCanonicalBaseUrl();
+        if (channelId.isEmpty() ? !channel.stack : !CHANNEL_ID.matcher(channelId).matches()
+                || (!knownChannelId.isEmpty() && !knownChannelId.equals(channelId))) {
+            return null;
+        }
+
+        String handle;
+        if (canonical.startsWith("/@")) {
+            handle = Uri.decode(canonical.substring(1));
+        } else if (channel.stack && canonical.isEmpty()) {
+            // Sheet-only stacks can omit the URL. Keep the rest of the byline and require local name evidence.
+            int end = start + 1;
+            while (end < content.length() && !isBylineBoundary(content.charAt(end)) && content.charAt(end) != ',') {
+                end++;
+            }
+            handle = content.substring(start, end);
+        } else {
+            return null;
+        }
+        if (handle.length() <= 1 || handle.indexOf('/', 1) >= 0 || handleStart(content, handle) != start) {
             return null;
         }
 
@@ -360,11 +410,16 @@ public final class HomeFeedChannelNamesPatch {
         return replacement.build();
     }
 
-    private static int handleStart(String text, String handle) {
+    private static int bylineStart(String text) {
         int start = 0;
         while (start < text.length() && isBylineBoundary(text.charAt(start))) {
             start++;
         }
+        return start;
+    }
+
+    private static int handleStart(String text, String handle) {
+        int start = bylineStart(text);
         int end = start + handle.length();
         return text.regionMatches(true, start, handle, 0, handle.length())
                 && (end == text.length() || isBylineBoundary(text.charAt(end)) || text.charAt(end) == ',') ? start : -1;
@@ -392,13 +447,14 @@ public final class HomeFeedChannelNamesPatch {
 
         // This cache also accepts names from channel page UI, so require the row avatar to agree.
         // The Shorts last-author heuristic and Return YouTube Username are not Home name sources.
-        String cached = ReturnYouTubeChannelNamePatch.getCachedChannelName(channel.endpoint.getBrowseId());
+        String id = channel.endpoint.getBrowseId();
+        String cached = id.isEmpty() ? "" : ReturnYouTubeChannelNamePatch.getCachedChannelName(id);
         if (isName(cached) && avatarContainsName(avatarLabel, cached)) {
             return cached;
         }
 
         // Some servers keep only the handle in the byline label. Accept the named-avatar form
-        // only when it uses the exact action string from this YouTube locale and the endpoint matched.
+        // only when it uses the exact action string from this YouTube locale.
         if (avatarLabel.isEmpty() || (!bylineLabel.isEmpty() && handleStart(bylineLabel, handle) < 0)) {
             return null;
         }

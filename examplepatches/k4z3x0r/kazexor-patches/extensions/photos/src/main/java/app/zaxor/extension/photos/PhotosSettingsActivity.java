@@ -782,14 +782,21 @@ public final class PhotosSettingsActivity extends Activity {
                     PhotosI18n.t("Auto-reads focal length, ISO & camera model", "Tự đọc tiêu cự, khẩu độ, ISO & tên máy ảnh"),
                     styles, which -> PhotosTimestampAndFrameEngine.generateExifFrameFromUri(this, uri, which));
         } else if (requestCode == REQ_PICK_VAULT_MEDIA) {
-            String mime = getContentResolver().getType(uri);
-            PhotosLocalVaultEngine.encryptUriIntoLocalVault(this, uri, queryDisplayName(uri), mime);
+            new Thread(() -> {
+                String name = queryDisplayName(uri);
+                String mime;
+                try { mime = getContentResolver().getType(uri); } catch (RuntimeException e) { mime = null; }
+                final String type = mime;
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) PhotosLocalVaultEngine.encryptUriIntoLocalVault(this, uri, name, type);
+                });
+            }, "Photos-VaultMetadata").start();
         } else if (requestCode == REQ_PICK_KXV_BACKUP) {
             PhotosLocalVaultEngine.decryptKxvUriToGallery(this, uri);
         } else if (requestCode == REQ_EXPORT_KXV_FILE) {
             final java.io.File src = pendingExportKxvFile;
             pendingExportKxvFile = null;
-            if (src == null || !src.isFile()) return;
+            if (src == null) return;
             new Thread(() -> {
                 try (java.io.FileInputStream fis = new java.io.FileInputStream(src);
                      OutputStream out = getContentResolver().openOutputStream(uri)) {

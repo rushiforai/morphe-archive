@@ -142,7 +142,7 @@ module.exports = [
           const W = ms => new Promise(r => setTimeout(r, ms)), out = {}; setPicker(false); await W(300);
           setPref("morphe_swipe_left_zone", "VOLUME"); renderList(); goToSetting("morphe_swipe_volume_steps"); await W(1500);
           out.vol = [...document.querySelectorAll('#list [data-row="morphe_swipe_volume_steps"] .opt')].filter(e => e.offsetWidth).map(e => e.textContent.trim());
-          out.lens = [!!(liquidKind(document.querySelector("#tabs")) || {}).inset, !!document.getElementById("pillLens")];
+          out.lens = [!!liquidKind(document.querySelector("#tabs")), !!document.getElementById("pillLens")];
           // Comments carousel filter: Reset centred under the toggle
           setPref("morphe_hide_comments_carousel", true); renderList(); goToSetting("morphe_hide_comments_carousel"); await W(1500);
           const sr = [...document.querySelectorAll(".sreset")].find(t => t.offsetWidth);
@@ -161,7 +161,7 @@ module.exports = [
           return out;
         });
         ok(r.vol[0] === "Default (160)", `${page}: Volume steps first option reads ${JSON.stringify(r.vol[0])}, not "Default (160)"`);
-        ok(r.lens[0] && !r.lens[1], `${page}: tabs don't bend from their words' ends, the liquid glass only (${JSON.stringify(r.lens)})`);
+        ok(r.lens[0] && !r.lens[1], `${page}: the tabs press with the liquid glass only (${JSON.stringify(r.lens)})`);
         ok(r.rc !== undefined && r.rc < 1.5, `${page}: Reset is ${r.rc}px off its toggle's centre`);
         ok(Math.abs(r.field[0] - r.field[1]) < 1.5 && r.field[2], `${page}: Custom filter's add field moved sideways ${JSON.stringify(r.field)}`);
         ok(!r.over.length, `${page}: menu cards overrun: ${r.over}`);
@@ -945,8 +945,8 @@ module.exports = [
       for (const id of ["flyout", "fullscreen"]) {
         await p.evaluate(() => { const out = window.__lc = { n: 0, off: 0, h: [] }, t0 = performance.now();
           // read after the frame's other callbacks, as the frame is drawn (the copy is placed in one of them)
-          const look = () => { const c = document.querySelector(".tabs7.lenscopy"), b = $("tabs").getBoundingClientRect(); out.h.push(Math.round(document.querySelector(".stagebox").getBoundingClientRect().height));
-            if (c) { const r = c.getBoundingClientRect(); out.n++; out.off = Math.max(out.off, Math.abs(r.top - b.top), Math.abs(r.left - b.left)); } };
+          const look = () => { const c = document.querySelector("#tabs > .lqgl"), b = document.querySelector("#tabs > .lqbub > b")?.getBoundingClientRect(); out.h.push(Math.round(document.querySelector(".stagebox").getBoundingClientRect().height));
+            if (c && b && c.style.visibility !== "hidden") { const r = c.getBoundingClientRect(), t = $("tabs").getBoundingClientRect(); out.n++; out.off = Math.max(out.off, r.top - Math.max(b.top, t.top), Math.min(b.bottom, t.bottom) - r.bottom, r.left - Math.max(b.left, t.left), Math.min(b.right, t.right) - r.right); } };
           const f = () => { if (performance.now() - t0 > 900) return; setTimeout(look, 0); requestAnimationFrame(f); }; requestAnimationFrame(f); });
         const xy = await p.evaluate(id => { const r = document.querySelector(`#tabs [data-tab="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
         await p.touchscreen.tap(xy[0], xy[1]); await sleep(1100);

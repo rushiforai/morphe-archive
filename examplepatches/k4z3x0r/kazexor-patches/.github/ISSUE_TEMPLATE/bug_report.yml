@@ -23,7 +23,7 @@ body:
       description: "Chọn đúng ứng dụng bị ảnh hưởng · Select the affected application."
       options:
         # catalog:start
-        - "CapCut (com.lemon.lvoverseas)"
+        - "Booking (com.booking)"
         - "Google Photos (com.google.android.apps.photos)"
         - "Locket Widget (com.locket.Locket)"
         - "Messenger (com.facebook.orca)"

@@ -137,7 +137,7 @@ def main() -> int:
             None,
         )
 
-        # 3. Compile & link clean-room libkxguard.so for AArch64 Android API 26+.
+        # 3. Compile & link independent libkxguard.so for AArch64 Android API 26+.
         obj = tmpdir / "kxguard.o"
         run([
             clang,

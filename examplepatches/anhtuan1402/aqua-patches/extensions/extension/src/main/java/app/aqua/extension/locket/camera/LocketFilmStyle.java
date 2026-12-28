@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -17,16 +18,23 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.WeakHashMap;
+
 import app.aqua.extension.locket.settings.LocketSettings;
 
 /**
  * iOS-style camera film & lens looks for Locket Android.
- * Supports full-resolution capture grading and GPU GLES2 live preview parity via LocketPreviewWarp.
+ * Supports full-resolution capture grading and GPU live preview parity via LocketPreviewWarp.
  */
 @SuppressWarnings("unused")
 public final class LocketFilmStyle {
 
     public static final String ORIGINAL_ID = "none";
+
+    // Weakly tracks bitmaps already graded in CaptureState so CaptureState.copy(...) and
+    // upload/draft scaling never double-apply filters, beauty, or frames.
+    private static final WeakHashMap<Bitmap, Boolean> GRADED_BITMAPS = new WeakHashMap<>();
+    private static final ThreadLocal<Boolean> SCALE_SOURCE_GRADED = new ThreadLocal<>();
 
     public static final class Preset {
         public final String id;
@@ -81,7 +89,7 @@ public final class LocketFilmStyle {
     }
 
     private static final Preset[] PRESETS = {
-        new Preset(ORIGINAL_ID, "Original", 1.0, 1.0, 0, 0, 0, 0, 0, 0),
+        new Preset(ORIGINAL_ID, "Tắt", 1.0, 1.0, 0, 0, 0, 0, 0, 0),
         // Viral iOS Locket / Dazz Cam / 13-Camera presets
         new Preset("cpm35", "CPM35", 1.06, 0.94, 4, 0.42, 0.16, 11, 0.18, 0),
         new Preset("cybershot", "Cybershot", 1.18, 1.10, 6, -0.14, 0.04, 5, 0.08, 0),
@@ -367,8 +375,88 @@ public final class LocketFilmStyle {
         return graded;
     }
 
+    private static boolean isAlreadyGraded(Bitmap bitmap) {
+        if (bitmap == null) return false;
+        synchronized (GRADED_BITMAPS) {
+            return Boolean.TRUE.equals(GRADED_BITMAPS.get(bitmap));
+        }
+    }
+
+    private static Bitmap markGraded(Bitmap bitmap) {
+        if (bitmap != null) {
+            synchronized (GRADED_BITMAPS) {
+                GRADED_BITMAPS.put(bitmap, Boolean.TRUE);
+            }
+        }
+        return bitmap;
+    }
+
+    /**
+     * Converts any bitmap (including API 26+ Bitmap.Config.HARDWARE) into a mutable software
+     * ARGB_8888 copy so Canvas/getPixels operations never fail with IllegalStateException.
+     */
+    static Bitmap toMutableSoftwareBitmap(Bitmap src) {
+        if (src == null || src.isRecycled()) return null;
+        int w = src.getWidth();
+        int h = src.getHeight();
+        if (w <= 0 || h <= 0) return null;
+        if (Build.VERSION.SDK_INT >= 26 && src.getConfig() == Bitmap.Config.HARDWARE) {
+            Bitmap copy = src.copy(Bitmap.Config.ARGB_8888, true);
+            if (copy != null) return copy;
+        }
+        Bitmap work = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        new Canvas(work).drawBitmap(src, 0f, 0f, null);
+        return work;
+    }
+
+    /**
+     * Hooked into Locket's CaptureState constructor so captured photos immediately display the
+     * active film filter, beauty preset, and frame on the "Gửi đến..." screen (and when saved).
+     * Idempotent across CaptureState.copy(...) calls.
+     */
+    public static Bitmap applyForCaptureState(Bitmap bitmap) {
+        if (bitmap == null || bitmap.isRecycled()
+                || !LocketSettings.cameraPatchRegistered()
+                || LocketPhotobooth.isSessionActive()) {
+            return bitmap;
+        }
+        if (isAlreadyGraded(bitmap)) {
+            return bitmap;
+        }
+        Bitmap out = applyCurrent(bitmap);
+        markGraded(out);
+        if (out != bitmap) {
+            markGraded(bitmap);
+        }
+        return out;
+    }
+
+    /**
+     * Records whether the source bitmap entering Bitmap.createScaledBitmap in Locket's upload or
+     * draft writer was already graded in CaptureState, preventing double-grading.
+     */
+    public static void beginScaleSource(Bitmap source) {
+        SCALE_SOURCE_GRADED.set(isAlreadyGraded(source));
+    }
+
+    /**
+     * Runs right after Bitmap.createScaledBitmap in upload/draft writers: preserves graded bitmaps
+     * untouched and still grades any bitmap path that bypassed CaptureState.
+     */
+    public static Bitmap applyCurrentAfterScale(Bitmap scaled) {
+        Boolean sourceGraded = SCALE_SOURCE_GRADED.get();
+        SCALE_SOURCE_GRADED.remove();
+        if (scaled == null || scaled.isRecycled()) {
+            return scaled;
+        }
+        if (Boolean.TRUE.equals(sourceGraded) || isAlreadyGraded(scaled)) {
+            return markGraded(scaled);
+        }
+        return markGraded(applyCurrent(scaled));
+    }
+
     public static Bitmap applyCurrent(Bitmap bitmap) {
-        if (!LocketSettings.cameraPatchRegistered()) {
+        if (bitmap == null || bitmap.isRecycled() || !LocketSettings.cameraPatchRegistered()) {
             return bitmap;
         }
         Bitmap out = applyFilterOnly(bitmap);
@@ -391,13 +479,10 @@ public final class LocketFilmStyle {
             return bitmap;
         }
         try {
-            int width = bitmap.getWidth();
-            int height = bitmap.getHeight();
-            if (width <= 0 || height <= 0) {
+            Bitmap work = toMutableSoftwareBitmap(bitmap);
+            if (work == null) {
                 return bitmap;
             }
-            Bitmap work = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            new Canvas(work).drawBitmap(bitmap, 0, 0, null);
 
             if (preset.fisheyeK != 0 || preset.barrel != 0 || preset.ca > 0.001) {
                 warpInPlace(work, preset);
@@ -418,7 +503,16 @@ public final class LocketFilmStyle {
 
     public static int[] applyToPixel(Preset preset, int r, int g, int b,
                                      int x, int y, int width, int height) {
-        double[] rgb = gradePixel(preset, r, g, b);
+        double[] rgb = new double[3];
+        int[] out = new int[3];
+        applyToPixelInto(preset, r, g, b, x, y, width, height, rgb, out);
+        return out;
+    }
+
+    private static void applyToPixelInto(Preset preset, int r, int g, int b,
+                                         int x, int y, int width, int height,
+                                         double[] rgb, int[] out) {
+        gradePixelInto(preset, r, g, b, rgb);
         double red = rgb[0];
         double green = rgb[1];
         double blue = rgb[2];
@@ -469,10 +563,18 @@ public final class LocketFilmStyle {
             }
         }
 
-        return new int[]{clamp(red), clamp(green), clamp(blue)};
+        out[0] = clamp(red);
+        out[1] = clamp(green);
+        out[2] = clamp(blue);
     }
 
     static double[] gradePixel(Preset preset, double r255, double g255, double b255) {
+        double[] out = new double[3];
+        gradePixelInto(preset, r255, g255, b255, out);
+        return out;
+    }
+
+    private static void gradePixelInto(Preset preset, double r255, double g255, double b255, double[] graded) {
         double red = r255 * (1.0 + 0.14 * preset.warmth);
         double green = g255 * (1.0 + 0.02 * preset.warmth);
         double blue = b255 * (1.0 - 0.16 * preset.warmth);
@@ -490,9 +592,10 @@ public final class LocketFilmStyle {
         double cg = lerp(y, g01, preset.saturation);
         double cb = lerp(y, b01, preset.saturation);
 
-        double[] graded;
         if (preset.saturation <= 0.001) {
-            graded = new double[]{y, y, y};
+            graded[0] = y;
+            graded[1] = y;
+            graded[2] = y;
         } else {
             double low = 1.0 - smoothstep(0.0, 0.50, y);
             double high = smoothstep(0.45, 0.90, y);
@@ -504,10 +607,9 @@ public final class LocketFilmStyle {
                 case 2: {
                     double cyan = Math.max(0.0, Math.min(cg, cb) - cr);
                     double magenta = Math.max(0.0, Math.min(cr, cb) - cg);
-                    graded = new double[]{
-                        cr + 0.02 * redDom - 0.05 * magenta,
-                        cg - 0.04 * cyan,
-                        cb + 0.10 * (magenta + cyan)};
+                    graded[0] = cr + 0.02 * redDom - 0.05 * magenta;
+                    graded[1] = cg - 0.04 * cyan;
+                    graded[2] = cb + 0.10 * (magenta + cyan);
                     break;
                 }
                 case 4: {
@@ -516,32 +618,28 @@ public final class LocketFilmStyle {
                     double warm = smoothstep(0.02, 0.15, cr - cb)
                         * (1.0 - smoothstep(0.12, 0.35, cr - cg))
                         * smoothstep(0.3, 0.7, y);
-                    graded = new double[]{
-                        cr + 0.018 * mask * warm,
-                        cg - 0.006 * mask * warm,
-                        cb + 0.01 * mask * warm};
+                    graded[0] = cr + 0.018 * mask * warm;
+                    graded[1] = cg - 0.006 * mask * warm;
+                    graded[2] = cb + 0.01 * mask * warm;
                     break;
                 }
                 case 5:
-                    graded = new double[]{
-                        cr + mask * (0.035 * (low + 0.5 * mid) + 0.016 * high) + 0.20 * low * blueDom,
-                        cg + mask * (0.012 * (low + 0.5 * mid) - 0.012 * high) - 0.08 * low * blueDom,
-                        cb + mask * (-0.028 * (low + 0.5 * mid) - 0.018 * high) + 0.02 * low * blueDom};
+                    graded[0] = cr + mask * (0.035 * (low + 0.5 * mid) + 0.016 * high) + 0.20 * low * blueDom;
+                    graded[1] = cg + mask * (0.012 * (low + 0.5 * mid) - 0.012 * high) - 0.08 * low * blueDom;
+                    graded[2] = cb + mask * (-0.028 * (low + 0.5 * mid) - 0.018 * high) + 0.02 * low * blueDom;
                     break;
                 case 6:
-                    graded = new double[]{
-                        cr + mask * (-0.07 * 0.05 * low) - 0.02 * blueDom,
-                        cg + 0.10 * blueDom,
-                        cb + mask * (-0.15 * 0.05 * low)};
+                    graded[0] = cr + mask * (-0.07 * 0.05 * low) - 0.02 * blueDom;
+                    graded[1] = cg + 0.10 * blueDom;
+                    graded[2] = cb + mask * (-0.15 * 0.05 * low);
                     break;
                 case 7: {
                     double cr2 = cr + low * -0.04 + high * 0.06;
                     double cg2 = cg + low * 0.02 + high * -0.01;
                     double cb2 = cb + low * 0.06 + high * 0.02;
-                    graded = new double[]{
-                        cr2 + 0.06 * preset.warmth * mid,
-                        cg2 + 0.02 * preset.warmth * mid,
-                        cb2 - 0.06 * preset.warmth * mid};
+                    graded[0] = cr2 + 0.06 * preset.warmth * mid;
+                    graded[1] = cg2 + 0.02 * preset.warmth * mid;
+                    graded[2] = cb2 - 0.06 * preset.warmth * mid;
                     break;
                 }
                 case 11: {
@@ -549,20 +647,20 @@ public final class LocketFilmStyle {
                     double nr = cr * 1.02 + blueDom * -0.02 + redDom * 0.01 + greenDom * 0.02 + low * mask * 0.01;
                     double ng = cg * 1.0 + blueDom * 0.02 + redDom * 0.005 + greenDom * -0.015;
                     double nb = cb * 0.98 + blueDom * 0.01 + redDom * -0.01 + greenDom * -0.01 + low * mask * -0.01;
-                    graded = new double[]{
-                        nr,
-                        ng * lerp(1.0, 0.99, high),
-                        nb * lerp(1.0, 0.965, high)};
+                    graded[0] = nr;
+                    graded[1] = ng * lerp(1.0, 0.99, high);
+                    graded[2] = nb * lerp(1.0, 0.965, high);
                     break;
                 }
                 case 12:
-                    graded = new double[]{
-                        (cr - 0.5) * 1.06 + 0.5 + blueDom * -0.01,
-                        (cg - 0.5) * 1.06 + 0.5,
-                        (cb - 0.5) * 1.06 + 0.5 + blueDom * 0.02};
+                    graded[0] = (cr - 0.5) * 1.06 + 0.5 + blueDom * -0.01;
+                    graded[1] = (cg - 0.5) * 1.06 + 0.5;
+                    graded[2] = (cb - 0.5) * 1.06 + 0.5 + blueDom * 0.02;
                     break;
                 default:
-                    graded = new double[]{cr, cg, cb};
+                    graded[0] = cr;
+                    graded[1] = cg;
+                    graded[2] = cb;
                     break;
             }
         }
@@ -583,7 +681,6 @@ public final class LocketFilmStyle {
                 graded[i] = applyToneCurve(preset.tones, preset.tonePositions, graded[i] / 255.0) * 255.0;
             }
         }
-        return graded;
     }
 
     static double applyToneCurve(double[] tones, double[] positions, double value) {
@@ -607,14 +704,16 @@ public final class LocketFilmStyle {
         int height = bitmap.getHeight();
         int[] pixels = new int[width * height];
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        double[] scratchRgb = new double[3];
+        int[] outRgb = new int[3];
         for (int y = 0; y < height; y++) {
             int row = y * width;
             for (int x = 0; x < width; x++) {
                 int argb = pixels[row + x];
-                int[] rgb = applyToPixel(preset,
+                applyToPixelInto(preset,
                     (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF,
-                    x, y, width, height);
-                pixels[row + x] = (argb & 0xFF000000) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+                    x, y, width, height, scratchRgb, outRgb);
+                pixels[row + x] = (argb & 0xFF000000) | (outRgb[0] << 16) | (outRgb[1] << 8) | outRgb[2];
             }
         }
         bitmap.setPixels(pixels, 0, width, 0, 0, width, height);

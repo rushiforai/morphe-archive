@@ -7,7 +7,9 @@
 
 package app.zaxor.patches.locket.privacy
 
+import app.zaxor.patches.locket.shared.installPrivateUploadHook
 import app.zaxor.patches.locket.shared.installReadReceiptHooks
+import app.zaxor.patches.locket.shared.installChatHold
 import app.zaxor.patches.locket.shared.installViewReceiptHook
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -55,17 +57,38 @@ val locketTlsIntegrityGuardPatch = bytecodePatch(
     }
 }
 
+/** Shared so that Ghost Mode and Chat Peek hook the read request only once. */
+private val locketReadReceiptHooksPatch = bytecodePatch {
+    execute { installReadReceiptHooks() }
+}
+
 @Suppress("unused")
-val locketStealthGhostModePatch = bytecodePatch(
-    name = "Locket Stealth Moment & Chat Ghost",
-    description = "Suppresses moment view and typing beacons and supports private Only-Me journal posting.",
+val locketChatPeekPatch = bytecodePatch(
+    name = "Locket Chat Peek",
+    description = "Read chats without sending read receipts, while moment views are still reported.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_PRIVACY)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketAuroraHubPatch, locketReadReceiptHooksPatch)
+    execute {
+        installChatHold()
+        markLocketFeatureApplied(LocketFeatureId.CHAT_PEEK)
+    }
+}
+
+@Suppress("unused")
+val locketStealthGhostModePatch = bytecodePatch(
+    name = "Locket Stealth Moment & Chat Ghost",
+    description = "Stops moment view reports and chat read receipts.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_PRIVACY)
+    dependsOn(locketAuroraHubPatch, locketReadReceiptHooksPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.GHOST_MODE)
+        installViewReceiptHook()
     }
 }
 
@@ -155,18 +178,16 @@ val locketContactMaskPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val locketReadReceiptPatch = bytecodePatch(
-    // Unpublished until both requests are checked on a device with a second account.
-    name = null,
-    description = "Do not report opened moments and do not send chat read receipts.",
+val locketPrivateUploadPatch = bytecodePatch(
+    name = "Locket Private Upload",
+    description = "While on, new photos and videos are sent only to you, even when friends are selected.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_PRIVACY)
     dependsOn(locketAuroraHubPatch)
     execute {
-        markLocketFeatureApplied(LocketFeatureId.GHOST_MODE)
-        installViewReceiptHook()
-        installReadReceiptHooks()
+        markLocketFeatureApplied(LocketFeatureId.PRIVATE_UPLOAD)
+        installPrivateUploadHook()
     }
 }

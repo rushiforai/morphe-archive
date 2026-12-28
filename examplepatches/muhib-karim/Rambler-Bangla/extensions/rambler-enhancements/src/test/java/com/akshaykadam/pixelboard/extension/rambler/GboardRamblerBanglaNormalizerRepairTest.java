@@ -107,6 +107,28 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
         assertNormGuards("", "জর্জ আসবে", "জর্জ বলছে", "আমাকে আসতে বলেছে", "অনেকের আগে", "বারি অনেক ঠান্ডা", "ডিন সাহেব", "কলিন আসবে", "বাংলা ভাষায়");
     }
 
+    @Test public void issue285GeminateYaMisspellingIsRepairedInBothModes() {
+        loadAllAssets(1, 1);
+        assertNormPairs(new String[][]{
+                {"Phone-এর কি সমস্সয়া মানে কি ঠিক করতে হবে?", "Phone-এর কি সমস্যা মানে কি ঠিক করতে হবে?"},
+                {"সমস্সয়া", "সমস্যা"},
+                {"সমস্সয়ার", "সমস্যার"},
+                {"সমস্সয়াটা", "সমস্যাটা"},
+                {"সমস্সয়াগুলো", "সমস্যাগুলো"},
+                {"সমস্সয়ায়", "সমস্যায়"}
+        });
+        try {
+            setMode("bn-XU", "ime_bengali_india_transliteration", 2);
+            assertEquals("Phone-এর কি সমস্যা মানে কি ঠিক করতে হবে?",
+                    GboardRamblerScriptFix.processVoice("Phone-এর কি সমস্সয়া মানে কি ঠিক করতে হবে?"));
+        } finally { setMode(null, null, 0); }
+        assertEquals("সমস্যা", GboardRamblerBanglaLexicon.correctWord("সমস্সয়া"));
+        try {
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(Collections.singletonList("সমস্সয়া"));
+            assertEquals("সমস্সয়া", GboardRamblerBanglaNormalizer.normalize("সমস্সয়া", true));
+        } finally { GboardRamblerBanglaNormalizer.setUserDictionaryWords(null); }
+    }
+
     @Test public void v33UserDictionaryLoanSpellAndTimeSuffixGuardsWork() {
         GboardRamblerBanglaLexicon.loadBlockingForTesting();
         assertTrue(GboardRamblerLoanSpell.isKnownLoanOutput("ইংলিশ") && GboardRamblerLoanSpell.isKnownLoanOutput("ডোন্ট"));

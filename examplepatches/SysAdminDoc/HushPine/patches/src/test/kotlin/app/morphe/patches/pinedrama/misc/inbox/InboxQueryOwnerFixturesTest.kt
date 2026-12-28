@@ -33,7 +33,7 @@ private const val MUS_NOTICE = "Lcom/ss/android/ugc/aweme/notice/repo/list/bean/
 class InboxQueryOwnerFixturesTest {
     @Test
     fun `both current native bind variants capture after success without replacing a listener or model`() {
-        assertEquals(listOf("48.3.3"), Fixtures.declaredVersions())
+        assertEquals(listOf("48.3.4"), Fixtures.declaredVersions())
         Fixtures.forEachDeclared { apk ->
             val dex = Fixtures.dexContainer(apk, Opcodes.getDefault())
             val cell = dex.classOf(TEMPLATE_NOTIFICATION_CELL)
@@ -97,8 +97,8 @@ class InboxQueryOwnerFixturesTest {
             // leaves them behind fails here instead of turning search off.
             val names = extensionNames()
             val stub = dex.classOf(STUB)
-            assertEquals("LX/0b1y;", stub.method(names.getValue("STUB_STATE")).returnType)
-            assertEquals("LX/0Xfg;", stub.fields.single { it.name == names.getValue("STUB_ADAPTER") }.type)
+            assertEquals("LX/0guT;", stub.method(names.getValue("STUB_STATE")).returnType)
+            assertEquals("LX/0UB1;", stub.fields.single { it.name == names.getValue("STUB_ADAPTER") }.type)
             val adapter = dex.classOf(ADAPTER)
             assertEquals(STUB, adapter.methods.single { it.name == names.getValue("ADAPTER_PRIMARY_STUB") && it.parameterTypes.isEmpty() }.returnType)
             assertEquals("LX/0gua;", adapter.fields.single { it.name == names.getValue("ADAPTER_DIFF") }.type)
@@ -112,17 +112,17 @@ class InboxQueryOwnerFixturesTest {
             val generation = submit.implementation!!.instructions.filter { it.opcode == Opcode.IPUT }
                 .map { it.getReference<FieldReference>()!! }.single { it.definingClass == diff.type && it.type == "I" }
             assertEquals(names.getValue("DIFF_GENERATION"), generation.name)
-            val recycler = dex.classOf("LX/0gu7;")
-            assertEquals("LX/0b1y;", recycler.method("getState").returnType)
-            val state = dex.classOf("LX/0b1y;")
+            val recycler = dex.classOf("LX/0guG;")
+            assertEquals("LX/0guT;", recycler.method("getState").returnType)
+            val state = dex.classOf("LX/0guT;")
             assertEquals("Lcom/bytedance/ies/powerlist/ListState;", state.superclass)
             assertEquals("Ljava/util/List;", state.fields.single { it.name == names.getValue("STATE_BACKING") }.type)
             assertEquals("Ljava/util/concurrent/locks/ReentrantLock;", state.fields.single { it.name == "LJFF" }.type)
             val fragment = dex.classOf(FRAGMENT)
             assertEquals(recycler.type, fragment.method(names.getValue("FRAGMENT_LIST")).returnType)
-            val spring = dex.classOf("LX/0MXY;")
+            val spring = dex.classOf("LX/0MXZ;")
             assertEquals(spring.type, fragment.method(names.getValue("FRAGMENT_SPRING")).returnType)
-            assertEquals("LX/0ghX;", spring.superclass)
+            assertEquals("LX/0h0m;", spring.superclass)
             val constrainedParent = dex.classOf(spring.superclass!!)
             assertEquals("Landroid/widget/FrameLayout;", constrainedParent.superclass)
             assertTrue(constrainedParent.method("getNestedChild").references<MethodReference>()

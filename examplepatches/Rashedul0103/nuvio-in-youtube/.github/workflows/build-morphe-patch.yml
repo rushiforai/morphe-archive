@@ -47,6 +47,17 @@ jobs:
       - name: Build Android Patch Bundle (.mpp)
         run: gradle buildAndroid generatePatchesList -PpatchVersion="1.0.${{ github.run_number }}" --no-daemon --stacktrace
 
+      - name: Check player classes cannot collide with YouTube's
+        run: |
+          MPP=$(ls patches/build/libs/*.mpp | grep -vE -- '-(javadoc|sources)\.mpp$' | head -n 1)
+          unzip -p "$MPP" extensions/stremio.mpe | strings > /tmp/dex-strings.txt
+          echo "Names loaded by reflection:"
+          grep -E '^.?app\.tubestream\.extension\.stremio\.internal' /tmp/dex-strings.txt || true
+          if grep -E 'Landroidx/media3/|androidx\.media3\.exoplayer\.(hls|dash)\.[A-Za-z]+MediaSource\$Factory' /tmp/dex-strings.txt; then
+            echo "A player class still uses its public name" >&2
+            exit 1
+          fi
+
       - name: Prepare release artifacts and checksums
         id: meta
         run: |

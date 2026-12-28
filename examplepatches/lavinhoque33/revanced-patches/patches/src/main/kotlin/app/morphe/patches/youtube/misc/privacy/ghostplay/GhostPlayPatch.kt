@@ -141,6 +141,7 @@ private val ghostPlayBytecodePatch = bytecodePatch(description = "Links Ghost mo
             hookHeader = true,
             includeBody = true,
             first = true,
+            bodyFromHeaders = "$EXTENSION->overrideRequestBody(Ljava/util/Map;[B)[B",
         )
         // This hook doesn't rewrite /videoplayback; the spoof clients keep their own SABR handling.
         hookMediaRequest("$EXTENSION->onMediaRequest", replacesRequest = true)

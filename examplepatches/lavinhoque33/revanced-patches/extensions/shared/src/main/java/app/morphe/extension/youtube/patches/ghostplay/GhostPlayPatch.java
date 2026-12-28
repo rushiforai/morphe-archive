@@ -316,7 +316,7 @@ public final class GhostPlayPatch {
     }
 
     public static Map<String, String> overrideRequestHeaders(String url, Map<String, String> headers, byte[] body) {
-        if (!isEnabled() || headers == null || headers.isEmpty()) return headers;
+        if (!isEnabled() || headers == null) return headers;
         return overrideHeaders(url, headers, body);
     }
 
@@ -325,11 +325,16 @@ public final class GhostPlayPatch {
         // The account saves a search to its search history, which only a Ghost session or timer prevents.
         // The playback settings do not apply, and the unrelated requests keep the account.
         if (GhostRequestHeaders.isSearchRequest(url)) {
-            return GhostRequestHeaders.searchHeaders(headers, Session.active());
+            return GhostRequestHeaders.searchHeaders(headers, Session.active(), body);
         }
         if (!Settings.GHOST_PLAY_ANONYMIZE_REQUESTS.get() && !Settings.GHOST_PLAY_AUTO_SHORTS.get()
                 && !Settings.GHOST_PLAY_AUTO_SEARCH.get()) return headers;
         return GhostRequestHeaders.sanitize(url, headers, body);
+    }
+
+    @Nullable
+    public static byte[] overrideRequestBody(Map<String, String> headers, @Nullable byte[] original) {
+        return GhostRequestHeaders.takeBody(headers, original);
     }
 
     public static MediaHttpRequest onMediaRequest(MediaHttpRequest request, Object callbacks) {

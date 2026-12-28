@@ -33,7 +33,7 @@ class AccentColorWallpaperTest {
         )
         val literals = mutableSetOf<String>()
 
-        val changed = recolorAccentItems(styles, accentTokens("48.3.3"), accentRecolor(true, PINEDRAMA_ACCENT, literals))
+        val changed = recolorAccentItems(styles, accentTokens("48.3.4"), accentRecolor(true, PINEDRAMA_ACCENT, literals))
 
         assertEquals("a see-through red still counts as found", setOf("ag9", "ag_", "aga", "axe", "ai1"), changed)
         assertEquals(
@@ -51,7 +51,7 @@ class AccentColorWallpaperTest {
         val styles = parse("""<resources><style name="zl"><item name="ag9">#fffe2c55</item></style></resources>""")
         val literals = mutableSetOf<String>()
 
-        recolorAccentItems(styles, accentTokens("48.3.3"), accentRecolor(false, "#2D7FF9", literals))
+        recolorAccentItems(styles, accentTokens("48.3.4"), accentRecolor(false, "#2D7FF9", literals))
 
         assertEquals(listOf("#ff2d7ff9"), values(styles))
         assertTrue(literals.isEmpty())

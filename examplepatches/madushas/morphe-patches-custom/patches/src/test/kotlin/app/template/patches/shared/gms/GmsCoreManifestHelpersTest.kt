@@ -9,6 +9,12 @@ import org.junit.Test
 class GmsCoreManifestHelpersTest {
 
     @Test
+    fun `default vendor targets Morphe MicroG 8_0`() {
+        assertEquals("app.morphe.android.gms", DEFAULT_GMS_CORE_VENDOR)
+        assertEquals("app.morphe", gmsVendorGroup(DEFAULT_GMS_CORE_VENDOR))
+    }
+
+    @Test
     fun `run state reset clears leaked suffix permissions and authorities`() {
         activityClassSuffix = "/LeakedActivity;"
         APP_PERMISSIONS += "com.example.leaked.permission"

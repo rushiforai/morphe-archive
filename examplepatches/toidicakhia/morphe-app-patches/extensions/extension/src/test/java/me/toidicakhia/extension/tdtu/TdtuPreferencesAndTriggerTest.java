@@ -828,4 +828,30 @@ class TdtuPreferencesAndTriggerTest {
         TdtuRuntimeConfig.resetDefaults();
         assertTrue(TdtuRuntimeConfig.m3eShowNews);
     }
+
+    @Test
+    void flushTogglesNonPrefMarkerAndCommitsWithoutDisturbingPrefKeys() {
+        assertTrue(TdtuPreferences.flush(null));
+
+        FakeSharedPreferences prefs = new FakeSharedPreferences();
+        prefs.edit().putBoolean(TdtuPreferences.KEEP_SCREEN_ON.key(), true).apply();
+        TdtuPreferences.initForTest(prefs);
+
+        assertTrue(TdtuPreferences.flush(null));
+        assertTrue(prefs.getBoolean("_flush_marker", false));
+        assertTrue(prefs.getBoolean(TdtuPreferences.KEEP_SCREEN_ON.key(), false));
+
+        assertTrue(TdtuPreferences.flush(null));
+        assertFalse(prefs.getBoolean("_flush_marker", true));
+
+        // Wrong-type marker value recovers cleanly without throwing.
+        prefs.putRawForTest("_flush_marker", "corrupted");
+        assertTrue(TdtuPreferences.flush(null));
+        assertTrue(prefs.getBoolean("_flush_marker", false));
+
+        // Marker uses a non-pref_* key so resetToBuildDefaults leaves it alone.
+        TdtuPreferences.resetToBuildDefaults(null);
+        assertFalse(prefs.contains(TdtuPreferences.KEEP_SCREEN_ON.key()));
+        assertTrue(prefs.contains("_flush_marker"));
+    }
 }

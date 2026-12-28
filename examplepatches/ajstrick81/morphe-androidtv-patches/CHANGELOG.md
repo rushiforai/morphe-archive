@@ -1,3 +1,17 @@
+## [1.73.2](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.73.1...v1.73.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **netflix:** look for the missing pause-ad route during a REARM window too ([#414](https://github.com/ajstrick81/morphe-androidtv-patches/issues/414)) ([#436](https://github.com/ajstrick81/morphe-androidtv-patches/issues/436)) ([c27436a](https://github.com/ajstrick81/morphe-androidtv-patches/commit/c27436af5ea2e2723981023742f936ba31e67a04))
+
+## [1.73.1](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.73.0...v1.73.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **netflix:** keep looking for the second pause-ad route after the first one lands ([#414](https://github.com/ajstrick81/morphe-androidtv-patches/issues/414)) ([#432](https://github.com/ajstrick81/morphe-androidtv-patches/issues/432)) ([74e2832](https://github.com/ajstrick81/morphe-androidtv-patches/commit/74e2832e1cbfbf0d6e2472c1d48ba4d5c9c90389)), closes [#376](https://github.com/ajstrick81/morphe-androidtv-patches/issues/376)
+
 # [1.73.0](https://github.com/ajstrick81/morphe-androidtv-patches/compare/v1.72.5...v1.73.0) (2026-12-25)
 
 

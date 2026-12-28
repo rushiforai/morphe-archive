@@ -88,6 +88,7 @@ public final class Shapes {
     public static boolean speedingChimePatched() { return false; }
     public static boolean phoneSpeedLimitPatched() { return false; }
     public static boolean turnPreviewPatched() { return false; }
+    public static boolean cleanNavPatched() { return false; }
     public static boolean playingMediaPatched() { return false; }
     public static boolean anyMediaPatched() { return false; }
     public static boolean lightMapPatched() { return false; }
@@ -451,7 +452,7 @@ public final class Shapes {
     public static String locationPackage(String pkg, String action) {
         // MicroG-RE answers the location service under its own name (MicroG.locationAction).
         if (action == null || !(action.startsWith("com.google.android.location.")
-                || action.startsWith("app.revanced.android.location."))) return pkg;
+                || action.startsWith(MicroG.LOCATION_PREFIX))) return pkg;
         if (!playLocation()) return "org.ungoogled.no.play.location";
         if (!locationService(action)) return pkg;
         return SOURCE_MICROG.equals(sourceInUse()) ? MicroG.PACKAGE : PLAY_SERVICES;
@@ -969,6 +970,7 @@ public final class Shapes {
             SPEEDING_CHIME = speedingChime(base);
             HIGH_REFRESH = highRefreshEnabled(base);
             PowerSaving.refresh(base);
+            CleanNav.refresh(base);
             if (microgPatched()) MicroG.track(base);
             SavedPlaces.track(base);
             BETTER_OFFLINE = betterOfflineEnabled(base);
@@ -1167,6 +1169,7 @@ public final class Shapes {
     public static void navCam(Object controller) {
         if (controller == null) return;
         navCamAt = android.os.SystemClock.uptimeMillis();
+        CleanNav.onNavLive(true);
         if (controller != NAV_CAM) {
             NAV_CAM = controller;
             if (NAV_TRACE) android.util.Log.w("UA", "NAVCAM controller published: " + controller.getClass().getName());
@@ -1317,6 +1320,7 @@ public final class Shapes {
      *  up to three seconds after the rest of the drive chrome had gone. */
     public static void navEnded() {
         navCamAt = 0L;
+        CleanNav.onNavLive(false);
         try {
             if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) detachTiles();
             else new android.os.Handler(android.os.Looper.getMainLooper()).post(new Detach());
@@ -1880,10 +1884,14 @@ public final class Shapes {
     }
 
     static android.view.View navTiles;
+    static android.view.View cleanNavTile;
     /** What the column was built with, so a change of either switch rebuilds it. */
-    private static boolean navTilesZoom, navTilesPower;
+    private static boolean navTilesZoom, navTilesPower, navTilesClean, navTilesCleanActive;
+    private static int cleanNavPos = CleanNav.POS_BOTTOM_RIGHT;
+    private static boolean cleanNavActive, cleanNavDark, cleanNavLandscape;
 
     private static int navAttachTries;
+    private static int cleanNavAttachTries;
     /** Where the tiles last sat. The speed badge we position against is not in
      *  the view tree until ~3s into guidance -- measured -- so waiting for it
      *  made the tiles appear noticeably after the rest of the nav chrome. With a
@@ -1964,10 +1972,11 @@ public final class Shapes {
         ClipColumn col = new ClipColumn(ctx);
         col.setOrientation(android.widget.LinearLayout.VERTICAL);
         boolean zoom = NAV_ZOOM_BUTTONS, power = PowerSaving.navButton();
+        boolean clean = CleanNav.navButton() && CleanNav.position() == CleanNav.POS_BOTTOM_LEFT;
+        boolean cleanActive = clean && CleanNav.active();
         java.util.List<android.view.View> tiles = new java.util.ArrayList<>();
-        // Top to bottom reset / + / -: "+" is the one nearer the top, as on Maps' own controls.
-        // Power saving (Open without locking) goes on top of them in portrait, and below them
-        // in landscape, where the column starts level with Maps' topmost button.
+        // Top to bottom clean nav (when enabled), then reset / + / - (or power saving).
+        if (clean) tiles.add(CleanNav.tile(ctx));
         if (power && !land) tiles.add(powerTile(ctx));
         if (zoom) {
             tiles.add(tile(ctx, null, 0f));                    // null glyph -> the drawn ResetIcon
@@ -2031,6 +2040,8 @@ public final class Shapes {
         navTiles = col;
         navTilesZoom = zoom;
         navTilesPower = power;
+        navTilesClean = clean;
+        navTilesCleanActive = cleanActive;
         watchCovers(decor);
         navLandscape = land;
         navAttachTries = 0;   // so a LATER attach (rotation -> new decor) waits for the badge too
@@ -2052,26 +2063,183 @@ public final class Shapes {
         return left < 0 || y < 0 ? null : new int[] { left, y };
     }
 
-    /** Those buttons not found: where they would put the column. Maps keeps them ~20dp in from
-     *  the right of its content (measured); the height is a guess, which repositionTiles()
-     *  corrects as soon as they turn up. */
-    static int[] besideGuess(android.view.ViewGroup decor, int side) {
-        float d = decor.getResources().getDisplayMetrics().density;
-        int right = decor.getWidth(), top = 0;
+    static int[] decorInsets(android.view.ViewGroup decor) {
+        int left = 0, top = 0, right = 0, bottom = 0;
         try {
             android.view.WindowInsets wi = decor.getRootWindowInsets();
             if (wi != null && android.os.Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets in = wi.getInsets(android.view.WindowInsets.Type.systemBars()
                         | android.view.WindowInsets.Type.displayCutout());
-                right -= in.right; top = in.top;
+                left = in.left; top = in.top; right = in.right; bottom = in.bottom;
             } else if (wi != null) {
-                int[] in = barInsets(wi, false);
-                right -= in[2]; top = in[1];
+                return barInsets(wi, false);
             }
         } catch (Throwable t) { }
+        return new int[] { left, top, right, bottom };
+    }
+
+    /** Those buttons not found: where they would put the column. Maps keeps them ~20dp in from
+     *  the right of its content (measured); the height is a guess, which repositionTiles()
+     *  corrects as soon as they turn up. */
+    static int[] besideGuess(android.view.ViewGroup decor, int side) {
+        float d = decor.getResources().getDisplayMetrics().density;
+        int[] in = decorInsets(decor);
+        int right = decor.getWidth() - in[2], top = in[1];
         int cx = right - Math.round((20f + FACE_DP / 2f) * d), cy = top + Math.round((24f + FACE_DP / 2f) * d);
         int step = Math.round((FACE_DP + 21f) * d);
         return new int[] { Math.max(0, cx - step - side / 2), Math.max(0, cy - side / 2) };
+    }
+
+    static void attachCleanNavTile(android.view.ViewGroup decor) {
+        if (decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
+        if (cleanNavTile != null && cleanNavTile.getParent() == decor) {
+            repositionCleanNavTile(decor);
+            return;
+        }
+        Context ctx = decor.getContext();
+        if (maskOk == null) fabBackground(ctx, 0xFF000000, true);
+        if (speedUnit == null) findSpeedBadge(decor);
+        int pos = CleanNav.position();
+        android.graphics.Rect navStack = pos == CleanNav.POS_BOTTOM_RIGHT ? findNavStack(decor) : null;
+        if ((speedUnit == null || (pos == CleanNav.POS_BOTTOM_RIGHT && navStack == null))
+                && cleanNavAttachTries < 5) {
+            cleanNavAttachTries++;
+            return;
+        }
+        int pad = tilePad(ctx);
+        int side = tileSide(ctx);
+        int[] origin = computeCleanNavOrigin(decor, pos, side, pad, navStack);
+
+        ClipColumn col = new ClipColumn(ctx);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.addView(CleanNav.tile(ctx), new android.widget.LinearLayout.LayoutParams(side, side));
+
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+        lp.leftMargin = origin[0];
+        lp.topMargin = origin[1];
+        decor.addView(col, lp);
+
+        cleanNavTile = col;
+        cleanNavPos = pos;
+        cleanNavActive = CleanNav.active();
+        cleanNavDark = navDarkScheme();
+        cleanNavLandscape = decor.getWidth() > decor.getHeight();
+        cleanNavAttachTries = 0;
+        ensureCoverWatch(decor);
+    }
+
+    static void repositionCleanNavTile(android.view.ViewGroup decor) {
+        try {
+            if (cleanNavTile == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
+            android.view.ViewGroup.LayoutParams lp0 = cleanNavTile.getLayoutParams();
+            if (!(lp0 instanceof android.widget.FrameLayout.LayoutParams)) return;
+            Context ctx = decor.getContext();
+            android.graphics.Rect navStack = cleanNavPos == CleanNav.POS_BOTTOM_RIGHT ? findNavStack(decor) : null;
+            int[] origin = computeCleanNavOrigin(decor, cleanNavPos, tileSide(ctx), tilePad(ctx), navStack);
+            android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) lp0;
+            if (Math.abs(lp.leftMargin - origin[0]) <= 2 && Math.abs(lp.topMargin - origin[1]) <= 2) return;
+            lp.leftMargin = origin[0];
+            lp.topMargin = origin[1];
+            cleanNavTile.setLayoutParams(lp);
+        } catch (Throwable t) { }
+    }
+
+    static void removeCleanNavTile() {
+        cleanNavAttachTries = 0;
+        android.view.View t = cleanNavTile;
+        cleanNavTile = null;
+        if (t == null) return;
+        try {
+            android.view.ViewParent p = t.getParent();
+            if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(t);
+        } catch (Throwable th) { }
+    }
+
+    private static int[] computeCleanNavOrigin(android.view.ViewGroup decor, int pos, int side, int pad,
+            android.graphics.Rect navStack) {
+        float d = decor.getResources().getDisplayMetrics().density;
+        int w = decor.getWidth(), h = decor.getHeight();
+        int[] in = decorInsets(decor);
+        boolean hasStack = false;
+        int stackCx = 0, stackCy = 0;
+        int topObstacleBottom = 0;
+        if (pos == CleanNav.POS_BOTTOM_RIGHT) {
+            if (navStack != null) {
+                hasStack = true;
+                stackCx = navStack.centerX();
+                stackCy = navStack.centerY();
+            }
+            int gutterR = Math.round(20f * d);
+            int xGuess = hasStack
+                    ? (stackCx - side / 2)
+                    : Math.max(0, w - in[2] - gutterR + pad - side);
+            topObstacleBottom = findTopObstacleBottom(decor, xGuess + pad, xGuess + side - pad);
+        } else if (pos == CleanNav.POS_TOP_LEFT || pos == CleanNav.POS_TOP_RIGHT) {
+            int gutterL = Math.round(16f * d);
+            int gutterR = Math.round(20f * d);
+            int xGuess = pos == CleanNav.POS_TOP_LEFT
+                    ? Math.max(0, in[0] + gutterL - pad)
+                    : Math.max(0, w - in[2] - gutterR + pad - side);
+            topObstacleBottom = findTopObstacleBottom(decor, xGuess + pad, xGuess + side - pad);
+        }
+        boolean hasOtherNavTiles = NAV_ZOOM_BUTTONS || PowerSaving.navButton();
+        return CleanNav.computeFloatingOrigin(pos, w, h, in[0], in[1], in[2], in[3],
+                side, pad, d, stackCx, stackCy, hasStack, hasOtherNavTiles, topObstacleBottom);
+    }
+
+    private static int findTopObstacleBottom(android.view.ViewGroup decor, int bandLeft, int bandRight) {
+        int w = decor.getWidth(), h = decor.getHeight();
+        if (w <= 0 || h <= 0) return 0;
+        int[] o = new int[2];
+        decor.getLocationOnScreen(o);
+        int[] maxB = { 0 };
+        int[] at = new int[2];
+        if (Res.id_current_step_container != 0) {
+            android.view.View step = findViewNamed(decor, Res.id_current_step_container);
+            if (step != null && step.getAlpha() >= 0.5f && step.getWidth() > 0 && step.getHeight() > 0) {
+                step.getLocationOnScreen(at);
+                int l = at[0] - o[0], t = at[1] - o[1];
+                int r = l + step.getWidth(), b = t + step.getHeight();
+                if (t < h * 0.45f && b <= h * 0.55f && r > bandLeft && l < bandRight) {
+                    maxB[0] = Math.max(maxB[0], b);
+                }
+            }
+        }
+        float minH = 36f * decor.getResources().getDisplayMetrics().density;
+        collectTopObstacles(decor, w, h, minH, o, at, bandLeft, bandRight, maxB);
+        return maxB[0];
+    }
+
+    private static void collectTopObstacles(android.view.View v, int w, int h, float minH,
+                                            int[] o, int[] at, int bandLeft, int bandRight, int[] maxB) {
+        if (v == navTiles || v == cleanNavTile
+                || v.getVisibility() != android.view.View.VISIBLE || v.getAlpha() < 0.5f) return;
+        if (v instanceof android.view.SurfaceView || v instanceof android.view.TextureView) return;
+        if (v instanceof TurnPreviewOverlay) {
+            maxB[0] = Math.max(maxB[0], ((TurnPreviewOverlay) v).visibleTopCardBottom(bandLeft, bandRight));
+            return;
+        }
+        int vw = v.getWidth(), vh = v.getHeight();
+        if (vw > 0 && vh > 0 && vw >= w * 0.22f && vh >= minH && vh <= h * 0.55f) {
+            android.graphics.drawable.Drawable bg = v.getBackground();
+            if (bg != null && painted(bg)) {
+                v.getLocationOnScreen(at);
+                int l = at[0] - o[0], t = at[1] - o[1];
+                int r = l + vw, b = t + vh;
+                if (t < h * 0.45f && b <= h * 0.55f && r > bandLeft && l < bandRight) {
+                    maxB[0] = Math.max(maxB[0], b);
+                }
+            }
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                collectTopObstacles(g.getChildAt(i), w, h, minH, o, at, bandLeft, bandRight, maxB);
+            }
+        }
     }
 
     /** Maps' buttons down the right-hand side, found by shape: idOf() is 0 for every name on a
@@ -2103,7 +2271,7 @@ public final class Shapes {
 
     private static void collectSquares(android.view.View v, int size, int w, int h, int[] o,
                                        java.util.List<android.graphics.Rect> out) {
-        if (v == navTiles || v.getVisibility() != android.view.View.VISIBLE || v.getAlpha() < 0.1f) return;
+        if (v == navTiles || v == cleanNavTile || v.getVisibility() != android.view.View.VISIBLE || v.getAlpha() < 0.1f) return;
         int vw = v.getWidth(), vh = v.getHeight();
         if (Math.abs(vw - size) <= size / 6 && Math.abs(vh - vw) <= size / 16) {
             int[] at = new int[2];
@@ -2126,11 +2294,13 @@ public final class Shapes {
         unwatchCovers();
         android.view.View t = navTiles;
         navTiles = null;
-        if (t == null) return;
-        try {
-            android.view.ViewParent p = t.getParent();
-            if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(t);
-        } catch (Throwable th) { }
+        if (t != null) {
+            try {
+                android.view.ViewParent p = t.getParent();
+                if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(t);
+            } catch (Throwable th) { }
+        }
+        removeCleanNavTile();
         speedUnit = null;
         navAttachTries = 0;
     }
@@ -2173,11 +2343,13 @@ public final class Shapes {
         unwatchCovers();
         android.view.View t = navTiles;
         navTiles = null;
-        if (t == null) return;
-        try {
-            android.view.ViewParent p = t.getParent();
-            if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(t);
-        } catch (Throwable th) { }
+        if (t != null) {
+            try {
+                android.view.ViewParent p = t.getParent();
+                if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(t);
+            } catch (Throwable th) { }
+        }
+        removeCleanNavTile();
         navZoom = null;
         navApply(null);          // clear the override BEFORE dropping the controller
         speedUnit = null;        // a static View reference would pin the Activity
@@ -2206,6 +2378,14 @@ public final class Shapes {
             if (visible >= 0 && e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && e.getY() >= visible) return false;
             return super.dispatchTouchEvent(e);
         }
+    }
+
+    private static void ensureCoverWatch(android.view.ViewGroup decor) {
+        if (coverWatch != null && coverDecor.get() == decor) {
+            findCovers(decor);
+            return;
+        }
+        watchCovers(decor);
     }
 
     private static void watchCovers(android.view.ViewGroup decor) {
@@ -2244,7 +2424,7 @@ public final class Shapes {
      * entirely -- seen as zoom tiles that never appeared.
      */
     private static void collectCovers(android.view.View v, int w, int h, int top, int[] at) {
-        if (v == navTiles || v.getVisibility() != android.view.View.VISIBLE) return;
+        if (v == navTiles || v == cleanNavTile || v.getVisibility() != android.view.View.VISIBLE) return;
         android.graphics.drawable.Drawable bg = v.getBackground();
         if (bg != null && v.getWidth() >= w * 0.3f && v.getHeight() >= h / 6f && painted(bg)) {
             v.getLocationOnScreen(at);
@@ -2277,22 +2457,27 @@ public final class Shapes {
 
     /** Every frame: cut the tiles off at the top edge of any of those panels lying over them. */
     private static void coverCheck() {
-        if (!(navTiles instanceof ClipColumn)) return;
-        ClipColumn tiles = (ClipColumn) navTiles;
+        coverCheckColumn(navTiles);
+        coverCheckColumn(cleanNavTile);
+    }
+
+    private static void coverCheckColumn(android.view.View v) {
+        if (!(v instanceof ClipColumn)) return;
+        ClipColumn tiles = (ClipColumn) v;
         if (tiles.getWidth() == 0) return;
         int[] at = new int[2];
         tiles.getLocationOnScreen(at);
         int left = at[0], top = at[1], right = left + tiles.getWidth(), bottom = top + tiles.getHeight();
         int edge = Integer.MAX_VALUE;
         for (java.lang.ref.WeakReference<android.view.View> r : coverViews) {
-            android.view.View v = r.get();
-            if (v == null || !v.isShown() || v.getAlpha() < 0.5f) continue;
-            v.getLocationOnScreen(at);
-            if (at[0] + v.getWidth() <= left || at[0] >= right) continue;   // not across the column
+            android.view.View c = r.get();
+            if (c == null || !c.isShown() || c.getAlpha() < 0.5f) continue;
+            c.getLocationOnScreen(at);
+            if (at[0] + c.getWidth() <= left || at[0] >= right) continue;   // not across the column
             // Only a panel coming up from underneath counts: one reaching past the column's foot.
             // What the column merely sits on ends above that -- landscape's turn card, under the
             // reset tile as it is under Maps' compass.
-            if (at[1] >= bottom || at[1] + v.getHeight() < bottom) continue;
+            if (at[1] >= bottom || at[1] + c.getHeight() < bottom) continue;
             edge = Math.min(edge, at[1]);
         }
         int visible = edge == Integer.MAX_VALUE ? -1 : Math.max(0, edge - top);
@@ -2323,26 +2508,46 @@ public final class Shapes {
                             + " navUp=" + navUp + " tiles=" + (navTiles != null)
                             + " tries=" + navAttachTries
                             + (decor != null ? " decor=" + decor.getWidth() + "x" + decor.getHeight() : ""));
+                boolean guidance = (android.os.SystemClock.uptimeMillis() - navCamAt) < 3000L;
+                CleanNav.onNavLive(guidance);
                 // Power Saving Options: lower frame rate in navigation, auto-switch when idle.
                 PowerSaving.navTick(decor, navUp);
                 boolean power = PowerSaving.navButton();
-                boolean any = NAV_ZOOM_BUTTONS || power;
-                if (!any && navTiles == null) { reschedule(); return; }  // nothing to do
-                boolean guidance = (android.os.SystemClock.uptimeMillis() - navCamAt) < 3000L;
+                boolean clean = CleanNav.navButton();
+                int cleanPos = CleanNav.position();
+                boolean cleanActive = clean && CleanNav.active();
+                boolean cleanInCol = clean && cleanPos == CleanNav.POS_BOTTOM_LEFT;
+                boolean cleanFloating = clean && !cleanInCol;
+                boolean any = NAV_ZOOM_BUTTONS || power || clean;
+                if (!any && navTiles == null && cleanNavTile == null) { reschedule(); return; }  // nothing to do
                 if (navUp && any && decor != null) {
+                    boolean land = decor.getWidth() > 0 && (decor.getWidth() > decor.getHeight());
                     // Maps does not recreate the navigation Activity on rotation,
                     // so the DecorView and our margins survive it. Rebuild -- and when
                     // a switch adds or removes tiles.
-                    if (navTiles != null && ((decor.getWidth() > 0
-                            && (decor.getWidth() > decor.getHeight()) != navLandscape)
-                            || navTilesZoom != NAV_ZOOM_BUTTONS || navTilesPower != power)) {
+                    boolean rebuildCol = navTiles != null && ((decor.getWidth() > 0 && land != navLandscape)
+                            || navTilesZoom != NAV_ZOOM_BUTTONS || navTilesPower != power
+                            || navTilesClean != cleanInCol
+                            || (cleanInCol && navTilesCleanActive != cleanActive));
+                    if (rebuildCol) {
                         android.view.ViewParent p = navTiles.getParent();
                         if (p instanceof android.view.ViewGroup) ((android.view.ViewGroup) p).removeView(navTiles);
                         navTiles = null;                    // keep navZoom: the override still stands
                     }
                     attachTiles(decor);
-                    if (navTiles != null) findCovers(decor);
-                } else if (navTiles != null) {
+
+                    if (!cleanFloating) {
+                        if (cleanNavTile != null) removeCleanNavTile();
+                    } else {
+                        if (speedUnit == null) findSpeedBadge(decor);
+                        boolean dark = navDarkScheme();
+                        boolean rebuildFloating = cleanNavTile != null && ((decor.getWidth() > 0 && land != cleanNavLandscape)
+                                || cleanNavPos != cleanPos || cleanNavActive != cleanActive || cleanNavDark != dark);
+                        if (rebuildFloating) removeCleanNavTile();
+                        attachCleanNavTile(decor);
+                    }
+                    if (navTiles != null || cleanNavTile != null) findCovers(decor);
+                } else if (navTiles != null || cleanNavTile != null) {
                     // Guidance still live but no usable window = picture-in-picture:
                     // take the tiles away without dropping the user's zoom, so it
                     // is still there when the full screen comes back.

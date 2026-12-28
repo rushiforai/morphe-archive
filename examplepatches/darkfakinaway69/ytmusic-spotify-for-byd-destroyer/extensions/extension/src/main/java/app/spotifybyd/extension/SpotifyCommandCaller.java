@@ -2,6 +2,7 @@ package app.spotifybyd.extension;
 
 import app.mapsvoice.extension.assistant.SpotifyAutoplay;
 import app.spotifybyd.extension.livecard.SpotifySupport;
+import app.spotifybyd.extension.widget.MusicWidgets;
 
 /**
  * Spotify's player sends each command (play from search, play, pause, ...) to the session it made for the app that
@@ -25,6 +26,7 @@ public final class SpotifyCommandCaller {
         try {
             name = SpotifyAutoplay.commandName(name);
             name = SpotifySupport.commandName(name);
+            name = MusicWidgets.commandName(name);
         } catch (Throwable ignored) {
         }
         return name;
@@ -44,6 +46,7 @@ public final class SpotifyCommandCaller {
         try {
             name = SpotifyAutoplay.commandName(name, uid);
             name = SpotifySupport.commandName(name, uid);
+            name = MusicWidgets.commandName(name, uid);
         } catch (Throwable ignored) {
         }
         return name;

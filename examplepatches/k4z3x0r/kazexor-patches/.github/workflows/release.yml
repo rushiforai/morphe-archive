@@ -73,8 +73,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ./gradlew test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --no-daemon --console=plain
-          python3 scripts/test_catalog.py
-          python3 scripts/provenance_attribution_gate.py --root . --strict
+          python3 scripts/release_audit.py --static --live
           python3 scripts/check_locket_credits.py
           python3 scripts/aurora_performance_gate.py --root .
 

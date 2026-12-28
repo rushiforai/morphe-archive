@@ -101,8 +101,8 @@ public final class LocketBeautyEngine {
             int h = src.getHeight();
             if (w < 16 || h < 16) return src;
 
-            Bitmap work = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            new Canvas(work).drawBitmap(src, 0f, 0f, null);
+            Bitmap work = LocketFilmStyle.toMutableSoftwareBitmap(src);
+            if (work == null) return src;
 
             // 1. Edge-preserving YCbCr skin-mask smoothing + natural radiance brighten
             applySkinSmoothAndBrighten(work, preset);

@@ -306,6 +306,9 @@ final class RamblerPostDictationDialogs {
         pickLp.bottomMargin = dp(activity, 10);
         form.addView(pickAppsBtn, pickLp);
 
+        RamblerPromptServicePicker servicePicker = new RamblerPromptServicePicker(
+                activity, form, pal, isEdit ? existing.service : "");
+
         CheckBox enabledCheck = new CheckBox(activity);
         enabledCheck.setText(RamblerText.get(activity, R.string.rambler_pd_common_enabled));
         enabledCheck.setTextColor(pal.primary);
@@ -341,6 +344,9 @@ final class RamblerPostDictationDialogs {
                         Toast.LENGTH_SHORT).show();
                 return;
             }
+            if (!servicePicker.saveKey()) {
+                return;
+            }
             String id = isEdit ? existing.id : ("cp_" + System.currentTimeMillis());
             RamblerPostDictationByok.CustomPrompt cp =
                     new RamblerPostDictationByok.CustomPrompt(
@@ -349,7 +355,8 @@ final class RamblerPostDictationDialogs {
                             prompt,
                             trigger,
                             selectedPackages,
-                            enabledCheck.isChecked());
+                            enabledCheck.isChecked(),
+                            servicePicker.selected());
             onSave.accept(cp);
             dialog.dismiss();
         }));

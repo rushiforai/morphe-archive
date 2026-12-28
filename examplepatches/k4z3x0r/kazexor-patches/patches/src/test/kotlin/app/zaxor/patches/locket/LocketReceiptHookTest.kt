@@ -13,11 +13,14 @@ import app.zaxor.patches.locket.feed.applyNicknames
 import app.zaxor.patches.locket.feed.locketFriendBookPatch
 import app.zaxor.patches.locket.feed.locketHistoryVideoSoundPatch
 import app.zaxor.patches.locket.feed.recordFetchedUser
-import app.zaxor.patches.locket.privacy.locketReadReceiptPatch
+import app.zaxor.patches.locket.privacy.locketStealthGhostModePatch
 import app.zaxor.patches.locket.settings.locketConfigReaderPatch
 import app.zaxor.patches.locket.setup.locketLiveFlagLabPatch
 import app.zaxor.patches.locket.shared.filterHistoryVideoVolume
 import app.zaxor.patches.locket.shared.filterReadReceipts
+import app.zaxor.patches.locket.shared.filterTimeCaption
+import app.zaxor.patches.locket.shared.reportSendStage
+import app.zaxor.patches.locket.shared.forcePrivateUpload
 import app.zaxor.patches.locket.shared.guardMomentViewReport
 import app.zaxor.patches.locket.shared.reportZoomState
 import app.zaxor.patches.locket.shared.torchPath
@@ -29,6 +32,8 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -44,13 +49,17 @@ import kotlin.test.assertTrue
 
 class LocketReceiptHookTest {
 
-    private fun method(parameters: List<String>, body: MutableMethodImplementation.() -> Unit): MutableMethod =
+    private fun method(
+        parameters: List<String>,
+        flags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        body: MutableMethodImplementation.() -> Unit,
+    ): MutableMethod =
         ImmutableMethod(
             "Lcom/example/Caller;",
             "run",
             parameters.map { ImmutableMethodParameter(it, null, null) },
             "Ljava/lang/Object;",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            flags,
             null,
             null,
             MutableMethodImplementation(8).apply(body),
@@ -60,7 +69,7 @@ class LocketReceiptHookTest {
         (it as? ReferenceInstruction)?.reference?.toString().orEmpty()
     }
 
-    private fun viewMethod(beforeRequest: Opcode) = method(emptyList()) {
+    private fun viewMethod(beforeRequest: Opcode) = method(emptyList(), AccessFlags.PUBLIC.value) {
         if (beforeRequest == Opcode.SGET_OBJECT) {
             val serializer = ImmutableFieldReference("Lcom/example/Json;", "d", "Lcom/example/Json;")
             addInstruction(BuilderInstruction21c(Opcode.SGET_OBJECT, 2, serializer))
@@ -77,7 +86,7 @@ class LocketReceiptHookTest {
         val patched = viewMethod(Opcode.SGET_OBJECT).apply { guardMomentViewReport() }
         val opcodes = patched.instructions.map { it.opcode }
 
-        assertTrue(patched.references().first().contains("->hideMomentView()Z"))
+        assertTrue(patched.references().first().contains("->hideMomentView(Ljava/lang/Object;)Z"))
         assertEquals(Opcode.RETURN_OBJECT, opcodes[4])
         assertEquals(Opcode.SGET_OBJECT, opcodes[5])
         assertEquals(Opcode.NEW_INSTANCE, opcodes[6])
@@ -125,7 +134,63 @@ class LocketReceiptHookTest {
 
         assertTrue(patched.references()[0].contains("->historyVideoVolume(F)F"))
         assertEquals(Opcode.MOVE_RESULT, patched.instructions.elementAt(1).opcode)
-        assertNull(locketHistoryVideoSoundPatch.name)
+        assertEquals("Locket History Video Sound", locketHistoryVideoSoundPatch.name)
+    }
+
+    @Test
+    fun `private upload rewrites the arguments of the full send constructor`() {
+        val strings = List(6) { "Ljava/lang/String;" }
+        val types = strings + listOf("J", "Ljava/util/List;", "Z", "Z") + List(9) { "I" } +
+            listOf("Ljava/lang/Long;", "Z", "Lcom/example/Group;", "Ljava/lang/Long;")
+        val full = ImmutableMethodReference("Lcom/example/Caller;", "<init>", types, "V")
+        val patched = method(emptyList()) {
+            addInstruction(BuilderInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 2, 27, full))
+            addInstruction(BuilderInstruction10x(Opcode.RETURN_VOID))
+        }.apply { forcePrivateUpload() }
+        val hooked = patched.instructions.filterIsInstance<RegisterRangeInstruction>()
+            .dropLast(1)
+            .associate { it.startRegister to (it as ReferenceInstruction).reference.toString().substringAfter("->") }
+
+        assertTrue(hooked.getValue(11).startsWith("privateUploadRecipients"))
+        assertTrue(hooked.getValue(12).startsWith("privateUploadSelfOnly"))
+        assertTrue(hooked.getValue(13).startsWith("privateUploadAllSelected"))
+        assertTrue(hooked.getValue(25).startsWith("privateUploadGroup"))
+        assertTrue(hooked.getValue(26).startsWith("privateUploadGroup"))
+    }
+
+    @Test
+    fun `time caption hook shifts the instant and decorates the returned text`() {
+        val make = ImmutableMethodReference("Ljava/time/Instant;", "ofEpochMilli", listOf("J"), "Ljava/time/Instant;")
+        val patched = method(emptyList()) {
+            addInstruction(BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, 1, 2, 0, 0, 0, make))
+            addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 3))
+            addInstruction(BuilderInstruction11x(Opcode.RETURN_OBJECT, 4))
+        }.apply {
+            filterTimeCaption()
+            filterTimeCaption()
+        }
+        val refs = patched.references()
+
+        assertTrue(refs[2].contains("->captionInstant("))
+        assertTrue(refs[4].contains("->timeCaption("))
+        assertEquals(1, refs.count { it.contains("->captionInstant(") })
+        assertEquals(Opcode.RETURN_OBJECT, patched.instructions.last().opcode)
+    }
+
+    @Test
+    fun `send stage hook passes the id and stage on entry`() {
+        val patched = ImmutableMethod(
+            "Lcom/example/Send;",
+            "<init>",
+            (List(12) { "I" } + "Lcom/example/Stage;").map { ImmutableMethodParameter(it, null, null) },
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(15).apply { addInstruction(BuilderInstruction10x(Opcode.RETURN_VOID)) },
+        ).toMutable().apply { reportSendStage() }
+
+        assertTrue(patched.references()[0].contains("->onSendStage(Ljava/lang/String;Ljava/lang/Object;)V"))
     }
 
     @Test
@@ -184,12 +249,12 @@ class LocketReceiptHookTest {
             addInstructions(0, "const/4 v0, 0x0")
         }
         assertEquals(0, reused.recordFetchedUser())
-        assertNull(locketFriendBookPatch.name)
+        assertEquals("Locket Friend Nicknames", locketFriendBookPatch.name)
     }
 
     @Test
-    fun `ghost mode stays unpublished and Flag Lab loads the config reader hook`() {
-        assertNull(locketReadReceiptPatch.name)
+    fun `ghost mode is published and Flag Lab loads the config reader hook`() {
+        assertEquals("Locket Stealth Moment & Chat Ghost", locketStealthGhostModePatch.name)
         assertTrue(locketConfigReaderPatch in locketLiveFlagLabPatch.dependencies)
     }
 }

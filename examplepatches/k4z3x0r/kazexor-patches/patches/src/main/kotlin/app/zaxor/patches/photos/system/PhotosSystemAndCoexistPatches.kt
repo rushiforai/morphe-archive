@@ -214,12 +214,12 @@ val photosDeviceProfileSpoofPatch = patch(
         markPhotosFeatureApplied(PhotosFeatureId.DEVICE_PROFILE_SPOOF)
         applyPhotosDefault("photos_device_profile", photosDeviceProfileOption.value ?: "auto")
         app.zaxor.patches.photos.shared.ensurePhotosPlayProtectGuardInstalled()
+        // Zoom Enhance (kepler) stays at Google's value.
+        // Forced on, the photo editor closes itself right after opening on a non-Pixel phone.
         listOf(
             "debug.photos.fondue",
             "debug.photos.fondue_triggering",
             "debug.photos.fondue_skip_face_count_check",
-            "debug.photos.kepler",
-            "debug.photos.kepler_gainmap",
         ).forEach { flagKey ->
             wirePhotosOptionalBooleanSupplier(flagKey, "LAB_FONDUE_KEPLER_SUPPLIER")
         }
@@ -560,14 +560,14 @@ val photosDeviceProfileSpoofPatch = patch(
 // ---------------------------------------------------------------------------
 private val photosMicrogVariantOption = stringOption(
     key = "microgVariant",
-    default = "microg_re",
+    default = "morphe_gms",
     values = mapOf(
-        "MicroG-RE / ReVanced GmsCore (Non-Root — Recommended)" to "microg_re",
-        "Morphe GmsCore (app.morphe.android.gms)" to "morphe_gms",
+        "Legacy ReVanced GmsCore (fallback)" to "microg_re",
+        "MicroG-RE 8.0+ (app.morphe.android.gms)" to "morphe_gms",
         "Original MicroG ROM (Signature-Spoofing ROMs)" to "original_microg",
     ),
     title = "MicroG runtime variant",
-    description = "Choose MicroG-RE (app.revanced.android.gms) or Morphe GmsCore (app.morphe.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
+    description = "Choose MicroG-RE 8.0+ (app.morphe.android.gms) or legacy ReVanced (app.revanced.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
     required = true,
 ) { it in setOf("microg_re", "morphe_gms", "original_microg") }
 
@@ -587,7 +587,7 @@ val photosGmsCoreSupportPatch = patch(
         markPhotosFeatureApplied(PhotosFeatureId.GMSCORE_SUPPORT)
         markPhotosFeatureApplied(PhotosFeatureId.FIX_SELECTED_ACCOUNT)
 
-        val variant = photosMicrogVariantOption.value ?: "microg_re"
+        val variant = photosMicrogVariantOption.value ?: "morphe_gms"
         val originalRomMode = variant == "original_microg"
         val routeTable = if (originalRomMode) {
             null
@@ -595,7 +595,7 @@ val photosGmsCoreSupportPatch = patch(
             val vendor = if (variant == "morphe_gms") {
                 MicroGRouteTable.MORPHE_VENDOR_NAMESPACE
             } else {
-                MicroGRouteTable.VENDOR_NAMESPACE
+                MicroGRouteTable.LEGACY_VENDOR_NAMESPACE
             }
             MicroGRouteTable(vendor)
         }
@@ -719,7 +719,7 @@ val photosGmsCoreSupportPatch = patch(
             val queryTargets = if (originalRomMode) {
                 listOf("com.google.android.gms")
             } else {
-                listOf(MicroGRouteTable.GMS_PACKAGE, MicroGRouteTable.MORPHE_GMS_PACKAGE)
+                listOf(MicroGRouteTable.GMS_PACKAGE, MicroGRouteTable.LEGACY_GMS_PACKAGE)
             }
             for (pkg in queryTargets) {
                 if (existingQueries.add(pkg)) {

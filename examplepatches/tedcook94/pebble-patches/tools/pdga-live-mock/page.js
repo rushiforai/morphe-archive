@@ -1,0 +1,3 @@
+(async()=>{const t=await (await fetch('http://127.0.0.1:9333/json')).json();const p=t.find(x=>x.type==='page'&&/localhost/.test(x.url));if(!p){console.log('no page',t.map(x=>x.url));process.exit(1)}
+const w=new WebSocket(p.webSocketDebuggerUrl);w.onopen=()=>w.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression:process.argv[2],awaitPromise:true,returnByValue:true}}));
+w.onmessage=m=>{const r=JSON.parse(m.data);if(r.id===1){const v=r.result.exceptionDetails?r.result.exceptionDetails.exception?.description:r.result.result.value;console.log(typeof v==='string'?v:JSON.stringify(v));process.exit(0)}};setTimeout(()=>{console.log('timeout');process.exit(1)},8000)})()

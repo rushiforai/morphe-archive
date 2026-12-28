@@ -53,7 +53,7 @@ public final class LocketAutoSave {
                     || (parent != null
                             && "media".equals(parent.getName())
                             && !name.toLowerCase(Locale.US).contains("thumbnail"));
-            if (!mainUpload) {
+            if (!mainUpload || LocketStreakKeeper.isBlankFile(source)) {
                 return;
             }
             Context context = LocketPreferences.getAppContext();

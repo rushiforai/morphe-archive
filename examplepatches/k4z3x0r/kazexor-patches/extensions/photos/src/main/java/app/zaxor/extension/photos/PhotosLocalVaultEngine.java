@@ -17,7 +17,10 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -44,13 +47,13 @@ import javax.crypto.spec.SecretKeySpec;
  * <p><b>KXV1 Authenticated Container Specification:</b></p>
  * <ul>
  *   <li>Bytes {@code 0..3}: ASCII magic {@code "KXV1"}</li>
- *   <li>Byte {@code 4}: format version {@code 0x01}</li>
+ *   <li>Byte {@code 4}: format version 1 (legacy) or 2 (streamed)</li>
  *   <li>Bytes {@code 5..20}: 16-byte CSPRNG salt</li>
  *   <li>Bytes {@code 21..32}: 12-byte CSPRNG GCM IV</li>
  *   <li>Bytes {@code 33..36}: 4-byte BE PBKDF2-HMAC-SHA256 iteration count (default {@code 100,000})</li>
  *   <li>Bytes {@code 37..40}: 4-byte BE UTF-8 metadata JSON length ({@code <= 4096})</li>
- *   <li>Bytes {@code 41..41+metaLen-1}: UTF-8 metadata JSON ({@code name}, {@code mime}, {@code size})</li>
- *   <li>Remaining bytes: AES-256-GCM ciphertext + 128-bit auth tag with entire header bound as AAD.</li>
+ *   <li>Bytes {@code 41..41+metaLen-1}: UTF-8 metadata JSON ({@code name}, {@code mime}, legacy {@code size})</li>
+ *   <li>Version 1 has one AES-GCM payload. Version 2 stores BE32 plaintext length, ciphertext and a 16-byte tag per record. The authenticated zero-length record ends the file. Each record binds the header as AAD and XORs its zero-based index into the low 64 bits of the IV.</li>
  * </ul>
  */
 @SuppressWarnings("unused")
@@ -213,12 +216,14 @@ public final class PhotosLocalVaultEngine {
         if (kxvFile == null || !kxvFile.isFile()) return null;
         try (FileInputStream fis = new FileInputStream(kxvFile)) {
             byte[] fixed = new byte[FIXED_HEADER_LEN];
-            if (fis.read(fixed) != FIXED_HEADER_LEN) return null;
+            DataInputStream input = new DataInputStream(fis);
+            input.readFully(fixed);
+            if (fixed[4] != 1 && fixed[4] != 2) return null;
             if (fixed[0] != 'K' || fixed[1] != 'X' || fixed[2] != 'V' || fixed[3] != '1') return null;
             int metaLen = getIntBE(fixed, 37);
             if (metaLen <= 0 || metaLen > MAX_META_BYTES) return null;
             byte[] metaBuf = new byte[metaLen];
-            if (fis.read(metaBuf) != metaLen) return null;
+            input.readFully(metaBuf);
             JSONObject meta = new JSONObject(new String(metaBuf, StandardCharsets.UTF_8));
             return new VaultEntryInfo(
                     kxvFile,
@@ -279,7 +284,15 @@ public final class PhotosLocalVaultEngine {
     }
 
     private static void showVaultStudioUnlocked(Activity activity) {
-        List<VaultEntryInfo> entries = listLocalVaultEntries(activity);
+        VAULT_IO.execute(() -> {
+            List<VaultEntryInfo> entries = listLocalVaultEntries(activity);
+            activity.runOnUiThread(() -> {
+                if (!activity.isFinishing() && !activity.isDestroyed()) showVaultMenu(activity, entries);
+            });
+        });
+    }
+
+    private static void showVaultMenu(Activity activity, List<VaultEntryInfo> entries) {
         String[] items = {
                 PhotosI18n.t("Lock Photo / Video into AES-256 Vault",
                         "Khóa ảnh / video vào két AES-256-GCM"),
@@ -330,131 +343,169 @@ public final class PhotosLocalVaultEngine {
                 PhotosStorageHygieneEngine.formatBytes(entry.encryptedBytes) + " \u2022 AES-256-GCM",
                 ops, which -> {
                     if (which == 0) {
-                        promptPassphrase(activity, false, pass -> decryptFileToGalleryAsync(activity, entry.file, pass));
+                        promptPassphrase(activity, false, pass -> restoreAsync(activity, null, entry.file, pass));
                     } else if (which == 1 && activity instanceof PhotosSettingsActivity) {
                         ((PhotosSettingsActivity) activity).launchSafExportKxvFile(entry.file, entry.fileName + ".kxv");
                     } else if (which == 2) {
-                        boolean deleted = entry.file.delete();
-                        Toast.makeText(activity,
-                                deleted ? PhotosI18n.t("Deleted from Vault", "Đã xóa khỏi két")
-                                        : PhotosI18n.t("Delete failed", "Xóa thất bại"),
-                                Toast.LENGTH_SHORT).show();
+                        VAULT_IO.execute(() -> notifyVault(activity, entry.file.delete()
+                                ? PhotosI18n.t("Deleted from Vault", "Đã xóa khỏi két")
+                                : PhotosI18n.t("Delete failed", "Xóa thất bại")));
                     }
                 });
     }
 
+    // KXV1/version 2 uses independent authenticated records so even buffering GCM
+    // providers hold at most one chunk. A mandatory authenticated empty record seals EOF.
+    private static final int CHUNK = 256 * 1024;
+    private static final java.util.concurrent.ExecutorService VAULT_IO =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private static byte[] record(int mode, SecretKeySpec key, byte[] header, long index,
+            byte[] input, int length) throws Exception {
+        byte[] nonce = Arrays.copyOfRange(header, 21, 33);
+        for (int i = 0; i < 8; i++) nonce[11 - i] ^= (byte) (index >>> (8 * i));
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(mode, key, new GCMParameterSpec(GCM_TAG_BITS, nonce));
+        cipher.updateAAD(header);
+        return cipher.doFinal(input, 0, length);
+    }
+
+    static void encryptStream(InputStream in, OutputStream out, String name, String mime, char[] pass) throws Exception {
+        if (pass == null || pass.length < 4) throw new IllegalArgumentException("Invalid passphrase");
+        byte[] meta = new JSONObject().put("name", sanitizeDisplayName(name))
+                .put("mime", mime == null ? "application/octet-stream" : mime).toString().getBytes(StandardCharsets.UTF_8);
+        if (meta.length > MAX_META_BYTES) throw new IOException("Metadata too long");
+        byte[] header = new byte[FIXED_HEADER_LEN + meta.length];
+        RNG.nextBytes(header); // independent 128-bit salt and 96-bit nonce seed per file
+        putIntBE(header, 0, 0x4b585631);
+        header[4] = 2;
+        putIntBE(header, 33, DEFAULT_PBKDF2_ITERS);
+        putIntBE(header, 37, meta.length);
+        System.arraycopy(meta, 0, header, FIXED_HEADER_LEN, meta.length);
+        DataOutputStream dest = new DataOutputStream(out);
+        dest.write(header);
+        byte[] buf = new byte[CHUNK];
+        byte[] raw = deriveAes256Key(pass, Arrays.copyOfRange(header, 5, 21), DEFAULT_PBKDF2_ITERS);
+        try {
+            SecretKeySpec key = new SecretKeySpec(raw, "AES");
+            long index = 0;
+            while (true) {
+                int size = 0;
+                while (size < CHUNK) {
+                    int n = in.read(buf, size, CHUNK - size);
+                    if (n < 0) break;
+                    if (n == 0) throw new IOException("Stalled input");
+                    size += n;
+                }
+                if (size == 0 && index == 0) throw new IOException("Empty media");
+                dest.writeInt(size);
+                dest.write(record(Cipher.ENCRYPT_MODE, key, header, index++, buf, size));
+                if (size == 0) return;
+            }
+        } finally {
+            Arrays.fill(raw, (byte) 0);
+            Arrays.fill(buf, (byte) 0);
+        }
+    }
+
+    // The caller owns a private staging file and may publish only after successful return.
+    static VaultPayload decryptStream(InputStream source, OutputStream stage, char[] pass) throws Exception {
+        if (pass == null || pass.length < 4) throw new IllegalArgumentException("Invalid passphrase");
+        DataInputStream in = new DataInputStream(source);
+        byte[] fixed = new byte[FIXED_HEADER_LEN];
+        in.readFully(fixed);
+        int iterations = getIntBE(fixed, 33), length = getIntBE(fixed, 37);
+        if (getIntBE(fixed, 0) != 0x4b585631 || (fixed[4] != 1 && fixed[4] != 2)
+                || iterations < MIN_PBKDF2_ITERS || iterations > MAX_PBKDF2_ITERS
+                || length < 1 || length > MAX_META_BYTES) throw new IOException("Invalid KXV header");
+        byte[] header = Arrays.copyOf(fixed, FIXED_HEADER_LEN + length);
+        in.readFully(header, FIXED_HEADER_LEN, length);
+        JSONObject meta = new JSONObject(new String(header, FIXED_HEADER_LEN, length, StandardCharsets.UTF_8));
+        int legacySize = fixed[4] == 1 ? meta.getInt("size") : 0;
+        if (fixed[4] == 1 && (legacySize < 1 || legacySize > MAX_VAULT_ITEM_BYTES)) throw new IOException("Invalid legacy size");
+        byte[] buf = new byte[(fixed[4] == 1 ? legacySize : CHUNK) + 16];
+        byte[] raw = deriveAes256Key(pass, Arrays.copyOfRange(header, 5, 21), iterations);
+        try {
+            SecretKeySpec key = new SecretKeySpec(raw, "AES");
+            for (long index = 0; ; index++) {
+                int size = fixed[4] == 1 ? legacySize : in.readInt();
+                if (size < 0 || size > buf.length - 16 || (size == 0 && index == 0)) throw new IOException("Invalid record");
+                in.readFully(buf, 0, size + 16);
+                byte[] plain = record(Cipher.DECRYPT_MODE, key, header, index, buf, size + 16);
+                try { stage.write(plain); } finally { Arrays.fill(plain, (byte) 0); }
+                if (size == 0 || fixed[4] == 1) break;
+            }
+            if (in.read() != -1) throw new IOException("Trailing data");
+            return new VaultPayload(sanitizeDisplayName(meta.getString("name")), meta.getString("mime"), null);
+        } finally {
+            Arrays.fill(raw, (byte) 0);
+        }
+    }
+
+    private static void notifyVault(Activity host, String message) {
+        host.runOnUiThread(() -> {
+            if (!host.isFinishing() && !host.isDestroyed()) Toast.makeText(host, message, Toast.LENGTH_LONG).show();
+        });
+    }
+
     public static void encryptUriIntoLocalVault(Activity activity, Uri uri, String displayName, String mimeType) {
-        promptPassphrase(activity, true, pass -> {
-            final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
-            Toast.makeText(activity,
-                    PhotosI18n.t("Encrypting with AES-256-GCM…", "Đang mã hóa AES-256-GCM…"),
-                    Toast.LENGTH_SHORT).show();
-            new Thread(() -> {
-                try (InputStream in = appCtx.getContentResolver().openInputStream(uri);
-                     ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-                    if (in == null) return;
-                    byte[] buf = new byte[16384];
-                    int n;
-                    int total = 0;
-                    while ((n = in.read(buf)) != -1) {
-                        total += n;
-                        if (total > MAX_VAULT_ITEM_BYTES) {
-                            activity.runOnUiThread(() -> Toast.makeText(activity,
-                                    PhotosI18n.t("File exceeds 32 MB Vault cap", "Tệp vượt quá giới hạn 32 MB của Két"),
-                                    Toast.LENGTH_LONG).show());
-                            return;
-                        }
-                        bos.write(buf, 0, n);
-                    }
-                    byte[] kxv = encryptToKxv(bos.toByteArray(), displayName, mimeType, pass);
-                    File dir = getVaultDir(appCtx);
-                    if (dir == null) return;
-                    byte[] rand = new byte[12];
-                    RNG.nextBytes(rand);
-                    File outFile = new File(dir, toHex(rand) + ".kxv");
-                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                        fos.write(kxv);
-                    }
-                    activity.runOnUiThread(() -> {
-                        if (!activity.isFinishing() && !activity.isDestroyed()) {
-                            Toast.makeText(activity,
-                                    PhotosI18n.t("Encrypted & locked in Local Vault!",
-                                            "Đã mã hóa AES-256 và cất an toàn vào Két cục bộ!"),
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    });
-                } catch (Throwable e) {
-                    PhotosLogger.warn("Vault encrypt failed", e);
-                } finally {
-                    Arrays.fill(pass, '\0');
+        promptPassphrase(activity, true, pass -> VAULT_IO.execute(() -> {
+            File partial = null;
+            try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
+                File dir = getVaultDir(activity);
+                if (in == null || dir == null) throw new IOException("Vault unavailable");
+                partial = File.createTempFile("enc", ".part", dir);
+                try (FileOutputStream out = new FileOutputStream(partial)) {
+                    encryptStream(in, out, displayName, mimeType, pass);
+                    out.getFD().sync();
                 }
-            }, "PhotosX0R-VaultEnc").start();
-        });
-    }
-
-    public static void decryptKxvUriToGallery(Activity activity, Uri kxvUri) {
-        promptPassphrase(activity, false, pass -> {
-            final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
-            new Thread(() -> {
-                try (InputStream in = appCtx.getContentResolver().openInputStream(kxvUri);
-                     ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-                    if (in == null) return;
-                    byte[] buf = new byte[16384];
-                    int n;
-                    int total = 0;
-                    while ((n = in.read(buf)) != -1) {
-                        total += n;
-                        if (total > MAX_VAULT_ITEM_BYTES + 8192) return;
-                        bos.write(buf, 0, n);
-                    }
-                    VaultPayload p = decryptFromKxv(bos.toByteArray(), pass);
-                    boolean isVideo = p.mimeType.toLowerCase(Locale.ROOT).startsWith("video/");
-                    Uri saved = PhotosMotionPhotoEngine.saveToPublicMediaStore(
-                            appCtx, p.plaintext, p.mimeType, "Unlocked_" + p.fileName, isVideo);
-                    activity.runOnUiThread(() -> Toast.makeText(activity,
-                            saved != null
-                                    ? PhotosI18n.t("Decrypted & restored: " + p.fileName,
-                                            "Đã giải mã & khôi phục: " + p.fileName)
-                                    : PhotosI18n.t("Restore failed", "Khôi phục thất bại"),
-                            Toast.LENGTH_LONG).show());
-                } catch (Throwable e) {
-                    activity.runOnUiThread(() -> Toast.makeText(activity,
-                            PhotosI18n.t("Wrong passphrase or tampered .kxv file",
-                                    "Sai mật khẩu hoặc tệp .kxv bị hỏng/chỉnh sửa"),
-                            Toast.LENGTH_LONG).show());
-                } finally {
-                    Arrays.fill(pass, '\0');
-                }
-            }, "PhotosX0R-VaultDecUri").start();
-        });
-    }
-
-    private static void decryptFileToGalleryAsync(Activity activity, File kxvFile, char[] pass) {
-        final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
-        new Thread(() -> {
-            try (FileInputStream fis = new FileInputStream(kxvFile);
-                 ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = fis.read(buf)) != -1) bos.write(buf, 0, n);
-                VaultPayload p = decryptFromKxv(bos.toByteArray(), pass);
-                boolean isVideo = p.mimeType.toLowerCase(Locale.ROOT).startsWith("video/");
-                Uri saved = PhotosMotionPhotoEngine.saveToPublicMediaStore(
-                        appCtx, p.plaintext, p.mimeType, "Unlocked_" + p.fileName, isVideo);
-                activity.runOnUiThread(() -> Toast.makeText(activity,
-                        saved != null
-                                ? PhotosI18n.t("Decrypted to Gallery: " + p.fileName,
-                                        "Đã giải mã ra Thư viện: " + p.fileName)
-                                : PhotosI18n.t("Restore failed", "Khôi phục thất bại"),
-                        Toast.LENGTH_LONG).show());
-            } catch (Throwable e) {
-                activity.runOnUiThread(() -> Toast.makeText(activity,
-                        PhotosI18n.t("Wrong Vault passphrase", "Sai mật khẩu Két sắt"),
-                        Toast.LENGTH_LONG).show());
+                byte[] id = new byte[16];
+                RNG.nextBytes(id);
+                if (!partial.renameTo(new File(dir, toHex(id) + ".kxv"))) throw new IOException("Commit failed");
+                PhotosHooks.recordHit("local_vault_encrypt");
+                notifyVault(activity, PhotosI18n.t("Encrypted in local vault", "Đã mã hóa vào két cục bộ"));
+            } catch (Exception e) {
+                notifyVault(activity, PhotosI18n.t("Encryption failed", "Mã hóa thất bại"));
             } finally {
                 Arrays.fill(pass, '\0');
+                if (partial != null) partial.delete();
             }
-        }, "PhotosX0R-VaultDecFile").start();
+        }));
+    }
+
+    public static void decryptKxvUriToGallery(Activity host, Uri uri) {
+        promptPassphrase(host, false, pass -> restoreAsync(host, uri, null, pass));
+    }
+
+    private static void restoreAsync(Activity host, Uri uri, File file, char[] pass) {
+        VAULT_IO.execute(() -> {
+            File stage = null;
+            try (InputStream in = file == null ? host.getContentResolver().openInputStream(uri) : new FileInputStream(file)) {
+                if (in == null) throw new IOException("Cannot read vault");
+                File stagingDir = new File(host.getNoBackupFilesDir(), "kxv-restore");
+                if (!stagingDir.isDirectory() && !stagingDir.mkdir()) throw new IOException("No private staging directory");
+                File[] stale = stagingDir.listFiles();
+                if (stale != null) for (File item : stale) {
+                    if (item.getName().endsWith(".part")) item.delete();
+                }
+                stage = File.createTempFile("restore", ".part", stagingDir);
+                VaultPayload info;
+                try (FileOutputStream out = new FileOutputStream(stage)) {
+                    info = decryptStream(in, out, pass);
+                }
+                Uri saved = PhotosMotionPhotoEngine.saveFileToPublicMediaStore(host, stage, info.mimeType,
+                        "Unlocked_" + info.fileName, info.mimeType.toLowerCase(Locale.ROOT).startsWith("video/"), 0L);
+                if (saved == null) throw new IOException("MediaStore write failed");
+                PhotosHooks.recordHit("local_vault_decrypt");
+                notifyVault(host, PhotosI18n.t("Restored to gallery", "Đã khôi phục vào thư viện"));
+            } catch (Exception e) {
+                notifyVault(host, PhotosI18n.t("Restore failed. Check password, file and free space.",
+                        "Không thể khôi phục. Kiểm tra mật khẩu, tệp và dung lượng trống."));
+            } finally {
+                Arrays.fill(pass, '\0');
+                if (stage != null) stage.delete();
+            }
+        });
     }
 
     private interface PassCallback {

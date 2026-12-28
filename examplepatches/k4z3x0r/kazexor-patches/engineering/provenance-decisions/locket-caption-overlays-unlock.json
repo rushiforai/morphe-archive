@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Caption Overlays Unlock",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Granular split of existing KazeXor Locket control (GOLD_OVERLAY_ITEMS)."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Independent control wiring via LocketHooks.resolveSplitFlag(LocketPatchFeature.GOLD_OVERLAY_ITEMS).",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Registered Locket Caption Overlays Unlock (GOLD_OVERLAY_ITEMS) with live Hub control.",
+    "not_checked": "Individual standalone toggle isolation test on device."
+  }
+}

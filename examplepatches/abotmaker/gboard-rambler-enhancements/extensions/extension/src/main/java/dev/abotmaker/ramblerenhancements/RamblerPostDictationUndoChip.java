@@ -66,7 +66,7 @@ final class RamblerPostDictationUndoChip {
     private static final String WIDGET_SOFT_KEYBOARD_VIEW_CLASS =
             "com.google.android.libraries.inputmethod.companionwidget.widget.WidgetSoftKeyboardView";
 
-    private static final class StackedHost {
+    static final class StackedHost {
         final LinearLayout holder;
         final int insertIndex;
 
@@ -576,6 +576,18 @@ final class RamblerPostDictationUndoChip {
         return null;
     }
 
+    /** The topmost part of the keyboard, including the quick actions bar if it is open. */
+    static View resolveKeyboardTopView() {
+        View header = resolveToolbarHeaderView();
+        StackedHost stacked = findKeyboardHolderHost(header);
+        return stacked != null ? stacked.holder : header;
+    }
+
+    /** Where a bar can be added as part of the keyboard, so apps make room for it. */
+    static StackedHost resolveStackedHost() {
+        return findKeyboardHolderHost(resolveToolbarHeaderView());
+    }
+
     private static boolean isValidToolbarHeader(View view) {
         if (view == null || !view.isAttachedToWindow() || !view.isShown() || isWidgetRoot(view)) {
             return false;
@@ -643,7 +655,8 @@ final class RamblerPostDictationUndoChip {
             int depth,
             HeaderSearchResult result) {
         if (view == null || depth > 16 || !(view instanceof ViewGroup group)
-                || view == body || CHIP_TAG.equals(view.getTag())) {
+                || view == body || CHIP_TAG.equals(view.getTag())
+                || RamblerLivePreviewOverlay.DOCKED_TAG.equals(view.getTag())) {
             return;
         }
         if (!view.isAttachedToWindow() || !view.isShown() || view.getWidth() <= 0) {
@@ -878,6 +891,7 @@ final class RamblerPostDictationUndoChip {
         }
         if (!reusing) {
             dismissOnMain(false, false);
+            RamblerLivePreviewOverlay.makeWayForQuickActions();
             View stale = stacked.holder.findViewWithTag(CHIP_TAG);
             if (stale != null) {
                 stacked.holder.removeView(stale);

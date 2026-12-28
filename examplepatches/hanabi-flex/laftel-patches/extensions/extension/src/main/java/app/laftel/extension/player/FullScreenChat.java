@@ -180,6 +180,19 @@ public final class FullScreenChat {
         }
     }
 
+    /** Whether window point (x, y) is on a part of the shown chat that takes touches. */
+    static boolean contains(View root, float x, float y) {
+        Host host = Host.find(root);
+        if (host == null || host.layer.getVisibility() != View.VISIBLE) return false;
+        int[] at = new int[2];
+        for (View part : new View[]{host.chip, host.handle, host.grip, host.input}) {
+            if (!part.isShown()) continue;
+            part.getLocationInWindow(at);
+            if (x >= at[0] && y >= at[1] && x < at[0] + part.getWidth() && y < at[1] + part.getHeight()) return true;
+        }
+        return false;
+    }
+
     static final class Host {
 
         private final View root;

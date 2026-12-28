@@ -16,6 +16,26 @@ public final class AquaClipboardRuntime {
     public static boolean isInstalled() { return false; }
     public static boolean hasLength() { return false; }
     public static boolean hasRetention() { return false; }
+    public static boolean hasAutoBackup() { return false; }
+    public static boolean hasHistory() { return false; }
+
+    private static boolean expanded() {
+        try {
+            ColorOs17Prefs.Config c = settings();
+            return c != null && c.clipboardEnhanceEnabled;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    // Stock uses 100 slots, starts pruning at 120 and trims to 100.
+    // Move each operand by the same delta, including reverse subtractions.
+    public static int expand(int value) { return expanded() ? value + 400 : value; }
+    public static int shrink(int value) { return expanded() ? value - 400 : value; }
+    public static int groups(int value) { return expanded() ? 500 : value; }
+
+    // Only ignore the UI watermark. Math.max still enforces the selected expiry.
+    public static long threshold(long value) { return expanded() ? 0L : value; }
     public static boolean hasPreview() { return false; }
 
     public static void setAppContext(Context context) {

@@ -1,5 +1,6 @@
 package app.template.patches.shared.signature
 
+import app.template.patches.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -400,7 +401,7 @@ val operaSpoofAppSignaturePatch = bytecodePatch(
         val redirected = applySignatureRedirects(SIGNATURE_REDIRECTS)
         val callSiteCount = redirected.entries.filter { it.key != "skipped (registers > v15)" }.sumOf { it.value }
         if (callSiteCount == 0) {
-            println(
+            patchLog.warning(
                 "Opera signature spoof: WARNING - no signature-reading call sites were found; " +
                     "relying on the CREATOR proxy layer only",
             )
@@ -423,7 +424,7 @@ val operaSpoofAppSignaturePatch = bytecodePatch(
         }
 
         val callSiteSummary = redirected.entries.joinToString(", ") { "${it.key} x${it.value}" }
-        println(
+        patchLog.info(
             "Opera signature spoof: package=$packageName, cert=${signature.take(24)}…, " +
                 "hook attached to $reParented Application subclass(es), " +
                 "redirected call sites: $callSiteSummary",

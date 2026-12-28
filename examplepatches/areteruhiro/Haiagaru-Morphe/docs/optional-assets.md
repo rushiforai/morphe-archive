@@ -4,6 +4,7 @@
 
 | 必要な機能 | 保存するファイル | Morpheで選ぶ場所 | 未選択の場合 |
 | --- | --- | --- | --- |
+| したらばStormバックアップの復元 | [haiagaru-storm-realm-runtime.zip](https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.86.0-dev.4/haiagaru-storm-realm-runtime.zip) | Haiagaru → オプション → Stormバックアップ復元用ライブラリを選択 | Stormバックアップの復元だけ使えません。他のHaiagaru機能はそのまま使えます |
 | 端末にない絵文字の補完 | NotoColorEmoji.ttf | Haiagaru → オプション → 絵文字フォントを選択 | 端末標準の絵文字。新しい絵文字が表示できない場合があります |
 | 191 devの自動NG画像判定クラッシュ修正 | haiagaru-image-ng.zip | Haiagaru → オプション → 191画像判定の修正ファイルを選択 | 本体ライブラリを維持し、既知のJNIクラッシュを避けるため標準Image NGの推論を保護停止します |
 | 成人向け・グロ画像の個別検出（Android 7以上） | haiagaru-image-moderation.zip | 成人向け・グロ画像の自動検出 → オプション | 追加モデルを使いません。ChMate標準のImage NGとは独立です |
@@ -55,6 +56,8 @@ ZIPはどちらも展開せず選びます。ファイル名を変更して代�
 一括ZIPの代わりに、モデルZIP（約11 MB）とONNX Runtime ZIP（約30 MB）を個別に選べます。個別指定時は一括ZIP欄を空にし、両方の個別欄を指定してください。191のChMate標準Image NGも使用する場合は、Haiagaru側で従来の `haiagaru-image-ng.zip` を追加選択してください。成人向け・グロ画像の追加モデルだけなら、この旧修正ZIPは不要です。生成コマンドに `--split` を付けると、個別ZIPも生成します。
 
 `./gradlew :patches:buildAndroid` は画像判定ZIPとVPN用ZIPを生成し、通常のSemantic Release CIでMPPと別々に添付します。巨大資材のソース・ライセンスはリポジトリに残し、MPPのリソースからだけ除外します。生成先は画像判定が `optional-assets/haiagaru-image-ng.zip`、VPN版が `build/optional-assets/haiagaru-image-vpn-v2.zip` です。VPN ZIPにはAAR内のJNIライブラリと対応する第三者ライセンスを含めます。
+
+Storm復元用のRealmネイティブライブラリも同じビルドでXZ圧縮ZIPを生成し、MPPと別のRelease assetとして添付します。Storm復元を使う場合はMPPと同じReleaseの `haiagaru-storm-realm-runtime.zip` を選んでください。ZIP内の4 ABIライブラリは適用時に展開して生成APKへ組み込みます。
 
 
 VPNライブラリは対応するMPPと同じ更新のファイルを選んでください。開発版MPPを使用する場合は、同じ開発版のAARまたは生成ZIPが必要です。ビルドはソースの絶対パスとローカルのモジュール置換情報を埋め込まない設定を使用します。依存関係と第三者ライセンスは引き続き公開します。

@@ -12,13 +12,13 @@ import app.morphe.patcher.patch.bytecodePatch
 //   Banner  SettingFrag$g / oi.f$b / ...  esconde o contêiner do banner (setVisibility GONE)
 //   Reward  WebViewActivity.onTimeout  -> devolve ao JS da página o estado "sem vídeo"
 //
-// Nomes ofuscados (6.47.1): configuração Lil/f; (splash), Lil/a; (banner), Lil/e; (premiado);
-// ouvinte Lhl/e;. Os getters são il.f.d(), il.a.d() e il.e.c(); todos devolvem o Lhl/e;.
+// Nomes ofuscados (6.48.1): configuração Ljl/f; (splash), Ljl/a; (banner), Ljl/e; (premiado);
+// ouvinte Lil/e;. Os getters são jl.f.d(), jl.a.d() e jl.e.c(); todos devolvem o Lil/e;.
 // Cada bloco só ADICIONA instruções no índice 0 (nunca apaga), então não há VerifyError por
 // blocos try/catch órfãos. Os registradores v0 estão livres (.registers 7, 7 e 6; 2 de entrada).
 // ============================================================================
 
-private const val TIMEOUT_LISTENER = "Lhl/e;"
+private const val TIMEOUT_LISTENER = "Lil/e;"
 
 private fun timeoutSmali(configType: String, getter: String) = """
     invoke-virtual {p1}, $configType->$getter()$TIMEOUT_LISTENER
@@ -41,19 +41,19 @@ val yooseeRemoveAdsPatch = bytecodePatch(
         // Anúncio de abertura (tela de logo).
         SplashAdLoadFingerprint.method.addInstructionsWithLabels(
             0,
-            timeoutSmali("Lil/f;", "d"),
+            timeoutSmali("Ljl/f;", "d"),
         )
 
         // Banners (Configurações, lista de dispositivos, páginas web).
         BannerAdLoadFingerprint.method.addInstructionsWithLabels(
             0,
-            timeoutSmali("Lil/a;", "d"),
+            timeoutSmali("Ljl/a;", "d"),
         )
 
         // Vídeo premiado (páginas web de "ver anúncio para ganhar").
         RewardAdLoadFingerprint.method.addInstructionsWithLabels(
             0,
-            timeoutSmali("Lil/e;", "c"),
+            timeoutSmali("Ljl/e;", "c"),
         )
 
         // Inicialização do SDK da Gwell (e das redes de terceiros que ele sobe: AppLovin, Pangle,

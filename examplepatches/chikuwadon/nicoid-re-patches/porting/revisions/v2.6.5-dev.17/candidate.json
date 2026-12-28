@@ -1,0 +1,38 @@
+{
+  "families": {
+    "IconMotion265": "helper",
+    "MenuGlyphSegments265": "helper",
+    "PlayerOverlayMotion265": "helper",
+    "SocialGlyph265": "helper",
+    "TagPress265": "helper"
+  },
+  "parts": {
+    "helper": {
+      "replace": [
+        "Le/e/a/IconMotion265$Track;",
+        "Le/e/a/IconMotion265;",
+        "Le/e/a/MenuGlyphSegments265;",
+        "Le/e/a/PatchVersion237;",
+        "Le/e/a/PlayerOverlayMotion265;",
+        "Le/e/a/SocialGlyph265;",
+        "Le/e/a/TagPress265;"
+      ],
+      "add": []
+    },
+    "tls": {
+      "replace": [],
+      "add": []
+    },
+    "native": {
+      "replace": [],
+      "add": []
+    }
+  },
+  "added": [],
+  "members": [
+    "META-INF/MANIFEST.MF",
+    "nicoid/helpers.mpe"
+  ],
+  "raw": "72d8bf234ff52dd92fffdeb5e17e6e995454a72abe30e9b81f222e9abfa1664d",
+  "mpp": "06bb5b290a5a84de55bc9da852f99281cace96df6e8911edd62d599fb428cc2f"
+}

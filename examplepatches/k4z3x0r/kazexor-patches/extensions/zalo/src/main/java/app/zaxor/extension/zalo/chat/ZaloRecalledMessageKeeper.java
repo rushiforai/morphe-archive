@@ -241,7 +241,10 @@ public final class ZaloRecalledMessageKeeper {
         }
         for (View row : visibleRows) {
             if (row != null) {
-                row.post(() -> refreshRecallRow(row));
+                row.post(() -> {
+                    refreshRecallRow(row);
+                    if (isRowOf(row, keys)) InstantDeleteEffect.dustRecalledRow(row);
+                });
             }
         }
     }
@@ -480,6 +483,22 @@ public final class ZaloRecalledMessageKeeper {
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.RECALLED_MESSAGE_VAULT, TAG, "spanned footer failed", failure);
             return original;
+        }
+    }
+
+    /** True when {@code row} shows one of the messages that were just recalled. */
+    private static boolean isRowOf(View row, Set<String> keys) {
+        if (!row.isAttachedToWindow()) return false;
+        try {
+            Method getMessage = ZaloReflectCache.findPublicMethod(row.getClass(), "getMessage");
+            Object message = getMessage == null ? null : getMessage.invoke(row);
+            if (message == null) return false;
+            String fieldName = bakedMsgIdField();
+            Object msgId = readObjectField(message, fieldName.isEmpty() ? "b" : fieldName);
+            return msgId != null && !Collections.disjoint(recallKeys(msgId), keys);
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.RECALLED_MESSAGE_VAULT, TAG, "recall row match failed", failure);
+            return false;
         }
     }
 

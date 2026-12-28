@@ -11,7 +11,7 @@ import _test_support as ts
 generate_stats_card = ts.load_module("generate_stats_card", "scripts/generate_stats_card.py")
 SAMPLE_RAW = {
     "repo": "muhib-karim/Rambler-Bangla",
-    "repo_info": {"full_name": "muhib-karim/Rambler-Bangla", "stargazers_count": 42, "forks_count": 5},
+    "repo_info": {"full_name": "muhib-karim/Rambler-Bangla", "stargazers_count": 42, "forks_count": 5, "license": {"spdx_id": "GPL-3.0"}},
     "releases": [
         {"tag_name": "v99.0.0-draft", "draft": True, "published_at": "2026-12-09T00:00:00Z", "assets": [{"name": "patches-99.0.0.mpp", "download_count": 9999}]},
         {"tag_name": "v40.4.0", "draft": False, "published_at": "2026-12-08T23:00:00Z",
@@ -37,6 +37,28 @@ class StatsCardTests(unittest.TestCase):
         self.assertTrue(ET.fromstring(svg).tag.endswith("svg"))
         for needle in ("710", "620 Morphe .mpp", "80 Signed APKs", "70 Morphe 2.6 Patches"):
             self.assertIn(needle, svg)
+
+    def test_render_badges_are_valid_self_hosted_xml(self):
+        badges = generate_stats_card.render_badges(generate_stats_card.aggregate_metrics(SAMPLE_RAW, patch_count=70, generated_at="2026-12-08T23:30:00Z"))
+        self.assertEqual(sorted(badges), ["badge-ci.svg", "badge-downloads.svg", "badge-forks.svg", "badge-license.svg",
+                                          "badge-release.svg", "badge-stars.svg", "badge-tests.svg"])
+        for name, svg in badges.items():
+            self.assertTrue(ET.fromstring(svg).tag.endswith("svg"), name)
+            self.assertNotIn("shields.io", svg, name)
+        self.assertIn("710", badges["badge-downloads.svg"])
+        self.assertIn("v40.4.0", badges["badge-release.svg"])
+        self.assertIn("42", badges["badge-stars.svg"])
+        self.assertIn("5", badges["badge-forks.svg"])
+        self.assertIn("unknown", badges["badge-ci.svg"])
+        self.assertIn("GPL-3.0", badges["badge-license.svg"])
+
+    def test_workflow_state_reads_the_newest_run(self):
+        raw = dict(SAMPLE_RAW, workflows={"ci": {"status": "completed", "conclusion": "success"},
+                                          "tests": {"status": "in_progress", "conclusion": None}})
+        m = generate_stats_card.aggregate_metrics(raw, patch_count=70, generated_at="2026-12-08T23:30:00Z")
+        self.assertEqual((m["ci_status"], m["tests_status"]), ("passing", "running"))
+        raw["workflows"]["tests"] = {"status": "completed", "conclusion": "failure"}
+        self.assertEqual(generate_stats_card.aggregate_metrics(raw, patch_count=70)["tests_status"], "failing")
 
     def test_preserve_timestamp_if_unchanged_is_byte_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:

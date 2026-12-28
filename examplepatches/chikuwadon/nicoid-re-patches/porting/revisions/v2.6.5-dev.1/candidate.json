@@ -1,0 +1,24 @@
+{
+  "mpp": "c3b8db1d0af01d2ad9d697e3e25e8db1abc18fc60d800d0df2a784e75a45d4ba",
+  "raw": "4ca8d5ed385c283bc9cb83be3075168d2685b54bbbba3f363c09df6f509609b5",
+  "changed": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/CastClosure265.class",
+    "app/nicoid/patches/CastMembers265.class",
+    "app/nicoid/patches/CastObserver265.class",
+    "app/nicoid/patches/CastRoute265$1$1.class",
+    "app/nicoid/patches/CastRoute265$1.class",
+    "app/nicoid/patches/CastRoute265$2.class",
+    "app/nicoid/patches/CastRoute265$Part.class",
+    "app/nicoid/patches/CastRoute265.class",
+    "app/nicoid/patches/LegacyCommonsClosure8.class",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/NicoidModPatchKt.class",
+    "app/nicoid/patches/PublicPrune265$Host$1.class",
+    "app/nicoid/patches/PublicPrune265$Host.class",
+    "app/nicoid/patches/PublicPrune265$Slot.class",
+    "app/nicoid/patches/PublicPrune265.class",
+    "classes.dex",
+    "nicoid/helpers.mpe"
+  ]
+}

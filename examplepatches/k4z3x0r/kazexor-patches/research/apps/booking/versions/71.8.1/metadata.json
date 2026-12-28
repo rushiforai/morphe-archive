@@ -1,0 +1,89 @@
+{
+  "package": "com.booking",
+  "versionName": "71.8.1",
+  "versionCode": 32257,
+  "targetSdk": 37,
+  "minSdk": 32,
+  "files": [
+    {
+      "file": "base.apk",
+      "bytes": 218901317,
+      "sha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+      "package": "com.booking",
+      "versionCode": 32257,
+      "declaredVersionName": "71.8.1",
+      "minSdk": 32,
+      "declaredTargetSdk": 37,
+      "split": null,
+      "splitType": null,
+      "abi": [],
+      "certSha256": "6ac8c8a9e6f36e14e52a0a0515a36b7066e720a1b0c8a1b059e0781750a87199",
+      "sourceStampSha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "crc": "PASS",
+      "v3": "PASS",
+      "sourceStamp": "PASS"
+    },
+    {
+      "file": "split_config.arm64_v8a.apk",
+      "bytes": 8488022,
+      "sha256": "6d267c454313cee7117048c79b85edea6a5a6bf0ef30900dcea95b1f21122ffc",
+      "package": "com.booking",
+      "versionCode": 32257,
+      "declaredVersionName": null,
+      "minSdk": 32,
+      "declaredTargetSdk": null,
+      "split": "config.arm64_v8a",
+      "splitType": "base__abi",
+      "abi": [
+        "arm64-v8a"
+      ],
+      "certSha256": "6ac8c8a9e6f36e14e52a0a0515a36b7066e720a1b0c8a1b059e0781750a87199",
+      "sourceStampSha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "crc": "PASS",
+      "v3": "PASS",
+      "sourceStamp": "PASS"
+    },
+    {
+      "file": "split_config.xxhdpi.apk",
+      "bytes": 14767289,
+      "sha256": "144ed6bf4ce3dbd0e98623ef37668fa9b9d238098061e4d936015609c6b215d6",
+      "package": "com.booking",
+      "versionCode": 32257,
+      "declaredVersionName": null,
+      "minSdk": 32,
+      "declaredTargetSdk": null,
+      "split": "config.xxhdpi",
+      "splitType": "base__density",
+      "abi": [],
+      "certSha256": "6ac8c8a9e6f36e14e52a0a0515a36b7066e720a1b0c8a1b059e0781750a87199",
+      "sourceStampSha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+      "crc": "PASS",
+      "v3": "PASS",
+      "sourceStamp": "PASS"
+    }
+  ],
+  "device": {
+    "model": "22081212G",
+    "android": "15",
+    "api": 35,
+    "abi": "arm64-v8a",
+    "root": true,
+    "storageFreeBytes": null,
+    "storageReason": "KZX device status does not expose free storage."
+  },
+  "capture": "20261224-011106",
+  "previousCapture": "20261223-202130",
+  "extraction": "KZX device pull_apk via pm path, identical to prior capture and apks/booking",
+  "distribution": "Google Android source stamp verified against archived 71.8 signer. Installation channel not exposed by device tools.",
+  "playListing": "https://play.google.com/store/apps/details?id=com.booking",
+  "updateStatus": "UNKNOWN",
+  "reason": "Google Play launched on device. Observe mode only opens the launcher activity, with no listing URI or UI navigation. No update attempted.",
+  "runtime": {
+    "stockLaunch": "running after 3 seconds",
+    "traceSeconds": 4,
+    "traceBytes": 857900,
+    "traceSha256": "213d67c89c3496bff7c132a506f64a62da091e5123f1ed4f20199f8475b826df",
+    "scope": "Post-launch observation only. No cold-start or comparison measurements."
+  },
+  "splitInheritance": "Both config splits inherit versionName and targetSdk from base. PM returned no other APK paths."
+}

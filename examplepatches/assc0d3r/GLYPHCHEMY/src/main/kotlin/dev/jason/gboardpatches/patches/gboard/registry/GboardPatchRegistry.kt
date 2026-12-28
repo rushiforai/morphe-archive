@@ -156,6 +156,8 @@ import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbol
 import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbolFooterOrderFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDeleteBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDeleteFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipeleftdelete.gboardSwipeLeftDeletePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipeleftdelete.gboardSwipeLeftDeletePointerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swiperightundo.gboardSwipeRightUndoPatch
@@ -172,6 +174,7 @@ import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWrit
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_3
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_3Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPointerOwnerComposerPatch
@@ -214,7 +217,9 @@ import dev.jason.gboardpatches.patches.gboard.features.swipeselection.gboardSwip
 import dev.jason.gboardpatches.patches.gboard.features.favemoji.gboardFavemojiLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsEmojiColumnsFlagPatch
 import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsUndoFlagPatch
+import dev.electroundead.gboardvoice.patches.gboardVoiceInputPatch
 import dev.custom.gboardpatches.patches.extras.multilingualSuggestionPatch
 import dev.custom.gboardpatches.patches.keyboard.spacebarDoubleTapUndoRedoPatch
 import dev.custom.gboardpatches.patches.enterkey.disableOneHandedEnterPatch
@@ -456,7 +461,7 @@ val gboardLongPressQuickActionsPatch = gboardPublicResourcePatch(
         "to English QWERTY and Zhuyin.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8Release())
+    compatibleWith(gboardCompatibility18_8_3Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -775,7 +780,10 @@ val gboardSecondToolbarRowPatch = gboardDirectResourcePatch(
         "Keep a persistent second row of Gboard toolbar buttons visible even while typing.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    // The lifecycle half consumes GboardEditingAccessPointsTargets, which are still 18.8.1
+    // shapes. They do not resolve on the 18.8.3 release, so offer this patch on the beta set
+    // only, matching patches-list.json.
+    compatibleWith(gboardCompatibility18_8())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -1388,6 +1396,23 @@ val gboardLearnTypedWordsPatch = gboardPublicResourcePatch(
     )
 }
 
+@Suppress("unused")
+val gboardShiftDeletePatch = gboardDirectResourcePatch(
+    name = "Shift + Backspace Forward Delete",
+    description = "按住 Shift 再按退格鍵，會刪除游標右邊的字，作用等同電腦鍵盤的 Delete 鍵。\n" +
+        "Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard.",
+    default = true,
+) {
+    // Lpki;->dQ(Lojj;)V exists only on the 18.8.3 release upload, so this patch is gated to it.
+    compatibleWith(gboardCompatibility18_8_3Release())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardShiftDeleteFeatureMarkerPatch,
+        gboardShiftDeleteBytecodePatch,
+    )
+}
+
 // Ported from leverageinventions/GboardTweaks (v1.0.47, GPL-3.0).
 // Horizontal swipe across the keyboard to move the cursor, or drag from Shift/Delete for
 // character selection. Hooks Lpki;->onStartInputView, Lpki;->onWindowHidden, and
@@ -1400,7 +1425,7 @@ val gboardSwipeSelectionPatch = gboardDirectResourcePatch(
         "shortcuts, and non-Latin keyboards are unaffected.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8Release())
+    compatibleWith(gboardCompatibility18_8_3Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -1420,7 +1445,7 @@ val gboardFavemojiPatch = gboardDirectResourcePatch(
         "overwrite or reorder pinned rows.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8Release())
+    compatibleWith(gboardCompatibility18_8_3Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -1440,11 +1465,12 @@ val gboardCustomSettingsPatch = gboardDirectResourcePatch(
         "Applies the undo_max_chunk and emoji_picker_columns flag overrides.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8Release())
+    compatibleWith(gboardCompatibility18_8_3Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardCustomSettingsFeatureMarkerPatch,
+        gboardCustomSettingsLifecyclePatch,
         gboardCustomSettingsUndoFlagPatch,
         gboardCustomSettingsEmojiColumnsFlagPatch,
     )
@@ -1480,6 +1506,7 @@ object GboardPublishedPatchCatalog {
         gboardLongPressQuickActionsPatch,
         gboardFloatingWebSearchPatch,
         gboardSwipeDismissPatch,
+        gboardShiftDeletePatch,
         gboardSwipeLeftDeletePatch,
         gboardSwipeRightUndoPatch,
         gboardSamsungSpacebarGesturesPatch,
@@ -1578,6 +1605,7 @@ object GboardPublishedPatchCatalog {
         gboardSwipeSelectionPatch,
         gboardFavemojiPatch,
         gboardCustomSettingsPatch,
+        gboardVoiceInputPatch,
         gboardFrostedGlassPatch,
         gboardCustomThemePatch,
         gboardAmoledDynamicDarkPatch,

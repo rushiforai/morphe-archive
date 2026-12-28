@@ -1,3 +1,21 @@
+## [1.7.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.6.0...v1.7.0) (2026-12-27)
+
+### ✨ New Features
+
+* **mlbb:** add in-game patch settings switch for all four patches ([2526141](https://github.com/VoidPanther0/voidpanther-patches/commit/252614162edc2be0b6caa6644a21c8b987370951))
+
+## [1.6.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.5.0...v1.6.0) (2026-12-27)
+
+### ✨ New Features
+
+* fix patch to unlock highest display refresh rate for Mobile Legends to Fix Build Patch ([ef69e37](https://github.com/VoidPanther0/voidpanther-patches/commit/ef69e37f4dc75a76028605ce5ab5f619340dc117))
+
+## [1.5.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.4.0...v1.5.0) (2026-12-27)
+
+### ✨ New Features
+
+* **mlbb:** add experimental pre-release client-side patches ([b475250](https://github.com/VoidPanther0/voidpanther-patches/commit/b475250d4aeb7f1594920b9ec644eff0938bb4bb))
+
 ## [1.4.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.3.0...v1.4.0) (2026-12-25)
 
 ### ✨ New Features

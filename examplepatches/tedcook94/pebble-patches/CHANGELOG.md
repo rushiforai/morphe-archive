@@ -1,3 +1,27 @@
+## [1.2.0](https://github.com/tedcook94/pebble-patches/compare/v1.1.0...v1.2.0) (2026-12-27)
+
+### ✨ New Features
+
+* **PDGA Live:** add Pebble support ([f2bcf56](https://github.com/tedcook94/pebble-patches/commit/f2bcf569ed7240509e480b6ca83c41b7ede72078))
+* **PDGA Live:** show score conflicts on the watch ([81cfbc7](https://github.com/tedcook94/pebble-patches/commit/81cfbc714f14ff9cdde230849801476c8530d14a))
+
+### 🐛 Bug Fixes
+
+* **UDisc:** keep unsent watch scores with their player and round ([624f0f1](https://github.com/tedcook94/pebble-patches/commit/624f0f19003d04bed5fe72df68ea8c68e993674f))
+* **UDisc:** use a 1-bit menu icon on the original Pebble ([989309e](https://github.com/tedcook94/pebble-patches/commit/989309ea70254351cf824604cfb2d4f5e9e5db24))
+
+## [1.2.0-dev.1](https://github.com/tedcook94/pebble-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **PDGA Live:** add Pebble support ([f2bcf56](https://github.com/tedcook94/pebble-patches/commit/f2bcf569ed7240509e480b6ca83c41b7ede72078))
+* **PDGA Live:** show score conflicts on the watch ([81cfbc7](https://github.com/tedcook94/pebble-patches/commit/81cfbc714f14ff9cdde230849801476c8530d14a))
+
+### 🐛 Bug Fixes
+
+* **UDisc:** keep unsent watch scores with their player and round ([624f0f1](https://github.com/tedcook94/pebble-patches/commit/624f0f19003d04bed5fe72df68ea8c68e993674f))
+* **UDisc:** use a 1-bit menu icon on the original Pebble ([989309e](https://github.com/tedcook94/pebble-patches/commit/989309ea70254351cf824604cfb2d4f5e9e5db24))
+
 ## [1.1.0](https://github.com/tedcook94/pebble-patches/compare/v1.0.3...v1.1.0) (2026-12-26)
 
 ### ✨ New Features

@@ -12,19 +12,43 @@ import java.lang.reflect.Method;
 
 /** Keeps the flashlight on for the live camera. Member names are resolved when the APK is patched. */
 final class LocketTorch {
+    private static WeakReference<Object> current = new WeakReference<>(null);
+    private static String[] path;
+    private static Runnable pending;
     private static boolean lit;
 
     private LocketTorch() {}
 
-    /** Called for each camera state the app computes; the delay lets a new camera finish binding. */
-    static void follow(Object camera, String[] names) {
-        if (camera == null || names == null || names.length != 4) return;
-        boolean wanted = LocketSettings.preset(LocketSettings.UiFlag.TORCH) && !LocketSettings.isMasterPaused();
-        if (!wanted && !lit) return;
-        lit = wanted;
-        WeakReference<Object> ref = new WeakReference<>(camera);
-        new Handler(Looper.getMainLooper()).postDelayed(
-                () -> set(ref.get(), names[1], names[2], names[3], wanted), 400);
+    static synchronized void stop() {
+        if (pending != null) new Handler(Looper.getMainLooper()).removeCallbacks(pending);
+        pending = null;
+        if (lit && path != null) set(current.get(), path[1], path[2], path[3], false);
+        lit = false;
+        current.clear();
+    }
+
+    private static boolean wanted() {
+        return LocketRuntime.foregroundActivity() != null && (LocketSettings.isApplied(LocketPatchFeature.KEEP_FLASH)
+                ? LocketSettings.isActive(LocketPatchFeature.KEEP_FLASH)
+                : LocketSettings.preset(LocketSettings.UiFlag.TORCH));
+    }
+
+    static synchronized void follow(Object camera, String[] names) {
+        if (camera == null || names == null || names.length != 4 || !wanted()) { stop(); return; }
+        if (current.get() != camera) stop();
+        if (pending != null) return;
+        current = new WeakReference<>(camera);
+        path = names;
+        pending = new Runnable() {
+            @Override public void run() {
+                synchronized (LocketTorch.class) {
+                    if (pending != this) return;
+                    pending = null;
+                    if (wanted()) lit = set(current.get(), names[1], names[2], names[3], true) || lit;
+                }
+            }
+        };
+        new Handler(Looper.getMainLooper()).postDelayed(pending, 400);
     }
 
     static boolean set(Object camera, String field, String getter, String method, boolean on) {

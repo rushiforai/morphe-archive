@@ -53,6 +53,28 @@ internal object SecurityCheck1360Fingerprint : Fingerprint(
 )
 
 /**
+ * Matches the 14.0.0 local check, which moved to `o0`.
+ *
+ * ```
+ * public static o0.a b(o0, boolean developerOptionsEnabled, int mask)
+ * ```
+ *
+ * The result subtypes are `o0.a.a` (`Compromised`), `o0.a.b`
+ * (`DeveloperOptionsEnabled`) and `o0.a.c` (`Secure`).
+ */
+internal object SecurityCheck1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/ather/common/utils/coreUtils/o0;",
+    name = "b",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Lcom/ather/common/utils/coreUtils/o0\$a;",
+    parameters = listOf(
+        "Lcom/ather/common/utils/coreUtils/o0;",
+        "Z",
+        "I",
+    ),
+)
+
+/**
  * Matches [com.ather.common.utils.coreUtils.SecurityCheck.performSecurityCheck].
  *
  * ```

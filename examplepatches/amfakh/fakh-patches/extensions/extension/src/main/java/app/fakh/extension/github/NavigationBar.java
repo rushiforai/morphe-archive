@@ -253,11 +253,11 @@ public final class NavigationBar {
             float top = (bar.getHeight() - count * step + RAIL_GAP_DP * density) / 2 + index * step;
             return new float[] {top, top + tab};
         }
-        float gap = 8 * density;
-        float region = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
+        float region = bar.getWidth();
         if (region <= 0) return null;
+        float gap = TAB_GAP_DP * density;
         float width = (region - gap * (count - 1)) / count;
-        float left = bar.getPaddingLeft() + index * (width + gap);
+        float left = index * (width + gap);
         return new float[] {left, left + width};
     }
 
@@ -378,9 +378,8 @@ public final class NavigationBar {
             bar.setLayoutParams(size);
             return;
         }
-        int side = Math.round((SIDE_MARGIN_DP + INNER_PADDING_DP) * density);
         int vertical = Math.round((small ? 4 : VERTICAL_MARGIN_DP) * density);
-        bar.setPadding(side, vertical, side, vertical);
+        bar.setPadding(0, vertical, 0, vertical);
         // The tabs are at least 80dp tall; a bar that is shorter clamps them and centers the icon and label.
         int heightDp = small ? (Features.on(HIDE_NAV_BAR_LABELS) ? 42 : 46)
                 : (Features.on(HIDE_NAV_BAR_LABELS) ? ICON_ONLY_HEIGHT_DP : LABELED_HEIGHT_DP);
@@ -394,9 +393,9 @@ public final class NavigationBar {
 
             @Override
             public boolean capsule(RectF out) {
-                // The padding of the bar is the margin around the tabs, so the capsule hugs them.
-                out.set(bar.getPaddingLeft() - INNER_PADDING_DP * density, bar.getPaddingTop(),
-                        bar.getWidth() - bar.getPaddingRight() + INNER_PADDING_DP * density,
+                // The capsule spans the ComposeView, with vertical margins around the tabs.
+                out.set(0, bar.getPaddingTop(),
+                        bar.getWidth(),
                         bar.getHeight() - bar.getPaddingBottom());
                 return out.height() > 0;
             }
@@ -407,8 +406,10 @@ public final class NavigationBar {
                 // The whole tab, icon and label, a little wider than the tab, with a thin rim of the capsule all around.
                 float inset = (small ? 3 : PILL_INSET_DP) * density;
                 float grow = PILL_GROW_DP * density;
-                out.set(Math.max(shape.left + inset, slider.start() - grow), shape.top + inset,
-                        Math.min(shape.right - inset, slider.end() + grow), shape.bottom - inset);
+                float center = (slider.start() + slider.end()) / 2;
+                float half = Math.min((slider.end() - slider.start()) / 2 + grow,
+                        Math.min(center - shape.left - inset, shape.right - inset - center));
+                out.set(center - half, shape.top + inset, center + half, shape.bottom - inset);
                 return true;
             }
         }, FILL_ALPHA);
@@ -845,20 +846,27 @@ public final class NavigationBar {
     }
 
     /**
-     * Pads the portrait bar so its tabs are at most {@link GlassTabs#MAX_TAB_DP} wide and centered, as on LinkedIn: the
-     * capsule hugs the padding, so fewer tabs give a shorter capsule. Changes the padding only when it moves, since
-     * setting it lays the bar out again.
+     * Sizes the ComposeView itself: its content does not follow the Android view's horizontal padding.
+     * The capsule and the tab spans then share the same bounds as the icons.
      */
     private static void fitWidth(View bar) {
         int count = shownTabs.size();
-        if (count == 0 || bar.getWidth() == 0) return;
+        if (count == 0 || !(bar.getParent() instanceof View)) return;
+        View parent = (View) bar.getParent();
+        if (parent.getWidth() == 0) return;
         float density = bar.getResources().getDisplayMetrics().density;
         int maxTab = Features.on(HIDE_NAV_BAR_LABELS) ? GlassTabs.MAX_ICON_TAB_DP : GlassTabs.MAX_TAB_DP;
-        int side = GlassTabs.sidePadding(bar.getWidth(), count, Math.round(TAB_GAP_DP * density),
-                Math.round((SIDE_MARGIN_DP + INNER_PADDING_DP) * density), density, maxTab);
-        if (bar.getPaddingLeft() != side || bar.getPaddingRight() != side) {
-            bar.setPadding(side, bar.getPaddingTop(), side, bar.getPaddingBottom());
+        int side = GlassTabs.sidePadding(parent.getWidth(), count, Math.round(TAB_GAP_DP * density),
+                Math.round(SIDE_MARGIN_DP * density), density, maxTab);
+        int width = parent.getWidth() - 2 * side + Math.round(2 * INNER_PADDING_DP * density);
+        width = Math.min(width, parent.getWidth() - Math.round(2 * SIDE_MARGIN_DP * density));
+        if (width <= 0) return;
+        ViewGroup.LayoutParams size = bar.getLayoutParams();
+        if (size.width != width) {
+            size.width = width;
+            bar.setLayoutParams(size);
         }
+        bar.setTranslationX((parent.getWidth() - bar.getWidth()) / 2f - bar.getLeft());
     }
 
     /**

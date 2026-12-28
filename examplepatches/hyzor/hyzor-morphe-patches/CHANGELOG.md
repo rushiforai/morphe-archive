@@ -1,3 +1,68 @@
+## [1.28.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.2...v1.28.3) (2026-12-27)
+
+### 🚀 Updated App Support
+
+* **duolingo:** support 6.109.5 ([2507e5e](https://github.com/hyzor/hyzor-morphe-patches/commit/2507e5e665154d087876ea41afde27665f572d9a))
+
+## [1.28.3-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.2...v1.28.3-dev.1) (2026-12-27)
+
+### 🚀 Updated App Support
+
+* **duolingo:** support 6.109.5 ([2507e5e](https://github.com/hyzor/hyzor-morphe-patches/commit/2507e5e665154d087876ea41afde27665f572d9a))
+
+## [1.28.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.1...v1.28.2) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **nova-launcher:** enable location permission removal by default ([8c02350](https://github.com/hyzor/hyzor-morphe-patches/commit/8c023502cd2d0da3465f3a38ab05af3a45a24fe1))
+* **nova-launcher:** stop the usage recorder that uses location ([09b98d6](https://github.com/hyzor/hyzor-morphe-patches/commit/09b98d69dff83a9b9698dcd7020bc3d86a7ec2bc))
+
+## [1.28.2-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.1...v1.28.2-dev.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **nova-launcher:** enable location permission removal by default ([8c02350](https://github.com/hyzor/hyzor-morphe-patches/commit/8c023502cd2d0da3465f3a38ab05af3a45a24fe1))
+* **nova-launcher:** stop the usage recorder that uses location ([09b98d6](https://github.com/hyzor/hyzor-morphe-patches/commit/09b98d69dff83a9b9698dcd7020bc3d86a7ec2bc))
+
+## [1.28.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.0...v1.28.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **solidexplorer:** require the XAPK for 3.6.9 ([5ba84a0](https://github.com/hyzor/hyzor-morphe-patches/commit/5ba84a0fe776659ad7e04749d260d7d02aadbd7c)), closes [#224](https://github.com/hyzor/hyzor-morphe-patches/issues/224)
+
+## [1.28.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.0...v1.28.1-dev.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **solidexplorer:** require the XAPK for 3.6.9 ([5ba84a0](https://github.com/hyzor/hyzor-morphe-patches/commit/5ba84a0fe776659ad7e04749d260d7d02aadbd7c)), closes [#224](https://github.com/hyzor/hyzor-morphe-patches/issues/224)
+
+## [1.28.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.27.0...v1.28.0) (2026-12-27)
+
+### ✨ New Features
+
+* **nova-launcher:** add opt-in location permission removal ([12c5fa2](https://github.com/hyzor/hyzor-morphe-patches/commit/12c5fa226e11933ade6f2b590111b391d16890d5))
+* **nova-launcher:** add Remove AI and promotions ([7b9b946](https://github.com/hyzor/hyzor-morphe-patches/commit/7b9b946f368a702019a711db2d7f3b237cbdc1a0))
+
+### 🐛 Bug Fixes
+
+* **nova-launcher:** keep push registration working and tighten the debloat hooks ([5163025](https://github.com/hyzor/hyzor-morphe-patches/commit/51630252f0cc0b10346a91a66a10d3ecf31c5fd4))
+
+## [1.28.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.28.0-dev.1...v1.28.0-dev.2) (2026-12-27)
+
+### ✨ New Features
+
+* **nova-launcher:** add Remove AI and promotions ([7b9b946](https://github.com/hyzor/hyzor-morphe-patches/commit/7b9b946f368a702019a711db2d7f3b237cbdc1a0))
+
+### 🐛 Bug Fixes
+
+* **nova-launcher:** keep push registration working and tighten the debloat hooks ([5163025](https://github.com/hyzor/hyzor-morphe-patches/commit/51630252f0cc0b10346a91a66a10d3ecf31c5fd4))
+
+## [1.28.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.27.0...v1.28.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **nova-launcher:** add opt-in location permission removal ([12c5fa2](https://github.com/hyzor/hyzor-morphe-patches/commit/12c5fa226e11933ade6f2b590111b391d16890d5))
+
 ## [1.27.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-27)
 
 ### ✨ New Features

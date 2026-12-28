@@ -146,4 +146,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">Цей пристрій не підтримує тактильний відгук клацання; Gboard зберігає стандартну вібрацію</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Змінювати регістр лише коли текст виділено, щоб Shift звично працював для змішаного регістру</string>
     <string name="gboard_patches_shift_case_selection_only_title">Лише для виділеного тексту</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Задайте ключ API та запити для довгого натискання Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Ключ API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Торкніться, щоб задати або змінити ключ API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Збережено · торкніться, щоб змінити</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Вставте ключ API Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Запит дії 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Запит для виділеного або редагованого тексту. Використовуйте ---, щоб відокремити текст від інструкції.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Запит дії 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Запит для відповіді з буфера обміну або редагованого тексту.</string>
 </resources>

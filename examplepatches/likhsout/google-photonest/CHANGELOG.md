@@ -1,3 +1,102 @@
+## [1.9.0](https://github.com/likhsout/google-photonest/compare/v1.8.2...v1.9.0) (2026-12-28)
+
+### ✨ New Features
+
+* **Google Photos:** add a "What is hidden" view to Comfort & Cleanup showing which filters are on and for how long ([55f85db](https://github.com/likhsout/google-photonest/commit/55f85db19ee36818e7854b249b2136dff6238334))
+* **Google Photos:** add an in-app icon switcher with nine extra launcher icon styles ([e0098a4](https://github.com/likhsout/google-photonest/commit/e0098a45eac0e7729ce9fdf57d390d6883a7f1de))
+* **Google Photos:** add an Open button to each item in the Backup Health "Not backed up" list ([0e9824d](https://github.com/likhsout/google-photonest/commit/0e9824dad125f06e312a36b8de03623605dff37a))
+* **Google Photos:** add Backup delay & guards to hold automatic backup for new items, off Wi-Fi or off the charger ([9519b2e](https://github.com/likhsout/google-photonest/commit/9519b2ed506c671b877d3a8e9c81a42033fe0a5b))
+* **Google Photos:** keep a 30-day Backup Health history of not-backed-up counts and the outcome of each retry ([90dade4](https://github.com/likhsout/google-photonest/commit/90dade48ed36728fba37d4f9f9bbd6102b76e349))
+* **Google Photos:** make Morphe Settings categories collapsible, with summaries, Favorites and an Advanced category ([ef2285c](https://github.com/likhsout/google-photonest/commit/ef2285c233f874155e0aaa45f9cfd75d849e8cd5))
+* **Google Photos:** record Backup history when Photos opens, and add a chart and the list of retried items still waiting ([02b5f69](https://github.com/likhsout/google-photonest/commit/02b5f69c1e22ab26b8bf2ab740043b7e0b1bfebf))
+* **Google Photos:** rename the "GmsCore support" patch to "MicroG support" ([acea81c](https://github.com/likhsout/google-photonest/commit/acea81c38a59c02d0179c972e91e0abb75a70455))
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** close the Morphe settings categories again after the app restarts ([6d56baa](https://github.com/likhsout/google-photonest/commit/6d56baaa88fa60b5b6d8e6a2ab5624ee1dcaddc0))
+* **Google Photos:** give Morphe Settings categories depth and count non-switch settings as on ([5b4a3dd](https://github.com/likhsout/google-photonest/commit/5b4a3ddc16e70017d710154a80dcb7bbba6bd51a))
+* **Google Photos:** hide the Compose top-bar pinwheel while a non-default app icon is chosen ([e492424](https://github.com/likhsout/google-photonest/commit/e49242405aa4474ca9de199cba09e4b4e50ab641))
+* **Google Photos:** hide the top-bar pinwheel at start while a non-default app icon is chosen ([5ccdff6](https://github.com/likhsout/google-photonest/commit/5ccdff6d84f07675d99b08d121543ffe5c96ed80))
+* **Google Photos:** leave the Android 12+ launch icon empty when the icon switcher is on ([5fa27d1](https://github.com/likhsout/google-photonest/commit/5fa27d1fae77db01cace0b838ecdba6c301b8aa7))
+* **Google Photos:** mark "Not backed up" items that match a cloud item by name and time as likely already in the cloud ([dba74d4](https://github.com/likhsout/google-photonest/commit/dba74d4046a8b04f3555991851816a059378bd9a))
+* **Google Photos:** restart Google Photos after an app icon change and draw every icon preview round ([0eca2cf](https://github.com/likhsout/google-photonest/commit/0eca2cf95266b596239c009217f80fd9f5c997f0))
+* **Google Photos:** stop a cold start flashing the old logo after an app icon change ([901e99d](https://github.com/likhsout/google-photonest/commit/901e99d9a1e3031e6c71b247d61c8f495f5c7f31))
+* **Google Photos:** stop listing backed-up items as "Not backed up" when their server key is in remote_media_key ([eb14387](https://github.com/likhsout/google-photonest/commit/eb143873e82117c04ec1534a9530cda40dc72234))
+* **Google Photos:** stop Recents showing a blank icon or name after an app icon change ([55db636](https://github.com/likhsout/google-photonest/commit/55db636615e4043c716d60f1423f216dcb2de61c))
+* **Google Photos:** stop the 30-minute chip in Backup delay & guards from losing its last letter ([02482d9](https://github.com/likhsout/google-photonest/commit/02482d99a3779c79bd82079fc504a2c3db053ebe))
+
+## [1.9.0-dev.10](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.9...v1.9.0-dev.10) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** close the Morphe settings categories again after the app restarts ([6d56baa](https://github.com/likhsout/google-photonest/commit/6d56baaa88fa60b5b6d8e6a2ab5624ee1dcaddc0))
+* **Google Photos:** hide the Compose top-bar pinwheel while a non-default app icon is chosen ([e492424](https://github.com/likhsout/google-photonest/commit/e49242405aa4474ca9de199cba09e4b4e50ab641))
+* **Google Photos:** hide the top-bar pinwheel at start while a non-default app icon is chosen ([5ccdff6](https://github.com/likhsout/google-photonest/commit/5ccdff6d84f07675d99b08d121543ffe5c96ed80))
+* **Google Photos:** leave the Android 12+ launch icon empty when the icon switcher is on ([5fa27d1](https://github.com/likhsout/google-photonest/commit/5fa27d1fae77db01cace0b838ecdba6c301b8aa7))
+
+## [1.9.0-dev.9](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.8...v1.9.0-dev.9) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** stop a cold start flashing the old logo after an app icon change ([901e99d](https://github.com/likhsout/google-photonest/commit/901e99d9a1e3031e6c71b247d61c8f495f5c7f31))
+* **Google Photos:** stop Recents showing a blank icon or name after an app icon change ([55db636](https://github.com/likhsout/google-photonest/commit/55db636615e4043c716d60f1423f216dcb2de61c))
+
+## [1.9.0-dev.8](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.7...v1.9.0-dev.8) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** restart Google Photos after an app icon change and draw every icon preview round ([0eca2cf](https://github.com/likhsout/google-photonest/commit/0eca2cf95266b596239c009217f80fd9f5c997f0))
+
+## [1.9.0-dev.7](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-28)
+
+### ✨ New Features
+
+* **Google Photos:** add an in-app icon switcher with nine extra launcher icon styles ([e0098a4](https://github.com/likhsout/google-photonest/commit/e0098a45eac0e7729ce9fdf57d390d6883a7f1de))
+
+## [1.9.0-dev.6](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** give Morphe Settings categories depth and count non-switch settings as on ([5b4a3dd](https://github.com/likhsout/google-photonest/commit/5b4a3ddc16e70017d710154a80dcb7bbba6bd51a))
+
+## [1.9.0-dev.5](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-27)
+
+### ✨ New Features
+
+* **Google Photos:** make Morphe Settings categories collapsible, with summaries, Favorites and an Advanced category ([ef2285c](https://github.com/likhsout/google-photonest/commit/ef2285c233f874155e0aaa45f9cfd75d849e8cd5))
+* **Google Photos:** record Backup history when Photos opens, and add a chart and the list of retried items still waiting ([02b5f69](https://github.com/likhsout/google-photonest/commit/02b5f69c1e22ab26b8bf2ab740043b7e0b1bfebf))
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** stop the 30-minute chip in Backup delay & guards from losing its last letter ([02482d9](https://github.com/likhsout/google-photonest/commit/02482d99a3779c79bd82079fc504a2c3db053ebe))
+
+## [1.9.0-dev.4](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.3...v1.9.0-dev.4) (2026-12-27)
+
+### ✨ New Features
+
+* **Google Photos:** keep a 30-day Backup Health history of not-backed-up counts and the outcome of each retry ([90dade4](https://github.com/likhsout/google-photonest/commit/90dade48ed36728fba37d4f9f9bbd6102b76e349))
+
+## [1.9.0-dev.3](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-12-27)
+
+### ✨ New Features
+
+* **Google Photos:** add Backup delay & guards to hold automatic backup for new items, off Wi-Fi or off the charger ([9519b2e](https://github.com/likhsout/google-photonest/commit/9519b2ed506c671b877d3a8e9c81a42033fe0a5b))
+
+## [1.9.0-dev.2](https://github.com/likhsout/google-photonest/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** mark "Not backed up" items that match a cloud item by name and time as likely already in the cloud ([dba74d4](https://github.com/likhsout/google-photonest/commit/dba74d4046a8b04f3555991851816a059378bd9a))
+* **Google Photos:** stop listing backed-up items as "Not backed up" when their server key is in remote_media_key ([eb14387](https://github.com/likhsout/google-photonest/commit/eb143873e82117c04ec1534a9530cda40dc72234))
+
+## [1.9.0-dev.1](https://github.com/likhsout/google-photonest/compare/v1.8.2...v1.9.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **Google Photos:** add a "What is hidden" view to Comfort & Cleanup showing which filters are on and for how long ([55f85db](https://github.com/likhsout/google-photonest/commit/55f85db19ee36818e7854b249b2136dff6238334))
+* **Google Photos:** add an Open button to each item in the Backup Health "Not backed up" list ([0e9824d](https://github.com/likhsout/google-photonest/commit/0e9824dad125f06e312a36b8de03623605dff37a))
+* **Google Photos:** rename the "GmsCore support" patch to "MicroG support" ([acea81c](https://github.com/likhsout/google-photonest/commit/acea81c38a59c02d0179c972e91e0abb75a70455))
+
 ## [1.8.2](https://github.com/likhsout/google-photonest/compare/v1.8.1...v1.8.2) (2026-12-26)
 
 ### 🐛 Bug Fixes

@@ -144,6 +144,7 @@ public final class RamblerBackupManager {
         sSlot("spacebarLongPressMode", MAX_SHORT_LEN, RamblerEnhancementsSettings::readSpacebarLongPressMode, RamblerEnhancementsSettings::writeSpacebarLongPressMode),
         bSlot("spacebarSwipeLanguageEnabled", DEFAULT_SPACEBAR_SWIPE_LANGUAGE, RamblerEnhancementsSettings::readSpacebarSwipeLanguageEnabled, RamblerEnhancementsSettings::writeSpacebarSwipeLanguageEnabled),
         sSlot("spacebarSwipeLanguageDirection", MAX_SHORT_LEN, RamblerEnhancementsSettings::readSpacebarSwipeLanguageDirection, RamblerEnhancementsSettings::writeSpacebarSwipeLanguageDirection),
+        sSlot("spacebarSwipeLanguageStyle", MAX_SHORT_LEN, RamblerEnhancementsSettings::readSpacebarSwipeLanguageStyle, RamblerEnhancementsSettings::writeSpacebarSwipeLanguageStyle),
         sSlot("bluetoothAudioMode", MAX_SHORT_LEN, RamblerEnhancementsSettings::readBluetoothAudioMode, RamblerEnhancementsSettings::writeBluetoothAudioMode),
         iSlot("bluetoothScoKeepWarmSec", DEFAULT_BLUETOOTH_SCO_KEEP_WARM_SEC, RamblerEnhancementsSettings::readBluetoothScoKeepWarmSec, RamblerEnhancementsSettings::writeBluetoothScoKeepWarmSec),
         bSlot("dictationHapticsEnabled", DEFAULT_DICTATION_HAPTICS_ENABLED, RamblerEnhancementsSettings::readDictationHapticsEnabled, RamblerEnhancementsSettings::writeDictationHapticsEnabled),

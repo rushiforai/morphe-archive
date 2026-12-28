@@ -249,7 +249,7 @@ public class SettingsNavigationTest {
             for (int i = 0; i < bottom.getChildCount(); i++) if (bottom.getChildAt(i) instanceof android.widget.LinearLayout)
                 rows.addAll(rowTags((android.view.ViewGroup) bottom.getChildAt(i)));
             assertEquals(java.util.List.of("report_problem", "view_toggle", "view_grid", "descriptions_toggle", NewRowMarkRow.ROW, "home_export",
-                "home_import", RiskNotice.SUSPENDED, "support"), rows);
+                "home_import", "home_save_file", "home_read_file", RiskNotice.SUSPENDED, "support"), rows);
             // Credits and the independence line close the page.
             assertEquals(new SettingsText(screen.get()).get("independent"),
                 ((TextView) bottom.getChildAt(bottom.getChildCount() - 1)).getText().toString());

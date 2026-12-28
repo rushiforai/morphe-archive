@@ -6,6 +6,7 @@ import app.polishapps.patches.shared.Constants.COMPATIBILITY_VULCAN
 import app.polishapps.patches.shared.Constants.VULCAN_26_08_00
 import app.polishapps.patches.shared.Constants.VULCAN_26_09_00
 import app.polishapps.patches.shared.Constants.VULCAN_26_09_01
+import app.polishapps.patches.shared.Constants.VULCAN_26_09_02
 import app.polishapps.patches.shared.targetsFor
 import app.polishapps.patches.vulcan.DART_FALSE
 import app.polishapps.patches.vulcan.DART_TRUE
@@ -86,6 +87,23 @@ private val targetsByVersion = mapOf(
         premiumOverrideCheck = 0x00fb1f8c,
         billingLockVisibilityCheck = 0x00fb1d5c,
         premiumLockIsLocked = 0x00e90658,
+    ),
+    VULCAN_26_09_02 to PremiumTargets(
+        libPath = "lib/arm64-v8a/libapp.so",
+        snapshotBuildId = "cfca41d7d2f55440324a7c3b047afed7",
+        capabilitiesRemoveCall = 0x010c8e8c,
+        setRemoveStub = 0x010f60ec,
+        setAddStub = 0x010fdc28,
+        hasPremium = 0x008c4e98,
+        revalidateParameter = 0x008d0e40,
+        revalidateParameterSecond = 0x008d0ed8,
+        capabilityViolationBranch = 0x008d3f78,
+        // `tbnz w0, #4, 0x8d3ffc` (return unless the capabilities differ) replaced by `b 0x8d3ffc`.
+        capabilityViolationRefresh = byteArrayOf(0x20, 0x04, 0x20, 0x37),
+        capabilityViolationReturn = byteArrayOf(0x21, 0x00, 0x00, 0x14),
+        premiumOverrideCheck = 0x00fa8c88,
+        billingLockVisibilityCheck = 0x00fa8a60,
+        premiumLockIsLocked = 0x00e92410,
     ),
 )
 

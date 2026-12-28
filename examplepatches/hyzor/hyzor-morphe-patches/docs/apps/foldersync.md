@@ -141,3 +141,8 @@ changed, and every hook was confirmed in the patched DEX and manifest. Run on an
 
 Not exercised: a Play purchase callback, the purchase screen, more than two accounts or folder pairs, and a
 cloud-provider sync.
+
+`tools/device_test.py` on a physical Pixel 9 (Android 17, 2026-12-27, the installed 4.17.0 build) passes: the
+About sheet says **FolderSync (Premium)**, Analytics reports itself disabled and the ad permissions are gone.
+The flow never taps **Sync all**, which would copy the user's files. The unpatched app was not rerun, because
+that would erase the app's data.

@@ -1,3 +1,30 @@
+## [1.9.0](https://gitlab.com/slyakot/slyakot-patches/compare/v1.8.0...v1.9.0) (2026-12-27)
+
+### ✨ New Features
+
+* **childgrowthtracker:** add Disable telemetry patch ([a16eb71](https://gitlab.com/slyakot/slyakot-patches/commit/a16eb7192ce68c69f24aeb4133e7267db896836d))
+* **childgrowthtracker:** add Fix unexpected logouts patch ([83576a2](https://gitlab.com/slyakot/slyakot-patches/commit/83576a2dda10a7964aea0a66fa131bb3c1fe5458))
+* **childgrowthtracker:** add Skip review prompt patch ([8a143a5](https://gitlab.com/slyakot/slyakot-patches/commit/8a143a5c896363e3e4c3b0c5355d4f83d50a5187))
+* **childgrowthtracker:** black home screen widgets in True black OLED ([bb89c28](https://gitlab.com/slyakot/slyakot-patches/commit/bb89c28ea7a86058500681c499b6f3b4169dce51))
+* **logicgames,logicgames2,logicgames3,logicgames4,logicgames5,parksseasons,townandcountry:** add Puzzle page navigation patch ([3a4560b](https://gitlab.com/slyakot/slyakot-patches/commit/3a4560be4db62a44e7d52b9f27a8b87ac2e7db1f))
+* **logicgames,logicgames2,logicgames3,logicgames4,logicgames5,parksseasons,townandcountry:** add Skip puzzle loading animation patch ([0bab1b4](https://gitlab.com/slyakot/slyakot-patches/commit/0bab1b4960886135c1106198bd2a3ac2a6fe0af2))
+* **logicgames2,logicgames3,logicgames4,logicgames5,parksseasons,townandcountry:** add search, favorites, resume, next level, backups, compact board and counter settings ([3442558](https://gitlab.com/slyakot/slyakot-patches/commit/3442558552d4f7c102f655cd10f4aad80f4b4b18))
+* **logicgames:** add puzzle search, favorites, navigation and progress backups ([2f6e0cd](https://gitlab.com/slyakot/slyakot-patches/commit/2f6e0cdc8b7849e8349bb0e95dc9e134dba952d3))
+
+### 🐛 Bug Fixes
+
+* **childgrowthtracker:** stop re-signed installs from falling into trial mode ([b7f16fa](https://gitlab.com/slyakot/slyakot-patches/commit/b7f16fa9b9122a535849b6acc24d939e681385c6))
+* **childgrowthtracker:** support MicroG 8.0 for Google sign-in ([adb6cb1](https://gitlab.com/slyakot/slyakot-patches/commit/adb6cb17cc443c8b0e8a0c902b2383ccb2bfdca0))
+* **logicgames,logicgames2,logicgames3,logicgames4,logicgames5,parksseasons,townandcountry:** stop ignoring the first tap after an app update ([fab743b](https://gitlab.com/slyakot/slyakot-patches/commit/fab743be025c0b42cc8ce8ed929ae49b39526c53))
+* **logicgames:** correct home layout and resume, offer Next after solving and add counter settings ([132c410](https://gitlab.com/slyakot/slyakot-patches/commit/132c41020c3981884eb2e7470cd59f70973f4e94))
+* **parksseasons:** record solved daily puzzles ([a434c61](https://gitlab.com/slyakot/slyakot-patches/commit/a434c61f123714b77f94ad77ee47cf77ef04dbeb))
+* **townandcountry:** resume the last puzzle on launch ([3d253ab](https://gitlab.com/slyakot/slyakot-patches/commit/3d253abcb68293035595381fd2e5435dc0f13435))
+* **unolingo:** make the home footer logo readable in Dark theme ([afb32a2](https://gitlab.com/slyakot/slyakot-patches/commit/afb32a252a156557567bd3854cbb0c321c55272f))
+
+### 🚀 Updated App Support
+
+* **childgrowthtracker:** support A.2026.12.15 ([6fdfd53](https://gitlab.com/slyakot/slyakot-patches/commit/6fdfd53d17ce55cdd4f998f57a43666b0d859fc5))
+
 ## [1.9.0-dev.9](https://gitlab.com/slyakot/slyakot-patches/compare/v1.9.0-dev.8...v1.9.0-dev.9) (2026-12-27)
 
 ### ✨ New Features

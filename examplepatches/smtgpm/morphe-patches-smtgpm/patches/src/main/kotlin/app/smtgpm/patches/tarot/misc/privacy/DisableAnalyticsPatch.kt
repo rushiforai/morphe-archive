@@ -12,8 +12,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.smtgpm.patches.coinche.shared.Constants.COMPATIBILITY_COINCHE
 import app.smtgpm.patches.tarot.shared.Constants.COMPATIBILITY_TAROT
-import app.smtgpm.patches.tarot.shared.Constants.PACKAGE_NAME
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import org.w3c.dom.Element
 
@@ -42,8 +42,9 @@ private val disableAnalyticsManifestPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val manifest = document.documentElement
-            if (manifest.getAttribute("package") != PACKAGE_NAME) {
-                throw PatchException("Unexpected package ${manifest.getAttribute("package")}")
+            val packageName = manifest.getAttribute("package")
+            if (packageName != COMPATIBILITY_TAROT.packageName && packageName != COMPATIBILITY_COINCHE.packageName) {
+                throw PatchException("Unexpected package $packageName")
             }
             val application = document.getElementsByTagName("application").item(0) as Element
 
@@ -85,7 +86,7 @@ val disableAnalyticsPatch = bytecodePatch(
         "which the app collects without asking.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_TAROT)
+    compatibleWith(COMPATIBILITY_TAROT, COMPATIBILITY_COINCHE)
 
     dependsOn(disableAnalyticsManifestPatch)
 

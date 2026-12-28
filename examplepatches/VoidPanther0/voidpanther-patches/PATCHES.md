@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **153 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.0** (`main`) · **158 patches** across **14 apps** · back to [README](README.md)
 
 ---
 
@@ -171,6 +171,20 @@
 | **Disable allow backup** | Disables Android app backup so app data is not included in device backups. |
 | **Enable app debugging** | Sets android:debuggable so a debugger can attach to the app. |
 | **Skip splash delay** | Removes the splash screen delay so the app navigates to login immediately. |
+
+---
+
+## Mobile Legends: Bang Bang (com.mobile.legends)
+
+**Supported versions:** `experimental 2.2.38.12583`
+
+| Patch | Details |
+|---|---|
+| **Disable Firebase Analytics collection** | Forces Firebase Analytics collection off when the app turns it on. |
+| **Disable Firebase Analytics event logging** | Drops events sent to Firebase Analytics. |
+| **Disable in-app update prompt** | Stops the in-app update check from reporting an available update. |
+| **In-game patch settings** | Adds an in-game button that opens switches for the client-side patches. |
+| **Unlock highest display refresh rate** | Selects the highest supported display refresh rate instead of capping it to the in-game FPS setting. |
 
 ---
 

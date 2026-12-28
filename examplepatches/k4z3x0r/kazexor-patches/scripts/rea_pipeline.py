@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from repo_paths import ROOT, inventory_path
 JADX_JAR = pathlib.Path(r"C:\tools\jadx-headless-mcp-0.8.0-all.jar")
 ENGINE_DIR = ROOT / "tools" / "rea-engine"
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
@@ -795,7 +795,7 @@ def analyze_app(app_spec: Dict[str, Any], force: bool, max_decompile: int, max_s
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run KazeXor Clean REA Pipeline across baseline APKs")
-    parser.add_argument("--inventory", default="rea/APK_INVENTORY.json")
+    parser.add_argument("--inventory")
     parser.add_argument("--app", default=None, help="Analyze a single app slug (e.g. locket)")
     parser.add_argument("--workers", type=int, default=2, help="Parallel app workers (keep 1-2 for 16GB RAM)")
     parser.add_argument("--force", action="store_true", help="Re-analyze even if SHA-256 checkpoint matches")
@@ -806,7 +806,7 @@ def main() -> int:
     parser.add_argument("--compat-only", action="store_true", help="Re-evaluate patch compatibility against existing SQLite indexes")
     args = parser.parse_args()
 
-    inv = load_json(ROOT / args.inventory)
+    inv = load_json(inventory_path(args.inventory))
     if not inv or not inv.get("apps"):
         print("ERROR: Missing or empty APK_INVENTORY.json. Run scripts/rea_verify_apks.py first.", file=sys.stderr)
         return 2

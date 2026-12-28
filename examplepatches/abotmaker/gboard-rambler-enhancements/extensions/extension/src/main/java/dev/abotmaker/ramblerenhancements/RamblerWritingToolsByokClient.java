@@ -19,6 +19,10 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -74,15 +78,21 @@ public final class RamblerWritingToolsByokClient {
     public static final String PREF_KEY_BYOK_BACKUP = "pref_rambler_ai_write_byok_backup_v1";
     public static final String PREF_KEY_BYOK_BACKUP_MODEL =
             "pref_rambler_ai_write_byok_backup_model_v1";
+    /** Backup services after the first one, in order. The first keeps its two older settings. */
+    public static final String PREF_KEY_BYOK_MORE_BACKUPS =
+            "pref_rambler_ai_write_byok_more_backups_v1";
+    public static final String PREF_KEY_BYOK_EXTRA_KEYS_PREFIX =
+            "pref_rambler_ai_write_byok_extra_keys_v1_";
     public static final String PREF_KEY_BYOK_API_KEY = "pref_rambler_ai_write_byok_api_key_v1";
     public static final String PREF_KEY_BYOK_API_KEY_PREFIX = "pref_rambler_ai_write_byok_key_v1_";
     public static final String PREF_KEY_BYOK_BASE_URL = "pref_rambler_ai_write_byok_base_url_v1";
     public static final String PREF_KEY_BYOK_MODEL = "pref_rambler_ai_write_byok_model_v1";
-    public static final String PREF_KEY_BYOK_FALLBACK = "pref_rambler_ai_write_byok_fallback_v1";
 
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 18000;
     private static final int MAX_OUTPUT_TOKENS = 2048;
+    /** Gboard gives up after 25 seconds, so extra keys and later backups only start before this. */
+    private static final long LATE_ATTEMPT_MS = 12_000L;
 
     private static final String KEYSTORE_PROVIDER = "AndroidKeyStore";
     private static final String KEYSTORE_ALIAS = "rambler_byok_aes_key_v1";
@@ -189,18 +199,18 @@ public final class RamblerWritingToolsByokClient {
         public final String apiKey;
         public final String baseUrl;
         public final String model;
-        public final boolean fallbackToGboard;
-        /** Second service to try when this one is unavailable; null when not set up. */
+        /** Service to try when this one is unavailable, which can have its own; null when none. */
         public final Config backup;
+        /** More keys for this same service, tried in order when the first hits its limit. */
+        final List<String> extraKeys;
 
         public Config(
                 boolean enabled,
                 String provider,
                 String apiKey,
                 String baseUrl,
-                String model,
-                boolean fallbackToGboard) {
-            this(enabled, provider, apiKey, baseUrl, model, fallbackToGboard, null);
+                String model) {
+            this(enabled, provider, apiKey, baseUrl, model, null, Collections.<String>emptyList());
         }
 
         private Config(
@@ -209,19 +219,28 @@ public final class RamblerWritingToolsByokClient {
                 String apiKey,
                 String baseUrl,
                 String model,
-                boolean fallbackToGboard,
-                Config backup) {
+                Config backup,
+                List<String> extraKeys) {
             this.backup = backup;
+            this.extraKeys = extraKeys;
             this.enabled = enabled;
             this.provider = normalizeProvider(provider);
             this.apiKey = apiKey == null ? "" : apiKey.trim();
             this.baseUrl = normalizeBaseUrl(baseUrl, this.provider);
             this.model = normalizeModel(model, this.provider, this.baseUrl);
-            this.fallbackToGboard = fallbackToGboard;
         }
 
         Config withBackup(Config next) {
-            return new Config(enabled, provider, apiKey, baseUrl, model, fallbackToGboard, next);
+            return new Config(enabled, provider, apiKey, baseUrl, model, next, extraKeys);
+        }
+
+        Config withExtraKeys(List<String> keys) {
+            return new Config(enabled, provider, apiKey, baseUrl, model, backup,
+                    cleanExtraKeys(keys, apiKey));
+        }
+
+        private Config withKey(String key) {
+            return new Config(enabled, provider, key, baseUrl, model);
         }
 
         public boolean hasCredentials() {
@@ -259,6 +278,17 @@ public final class RamblerWritingToolsByokClient {
                 return "OpenAI";
             }
             return RamblerText.get(context, R.string.rambler_wt_byok_format_openai);
+        }
+
+        /** Short name for messages. Your own server is named by its address. */
+        public String serviceName() {
+            if (PROVIDER_GEMINI.equals(provider)) {
+                return "Gemini";
+            }
+            URL server = PRESET_ID_CUSTOM.equals(presetId()) ? parseUrl(baseUrl) : null;
+            return server == null || server.getHost().isEmpty()
+                    ? providerLabel()
+                    : server.getHost();
         }
 
         public String maskedKey() {
@@ -316,8 +346,28 @@ public final class RamblerWritingToolsByokClient {
             return new CallResult(true, text, "", httpCode, elapsedMs);
         }
 
-        /** True when the backup service produced this result. */
+        /** True when a backup service produced this result. */
         boolean viaBackup;
+        /** The service that was asked first and failed; null unless a backup took over. */
+        Config insteadOf;
+        /** The service that gave this result or failure; null when none was asked. */
+        Config service;
+
+        private CallResult from(CallResult raw) {
+            viaBackup = raw.viaBackup;
+            insteadOf = raw.insteadOf;
+            service = raw.service;
+            return this;
+        }
+
+        /** Says which service failed and which one got the text. Only after a backup took over. */
+        String backupNotice(Context context) {
+            return RamblerText.format(
+                    context,
+                    R.string.rambler_err_used_backup,
+                    insteadOf.serviceName(),
+                    service.serviceName());
+        }
 
         static CallResult fail(String errorSummary, int httpCode, long elapsedMs) {
             return new CallResult(false, "", errorSummary, httpCode, elapsedMs);
@@ -620,8 +670,7 @@ public final class RamblerWritingToolsByokClient {
         }
         SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
         if (prefs == null) {
-            return new Config(false, DEFAULT_PROVIDER, "", DEFAULT_BASE_URL,
-                    DEFAULT_MODEL, true);
+            return new Config(false, DEFAULT_PROVIDER, "", DEFAULT_BASE_URL, DEFAULT_MODEL);
         }
         try {
             boolean enabled = prefs.getBoolean(PREF_KEY_BYOK_ENABLED, false);
@@ -636,55 +685,251 @@ public final class RamblerWritingToolsByokClient {
                 apiKey = decryptApiKeyFromStorage(
                         prefs.getString(providerKeyPrefName(presetId), ""));
             }
-            boolean fallback = prefs.getBoolean(PREF_KEY_BYOK_FALLBACK, true);
-            Config config = new Config(enabled, provider, apiKey, baseUrl, model, fallback);
-            return config.withBackup(readBackupConfig(prefs, config.presetId()));
+            Config config = new Config(enabled, provider, apiKey, baseUrl, model);
+            return config
+                    .withExtraKeys(readExtraKeys(prefs, presetId))
+                    .withBackup(readBackupConfigs(prefs, config.presetId()));
         } catch (Throwable err) {
             RamblerLog.w(TAG, "Failed to read AI Write BYOK config", err);
-            return new Config(false, DEFAULT_PROVIDER, "", DEFAULT_BASE_URL,
-                    DEFAULT_MODEL, true);
+            return new Config(false, DEFAULT_PROVIDER, "", DEFAULT_BASE_URL, DEFAULT_MODEL);
         }
     }
 
-    private static Config readBackupConfig(SharedPreferences prefs, String mainPresetId) {
-        String id = prefs.getString(PREF_KEY_BYOK_BACKUP, "");
+    /** The usable backup services as a chain, in the order they are tried. */
+    private static Config readBackupConfigs(SharedPreferences prefs, String mainPresetId) {
+        List<Config> services = new ArrayList<Config>();
+        for (BackupChoice choice : readBackups(prefs)) {
+            Config service = choice.presetId.equals(mainPresetId)
+                    ? null
+                    : readPresetConfig(prefs, choice.presetId, choice.model);
+            if (service != null) {
+                services.add(service);
+            }
+        }
+        return chain(services);
+    }
+
+    private static Config chain(List<Config> services) {
+        Config next = null;
+        for (int i = services.size() - 1; i >= 0; i--) {
+            next = services.get(i).withBackup(next);
+        }
+        return next;
+    }
+
+    /** One of the listed services with its saved keys, or null when it has none. */
+    private static Config readPresetConfig(SharedPreferences prefs, String id, String model) {
+        Preset preset = presetById(id);
+        if (preset == null) {
+            return null;
+        }
+        Config config = new Config(
+                true,
+                preset.provider,
+                decryptApiKeyFromStorage(prefs.getString(providerKeyPrefName(id), "")),
+                preset.baseUrl,
+                model == null || model.trim().isEmpty() ? preset.model : model)
+                .withExtraKeys(readExtraKeys(prefs, id));
+        return config.hasCredentials() ? config : null;
+    }
+
+    static Preset presetById(String id) {
         for (Preset preset : PRESETS) {
-            if (preset.id.equals(id) && !id.equals(mainPresetId)) {
-                Config backup = new Config(
-                        true,
-                        preset.provider,
-                        decryptApiKeyFromStorage(prefs.getString(providerKeyPrefName(id), "")),
-                        preset.baseUrl,
-                        prefs.getString(PREF_KEY_BYOK_BACKUP_MODEL, preset.model),
-                        false);
-                return backup.hasCredentials() ? backup : null;
+            if (preset.id.equals(id)) {
+                return preset;
             }
         }
         return null;
     }
 
-    /** The saved backup choice, even if it cannot be used yet. Empty when off. */
-    static String readBackupPresetId(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-        return prefs == null ? "" : prefs.getString(PREF_KEY_BYOK_BACKUP, "");
+    /** The id if it is a listed service, otherwise empty, which means the usual service. */
+    static String normalizeServiceId(String id) {
+        String clean = id == null ? "" : id.trim();
+        return presetById(clean) == null ? "" : clean;
     }
 
-    static String readBackupModel(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-        return prefs == null ? "" : prefs.getString(PREF_KEY_BYOK_BACKUP_MODEL, "");
+    /** Short service name for a prompt's own choice; empty for the usual service. */
+    static String serviceName(String id) {
+        Preset preset = presetById(id);
+        return preset == null
+                ? ""
+                : new Config(true, preset.provider, "", preset.baseUrl, preset.model).serviceName();
     }
 
-    static boolean writeBackup(Context context, String presetId, String model) {
+    /**
+     * The service a prompt asked for, with the usual one and its backups behind it. Gives
+     * {@code usual} back when the prompt has no choice of its own or that service has no key.
+     */
+    static Config forService(Context context, Config usual, String serviceId) {
+        String id = normalizeServiceId(serviceId);
+        if (id.isEmpty() || id.equals(usual.presetId())) {
+            return usual;
+        }
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        if (prefs == null) {
+            return usual;
+        }
+        try {
+            String model = "";
+            for (BackupChoice choice : readBackups(prefs)) {
+                if (choice.presetId.equals(id)) {
+                    model = choice.model;
+                }
+            }
+            Config chosen = readPresetConfig(prefs, id, model);
+            if (chosen == null) {
+                return usual;
+            }
+            List<Config> rest = new ArrayList<Config>();
+            for (Config next = usual; next != null; next = next.backup) {
+                if (!next.presetId().equals(id)) {
+                    rest.add(next);
+                }
+            }
+            return chosen.withBackup(chain(rest));
+        } catch (Throwable err) {
+            RamblerLog.w(TAG, "Failed to read the prompt's own AI service", err);
+            return usual;
+        }
+    }
+
+    /** A saved backup service. An empty model means that service's default. */
+    static final class BackupChoice {
+        final String presetId;
+        final String model;
+
+        BackupChoice(String presetId, String model) {
+            this.presetId = normalizeServiceId(presetId);
+            this.model = model == null ? "" : model.trim();
+        }
+    }
+
+    /** The saved backup services in order, even those that cannot be used yet. */
+    static List<BackupChoice> readBackups(Context context) {
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        return prefs == null ? Collections.<BackupChoice>emptyList() : readBackups(prefs);
+    }
+
+    private static List<BackupChoice> readBackups(SharedPreferences prefs) {
+        String first = prefs.getString(PREF_KEY_BYOK_BACKUP, "");
+        if (first == null || first.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<BackupChoice> all = new ArrayList<BackupChoice>();
+        all.add(new BackupChoice(first, prefs.getString(PREF_KEY_BYOK_BACKUP_MODEL, "")));
+        all.addAll(parseBackups(prefs.getString(PREF_KEY_BYOK_MORE_BACKUPS, "")));
+        return withoutRepeats(all);
+    }
+
+    private static List<BackupChoice> withoutRepeats(List<BackupChoice> choices) {
+        LinkedHashSet<String> seen = new LinkedHashSet<String>();
+        List<BackupChoice> out = new ArrayList<BackupChoice>();
+        for (BackupChoice choice : choices) {
+            if (!choice.presetId.isEmpty() && seen.add(choice.presetId)) {
+                out.add(choice);
+            }
+        }
+        return out;
+    }
+
+    static List<BackupChoice> parseBackups(String raw) {
+        List<BackupChoice> out = new ArrayList<BackupChoice>();
+        if (raw == null || raw.trim().isEmpty()) {
+            return out;
+        }
+        try {
+            JSONArray array = new JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject item = array.optJSONObject(i);
+                if (item != null) {
+                    out.add(new BackupChoice(
+                            item.optString("service", ""), item.optString("model", "")));
+                }
+            }
+        } catch (Throwable err) {
+            RamblerLog.w(TAG, "Failed to read the backup services", err);
+        }
+        return out;
+    }
+
+    /** Every backup after the first, as saved in settings and in backup files. */
+    static JSONArray moreBackupsJson(List<BackupChoice> choices) {
+        JSONArray array = new JSONArray();
+        for (int i = 1; i < choices.size(); i++) {
+            try {
+                array.put(new JSONObject()
+                        .put("service", choices.get(i).presetId)
+                        .put("model", choices.get(i).model));
+            } catch (Throwable ignored) {
+                // Strings always fit into JSON.
+            }
+        }
+        return array;
+    }
+
+    static boolean writeBackups(Context context, List<BackupChoice> choices) {
         SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
         if (prefs == null) {
             return false;
         }
+        List<BackupChoice> clean = withoutRepeats(choices);
         SharedPreferences.Editor editor = prefs.edit()
-                .putString(PREF_KEY_BYOK_BACKUP, presetId == null ? "" : presetId);
-        if (model == null || model.trim().isEmpty()) {
+                .putString(PREF_KEY_BYOK_BACKUP, clean.isEmpty() ? "" : clean.get(0).presetId);
+        if (clean.isEmpty() || clean.get(0).model.isEmpty()) {
             editor.remove(PREF_KEY_BYOK_BACKUP_MODEL);
         } else {
-            editor.putString(PREF_KEY_BYOK_BACKUP_MODEL, model.trim());
+            editor.putString(PREF_KEY_BYOK_BACKUP_MODEL, clean.get(0).model);
+        }
+        if (clean.size() < 2) {
+            editor.remove(PREF_KEY_BYOK_MORE_BACKUPS);
+        } else {
+            editor.putString(PREF_KEY_BYOK_MORE_BACKUPS, moreBackupsJson(clean).toString());
+        }
+        return editor.commit();
+    }
+
+    private static List<String> cleanExtraKeys(List<String> keys, String firstKey) {
+        LinkedHashSet<String> clean = new LinkedHashSet<String>();
+        for (String key : keys) {
+            if (key != null && !key.trim().isEmpty() && !key.trim().equals(firstKey)) {
+                clean.add(key.trim());
+            }
+        }
+        return Collections.unmodifiableList(new ArrayList<String>(clean));
+    }
+
+    static List<String> readExtraKeys(Context context, String presetId) {
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        return prefs == null
+                ? Collections.<String>emptyList()
+                : readExtraKeys(prefs, presetId);
+    }
+
+    /** Only the listed services have these: your own server's address can change under them. */
+    private static List<String> readExtraKeys(SharedPreferences prefs, String presetId) {
+        if (presetById(presetId) == null) {
+            return Collections.emptyList();
+        }
+        String saved = decryptApiKeyFromStorage(
+                prefs.getString(PREF_KEY_BYOK_EXTRA_KEYS_PREFIX + presetId, ""));
+        return cleanExtraKeys(java.util.Arrays.asList(saved.split("\n")), "");
+    }
+
+    static boolean writeExtraKeys(Context context, String presetId, List<String> keys) {
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        if (prefs == null || presetById(presetId) == null) {
+            return false;
+        }
+        StringBuilder joined = new StringBuilder();
+        for (String key : cleanExtraKeys(keys, "")) {
+            joined.append(joined.length() == 0 ? "" : "\n").append(key);
+        }
+        String name = PREF_KEY_BYOK_EXTRA_KEYS_PREFIX + presetId;
+        SharedPreferences.Editor editor = prefs.edit();
+        if (joined.length() == 0) {
+            editor.remove(name);
+        } else {
+            editor.putString(name, encryptApiKeyForStorage(joined.toString()));
         }
         return editor.commit();
     }
@@ -704,14 +949,35 @@ public final class RamblerWritingToolsByokClient {
                     .putString(PREF_KEY_BYOK_PROVIDER, config.provider)
                     .putString(PREF_KEY_BYOK_API_KEY, encryptedKey)
                     .putString(PREF_KEY_BYOK_BASE_URL, config.baseUrl)
-                    .putString(PREF_KEY_BYOK_MODEL, config.model)
-                    .putBoolean(PREF_KEY_BYOK_FALLBACK, config.fallbackToGboard);
+                    .putString(PREF_KEY_BYOK_MODEL, config.model);
             editor.putString(providerKeyPrefName(config.presetId()), encryptedKey);
             return editor.commit();
         } catch (Throwable err) {
             RamblerLog.w(TAG, "Failed to save AI Write BYOK config", err);
             return false;
         }
+    }
+
+    /**
+     * Applies a backup, which never holds keys. A key belongs to one service, so the current one
+     * is only kept when the backup uses that same service; otherwise the key saved for the
+     * restored service is used, if there is one.
+     */
+    static boolean writeRestoredConfig(
+            Context context, String provider, String baseUrl, String model) {
+        Config current = readConfig(context);
+        Config restored = new Config(current.enabled, provider, "", baseUrl, model);
+        String preset = restored.presetId();
+        String key;
+        if (!preset.equals(current.presetId())) {
+            key = PRESET_ID_CUSTOM.equals(preset) ? "" : readProviderApiKey(context, preset);
+        } else if (PRESET_ID_CUSTOM.equals(preset) && !restored.baseUrl.equals(current.baseUrl)) {
+            key = "";
+        } else {
+            key = current.apiKey;
+        }
+        return writeConfig(
+                context, new Config(current.enabled, provider, key, baseUrl, model));
     }
 
     public static boolean writeEnabled(Context context, boolean enabled) {
@@ -721,8 +987,7 @@ public final class RamblerWritingToolsByokClient {
                 current.provider,
                 current.apiKey,
                 current.baseUrl,
-                current.model,
-                current.fallbackToGboard));
+                current.model));
     }
 
     public static boolean isEnabledAndReady(Context context) {
@@ -808,19 +1073,21 @@ public final class RamblerWritingToolsByokClient {
         if (req.userMessage.isEmpty()) {
             return CallResult.fail("Empty prompt", 0, 0L);
         }
+        // Lengths only, never the text: enough to see in a report whether the prompt arrived.
+        RamblerLog.i(TAG, "WT BYOK request: instrLen=" + req.instruction.length()
+                + " draftLen=" + req.currentDraft.length());
         CallResult raw = invokeWithBackup(config, SYSTEM_PROMPT, req.userMessage);
         if (!raw.success) {
             return raw;
         }
         String cleaned = stripOuterCodeFence(stripThinkBlocks(raw.text)).trim();
         if (cleaned.isEmpty()) {
-            return CallResult.fail("Empty response from model", raw.httpCode, raw.elapsedMs);
+            return CallResult.fail("Empty response from model", raw.httpCode, raw.elapsedMs)
+                    .from(raw);
         }
         String wrapped = wrapAsNativeXmlResponse(cleaned, req.isModification);
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
-        CallResult done = CallResult.ok(wrapped, raw.httpCode, elapsedMs);
-        done.viaBackup = raw.viaBackup;
-        return done;
+        return CallResult.ok(wrapped, raw.httpCode, elapsedMs).from(raw);
     }
 
     /**
@@ -844,12 +1111,11 @@ public final class RamblerWritingToolsByokClient {
         }
         String cleaned = stripOuterCodeFence(stripThinkBlocks(raw.text)).trim();
         if (cleaned.isEmpty()) {
-            return CallResult.fail("Empty response from model", raw.httpCode, raw.elapsedMs);
+            return CallResult.fail("Empty response from model", raw.httpCode, raw.elapsedMs)
+                    .from(raw);
         }
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
-        CallResult done = CallResult.ok(cleaned, raw.httpCode, elapsedMs);
-        done.viaBackup = raw.viaBackup;
-        return done;
+        return CallResult.ok(cleaned, raw.httpCode, elapsedMs).from(raw);
     }
 
     /**
@@ -869,13 +1135,15 @@ public final class RamblerWritingToolsByokClient {
     }
 
     /**
-     * Tries the backup service when the main one is rate limited, down, slow or unreachable. A
-     * rejected key or unknown model is reported as is, so a setup mistake does not stay hidden.
+     * Tries the backup services in order when the main one is rate limited, down, slow or
+     * unreachable. A rejected key or unknown model is reported as is, so a setup mistake does not
+     * stay hidden. When nothing works, the first failure is the one reported.
      */
     private static CallResult invokeWithBackup(
             Config config, String systemPrompt, String userMessage) {
-        CallResult first = invokeApi(config, systemPrompt, userMessage);
-        if (first.success || config.backup == null) {
+        long startNs = System.nanoTime();
+        CallResult first = invokeWithKeys(config, systemPrompt, userMessage, startNs);
+        if (first.success) {
             return first;
         }
         RamblerByokError.Kind kind = RamblerByokError.classify(first);
@@ -885,13 +1153,45 @@ public final class RamblerWritingToolsByokClient {
                 && kind != RamblerByokError.Kind.OFFLINE) {
             return first;
         }
-        CallResult second = invokeApi(config.backup, systemPrompt, userMessage);
-        RamblerLog.i(TAG, "backup service: main=" + kind + " backupOk=" + second.success);
-        if (!second.success) {
+        for (Config next = config.backup; next != null; next = next.backup) {
+            if (next != config.backup && isLate(startNs)) {
+                break;
+            }
+            CallResult result = invokeWithKeys(next, systemPrompt, userMessage, startNs);
+            RamblerLog.i(TAG, "backup service: main=" + kind + " backupOk=" + result.success);
+            if (result.success) {
+                result.viaBackup = true;
+                result.insteadOf = config;
+                return result;
+            }
+        }
+        return first;
+    }
+
+    /** Moves on to the service's next key only when a key has hit its limit. */
+    private static CallResult invokeWithKeys(
+            Config config, String systemPrompt, String userMessage, long startNs) {
+        CallResult first = invokeApi(config, systemPrompt, userMessage);
+        first.service = config;
+        if (first.success || RamblerByokError.classify(first) != RamblerByokError.Kind.RATE_LIMIT) {
             return first;
         }
-        second.viaBackup = true;
-        return second;
+        for (String key : config.extraKeys) {
+            if (isLate(startNs)) {
+                break;
+            }
+            CallResult result = invokeApi(config.withKey(key), systemPrompt, userMessage);
+            RamblerLog.i(TAG, "next key: ok=" + result.success);
+            if (result.success) {
+                result.service = config;
+                return result;
+            }
+        }
+        return first;
+    }
+
+    private static boolean isLate(long startNs) {
+        return (System.nanoTime() - startNs) / 1_000_000L > LATE_ATTEMPT_MS;
     }
 
     private static CallResult invokeApi(Config config, String systemPrompt, String userMessage) {

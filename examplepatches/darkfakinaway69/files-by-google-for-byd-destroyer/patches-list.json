@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "patches": [
     {
       "name": "Disable Quick Share",
@@ -159,7 +159,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Lets Files by Google run without Google Play services, using MicroG-RE (app.revanced.android.gms) instead. MicroG-RE must be installed.",
+      "description": "Lets Files by Google run without Google Play services, using Morphe MicroG 8.0 or newer (app.morphe.android.gms) instead. It must be installed; MicroG 7 and older don't work with it.",
       "default": true,
       "category": null,
       "compatiblePackages": [

@@ -130,6 +130,7 @@ val playerButtonsPatch = bytecodePatch(
     )
 
     execute {
+        hookGlassHeatmap()
 
         // region patch for hide autoplay button
 

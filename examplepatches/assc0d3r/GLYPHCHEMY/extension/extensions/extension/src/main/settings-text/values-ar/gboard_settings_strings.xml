@@ -148,4 +148,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">لا يدعم هذا الجهاز الاهتزاز اللمسي للنقر؛ يحتفظ Gboard باهتزازه الأصلي</string>
     <string name="gboard_patches_shift_case_selection_only_summary">تغيير حالة الأحرف عند التحديد فقط حتى يعمل Shift بشكل طبيعي أثناء الكتابة</string>
     <string name="gboard_patches_shift_case_selection_only_title">للنص المحدد فقط</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">اضبط مفتاح API والأوامر لاختصارات الضغط المطوّل في Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">مفتاح API لـ Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">اضغط لضبط مفتاح API لـ Gemini أو تغييره</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">تم الحفظ · اضغط للتغيير</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">الصق مفتاح API لـ Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">أمر الإجراء 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">أمر للنص المحدد أو المحرر. استخدم --- لفصل النص عن التعليمة.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">أمر الإجراء 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">أمر لإنشاء رد من الحافظة أو النص المحرر.</string>
 </resources>

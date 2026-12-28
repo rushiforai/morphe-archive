@@ -20,5 +20,5 @@ fs.writeFileSync(target + '.properties', Object.entries({ ...props, patchedSha25
 const versions = fs.readdirSync(adapters).filter(x=>/^\d+\.\d+\.\d+\.properties$/.test(x)).map(x=>x.slice(0,-11)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 fs.writeFileSync(path.join(adapters, 'index.properties'), 'versions='+versions.join(',')+'\n');
 // Support scope: the three newest versions; older adapters are deleted with their index entries.
-require('node:child_process').execFileSync('python3', ['-I', path.join(repo, 'scripts/compat/prune_versions.py'), 'joplin'], { stdio: 'inherit' });
+require('node:child_process').execFileSync('python3', ['-I', path.join(repo, 'scripts/compat/prune_versions.py'), 'joplin-features'], { stdio: 'inherit' });
 console.log('Registered UI ' + fs.readFileSync(path.join(adapters, 'index.properties'), 'utf8').trim());

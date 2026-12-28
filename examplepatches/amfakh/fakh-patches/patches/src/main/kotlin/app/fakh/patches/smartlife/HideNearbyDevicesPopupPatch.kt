@@ -44,6 +44,15 @@ private object OpenDeviceFingerprint : Fingerprint(
     ),
 )
 
+/** The home permission sheet can also open independently of the device opener. */
+private object NearbyPermissionSheetFingerprint : Fingerprint(
+    name = "showView",
+    returnType = "V",
+    parameters = emptyList(),
+    strings = listOf("newState"),
+    custom = { _, classDef -> classDef.superclass == "Lcom/thingclips/smart/home/BasePopView;" },
+)
+
 private const val DEVICE_CLICK_BLOCK = "Lcom/thingclips/smart/device/list/block/DeviceClickBlock;"
 
 private const val NEARBY_DESCRIPTION = "Removes the \"Access to Nearby Devices\" popup that comes up when you open a device, and opens " +
@@ -80,6 +89,17 @@ val hideNearbyDevicesPopupPatch = patch(
     execute {
         register(HIDE_NEARBY_POPUP)
         OpenDeviceFingerprint.method.skipNearbyCheck()
+        NearbyPermissionSheetFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                const-string v0, "${HIDE_NEARBY_POPUP.id}"
+                invoke-static { v0 }, Lapp/fakh/extension/smartlife/Switches;->on(Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :original
+                return-void
+            """,
+            ExternalLabel("original", NearbyPermissionSheetFingerprint.method.getInstruction(0)),
+        )
     }
 }
 

@@ -91,10 +91,10 @@ final class ColorPicker extends ScrollView {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2.5f);
         p.setStrokeCap(Paint.Cap.ROUND);
-        canvas.drawArc(5,5,19,19,158,292,false,p);
+        canvas.drawArc(5,5,19,19,213,237,false,p);
         p.setStyle(Paint.Style.FILL);
         Path arrow = new Path();
-        arrow.moveTo(2,4); arrow.lineTo(2,11); arrow.lineTo(9,11); arrow.close();
+        arrow.moveTo(3.3f,4.2f); arrow.lineTo(3.3f,11.4f); arrow.lineTo(10.5f,11.4f); arrow.close();
         canvas.drawPath(arrow,p);
         return new android.graphics.drawable.BitmapDrawable(c.getResources(),b);
     }

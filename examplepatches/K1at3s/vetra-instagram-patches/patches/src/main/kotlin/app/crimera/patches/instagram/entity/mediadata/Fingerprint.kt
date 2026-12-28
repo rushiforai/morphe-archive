@@ -90,7 +90,6 @@ internal val mediaVideoGetter get() = MediaIsVideoFingerprint.instructionMatches
 
 internal object FanClubContentPreviewInteractorImplFingerprint : Fingerprint(
     definingClass = "Lcom/instagram/fanclub/preview/impl/FanClubContentPreviewInteractorImpl;",
-    strings = listOf("subscription_exclusive_content_public_preview_select"),
     filters = listOf(
         string("creator_igid"),
         // Media pk id.

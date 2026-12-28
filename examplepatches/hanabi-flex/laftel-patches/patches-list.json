@@ -1,7 +1,79 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
+    {
+      "name": "Auto brightness switch",
+      "description": "가로 전체 화면 플레이어 오른쪽 위에 자동 밝기를 켜고 끄는 스위치를 추가합니다. 끄면 전체 화면으로 보는 동안 화면 밝기가 주변 밝기에 따라 바뀌지 않습니다. 기기의 밝기 설정은 바꾸지 않습니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "laftel.net.laftel",
+          "name": "라프텔",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#816BFF",
+          "signatures": [
+            "8cdf46afefacca09429e6700538fdec1268bd717b4a3fdf37b7b3046eac08990"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.126.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "3.124.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Brightness and volume gestures",
+      "description": "가로 전체 화면 플레이어의 왼쪽과 오른쪽을 위아래로 쓸어 밝기와 볼륨을 조절할 수 있게 합니다. 조절하는 동안 현재 값을 보여 주고 1%마다 짧게 진동합니다. 어느 쪽에 무엇을 둘지, 제스처 영역, 최소 움직임, 감도, 진동, 값 표시를 패치 설정에서 바꿀 수 있습니다. 제스처 영역에서는 아래로 쓸어 전체 화면을 나가는 라프텔의 동작이 동작하지 않습니다. 패치 설정 항목이 덮어쓰이지 않도록 라프텔 앱 내부 업데이트(CodePush)를 끕니다. Play 스토어 업데이트와는 관계없습니다.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "laftel.net.laftel",
+          "name": "라프텔",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#816BFF",
+          "signatures": [
+            "8cdf46afefacca09429e6700538fdec1268bd717b4a3fdf37b7b3046eac08990"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.126.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "3.124.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Clone app",
       "description": "패키지명을 바꿔 원본 라프텔 앱과 함께 설치할 수 있는 클론 앱을 만듭니다. 앱 이름, 아이콘, 패키지명을 정할 수 있습니다. 주의: 클론 앱에서는 Google Play 인앱 결제를 할 수 없습니다. 멤버십 구매·변경·해지는 원본 라프텔 앱에서 하세요. Google·카카오·Facebook 계정으로 로그인하지 못할 수 있습니다. 푸시 알림이 오지 않을 수 있습니다. 클론 앱을 처음 실행하면 이 내용을 알려 줍니다. 로그인, 설정, 다운로드한 에피소드는 원본 앱과 따로 저장됩니다.",

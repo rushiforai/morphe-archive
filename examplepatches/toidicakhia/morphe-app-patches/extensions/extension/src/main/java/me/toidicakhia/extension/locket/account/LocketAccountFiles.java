@@ -21,7 +21,9 @@ package me.toidicakhia.extension.locket.account;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.StandardCopyOption;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -111,10 +113,40 @@ final class LocketAccountFiles {
             Files.createDirectories(into.toPath());
             for (File entry : entries) {
                 if (!isShared(name, entry.getName())) {
-                    Files.move(entry.toPath(), new File(into, entry.getName()).toPath(),
-                            StandardCopyOption.ATOMIC_MOVE);
+                    moveEntry(entry, new File(into, entry.getName()));
                 }
             }
+        }
+    }
+
+    private static void moveEntry(File source, File destination) throws IOException {
+        boolean sourceIsDir = source.isDirectory() && !Files.isSymbolicLink(source.toPath());
+        boolean destIsDir = destination.isDirectory() && !Files.isSymbolicLink(destination.toPath());
+        if (sourceIsDir && destIsDir) {
+            File[] children = source.listFiles();
+            if (children == null) {
+                throw new IOException("Could not list directory: " + source);
+            }
+            for (File child : children) {
+                moveEntry(child, new File(destination, child.getName()));
+            }
+            Files.deleteIfExists(source.toPath());
+            return;
+        }
+        if (sourceIsDir && Files.exists(destination.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            Files.deleteIfExists(destination.toPath());
+        } else if (!sourceIsDir && destIsDir) {
+            deleteTree(destination);
+        }
+        moveAtomicOrReplace(source, destination);
+    }
+
+    private static void moveAtomicOrReplace(File source, File destination) throws IOException {
+        try {
+            Files.move(source.toPath(), destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException unsupported) {
+            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

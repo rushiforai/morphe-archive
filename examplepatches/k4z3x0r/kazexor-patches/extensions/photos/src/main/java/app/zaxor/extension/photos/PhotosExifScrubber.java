@@ -10,8 +10,11 @@ package app.zaxor.extension.photos;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @SuppressWarnings("unused")
 public final class PhotosExifScrubber {
@@ -153,6 +156,144 @@ public final class PhotosExifScrubber {
     }
 
     private PhotosExifScrubber() {
+    }
+
+    public static final class HeicResult {
+        public final byte[] cleanedBytes;
+        public final int strippedItems;
+
+        HeicResult(byte[] cleanedBytes, int strippedItems) {
+            this.cleanedBytes = cleanedBytes;
+            this.strippedItems = strippedItems;
+        }
+    }
+
+    /**
+     * Zeroes Exif/XMP items and motion-photo/uuid boxes of a still HEIC in place, so no offset moves.
+     * Returns null when the layout cannot be cleaned completely.
+     */
+    public static HeicResult scrubHeic(byte[] data) {
+        if (data == null || data.length < 16 || data.length > MAX_JPEG_BYTES || !"ftyp".equals(fourCc(data, 4))) {
+            return null;
+        }
+        try {
+            String brands = new String(data, 8, Math.min(data.length, (int) be(data, 0, 4)) - 8,
+                    StandardCharsets.ISO_8859_1);
+            if (!brands.contains("heic") && !brands.contains("heix") && !brands.contains("mif1")) return null;
+            byte[] out = data.clone();
+            int stripped = 0;
+            int[] meta = null;
+            for (int[] box : boxes(data, 0, data.length)) {
+                String type = fourCc(data, box[0] + 4);
+                if ("meta".equals(type)) {
+                    if (meta != null) return null;
+                    meta = box;
+                } else if ("mpvd".equals(type) || "uuid".equals(type)) {
+                    Arrays.fill(out, box[1], box[2], (byte) 0);
+                    stripped++;
+                } else if (!"ftyp".equals(type) && !"mdat".equals(type) && !"free".equals(type)
+                        && !"skip".equals(type)) {
+                    return null;
+                }
+            }
+            if (meta == null) return null;
+            int[] iinf = null;
+            int[] iloc = null;
+            int[] idat = null;
+            for (int[] box : boxes(data, meta[1] + 4, meta[2])) {
+                String type = fourCc(data, box[0] + 4);
+                if ("iinf".equals(type)) iinf = box;
+                else if ("iloc".equals(type)) iloc = box;
+                else if ("idat".equals(type)) idat = box;
+            }
+            if (iinf == null || iloc == null) return null;
+
+            Set<Long> targets = new HashSet<>();
+            int first = iinf[1] + 4 + (data[iinf[1]] == 0 ? 2 : 4);
+            for (int[] infe : boxes(data, first, iinf[2])) {
+                int version = data[infe[1]];
+                if (version != 2 && version != 3) return null;
+                int idSize = version == 2 ? 2 : 4;
+                long id = be(data, infe[1] + 4, idSize);
+                String type = fourCc(data, infe[1] + 4 + idSize + 2);
+                if ("Exif".equals(type) || "mime".equals(type) || "uri ".equals(type)) targets.add(id);
+            }
+
+            int p = iloc[1];
+            int version = data[p];
+            if (version < 0 || version > 2) return null;
+            int offsetSize = (data[p + 4] >> 4) & 0xF;
+            int lengthSize = data[p + 4] & 0xF;
+            int baseSize = (data[p + 5] >> 4) & 0xF;
+            int indexSize = version == 0 ? 0 : data[p + 5] & 0xF;
+            p += 6;
+            int idSize = version < 2 ? 2 : 4;
+            long count = be(data, p, idSize);
+            p += idSize;
+            Set<Long> located = new HashSet<>();
+            for (long i = 0; i < count; i++) {
+                long id = be(data, p, idSize);
+                p += idSize;
+                int method = 0;
+                if (version > 0) {
+                    method = (int) be(data, p, 2) & 0xF;
+                    p += 2;
+                }
+                long dataRef = be(data, p, 2);
+                long base = be(data, p + 2, baseSize);
+                p += 2 + baseSize;
+                int extents = (int) be(data, p, 2);
+                p += 2;
+                for (int e = 0; e < extents; e++) {
+                    p += indexSize;
+                    long offset = base + be(data, p, offsetSize);
+                    long length = be(data, p + offsetSize, lengthSize);
+                    p += offsetSize + lengthSize;
+                    if (!targets.contains(id)) continue;
+                    if (dataRef != 0 || method > 1 || length <= 0 || (method == 1 && idat == null)) return null;
+                    long start = method == 1 ? idat[1] + offset : offset;
+                    long limit = method == 1 ? idat[2] : data.length;
+                    if (start < 0 || length > limit || start > limit - length) return null;
+                    Arrays.fill(out, (int) start, (int) (start + length), (byte) 0);
+                    located.add(id);
+                }
+                if (p > iloc[2]) return null;
+            }
+            if (!located.containsAll(targets)) return null;
+            return new HeicResult(out, stripped + targets.size());
+        } catch (RuntimeException malformed) {
+            return null;
+        }
+    }
+
+    /** Child boxes in [from, to) as {boxStart, payloadStart, boxEnd}; throws unless they cover the range exactly. */
+    private static List<int[]> boxes(byte[] d, int from, int to) {
+        List<int[]> found = new ArrayList<>();
+        int pos = from;
+        while (pos < to) {
+            long size = be(d, pos, 4);
+            int header = 8;
+            if (size == 1) {
+                size = be(d, pos + 8, 8);
+                header = 16;
+            } else if (size == 0) {
+                size = to - pos;
+            }
+            if (size < header || size > to - pos) throw new IllegalArgumentException("bad box size");
+            found.add(new int[]{pos, pos + header, (int) (pos + size)});
+            pos += (int) size;
+        }
+        return found;
+    }
+
+    private static long be(byte[] d, int at, int width) {
+        long v = 0;
+        for (int i = 0; i < width; i++) v = (v << 8) | (d[at + i] & 0xFF);
+        return v;
+    }
+
+    private static String fourCc(byte[] d, int at) {
+        return new String(d, at, 4, StandardCharsets.ISO_8859_1);
     }
 
     /**
@@ -640,5 +781,59 @@ public final class PhotosExifScrubber {
         long num = readU32(data, p, little) & 0xFFFFFFFFL;
         long den = readU32(data, p + 4, little) & 0xFFFFFFFFL;
         return new long[]{num, den};
+    }
+    static boolean supportedStill(String mime) {
+        return "image/jpeg".equals(mime) || "image/png".equals(mime) || "image/webp".equals(mime)
+                || "image/gif".equals(mime) || "image/heic".equals(mime) || "image/heif".equals(mime)
+                || "image/avif".equals(mime);
+    }
+
+    // Parse every scan, including progressive JPEG inter-scan markers. Only coding segments survive.
+    static void streamPrivateJpeg(java.io.InputStream source, java.io.OutputStream out) throws java.io.IOException {
+        java.io.DataInputStream in = new java.io.DataInputStream(source);
+        if (in.readUnsignedShort() != 0xffd8) throw new java.io.IOException("Invalid JPEG");
+        out.write(255); out.write(216);
+        boolean scan = false, seenScan = false, frame = false, oriented = false;
+        byte[] segment = new byte[65535];
+        while (true) {
+            int next = in.readUnsignedByte();
+            if (next != 255) {
+                if (!scan) throw new java.io.IOException("Expected marker");
+                out.write(next);
+                continue;
+            }
+            int marker;
+            do { marker = in.readUnsignedByte(); } while (marker == 255);
+            if (scan && (marker == 0 || (marker >= 208 && marker <= 215))) {
+                out.write(255); out.write(marker);
+                continue;
+            }
+            if (marker == 217 && seenScan) { out.write(255); out.write(217); return; }
+            scan = false;
+            int length = in.readUnsignedShort() - 2;
+            if (length < 0) throw new java.io.IOException("Invalid segment");
+            in.readFully(segment, 0, length);
+            if ((marker >= 224 && marker <= 239) || marker == 254) {
+                if (!oriented && !seenScan && marker == 225 && startsWithAscii(segment, 0, length, "Exif\u0000\u0000")) {
+                    int value = inspectTiffIfd0(segment, 6, length - 6)[1];
+                    if (value >= 2 && value <= 8) {
+                        ByteArrayOutputStream minimal = new ByteArrayOutputStream(36);
+                        writeMinimalOrientationExif(minimal, value);
+                        minimal.writeTo(out);
+                        oriented = true;
+                    }
+                }
+                continue;
+            }
+            if (marker == 192 || marker == 193 || marker == 194) {
+                if (length < 9 || length != 6 + 3 * (segment[5] & 255)) throw new java.io.IOException("Invalid frame");
+                frame = true;
+            } else if (marker == 218) {
+                if (!frame || length < 6 || length != 4 + 2 * (segment[0] & 255)) throw new java.io.IOException("Invalid scan");
+                scan = seenScan = true;
+            } else if (marker != 196 && marker != 219 && marker != 221) throw new java.io.IOException("Unsupported marker");
+            out.write(255); out.write(marker); out.write((length + 2) >>> 8); out.write(length + 2);
+            out.write(segment, 0, length);
+        }
     }
 }

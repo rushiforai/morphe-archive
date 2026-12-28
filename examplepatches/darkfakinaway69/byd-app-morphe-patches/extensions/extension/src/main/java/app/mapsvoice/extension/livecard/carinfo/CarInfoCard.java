@@ -156,6 +156,15 @@ public final class CarInfoCard {
     }
 
     private String size = "full";
+    private boolean wide, pair;
+
+    /** Portrait: [wide], one card across the screen's bottom; [pair], half of that, beside the music card. */
+    public void setShape(boolean wide, boolean pair) {
+        if (this.wide == wide && this.pair == pair) return;
+        this.wide = wide;
+        this.pair = pair;
+        show();
+    }
 
     /** The font of Maps' own text, which the music card uses too. */
     public void setFont(Typeface regular, Typeface medium) {
@@ -273,6 +282,8 @@ public final class CarInfoCard {
             all.putBoolean("dark", dark());
             all.putString("size", size);
             all.putBoolean("can_split", canSplit);
+            all.putBoolean("wide", wide);
+            all.putBoolean("pair", pair);
             android.graphics.Bitmap icon = appIcon();
             if (icon != null) all.putParcelable("app_icon", icon);
             Bundle info = values.getBundle("info");

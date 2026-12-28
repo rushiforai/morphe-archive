@@ -35,7 +35,7 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testFeatureCountAndUniqueIds() {
-        assertEquals(56, PhotosPatchFeature.values().length);
+        assertEquals(60, PhotosPatchFeature.values().length);
         Set<String> ids = new HashSet<>();
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             assertTrue("Duplicate id: " + f.id, ids.add(f.id));
@@ -399,6 +399,10 @@ public class PhotosExtensionLogicTest {
     public void testCleanShareTokenValidationAndCameraMetadataParser() throws Exception {
         assertTrue(PhotosCleanShareProvider.isValidFileToken("0123456789abcdef0123456789abcdef.jpg"));
         assertTrue(PhotosCleanShareProvider.isValidFileToken("0123456789abcdef.jpg"));
+        assertTrue(PhotosCleanShareProvider.isValidFileToken("0123456789abcdef.mp4"));
+        assertEquals("image/jpeg", PhotosCleanShareProvider.shareType(0, 2));
+        assertEquals("video/mp4", PhotosCleanShareProvider.shareType(2, 2));
+        assertEquals("*/*", PhotosCleanShareProvider.shareType(1, 2));
         assertFalse(PhotosCleanShareProvider.isValidFileToken("../secret.jpg"));
         assertFalse(PhotosCleanShareProvider.isValidFileToken("short.jpg"));
         assertFalse(PhotosCleanShareProvider.isValidFileToken("0123456789abcdef.png"));
@@ -470,6 +474,12 @@ public class PhotosExtensionLogicTest {
     }
 
     @Test
+    public void trashRequestSaysHowManyItemsDidNotFit() {
+        assertEquals(0, PhotosStorageHygieneEngine.leftOutOfTrashBatch(80));
+        assertEquals(120, PhotosStorageHygieneEngine.leftOutOfTrashBatch(200));
+    }
+
+    @Test
     public void testStorageHygieneThreeZoneHashAndClustering() {
         PhotosStorageHygieneEngine.resetForTesting();
         byte[] a = new byte[24_000];
@@ -525,8 +535,8 @@ public class PhotosExtensionLogicTest {
                 + "AND (media.owner_package_name IN('com.android.systemui') OR media.has_local = 1) "
                 + "AND local_media.in_camera_folder = 1";
         String out = PhotosHooks.rewriteTimelineSql(sql);
-        assertTrue("Blocklist SQL must emit NOT IN gate for discovered bucket",
-                out.contains("media.dedup_key NOT IN (SELECT dedup_key FROM local_media WHERE bucket_id IN (-888999)"));
+        assertTrue("Blocklist SQL must emit the folder gate for discovered bucket",
+                out.contains("NOT EXISTS (SELECT 1 FROM local_media lm WHERE lm.dedup_key = media.dedup_key AND lm.bucket_id IN (-888999)"));
         assertTrue("Blocklist SQL must neutralize positive owner_package_name bypass",
                 out.contains("0=1 AND media.owner_package_name IN("));
     }
@@ -589,7 +599,7 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testAll38FeaturesProvideDistinctWhenOnAndWhenOffExplanations() {
-        assertEquals(56, PhotosPatchFeature.values().length);
+        assertEquals(60, PhotosPatchFeature.values().length);
         for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
             assertNotNull("Missing descEn for " + f.id, f.descEn);
             assertNotNull("Missing descVi for " + f.id, f.descVi);
@@ -658,7 +668,7 @@ public class PhotosExtensionLogicTest {
         System.arraycopy(b, 0, buf, off, b.length);
     }
 
-    private static final class InMemoryPrefs implements SharedPreferences {
+    static final class InMemoryPrefs implements SharedPreferences {
         private final Map<String, Object> data = new HashMap<>();
 
         @Override public Map<String, ?> getAll() { return new HashMap<>(data); }

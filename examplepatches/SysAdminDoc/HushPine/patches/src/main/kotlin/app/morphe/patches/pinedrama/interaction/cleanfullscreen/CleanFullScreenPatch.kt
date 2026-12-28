@@ -66,7 +66,7 @@ internal object LandscapeCountdownFingerprint : Fingerprint(
 /**
  * What the viewer runs as an episode starts: it asks one static question, and on yes shows the
  * title and the uploader for three seconds before going clean. It is the only method of the class
- * that reads [TITLE_CLEAN]; its own name is R8's (`kF` on 48.3.3).
+ * that reads [TITLE_CLEAN]; its own name is R8's (`kF` on 48.3.4).
  */
 internal object LandscapeEpisodeStartFingerprint : Fingerprint(
     definingClass = LANDSCAPE_CLEAN_MODE,

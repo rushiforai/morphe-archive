@@ -19,6 +19,7 @@ internal val GOOGLE_NEWS = Compatibility(
     ),
     // Versions the patches were applied to without errors.
     targets = listOf(
+        AppTarget(version = "5.172.0.1046319940", minSdk = 24),
         AppTarget(version = "5.172.0.1036439826", minSdk = 24),
         AppTarget(version = "5.171.0.1009119516", minSdk = 24),
         AppTarget(version = "5.170.0.999208975", minSdk = 24),

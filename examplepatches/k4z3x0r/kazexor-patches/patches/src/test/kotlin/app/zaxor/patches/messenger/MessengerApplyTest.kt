@@ -28,6 +28,7 @@ class MessengerApplyTest {
                     messengerAllowScreenshotsPatch, messengerBlockCaptureDetectionPatch,
                     messengerBlockUpdatePromptsPatch, messengerFullQualityPhotosPatch,
                     messengerSaveVoicePatch, messengerExternalLinksPatch,
+                    messengerShowUnsentPatch, messengerChatLockPatch,
                     messengerHideInstantsPatch, messengerHideGamesPatch, messengerHideStoryCardsPatch,
                     messengerHideFriendCardsPatch, messengerHideQrCodePatch, messengerHideNewMessagePatch,
                     messengerHideStatusBarPatch, messengerRefreshRatePatch,

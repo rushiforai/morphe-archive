@@ -29,7 +29,7 @@ The full list with descriptions is in [`patches-list.json`](patches-list.json).
 
 ### DuskDream
 
-Runs Google Daydream on any arm64 phone without root. Patch all three Daydream apps and YouTube with the same bundle: they must share a signature. Google sign-in goes through [MicroG RE](https://github.com/MorpheApp/MicroG-RE). Re-signed apps cannot be installed over Google-signed ones, so uninstall the originals first (this deletes their data).
+Runs Google Daydream on any arm64 phone without root. Patch all three Daydream apps and YouTube with the same bundle: they must share a signature. Google sign-in goes through [MicroG RE](https://github.com/MorpheApp/MicroG-RE) 8.0.0 or newer. Re-signed apps cannot be installed over Google-signed ones, so uninstall the originals first (this deletes their data).
 
 ### Fruit Ninja Classic
 

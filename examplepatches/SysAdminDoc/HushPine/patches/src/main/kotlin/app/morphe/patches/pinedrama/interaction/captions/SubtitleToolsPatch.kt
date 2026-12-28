@@ -47,7 +47,7 @@ internal object ClearTransitionFingerprint : Fingerprint(
 )
 
 /**
- * Placing a drama's own caption (X.0FjH.LIZJ on 48.3.3), known by the line it logs. Those captions
+ * Placing a drama's own caption (X.0FjE.LIZJ on 48.3.4), known by the line it logs. Those captions
  * have a text view class of their own, in the feed and in the episode player, and never go through
  * the renderer above.
  */

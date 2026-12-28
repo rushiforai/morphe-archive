@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launch background without the centred logo. With the in-app icon switcher the launcher icon can
+  change, but this drawable is fixed at patch time, so a logo here would show the old icon for a
+  moment on every cold start.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android" android:opacity="opaque">
+    <item android:drawable="?android:attr/colorBackground" />
+</layer-list>

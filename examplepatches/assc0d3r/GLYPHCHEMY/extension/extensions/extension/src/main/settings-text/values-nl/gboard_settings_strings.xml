@@ -146,4 +146,15 @@
     <string name="gboard_patches_keypress_haptics_unsupported">Dit apparaat ondersteunt geen klik-haptiek; Gboard behoudt de standaardtrilling</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Wissel hoofdletters alleen bij geselecteerde tekst zodat Shift normaal werkt tijdens het typen</string>
     <string name="gboard_patches_shift_case_selection_only_title">Alleen voor geselecteerde tekst</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Stel de API-sleutel en prompts in voor de Gemini-langdruk-sneltoetsen</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Gemini-API-sleutel</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Tik om de Gemini-API-sleutel in te stellen of te wijzigen</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Opgeslagen · tik om te wijzigen</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Plak je Gemini-API-sleutel</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Prompt voor actie 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Prompt voor geselecteerde of bewerkte tekst. Gebruik --- om tekst en instructie te scheiden.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Prompt voor actie 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Prompt voor een antwoord uit het klembord of bewerkte tekst.</string>
 </resources>

@@ -19,7 +19,7 @@ bash scripts/build.sh --clean  # rebuild the patch bundle from scratch
 ```
 
 The script defaults `JAVA_HOME` to Android Studio's bundled JBR and `ANDROID_HOME` to `~/Library/Android/sdk`.
-It downloads the Morphe CLI 1.16.0 into `build/tools/` and verifies its SHA-256 before it patches anything.
+It downloads the Morphe CLI 2.8.0 into `build/tools/` and verifies its SHA-256 before it patches anything.
 
 The output is an installable split set:
 

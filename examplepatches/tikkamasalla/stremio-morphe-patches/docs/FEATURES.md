@@ -15,7 +15,7 @@ Configure these options in Mod settings:
 * Recaps: On/off.
 * `Skip credits`: `Auto`, `Button`, or `Off` (default `Auto` on Stremio, `Button` on Vimu).
 * `Skip previews`: On/off (default on on Stremio, off on Vimu).
-* `Show skip marks`: On/off (default on). Draws coloured segment markers on the progress bar.
+* `Show skip marks`: On/off (default on). Draws coloured segment markers on the progress bar across all supported Stremio versions (`1.6.12`, `1.10.4`–`1.14.1`, `2.4.0`, `2.5.0`) and Vimu `12.00`: **yellow** (`#F2C849`) for intros, **coral-red** (`#EB5E6B`) for recaps, **blue** (`#57A7E7`) for credits, and **green** (`#63A665`) for previews.
 
 ### Timestamp sources and lookup rules
 
@@ -56,10 +56,10 @@ The patch drops incomplete or conflicting timestamps to avoid cutting into the s
 
 ### Local audio detection and fallbacks
 
-* **Fingerprint Lookahead (`Fingerprint Lookahead`, off by default):** Cross-episode audio fingerprinting. When `Prepare next episode` locates the next episode's file, an isolated background process fingerprints the audio at the start and end of that file and matches it against other episodes of the show. Because the analyzer runs in its own process, a crash inside it never interrupts playback. At least 2 other episodes must match to report a segment. Results rank below all other sources, follow your `Auto` or `Manual` setting, and apply strictly to the exact file analyzed. If analysis finishes while you are already watching inside the detected segment, the player shows a Skip button and never jumps automatically. Quotas cap usage at 1 attempt per episode per day, 24 episodes per show per day, and 100 GB of data read per day.
-* **Borrowed chapters with audio-proof alignment (`Borrow chapters from other releases`, off by default):** Works independently of `Fingerprint Lookahead`. Copies intro and credits chapter marks from another release of the same episode after an audio alignment check proves both files match. If alignment fails, nothing is copied. In an offline test of 40 file pairs, 44 of 45 copied segments landed within 1 s (median error 0.001 s, zero story cuts), and all 62 deliberately mismatched pairs were rejected.
+* **Fingerprint Lookahead (`Fingerprint Lookahead`, on by default):** Cross-episode audio fingerprinting. When `Prepare next episode` locates the next episode's file, an isolated background process fingerprints the audio at the start and end of that file and matches it against other episodes of the show. Because the analyzer runs in its own process, a crash inside it never interrupts playback. At least 2 other episodes must match to report a segment. Results rank below all other sources, follow your `Auto` or `Manual` setting, and apply strictly to the exact file analyzed. If analysis finishes while you are already watching inside the detected segment, the player shows a Skip button and never jumps automatically. Quotas cap usage at 1 attempt per episode per day, 24 episodes per show per day, and 100 GB of data read per day.
+* **Borrowed chapters with audio-proof alignment (`Borrow chapters from other releases`, on by default):** Works independently of `Fingerprint Lookahead`. Copies intro and credits chapter marks from another release of the same episode after an audio alignment check proves both files match. If alignment fails, nothing is copied. In an offline test of 40 file pairs, 44 of 45 copied segments landed within 1 s (median error 0.001 s, zero story cuts), and all 62 deliberately mismatched pairs were rejected.
 * **Theme-song fingerprints:** Runs when `Fingerprint Lookahead` is on. Fetches the show's fingerprint file from this repository's `fingerprints` branch (more than 4,000 shows, 4 to 25 KB each), listens to the first 6 minutes of the episode, and skips the opening in one jump once the song is found. The skip starts 2 seconds into the song as a safety margin. Fills only an intro that is missing.
-* **Credits from on-screen text (`Read credits text`):** Looks for credit lines on screen in the last minutes of an episode and marks where the end credits start. Needs the text models installed. They are not bundled with the patches yet.
+* **Credits from on-screen text (`Read credits text`, on by default):** Looks for credit lines on screen in the last minutes of an episode and marks where the end credits start. Needs the text models installed; until they are installed, the option idles quietly.
 * **Anime theme-song matching:** Runs when `Fingerprint Lookahead` is on and an anime with a Kitsu id still lacks an intro or credits. Matches the show's official opening and ending songs from AnimeThemes.moe against the episode audio. It requires only a single episode, so it can work where comparing episodes cannot. It fills only missing segment types, and does nothing if it cannot confirm the exact show. Tested standalone on a PC across 123 episodes, it found 82 of 114 intros and 80 of 105 credits with no real wrong skips, and took Blood+ from 0 of 5 intros found to 5 of 5. The app matcher agreed with the PC build on all 99 compared episodes.
 
 ## Streams
@@ -104,7 +104,10 @@ If you have no default player set and Vimu is not installed, Android displays th
 
 ## Settings and playback extras
 
-`Mod settings` groups every patch option into one screen and adds these playback tools:
+`Mod settings` groups every patch option into one screen (on TV `1.10.4` and newer, open it from the top of Stremio Settings or by holding `Back` anywhere outside the player; on phone `2.x`, use the launcher shortcut or App info -> Settings) and adds these playback and privacy tools:
+* **Player clock (`Player clock` patch, Stremio 1.6.12):** Displays the current wall-clock time (respecting the device's 12-hour or 24-hour format) and estimated finish time (`Ends at HH:MM`, adjusted for playback speed) in the top-right corner of the player, matching the built-in clock introduced in Stremio TV `1.10.4+`. Configure `Show clock in player` under Stremio Settings > Playback (`With controls` by default, `Always`, or `Off`). Cleanly no-ops on Stremio `1.10.4` and newer so there is never a duplicate overlay.
+* **Block tracking (`Block tracking` patch):** Sets manifest `<meta-data>` flags that disable Google Analytics for Firebase (`firebase_analytics_collection_deactivated`, ad storage/personalization defaults) and Facebook SDK automatic event logging and auto-init.
+* **Remove unneeded permissions (`Remove unneeded permissions` patch):** Removes ad-only manifest permissions (`AD_ID`, Android `ACCESS_ADSERVICES_*`, and `BIND_GET_INSTALL_REFERRER_SERVICE`).
 * **Smoother playback (Stremio player):** Adds frame-rate matching under `Match frame rate` (`Seamless only`, `Always`, or `Off`).
 * **Larger playback buffer (Stremio player):** On by default. Buffers 50-120 s ahead (up to 256 MB) to reduce stalls on high-bitrate streams.
 * **Playback diary:** On by default. Writes a compact local log that you can fetch with `adb pull`. Never records stream URLs or account details.
@@ -113,14 +116,18 @@ If you have no default player set and Vimu is not installed, Android displays th
 ## Stremio version differences
 
 **Stremio 1.6.12** is the reference build:
-* Patch options appear as rows inside Stremio Settings (`Interface` for `Hide spoilers`, `Playback` for the rest).
-* Skips use an exact seek.
-* Supports progress bar skip marks and cold-start external player recovery.
+* Patch options appear as rows directly inside Stremio Settings (`Interface` for `Hide spoilers`, `Playback` for the rest).
+* Skips use an exact seek and the progress bar shows coloured skip marks.
+* Receives the `Player clock` overlay patch (matching the built-in clock on newer Stremio TV versions) and cold-start external player recovery.
 
-**Stremio 1.10.4, 1.12.0, 2.4.0, and 2.5.0** use a newer player architecture, so the patches hook the app's core layer and playback engines directly. Versions `1.12.0` and `2.5.0` were added in 1.7 (`2.4.0` patches cleanly like `2.5.0`, though most testing was done on `2.5.0`). `Intro Skip`, `Auto-pick`, `Hide spoilers`, `Remember tracks per show`, `Avoid SDH subtitles`, `External player progress`, and `Binge` work on these versions with four differences:
-* **Exact seeking:** Skips land on the exact time with the ExoPlayer and mpv engines, like on `1.6.12`. Your own seeks keep Stremio's keyframe steps.
+**Stremio 1.10.4, 1.12.0, 1.13.1, 1.14.0, 1.14.1, 2.4.0, and 2.5.0** use Stremio's Compose player architecture, so the patches hook the app's core layer, Compose seek bar, and playback engines directly. `Intro Skip`, `Auto-pick`, `Hide spoilers`, `Remember tracks per show`, `Avoid SDH subtitles`, `External player progress`, `Binge`, `Mod settings`, `Block tracking`, and `Remove unneeded permissions` work on these versions with these version-specific notes:
+* **Progress bar skip marks:** Coloured skip marks (yellow intro, coral-red recap, blue credits, green preview) are drawn directly on Stremio's Compose seek bar across TV `1.10.4`–`1.14.1` and phone `2.4.0`–`2.5.0`.
+* **Exact seeking:** Skips land on the exact time with the ExoPlayer and mpv engines, just like on `1.6.12`. Your own seeks keep Stremio's keyframe steps.
+* **Mod settings access:** On TV `1.10.4`–`1.14.1`, open `Mod settings` from the top row of Stremio Settings or by holding `Back` anywhere outside the player. On phone `2.4.0`–`2.5.0`, long-press the Stremio app icon or use App info -> Settings.
+* **Player clock:** Newer Stremio TV versions (`1.10.4`+) already include Stremio's built-in player clock, so the `Player clock` patch cleanly no-ops on those versions.
 * **Remember tracks:** Saves the language only, does not remember "Subtitles off", and requires Stremio's built-in "auto select" option to be enabled.
 * **Avoid SDH:** Strips hearing-impaired cues from subtitle text on the ExoPlayer engine, and enables mpv's built-in SDH filter on the mpv engine.
+* **Skip broken styled subtitle lines:** Applies on builds with un-obfuscated Media3 `SsaParser` (`1.6.12`, `1.10.4`, and `2.4.0`).
 * **Next episode launch:** Starts the next episode immediately if it was prepared during playback; otherwise, opens the next episode's stream screen where `Auto-pick` starts it.
 
 ## Vimu patches

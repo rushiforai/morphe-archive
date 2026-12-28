@@ -12,16 +12,25 @@ import org.json.JSONObject;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 
-/** A committed JSON snapshot is the authority for both Java and React Native. */
+/** A committed JSON snapshot is the authority for native text and WebView pages. */
 final class JoplinFontStore {
     private static final int MAX_BYTES = 32 * 1024 * 1024;
     private static volatile JSONObject state;
     private static volatile File fontDirectory;
+    private static volatile String dataRoot;
     static File webFont(String path) {
         File dir = fontDirectory;
         if (dir == null || !path.matches("/font-[0-9]+\\.ttf")) return null;
         File file = new File(dir, path.substring(1));
         return file.isFile() ? file : null;
+    }
+    /** True for files inside the app's private storage. */
+    static boolean isAppFile(File file) throws IOException {
+        String root = dataRoot;
+        return root != null && file.getCanonicalPath().startsWith(root);
+    }
+    static byte[] readFully(File file) throws IOException {
+        try (FileInputStream in = new FileInputStream(file)) { return readBounded(in, file.length()); }
     }
     private JoplinFontStore() {}
     private static File directory(Context c) { return new File(c.getFilesDir(), "joplin-custom-font"); }
@@ -32,6 +41,7 @@ final class JoplinFontStore {
     static synchronized void prepare(Context c) throws Exception {
         File dir = directory(c);
         fontDirectory = dir;
+        dataRoot = c.getFilesDir().getParentFile().getCanonicalPath() + File.separator;
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Couldn't create the font folder");
         AtomicFile manifest = new AtomicFile(new File(dir, "state.json"));
         if (manifest.getBaseFile().isFile() || new File(dir, "state.json.bak").isFile()) {
@@ -53,8 +63,8 @@ final class JoplinFontStore {
         SharedPreferences old = c.getSharedPreferences("joplin_custom_font_native", Context.MODE_PRIVATE);
         File legacy = new File(dir, "selected-font.bin");
         if (old.getBoolean("enabled", false) && legacy.isFile()) {
-            try (InputStream in = new FileInputStream(legacy)) {
-                importBytes(c, readBounded(in), old.getString("display_name", "Previous font"));
+            try {
+                importBytes(c, readFully(legacy), old.getString("display_name", "Previous font"));
                 return;
             } catch (Exception error) {
                 Log.w("JoplinFontPatch", "Legacy font migration failed; select a TTF/OTF font", error);
@@ -73,12 +83,18 @@ final class JoplinFontStore {
 
     static synchronized void importFont(Context c, Uri uri) throws IOException {
         String name = "Selected font";
-        try (Cursor cursor = c.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) name = cursor.getString(0);
+        long size = 0;
+        try (Cursor cursor = c.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                if (!cursor.isNull(0)) name = cursor.getString(0);
+                if (!cursor.isNull(1)) size = cursor.getLong(1);
+            }
         } catch (RuntimeException ignored) {}
         try (InputStream in = c.getContentResolver().openInputStream(uri)) {
             if (in == null) throw new IOException("Couldn't open the selected file");
-            importBytes(c, readBounded(in), name);
+            importBytes(c, readBounded(in, size), name);
+        } catch (OutOfMemoryError error) {
+            throw new IOException("Not enough memory for this font. Choose a smaller file.", error);
         } catch (Exception error) { throw new IOException(error.getMessage(), error); }
     }
 
@@ -94,7 +110,7 @@ final class JoplinFontStore {
                 .put("name", name).put("fontPath", font.getAbsolutePath())
                 .put("fontUrl", Uri.fromFile(font).toString()).put("schema", 1);
         commit(c, next, face);
-        Log.i("JoplinFontPatch", "v9 font committed: revision=" + revision + ", bytes=" + safe.length);
+        Log.i("JoplinFontPatch", "Font committed: revision=" + revision + ", bytes=" + safe.length);
         // Keep one previous revision for WebViews still loading during transition.
         File[] files = directory(c).listFiles((d, n) -> n.matches("font-[0-9]+\\.ttf"));
         if (files != null) {
@@ -130,13 +146,22 @@ final class JoplinFontStore {
         try { out = atomic.startWrite(); out.write(bytes); atomic.finishWrite(out); }
         catch (IOException error) { if (out != null) atomic.failWrite(out); throw error; }
     }
-    private static byte[] readBounded(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[32768]; int count;
-        while ((count = in.read(buffer)) != -1) {
-            if (out.size() + (long) count > MAX_BYTES) throw new IOException("Font must be 32 MB or smaller");
-            out.write(buffer, 0, count);
+    /** Reads into one array of the expected size, so a large font is not held twice. */
+    private static byte[] readBounded(InputStream in, long expected) throws IOException {
+        if (expected > MAX_BYTES) throw new IOException("Font must be 32 MB or smaller");
+        byte[] bytes = new byte[expected > 0 ? (int) expected : 1 << 20];
+        int length = 0;
+        while (true) {
+            if (length == bytes.length) {
+                int next = in.read();
+                if (next < 0) return bytes;
+                if (length == MAX_BYTES) throw new IOException("Font must be 32 MB or smaller");
+                bytes = java.util.Arrays.copyOf(bytes, (int) Math.min(MAX_BYTES, length * 2L));
+                bytes[length++] = (byte) next;
+            }
+            int count = in.read(bytes, length, bytes.length - length);
+            if (count < 0) return java.util.Arrays.copyOf(bytes, length);
+            length += count;
         }
-        return out.toByteArray();
     }
 }

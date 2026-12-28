@@ -17,8 +17,8 @@ import android.widget.Toast;
 @SuppressWarnings("unused")
 public final class PhotosMicroGNotice {
 
-    public static final String MICROG_RE_PACKAGE = "app.revanced.android.gms";
-    public static final String MICROG_ALT_PACKAGE = "app.morphe.android.gms";
+    public static final String MICROG_RE_PACKAGE = "app.morphe.android.gms";
+    public static final String MICROG_ALT_PACKAGE = "app.revanced.android.gms";
     public static final String MICROG_DOWNLOAD_URL = "https://github.com/MorpheApp/MicroG-RE/releases/latest";
 
     private PhotosMicroGNotice() {
@@ -37,6 +37,14 @@ public final class PhotosMicroGNotice {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    static String installedPackage(Context context) {
+        String preferred = getConfiguredMicroGPackage();
+        if (isPackageInstalled(context, preferred)) return preferred;
+        if (isPackageInstalled(context, MICROG_RE_PACKAGE)) return MICROG_RE_PACKAGE;
+        if (isPackageInstalled(context, MICROG_ALT_PACKAGE)) return MICROG_ALT_PACKAGE;
+        return preferred;
     }
 
     public static boolean isMicroGInstalled(Context context) {
@@ -62,11 +70,11 @@ public final class PhotosMicroGNotice {
                     + "• Gói vá GmsCore: " + (patchedMicroG ? "Đã tích hợp (" + targetPkg + ")" : "Chưa bật (đang dùng Play Services gốc)") + "\n"
                     + "• Trạng thái cài đặt (" + targetPkg + "): " + (targetInstalled ? "Đã cài đặt" : "Chưa cài trên máy") + "\n"
                     + mismatchNote + "\n"
-                    + "Khắc phục nếu không thấy tài khoản Google (MicroG-RE 7.5+):\n"
+                    + "Khắc phục nếu không thấy tài khoản Google (MicroG-RE 8.0+):\n"
                     + "1. Mở ứng dụng MicroG-RE.\n"
                     + "2. Vào Tài khoản → Quyền riêng tư → bật 'Cho phép ứng dụng tìm tài khoản'.\n"
                     + "3. Tắt tối ưu pin cho MicroG-RE và mở lại Photos Aurora.\n\n"
-                    + "Lưu ý minh bạch: Các tính năng tải mô hình theo yêu cầu (như Làm mờ nền chân dung) phụ thuộc đồng bộ Phenotype/MDD từ MicroG-RE 7.5+; Photos Aurora chạy hoàn toàn không cần root và không can thiệp xác thực thanh toán Google Play.";
+                    + "Lưu ý minh bạch: Các tính năng tải mô hình theo yêu cầu (như Làm mờ nền chân dung) phụ thuộc đồng bộ Phenotype/MDD từ MicroG-RE 8.0+; Photos Aurora chạy hoàn toàn không cần root và không can thiệp xác thực thanh toán Google Play.";
         }
         String mismatchNote = variantMismatch
                 ? "\n⚠️ GmsCore package mismatch: This build targets " + targetPkg
@@ -76,11 +84,11 @@ public final class PhotosMicroGNotice {
                 + "• GmsCore patch: " + (patchedMicroG ? "Integrated (" + targetPkg + ")" : "Not selected (using stock Play Services)") + "\n"
                 + "• Package status (" + targetPkg + "): " + (targetInstalled ? "Installed" : "Not installed") + "\n"
                 + mismatchNote + "\n"
-                + "If your Google account is hidden (MicroG-RE 7.5+):\n"
+                + "If your Google account is hidden (MicroG-RE 8.0+):\n"
                 + "1. Open MicroG-RE.\n"
                 + "2. Go to Accounts → Privacy → enable 'Allow apps to find accounts'.\n"
                 + "3. Disable battery optimization for MicroG-RE and reopen Photos Aurora.\n\n"
-                + "Honest boundary: On-demand editor models (such as Portrait blur) depend on Phenotype/MDD sync via MicroG-RE 7.5+; Photos Aurora operates strictly non-root without bypassing Google Play Billing.";
+                + "Honest boundary: On-demand editor models (such as Portrait blur) depend on Phenotype/MDD sync via MicroG-RE 8.0+; Photos Aurora operates strictly non-root without bypassing Google Play Billing.";
     }
 
     public static void openMicroGSettingsOrDownload(Activity activity) {

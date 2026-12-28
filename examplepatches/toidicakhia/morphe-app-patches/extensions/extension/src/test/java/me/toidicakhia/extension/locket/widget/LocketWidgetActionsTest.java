@@ -137,7 +137,10 @@ public class LocketWidgetActionsTest {
         empty.a = null;
         assertNull(LocketWidgetTap.momentOf(empty));
 
-        JSONObject data = new JSONObject(LocketWidgetTap.heartBody("moment1")).getJSONObject("data");
+        JSONObject data = new JSONObject(LocketWidgetTap.heartBody("moment1", false)).getJSONObject("data");
+        assertFalse(data.has("from_memory"));
+        assertTrue(new JSONObject(LocketWidgetTap.heartBody("moment1", true)).getJSONObject("data")
+                .getBoolean("from_memory"));
         assertEquals("moment1", data.getString("moment_uid"));
         assertEquals("\uD83D\uDC9B", data.getString("reaction"));
     }

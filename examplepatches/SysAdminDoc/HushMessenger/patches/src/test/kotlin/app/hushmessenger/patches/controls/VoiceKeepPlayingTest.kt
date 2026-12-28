@@ -26,6 +26,8 @@ private const val VOICE_MANAGER = "LX/79v;"
 private const val VOICE_CONTROLLER = "LX/96D;"
 internal const val SYNTHETIC_VOICE_KEEP_PLAYING = "$VOICE_MANAGER->A04()V"
 internal const val SYNTHETIC_VOICE_KEEP_BUBBLE = "$VOICE_CONTROLLER->A04()V"
+internal const val SYNTHETIC_VOICE_KEEP_STOP = "$VOICE_MANAGER->A05()V"
+private const val CHAT_SCREEN = "Lcom/facebook/orca/threadview/ThreadViewActivity;"
 private const val PLAYER_PAUSE = "$VOICE_PLAYER->A08()V"
 
 /** The player's pause, cut down to the wrapper's pause and the line it logs when the clip already ended. */
@@ -47,6 +49,27 @@ private val MANAGER_PAUSE_BODY = """
     return-void
 """.trimIndent()
 
+/**
+ * The manager's stop as 591 writes it, cut down: it stops and releases its current player, which the chat's pause
+ * handler and the chat screen's onPause call right after the pause (four registers, so p0 is v3).
+ */
+private val MANAGER_STOP_BODY = """
+    iget-object v1, p0, LX/79v;->A02:LX/e7N;
+    if-eqz v1, :done
+    const/4 v0, 0x0
+    invoke-virtual {v1}, LX/e7N;->A0B()V
+    iput-object v0, p0, LX/79v;->A02:LX/e7N;
+    :done
+    return-void
+""".trimIndent()
+
+/** The chat screen's onPause: its fragments' pause first, then the manager's stop. */
+private val CHAT_SCREEN_PAUSE_BODY = """
+    iget-object v0, p0, $CHAT_SCREEN->A0A:LX/79v;
+    invoke-virtual {v0}, $SYNTHETIC_VOICE_KEEP_STOP
+    return-void
+""".trimIndent()
+
 /** The bubble controller's pause of its clip as it leaves the screen (two registers, so p0 is v1). */
 private val CONTROLLER_PAUSE_BODY = """
     iget-object v0, p0, LX/96D;->A01:Landroid/net/Uri;
@@ -63,21 +86,29 @@ private fun field(owner: String, name: String, type: String) =
 
 private fun managerPause(body: String = MANAGER_PAUSE_BODY) = fixtureMethod(SYNTHETIC_VOICE_KEEP_PLAYING, body, 3)
 private fun controllerPause(body: String = CONTROLLER_PAUSE_BODY) = fixtureMethod(SYNTHETIC_VOICE_KEEP_BUBBLE, body, 2)
+private fun managerStop(body: String = MANAGER_STOP_BODY) = fixtureMethod(SYNTHETIC_VOICE_KEEP_STOP, body, 4)
 
-/** The player with its pause, the manager holding it and a focus listener, and a bubble's controller holding it and a Uri. */
+/**
+ * The player with its pause, the manager holding it and a focus listener, a bubble's controller holding it and a Uri,
+ * and the chat screen whose onPause calls the manager's stop.
+ */
 internal fun voiceKeepPlayingFixture(
     manager: MutableMethod = managerPause(),
     controller: MutableMethod = controllerPause(),
+    stop: MutableMethod = managerStop(),
     focus: Boolean = true,
     extraPause: Boolean = false,
+    screenStops: Boolean = true,
 ): List<MutableClass> = listOf(
     fixtureClass(VOICE_PLAYER, listOf(fixtureMethod(PLAYER_PAUSE, PLAYER_PAUSE_BODY, 3)) +
         if (extraPause) listOf(fixtureMethod("$VOICE_PLAYER->A0B()V", PLAYER_PAUSE_BODY, 3)) else emptyList(),
         extraFields = listOf(field(VOICE_PLAYER, "A02", "LX/fQr;"))),
-    fixtureClass(VOICE_MANAGER, listOf(manager), extraFields = listOfNotNull(field(VOICE_MANAGER, "A02", VOICE_PLAYER),
+    fixtureClass(VOICE_MANAGER, listOf(manager, stop), extraFields = listOfNotNull(field(VOICE_MANAGER, "A02", VOICE_PLAYER),
         field(VOICE_MANAGER, "A03", "Z"), if (focus) field(VOICE_MANAGER, "A05", "Landroid/media/AudioManager\$OnAudioFocusChangeListener;") else null)),
     fixtureClass(VOICE_CONTROLLER, listOf(controller), extraFields = listOf(field(VOICE_CONTROLLER, "A01", "Landroid/net/Uri;"),
         field(VOICE_CONTROLLER, "A03", VOICE_PLAYER))),
+    fixtureClass(CHAT_SCREEN, listOf(fixtureMethod("$CHAT_SCREEN->onPause()V",
+        if (screenStops) CHAT_SCREEN_PAUSE_BODY else "return-void", 1)), extraFields = listOf(field(CHAT_SCREEN, "A0A", VOICE_MANAGER))),
 )
 
 private fun MutableMethod.keepCode(): List<Instruction> = implementation!!.instructions.toList()
@@ -102,15 +133,18 @@ class VoiceKeepPlayingTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    @Test fun bothPausesAskTheSwitchFirst() {
-        assertEquals(listOf(SYNTHETIC_VOICE_KEEP_PLAYING, SYNTHETIC_VOICE_KEEP_BUBBLE),
+    /** 0.35.0 hooked the two pauses only, and the stop that follows the composer's pause killed the kept clip (#308). */
+    @Test fun bothPausesAndTheManagersStopAskTheSwitchFirst() {
+        assertEquals(listOf(SYNTHETIC_VOICE_KEEP_PLAYING, SYNTHETIC_VOICE_KEEP_BUBBLE, SYNTHETIC_VOICE_KEEP_STOP),
             findControls(voiceKeepPlayingFixture()).getValue(VOICE_KEEP_PLAYING).map { it.hookId() })
         val manager = managerPause()
         val controller = controllerPause()
-        val before = listOf(manager.keepCode(), controller.keepCode())
-        injectControl(VOICE_KEEP_PLAYING, mapOf(VOICE_KEEP_PLAYING to listOf(manager, controller)))
+        val stop = managerStop()
+        val before = listOf(manager.keepCode(), controller.keepCode(), stop.keepCode())
+        injectControl(VOICE_KEEP_PLAYING, mapOf(VOICE_KEEP_PLAYING to listOf(manager, controller, stop)))
         assertKeepHook(manager, before[0], "manager")
         assertKeepHook(controller, before[1], "controller")
+        assertKeepHook(stop, before[2], "stop")
     }
 
     @Test fun aChangedPlayerIsNotTakenAndABranchOntoTheStartIsRefusedBeforeAnyEdit() {
@@ -119,6 +153,9 @@ class VoiceKeepPlayingTest {
             "a manager without its focus listener" to voiceKeepPlayingFixture(focus = false),
             "a controller that doesn't start from its Uri" to voiceKeepPlayingFixture(controller = controllerPause(CONTROLLER_PAUSE_BODY.replace(
                 "iget-object v0, p0, LX/96D;->A01:Landroid/net/Uri;\nif-eqz v0, :done\n", ""))),
+            "a chat screen whose onPause doesn't stop the manager" to voiceKeepPlayingFixture(screenStops = false),
+            "a manager stop that leaves the player alone" to voiceKeepPlayingFixture(stop = managerStop(MANAGER_STOP_BODY.replace(
+                "invoke-virtual {v1}, LX/e7N;->A0B()V\n", ""))),
         )
         for ((case, fixture) in cases) {
             assertEquals(emptyList(), findVoiceKeepPlaying(fixture).map { it.hookId() }, case)
@@ -128,7 +165,7 @@ class VoiceKeepPlayingTest {
         val looping = managerPause(MANAGER_PAUSE_BODY.replace("iget-object v1, p0, LX/79v;->A02:LX/e7N;\n",
             ":top\niget-object v1, p0, LX/79v;->A02:LX/e7N;\nif-nez v0, :top\n"))
         val before = looping.keepCode()
-        assertEquals(listOf(SYNTHETIC_VOICE_KEEP_PLAYING, SYNTHETIC_VOICE_KEEP_BUBBLE),
+        assertEquals(listOf(SYNTHETIC_VOICE_KEEP_PLAYING, SYNTHETIC_VOICE_KEEP_BUBBLE, SYNTHETIC_VOICE_KEEP_STOP),
             findControls(voiceKeepPlayingFixture(manager = looping)).getValue(VOICE_KEEP_PLAYING).map { it.hookId() })
         assertFailsWith<PatchException> { injectControl(VOICE_KEEP_PLAYING, mapOf(VOICE_KEEP_PLAYING to listOf(looping))) }
         assertEquals(before, looping.keepCode())
@@ -149,12 +186,12 @@ class VoiceKeepPlayingTest {
         assertEquals("application", service.parentNode.nodeName)
     }
 
-    @Tag("native") @Test fun everySupportedBuildGetsTheQuestionOnItsTwoPauses() {
+    @Tag("native") @Test fun everySupportedBuildGetsTheQuestionOnItsTwoPausesAndItsStop() {
         for (apk in stockApksByProfile()) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
             val hooks = findVoiceKeepPlaying(StockFixtureCache.classes(apk))
-            assertEquals(2, hooks.size, code)
+            assertEquals(3, hooks.size, code)
             assertEquals(activeProfile.hooks.getValue(VOICE_KEEP_PLAYING), hooks.map { it.hookId() }.toSet(), code)
             val methods = hooks.map { MutableMethod(it) }
             val before = methods.map { it.keepCode() }

@@ -42,16 +42,16 @@ KazeXor bổ sung các tính năng như kho tin nhắn đã thu hồi cho Zalo, 
 Bảng dưới đây mô tả nhánh đang xem. Nếu dùng bản phát hành cũ hơn, hãy mở danh mục tại thẻ Git tương ứng trong [GitHub Releases](https://github.com/k4z3x0r/kazexor-patches/releases).
 
 <!-- PATCHES_START_VI -->
-> **[Danh mục mã nguồn](patches-list.json)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**292 bản vá** trên **6 ứng dụng**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Danh mục đầy đủ](PATCHES.md)
+> **[Danh mục mã nguồn](patches-list.json)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**395 bản vá** trên **6 ứng dụng**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Danh mục đầy đủ](PATCHES.md)
 
 | # | Ứng dụng | Bản vá | Phiên bản mục tiêu | Trạng thái | Tên gói |
 |---:|---|---:|---|---|---|
-| 1 | <img src="https://publicmetadata.co.uk/com.lemon.lvoverseas" width="24" height="24" align="absmiddle" alt=""> [**CapCut**](PATCHES.md#capcut-comlemonlvoverseas) | 2 | `20.8.0` | `Mục tiêu` | [`com.lemon.lvoverseas`](https://play.google.com/store/apps/details?id=com.lemon.lvoverseas) |
-| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 35 | `8.4.0.1038368332` | `Mục tiêu` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
-| 3 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 60 | `2.6.2` | `Mục tiêu` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 4 | <img src="https://publicmetadata.co.uk/com.facebook.orca" width="24" height="24" align="absmiddle" alt=""> [**Messenger**](PATCHES.md#messenger-comfacebookorca) | 60 | `591.1.0.72.94` | `Mục tiêu` | [`com.facebook.orca`](https://play.google.com/store/apps/details?id=com.facebook.orca) |
+| 1 | <img src="https://publicmetadata.co.uk/com.booking" width="24" height="24" align="absmiddle" alt=""> [**Booking**](PATCHES.md#booking-combooking) | 9 | `71.8.1` | `Mục tiêu` | [`com.booking`](https://play.google.com/store/apps/details?id=com.booking) |
+| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 36 | `8.4.0.1038368332` | `Mục tiêu` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
+| 3 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 150 | `2.6.2` | `Mục tiêu` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 4 | <img src="https://publicmetadata.co.uk/com.facebook.orca" width="24" height="24" align="absmiddle" alt=""> [**Messenger**](PATCHES.md#messenger-comfacebookorca) | 62 | `591.1.0.72.94` | `Mục tiêu` | [`com.facebook.orca`](https://play.google.com/store/apps/details?id=com.facebook.orca) |
 | 5 | <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="24" height="24" align="absmiddle" alt=""> [**Netflix**](PATCHES.md#netflix-comnetflixmediaclient) | 50 | `9.96.1 build 16 74920` | `Mục tiêu` | [`com.netflix.mediaclient`](https://play.google.com/store/apps/details?id=com.netflix.mediaclient) |
-| 6 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 85 | `26.12.01` | `Mục tiêu` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 6 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 88 | `26.12.01` | `Mục tiêu` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 <!-- PATCHES_END_VI -->
 
 [Kiểm tra tệp tải về](docs/PATCHES.md) · [Báo lỗi](https://github.com/k4z3x0r/kazexor-patches/issues/new/choose)
@@ -66,9 +66,8 @@ Bảng dưới đây mô tả nhánh đang xem. Nếu dùng bản phát hành c�
 | **Google Photos** | Bảng EXIF trong trình xem ảnh, hiển thị thông số camera và thông tin vị trí có trong ảnh. | [Mã bảng EXIF](extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosExifHudController.java) |
 | **Netflix** | Studio phụ đề, hỗ trợ chọn tệp phụ đề ngoài và hiển thị hai phụ đề. | [Mã chọn phụ đề](extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSubtitlePickerActivity.java) · [Mã xử lý phụ đề](extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixExternalSubtitles.java) |
 | **Zalo** | Ghi chú theo liên hệ, đánh dấu và nhắc việc. | [Mã ghi chú liên hệ](extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ContactNotes.java) |
-| **CapCut** | Công cụ hỗ trợ quan sát vạch phát và tiến độ xuất, cùng tùy chọn cài CapCut X0R song song. | [Nghiên cứu APK gốc CapCut 20.8.0](engineering/2026-12-24-capcut-208-baseline.md) · [Mã tùy chọn hỗ trợ hiển thị](extensions/capcut/src/main/java/app/zaxor/extension/capcut/CreatorSettings.java) |
 
-**Nghiên cứu APK gốc.** Hồ sơ Locket ghi cách nối nấc zoom vào luồng camera có sẵn. Hồ sơ CapCut ghi phiên bản, SHA-256 của APK và các điểm đã đối chiếu cho thanh tiến độ, vạch phát và bản cài song song.
+**Nghiên cứu APK gốc.** Hồ sơ Locket ghi cách nối nấc zoom vào luồng camera có sẵn.
 
 [Chi tiết từng bản vá, nguồn và dòng mã](docs/PATCH_CREDITS.md) · [Cách đối chiếu từng tệp](engineering/patch-credit-code-review.md) · [Hồ sơ KazeXor tự nghiên cứu](docs/PATCH_CREDITS.md#own-research)
 
@@ -84,7 +83,6 @@ Bảng dưới đây mô tả nhánh đang xem. Nếu dùng bản phát hành c�
 | **Google Photos** | [Akash-Sriram](https://github.com/Akash-Sriram/morphe-google-photos) — sửa truy vấn timeline. [bearinmindcat](https://github.com/bearinmindcat/morphe-patches) — lọc feed. [RookieEnough](https://github.com/RookieEnough/De-Vanced), [hmy0901](https://github.com/hmy0901/GPhotos-MediaScanner), [lokesh-sparrow](https://github.com/lokesh-sparrow/loki-patches) và [rushiforai](https://github.com/rushiforai/morphe-patches) — nhóm xử lý media/DCIM. [Nezumi-2711](https://github.com/Nezumi-2711/morphe-patches) — mẫu alias launcher. [MicroG-RE](https://github.com/MorpheApp/MicroG-RE) — tích hợp đăng nhập. | Dọn thư viện ảnh, bảng EXIF trong trình xem và cử chỉ xem ảnh. Phần launcher tìm tài nguyên động và xử lý khi thiếu biểu tượng. [Hồ sơ Photos](docs/UPSTREAM.md) · [Đối chiếu launcher](docs/PROVENANCE_AUDIT.md#launcher-code-held-after-tracing-earlier-imports) |
 | **Netflix** | [semicoloncolonel](https://github.com/semicoloncolonel/mobile-morphe-patches) — bỏ qua intro, phát nền, điều khiển tự phát, PiP, giữ độ sáng, khóa xoay và danh mục ẩn. [ajstrick81](https://github.com/ajstrick81/morphe-androidtv-patches) — nguồn ghi công ở cấp ứng dụng. | Studio tùy chỉnh phụ đề và danh mục mã thể loại phim ngoại tuyến. [Hồ sơ Netflix](docs/UPSTREAM.md) |
 | **Zalo** | [Nezumi-2711](https://github.com/Nezumi-2711/morphe-patches) — hook thu hồi, đã đọc/đã nhận/đang nhập, ghi âm cuộc gọi, thanh định dạng và âm báo. [Nezumi-2711](https://github.com/Nezumi-2711/morphe-patches) và [zeldrisho](https://github.com/zeldrisho/morphe-patches) — sao lưu Drive qua MicroG. [QWEA0](https://github.com/QWEA0/Liquid-Glass-Android) — lớp hiệu ứng kính. [MrZen287](https://github.com/MrZen287/zensetting-patches) — nhận dạng bong bóng chat và quy đổi âm lịch, với thuật toán lịch ghi công Hồ Ngọc Đức và Jean Meeus. | Kho tin thu hồi có tìm kiếm, gộp công tắc đã đọc/đã nhận/đang nhập, tùy chọn cuộc gọi theo liên hệ, chèn kết quả tính vào ô chat và nghe thử âm báo. Thêm tùy chỉnh viền/nền bong bóng, loại trừ avatar và lịch có nút chuyển tháng, cùng VietQR, chia hóa đơn và che vùng ảnh. [Đối chiếu các phần sửa](docs/PROVENANCE_AUDIT.md#zalo-source-and-modification-notes) |
-| **CapCut** | Hồ sơ ghi hai bản vá là phần triển khai của KazeXor dựa trên đối chiếu APK gốc CapCut 20.8.0. | Làm rõ vạch phát và tiến độ xuất, cảnh báo thiếu dung lượng, giữ màn hình sáng khi xuất và thêm tùy chọn cài song song CapCut X0R. [Hồ sơ CapCut](engineering/2026-12-24-capcut-208-baseline.md) |
 
 [Nguồn Zalo ghi công ở cấp ứng dụng](docs/UPSTREAM.md) · [Hồ sơ nguồn theo tệp](docs/provenance-registry.json)
 
@@ -124,19 +122,19 @@ The table reflects the current branch. For an older release, use the catalog at 
 <details>
 <summary>Show supported apps and versions</summary>
 
-![292 patches · 6 apps](https://img.shields.io/badge/292_patches-6_apps-10B981?style=for-the-badge)
+![395 patches · 6 apps](https://img.shields.io/badge/395_patches-6_apps-10B981?style=for-the-badge)
 
 <!-- PATCHES_START -->
-> **[Source catalog](patches-list.json)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**292 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full catalog](PATCHES.md)
+> **[Source catalog](patches-list.json)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**395 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full catalog](PATCHES.md)
 
 | # | App | Patches | Target Version | Status | Package |
 |---:|---|---:|---|---|---|
-| 1 | <img src="https://publicmetadata.co.uk/com.lemon.lvoverseas" width="24" height="24" align="absmiddle" alt=""> [**CapCut**](PATCHES.md#capcut-comlemonlvoverseas) | 2 | `20.8.0` | `Target` | [`com.lemon.lvoverseas`](https://play.google.com/store/apps/details?id=com.lemon.lvoverseas) |
-| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 35 | `8.4.0.1038368332` | `Target` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
-| 3 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 60 | `2.6.2` | `Target` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
-| 4 | <img src="https://publicmetadata.co.uk/com.facebook.orca" width="24" height="24" align="absmiddle" alt=""> [**Messenger**](PATCHES.md#messenger-comfacebookorca) | 60 | `591.1.0.72.94` | `Target` | [`com.facebook.orca`](https://play.google.com/store/apps/details?id=com.facebook.orca) |
+| 1 | <img src="https://publicmetadata.co.uk/com.booking" width="24" height="24" align="absmiddle" alt=""> [**Booking**](PATCHES.md#booking-combooking) | 9 | `71.8.1` | `Target` | [`com.booking`](https://play.google.com/store/apps/details?id=com.booking) |
+| 2 | <img src="https://publicmetadata.co.uk/com.google.android.apps.photos" width="24" height="24" align="absmiddle" alt=""> [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 36 | `8.4.0.1038368332` | `Target` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
+| 3 | <img src="https://publicmetadata.co.uk/com.locket.Locket" width="24" height="24" align="absmiddle" alt=""> [**Locket Widget**](PATCHES.md#locket-widget-comlocketlocket) | 150 | `2.6.2` | `Target` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 4 | <img src="https://publicmetadata.co.uk/com.facebook.orca" width="24" height="24" align="absmiddle" alt=""> [**Messenger**](PATCHES.md#messenger-comfacebookorca) | 62 | `591.1.0.72.94` | `Target` | [`com.facebook.orca`](https://play.google.com/store/apps/details?id=com.facebook.orca) |
 | 5 | <img src="https://publicmetadata.co.uk/com.netflix.mediaclient" width="24" height="24" align="absmiddle" alt=""> [**Netflix**](PATCHES.md#netflix-comnetflixmediaclient) | 50 | `9.96.1 build 16 74920` | `Target` | [`com.netflix.mediaclient`](https://play.google.com/store/apps/details?id=com.netflix.mediaclient) |
-| 6 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 85 | `26.12.01` | `Target` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
+| 6 | <img src="https://publicmetadata.co.uk/com.zing.zalo" width="24" height="24" align="absmiddle" alt=""> [**Zalo**](PATCHES.md#zalo-comzingzalo) | 88 | `26.12.01` | `Target` | [`com.zing.zalo`](https://play.google.com/store/apps/details?id=com.zing.zalo) |
 <!-- PATCHES_END -->
 
 </details>
@@ -155,9 +153,8 @@ The table reflects the current branch. For an older release, use the catalog at 
 | **Google Photos** | In-viewer EXIF panel showing camera settings and embedded location information. | [EXIF panel implementation](extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosExifHudController.java) |
 | **Netflix** | Subtitle studio with external subtitle selection and dual subtitles. | [Subtitle picker](extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSubtitlePickerActivity.java) · [Subtitle handling](extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixExternalSubtitles.java) |
 | **Zalo** | Per-contact notes, bookmarks and reminders. | [Contact notes implementation](extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ContactNotes.java) |
-| **CapCut** | More visible playheads and export progress, plus a side-by-side CapCut X0R install option. | [Stock CapCut 20.8.0 research](engineering/2026-12-24-capcut-208-baseline.md) · [Accessibility settings implementation](extensions/capcut/src/main/java/app/zaxor/extension/capcut/CreatorSettings.java) |
 
-**Stock APK research.** The Locket notes document how the zoom stops attach to the existing camera flow. The CapCut notes record the APK version, SHA-256 and the findings used to implement the playhead, export progress and side-by-side installation changes.
+**Stock APK research.** The Locket notes document how the zoom stops attach to the existing camera flow.
 
 [Patch-by-patch credits with source lines](docs/PATCH_CREDITS.en.md) · [File comparison method](engineering/patch-credit-code-review.md#credited-file-comparison) · [KazeXor research records](docs/PATCH_CREDITS.en.md#own-research)
 
@@ -171,7 +168,6 @@ The table reflects the current branch. For an older release, use the catalog at 
 | **Google Photos** | Timeline query rewriting from [Akash-Sriram](https://github.com/Akash-Sriram/morphe-google-photos), feed filtering from [bearinmindcat](https://github.com/bearinmindcat/morphe-patches), and media/DCIM work credited to [RookieEnough](https://github.com/RookieEnough/De-Vanced), [hmy0901](https://github.com/hmy0901/GPhotos-MediaScanner), [lokesh-sparrow](https://github.com/lokesh-sparrow/loki-patches) and [rushiforai](https://github.com/rushiforai/morphe-patches). Launcher alias pattern from [Nezumi-2711](https://github.com/Nezumi-2711/morphe-patches). Sign-in integration uses [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). | Library cleanup tools, in-viewer EXIF display and viewer gestures. The launcher changes find resources dynamically and handle missing icons. [Photos provenance](docs/UPSTREAM.md) · [Launcher comparison](docs/PROVENANCE_AUDIT.md#launcher-code-held-after-tracing-earlier-imports) |
 | **Netflix** | Intro skipping, background playback, autoplay controls, PiP, brightness, rotation lock and hidden categories from [semicoloncolonel](https://github.com/semicoloncolonel/mobile-morphe-patches). [ajstrick81](https://github.com/ajstrick81/morphe-androidtv-patches) is credited at app level. | Subtitle customization studio and an offline genre-code catalog. [Netflix provenance](docs/UPSTREAM.md) |
 | **Zalo** | Recall, read/delivery receipts, typing, call recording, formatting toolbar and sound hooks from [Nezumi-2711](https://github.com/Nezumi-2711/morphe-patches). Drive backup via MicroG credits Nezumi-2711 and [zeldrisho](https://github.com/zeldrisho/morphe-patches). Glass rendering from [QWEA0](https://github.com/QWEA0/Liquid-Glass-Android). Chat bubble detection and lunar date conversion from [MrZen287](https://github.com/MrZen287/zensetting-patches), with the calendar algorithm credited to Hồ Ngọc Đức and Jean Meeus. | Searchable recall archive, a combined receipt and typing control, per-contact call options, inline calculator results and sound previews. Added bubble fill and rim settings, avatar exclusions, month navigation, VietQR, bill splitting and image redaction. [Source and change notes](docs/PROVENANCE_AUDIT.md#zalo-source-and-modification-notes) |
-| **CapCut** | The source record credits KazeXor for both patches, based on analysis of the stock CapCut 20.8.0 APK. | More visible playheads and export progress, low-storage warnings, an option to keep the export screen awake, and a side-by-side CapCut X0R install. [CapCut baseline](engineering/2026-12-24-capcut-208-baseline.md) |
 
 <details>
 <summary>Các nguồn Zalo được ghi công ở cấp ứng dụng / Additional Zalo credits</summary>

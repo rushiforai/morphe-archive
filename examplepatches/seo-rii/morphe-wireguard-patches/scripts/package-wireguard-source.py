@@ -11,16 +11,22 @@ import subprocess
 import tempfile
 import zipfile
 
-BASE = '44031c561ea048c8f196877f30a49c13bfd6afb6'
-VERSION = '2.2.0'
-DATE = (2026, 11, 13, 0, 0, 0)
+BASE = '99002f12e624a9003d5379faf25a22adb9d04aa1'
+VERSION = '2.8.0'
+DATE = (2026, 12, 28, 0, 0, 0)
 PINS = {
-    'morphe-patches-gradle-plugin': '5b7e4619931a8c78b7858e598e002222d37021b9',
-    'morphe-patches-library': '538d9a6574cbacb4ca66d8b687c44d93b2d8d470',
-    'morphe-patcher': 'd19545e8505e0329cc640723cb8ff91eddd3cd05',
-    'ARSCLib': '675bed2de397097400ba6f0c808e28005ae5aa53',
+    'morphe-patches-gradle-plugin': 'bd6d385debf7d0f5870987483a9467dfdb5e176d',
+    'morphe-patches-library': 'b963fba952c289152c7a20825f2a991b73423960',
+    'morphe-patcher': 'b9720eab53db7363d446299af4f37131d8c556fa',
+    'ARSCLib': 'e016e76dcce891872da34a595b7ea27b524c1c91',
+    'smali': 'a68ae1212f05b36b47c7dd6c2deac2afe55a0958',
+    'libass-jni': 'bf543d4df82aa36d99828823744689433b5c7ccc',
+    'quackjs-java': 'd2c86fc1142e7a8e144c3959d869492e91497f0b',
 }
-PLUGIN_FILE = 'src/main/kotlin/app/morphe/patches/gradle/SettingsPlugin.kt'
+LIBASS_SOURCE_PACKAGE = {
+    'url': 'https://github.com/MorpheApp/libass-jni/releases/download/v0.1.2/libass-jni-0.1.2-source.tar.gz',
+    'sha256': 'bb3936750e512c6c150005a3c14554b3ade1d4ec1d937052e908da8c1f275d61',
+}
 BANNED_PARTS = {'.git', '.gradle', '.idea', '.kotlin', '__pycache__'}
 BANNED_NAMES = {'local.properties', '.env', 'RISK_REGISTER.md', 'STAGING.md', 'DONE.md', 'MISTAKES.md'}
 BANNED_EXTENSIONS = {'.jks', '.keystore', '.p12', '.pfx', '.pem', '.key', '.conf', '.log', '.mpp'}
@@ -41,7 +47,7 @@ def entries(root):
             continue
         header, name = row.split(b'\t', 1)
         mode, kind, oid = header.decode().split()
-        assert mode in ('100644', '100755') and kind == 'blob', 'Unexpected nonregular Git entry'
+        assert mode in ('100644', '100755', '120000') and kind == 'blob', 'Unexpected Git entry'
         result.append((name.decode(), mode, oid))
     return result
 
@@ -69,24 +75,41 @@ def write_zip(output, files, stage):
             z.writestr(info, p.read_bytes(), compresslevel=9)
 
 
-def copy_git(root, target, allow_plugin_change=False, dependency=False):
+def copy_git(root, target, dependency=False):
     rows = []
     status = git(root, 'status', '--porcelain', '--untracked-files=no').decode().splitlines()
-    expected = [' M ' + PLUGIN_FILE] if allow_plugin_change else []
-    assert status == expected, 'Unexpected tracked modification in ' + root.name
-    for name, mode, oid in entries(root):
+    assert not status, 'Unexpected tracked modification in ' + root.name
+    tracked = {name: (mode, oid) for name, mode, oid in entries(root)}
+    for name, (mode, oid) in tracked.items():
         validate_name(name, dependency)
         p = root / name
+        link_target = None
+        if mode == '120000':
+            # Materialize dependency source aliases so the ZIP works across extractors.
+            assert dependency and p.is_symlink(), name
+            link_target = os.readlink(p)
+            assert not Path(link_target).is_absolute(), name
+            assert git_blob_sha(os.fsencode(link_target)) == oid, name
+            p = p.resolve(strict=True)
+            target_name = p.relative_to(root.resolve()).as_posix()
+            mode, oid = tracked[target_name]
+            assert mode in ('100644', '100755'), name
         assert not p.is_symlink(), name
         data = p.read_bytes()
-        blob = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
-        assert blob == oid or (allow_plugin_change and name == PLUGIN_FILE), name
+        assert git_blob_sha(data) == oid, name
         dest = target / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
         dest.chmod(0o755 if mode == '100755' else 0o644)
-        rows.append({'path': name, 'sha256': sha(data), 'size': len(data), 'mode': mode})
+        row = {'path': name, 'sha256': sha(data), 'size': len(data), 'mode': mode}
+        if link_target is not None:
+            row['git_link_target'] = link_target
+        rows.append(row)
     return rows
+
+
+def git_blob_sha(data):
+    return hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
 
 
 def prepare(args):
@@ -96,16 +119,20 @@ def prepare(args):
     for name, pin in PINS.items():
         root = args.public_sources / name
         assert git(root, 'rev-parse', 'HEAD').decode().strip() == pin, name
-        rows = copy_git(root, args.stage / name, name == 'morphe-patches-gradle-plugin', True)
-        data = {'repository': 'https://github.com/MorpheApp/' + name,
-                'commit': pin, 'file_count': len(rows),
-                'files_sha256': sha(json.dumps(rows, sort_keys=True).encode())}
-        if name == 'morphe-patches-gradle-plugin':
-            patch = git(root, 'diff', '--no-ext-diff', 'HEAD', '--')
-            declared = args.source / 'build-support/wireguard-public-plugin.patch'
-            assert patch == declared.read_bytes(), 'Plugin modification differs from documented patch'
-            data['documented_patch'] = 'morphe-wireguard/build-support/wireguard-public-plugin.patch'
-            data['patch_sha256'] = sha(patch)
+        snapshot = Path('public-dependencies') / name
+        rows = copy_git(root, args.stage / snapshot, dependency=True)
+        data = {
+            'repository': 'https://github.com/MorpheApp/' + name,
+            'commit': pin,
+            'archive_path': snapshot.as_posix(),
+            'file_count': len(rows),
+            'files_sha256': sha(json.dumps(rows, sort_keys=True).encode()),
+        }
+        links = {row['path']: row['git_link_target'] for row in rows if 'git_link_target' in row}
+        if links:
+            data['materialized_git_links'] = links
+        if name == 'libass-jni':
+            data['upstream_source_and_relink_package'] = LIBASS_SOURCE_PACKAGE
         provenance['public_dependencies'][name] = data
     vendor = args.stage / 'morphe-wireguard/native/wireguard/vendor'
     source = args.source / 'native/wireguard'
@@ -140,8 +167,13 @@ def package(args):
     rows = copy_git(args.source, args.stage / 'morphe-wireguard')
     for name in ('LICENSE', 'NOTICE'):
         assert git(args.source, 'show', BASE + ':' + name) == (args.source / name).read_bytes(), name
-    assert ('version = ' + VERSION).encode() in (args.source / 'gradle.properties').read_bytes()
-    assert (args.stage / 'morphe-wireguard/docs/wireguard-upstream-2.2.0.md').is_file(), 'Missing final validation report'
+    version_line = f'version = {VERSION}'
+    assert version_line in (args.source / 'gradle.properties').read_text().splitlines()
+    report = args.stage / 'morphe-wireguard' / 'docs' / f'wireguard-upstream-{VERSION}.md'
+    assert report.is_file(), 'Missing final validation report'
+    dependency = json.loads((args.stage / 'DEPENDENCY-PROVENANCE.json').read_text())
+    for name, expected in dependency['go_vendor']['module_inputs_sha256'].items():
+        assert sha((args.source / 'native' / 'wireguard' / name).read_bytes()) == expected, name
     native = {}
     with zipfile.ZipFile(args.bundle) as z:
         assert z.testzip() is None
@@ -153,7 +185,6 @@ def package(args):
             target.write_bytes(data)
             target.chmod(0o644)
             native[abi] = {'sha256': sha(data), 'size': len(data), 'archive_path': rel}
-    dependency = json.loads((args.stage / 'DEPENDENCY-PROVENANCE.json').read_text())
     provenance = {'release': 'v' + VERSION, 'modified_unofficial_derivative': True,
                   'project_source_repository': 'https://github.com/seo-rii/morphe-patches',
                   'project_source_commit': head, 'base_repository': 'https://github.com/MorpheApp/morphe-patches',

@@ -2633,11 +2633,17 @@ public final class Gateway {
 
     /** Intercept Waze's repository immediately before it is emitted to the native alert UI. */
     public static Object patchNativeAlertRepository(Object repository) {
+        Object patched = repository;
         try {
-            return CustomNativeAlerts.patchRepository(ctx(), repository);
+            patched = FamiliarHazardAudio.patchRepository(patched);
+        } catch (Throwable error) {
+            Log.w(TAG, "familiar hazard audio patch failed", error);
+        }
+        try {
+            return CustomNativeAlerts.patchRepository(ctx(), patched);
         } catch (Throwable error) {
             Log.w(TAG, "custom native alert patch failed", error);
-            return repository;
+            return patched;
         }
     }
 

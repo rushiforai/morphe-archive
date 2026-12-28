@@ -170,6 +170,34 @@ class LocketCustomWidgetTest {
     }
 
     @Test
+    void testCaptionsStayOnTheWidgetByDefault() {
+        LocketSettings.markCustomWidgetPatchApplied();
+        FakeCaption styled = new FakeCaption();
+
+        // Hide badges is on by default, so the view is rebuilt: text and styling must both survive.
+        FakeMlg text = shownByDefault("Hello world", null);
+        assertEquals("Hello world", text.e);
+        assertNull(text.f);
+        FakeMlg overlay = shownByDefault("Hello world", styled);
+        assertEquals("Hello world", overlay.e);
+        assertSame(styled, overlay.f);
+        FakeMlg none = shownByDefault("", null);
+        assertEquals("", none.e);
+        assertNull(none.f);
+
+        FakeKig images = new FakeKig(null, null, null, null, Collections.emptyMap());
+        assertSame(images, LocketCustomWidget.transformImages(null, images));
+    }
+
+    private static FakeMlg shownByDefault(String caption, FakeCaption overlay) {
+        FakeMlg view = new FakeMlg("m", "u", "Sender", "url", caption, overlay, true, 4, 2, 7, 99L);
+        FakeWig shown = (FakeWig) LocketCustomWidget.transformPresentation(null,
+                new FakeWig(view, true, FakeCig.PINK, true, 1, null, null, 0));
+        assertNotSame(view, shown.a);
+        return shown.a;
+    }
+
+    @Test
     void testTransformPresentationBlurForcesHideCaptionsAndAvatarAndRespectsPause() {
         LocketSettings.markCustomWidgetPatchApplied();
         prefs.edit()

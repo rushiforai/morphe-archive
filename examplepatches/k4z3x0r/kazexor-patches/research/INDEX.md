@@ -3,7 +3,7 @@
 > **Research is cumulative. APKs are replaceable. Knowledge is permanent.**
 
 - **Updated:** 2026-12-15T18:28:23.232832+00:00
-- **Applications Indexed:** `19/19`
+- **Applications Indexed:** `18/18`
 - **Shared Protocols:** [Cumulative Research Protocol](shared/CUMULATIVE_RESEARCH_PROTOCOL.md) · [Public/Private Storage Boundary](shared/PUBLIC_PRIVATE_BOUNDARY.md)
 - **Master Reports:** [Master Report](reports/REA_MASTER_REPORT.md) · [App Matrix](reports/REA_APP_MATRIX.md) · [Compatibility Report](reports/REA_COMPATIBILITY_REPORT.md) · [Search Guide](reports/REA_SEARCH_GUIDE.md) · [Validation Report](reports/REA_VALIDATION_REPORT.md) · [Known Limitations](reports/REA_KNOWN_LIMITATIONS.md)
 
@@ -13,7 +13,6 @@
 |---:|---|---|---|---|---:|---|---|
 | 1 | **1.1.1.1 WARP** | `com.cloudflare.onedotonedotonedotone` | `6.38.12` (`5722`) | — | 5 | `LOW` | [Open](apps/warp1111/README.md) |
 | 2 | **Booking** | `com.booking` | `71.8` (`32253`) | — | 6 | `LOW` | [Open](apps/booking/README.md) |
-| 3 | **CapCut** | `com.lemon.lvoverseas` | `20.6.0` (`20601600`) | `20.5.0` | 6 | `LOW` | [Open](apps/capcut/README.md) |
 | 4 | **Duolingo** | `com.duolingo` | `6.108.3` (`2514`) | — | 6 | `LOW` | [Open](apps/duolingo/README.md) |
 | 5 | **Facebook** | `com.facebook.katana` | `590.1.0.55.111` (`708024990`) | `589.0.0.100.55` | 6 | `LOW` | [Open](apps/facebook/README.md) |
 | 6 | **Facebook Lite** | `com.facebook.lite` | `542.0.0.7.103` (`517801948`) | — | 50 | `LOW` | [Open](apps/fblite/README.md) |

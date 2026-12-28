@@ -51,7 +51,7 @@ public final class ReactionControls {
 
     /** Baked by {@code ReactionControlsPatch}: reaction model class name (e.g. "m9l"). */
     public static String bakedReactionModelClass() {
-        return "m9l";
+        return "";
     }
 
     /** Baked by {@code ReactionControlsPatch}: static factory {@code (int, int, String, long) -> model} (e.g. "b"). */

@@ -412,7 +412,7 @@ internal class SettingsScreenController(
                                     SettingsHomeAction(if (english) "Load settings" else "設定を読み込む", Modifier.weight(1f)) { if (embedded) SettingsImportActivity.chooseFile(activity) else SettingsProfiles.open(activity) }
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                SettingsHomeAction(if (english) "Choose minimal setup again" else "最低限構成を選び直す") { MinimalSetup.choose(activity) }
+                                SettingsHomeAction("プリセットを選び直す（現在：${SettingsProfiles.currentPresetLabel(activity)}）") { MinimalSetup.choose(activity) }
                                 if (!embedded) SettingsHomeAction(appearanceTitle, onClick = chooseAppearance)
 
                             }

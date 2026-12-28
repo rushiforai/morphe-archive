@@ -25,7 +25,7 @@ The experimental QoL patches target Hogwarts Mystery 7.4.2 (7040200) on ARM64 an
   - 0.1 at `0x188fba8`;
   - 1.0 at `0x188f660`;
   - 0.5 at `0x188f874`.
-- **Greeting hook:** `tryToDisplay` was rebuilt and its enum values shifted by one. The hooked call is still the fifth of its five `showFeaturedModal` calls, with the same argument setup.
+- **Greeting hook** (replaced since, see "Hide automatic paid greeting"): `tryToDisplay` was rebuilt and its enum values shifted by one. The hooked call is still the fifth of its five `showFeaturedModal` calls, with the same argument setup.
   - **ARM64:** the three 7.3.4 caves exist at the same distances from `CRYPTO_memcmp` and `sha256_block_data_order`, so only the call, the `adrp`/`add` to the IDs and the final PLT branch changed. The `.gcc_except_table` gap is now 4 bytes, so the IDs moved to the zero padding before `.text` (`0x0231b910`).
   - **x86-64:** the 7.4.2 build has no int3 or NOP run of 20 bytes or more, and the `.eh_frame` gap is 4 bytes. The unchanged instruction sequence is therefore split across ten consecutive 15-byte int3 pads after the `cocos2d::PUAffector` stubs (`0x0454c831`–`0x0454c8de`), linked by short jumps. The IDs use the 40-byte gap before `.rodata` (`0x0179e998`).
 
@@ -33,7 +33,7 @@ The experimental QoL patches target Hogwarts Mystery 7.4.2 (7040200) on ARM64 an
 
 - The edits were applied with the same verify-then-write rule as `editPotterLibraries`. This covered all nine patches individually and together, with every `speed` and `tapMode` option (60 selections), with no original-byte mismatch and no overlapping ranges.
 - The Kotlin sources were parsed independently and reproduced the reference patched libraries byte for byte.
-- The greeting hook was emulated with Unicorn from the `tryToDisplay` call site, for both ABIs and both 7.3.4 and 7.4.2. There were 223 cases per build:
+- The former greeting hook was emulated with Unicorn from the `tryToDisplay` call site, for both ABIs and both 7.3.4 and 7.4.2. There were 223 cases per build:
   - both exact IDs;
   - three bit flips at every byte;
   - shorter and longer lengths;
@@ -76,7 +76,7 @@ Cocos2d-x and the `Bpc`/Griffin gameplay code are compiled together in `libpotte
 - `InteractionActionButton::updateStats` schedules the progress bar and completion callbacks with the same duration. `onAdvanceProgress` builds a local delay, fade and callback in sequence. Each patch changes the duration inputs for its own function.
 - `HPTypewriterLabel::applyDefaults` controls the rendered text rate for both the configured and fallback paths. Dialogue choices and manual advancement use the original handlers.
 - `CollectRewardsVC::continueReveal` schedules short presentation delays. The patch reduces three delays from 0.5 to 0.125 seconds and keeps the scheduled actions in order.
-- The paid greeting patch bypasses `GreetingManager::queuePurchasableGreetingModal` and filters two exact starter campaign IDs at the automatic featured popup call in `tryToDisplay`. A matching ID takes the original false return and cleanup path. Other IDs call the original display function. The same call displays non-commercial messages such as the Niffler tutorial. The manual shop and transaction handlers use separate paths.
+- The paid offers that open by themselves are described in "Hide automatic paid greeting" below.
 - `CharacterViewerNode::updateConstraints` passes a camera duration to `AvatarBuilderSlotTransition`. The patch halves it from 0.2 to 0.1 seconds. The game still determines the target pose and inventory permissions.
 
 All patches share one package/version and clean library hash check. The writer checks expected bytes for both present 64-bit builds before changing either. A missing supported library or mismatched hash stops patching. Morphe raw resources carry the edits without a DEX extension or game assets in the bundle.
@@ -207,11 +207,41 @@ Both signed APK variants passed 96 native dispatch, HUD, hold and scripted-progr
 python -m unittest discover -s scripts -p test_hogwarts_smoke.py -v
 ```
 
+## Hide automatic paid greeting
+
+The first version of this patch blocked one kind of offer and two campaigns by their exact name (`bundle10fq_v3_RegularModal` and `bundle5ah_v69_RegularModal`). Every other offer still opened. An offer can open by itself in four ways, and the patch now covers all of them:
+
+- `BundleModalManager` opens bundles when the game starts (`evaluateStartupModals`) and after some actions (`onUpdateProgress`), without going through `GreetingManager`. Both functions now return at once. They do nothing else.
+- `GreetingManager::queuePurchasableGreetingModal` queues paid greetings. It returns at once, as before.
+- `GreetingManager::queueTargetedOffer` queues targeted offers. It returns at once.
+- "Featured modals" are announcements sent by the server, paid or not. Five functions pick one to open without a tap, and each asks `FeaturedModalConfig::canShowModal` first. The patch answers no for a paid one, so the game goes on to the next announcement.
+
+A featured modal counts as paid when it has a custom bundle group, when its id, its layout file or the actions of its buttons contain `bundle`, `iap`, `offer`, `sale`, `purchas`, `subscri`, `discount` or `premium`, or when the actions of its buttons contain `store` or `shop`. The configuration is on the server, so I could not check this list against the current announcements. Announcements opened with a button or a link keep the original check. Event screens are not changed, including those of paid events.
+
+The added code is `native/hide_offers.c`, written over `evaluateStartupModals`.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, before and after patching: 3,000 random configurations each, at the five redirected calls. Every configuration that matched the rules was hidden and every other one reached the original check. The configurations and the original check were stand-ins. This version has not been run in the game.
+
 ## Full health in duels
 
 `CombatEncounterProgress` stores the player's health at `+0x158` and the opponent's at `+0x15c`. `clampHealthValues` and its inlined copies in the status-effect helper and `chooseCombatAbility` bound both after each change. The patch makes the player's bound always return the maximum and stops the health bar preview from dropping.
 
 The three routines were emulated with Unicorn on ARM64 and x86-64: 1,600 random cases each, before and after patching. The original matched the expected clamp, the patched player health always equalled the maximum, and the opponent's health was unchanged by the patch. I play with this patch enabled on 7.4.2.
+
+## Duel damage and healing multiplier
+
+`CombatEncounterProgress` changes health in two places, and the patch multiplies your opponent's damage and your healing in both:
+
+- your moves, in a helper of `chooseCombatAbility`. The multiplier applies after the bonus of your attribute level.
+- effects that last several turns, in a helper of `procStatusEffects`. Any damage they do to the opponent and any healing they give you is multiplied.
+
+One hit takes at most the health the opponent has left, and healing gives at most what you are missing. Neither is ever smaller than the original amount. The numbers and health bars on the screen come from the same values, so they show the multiplied amounts. The damage you take, the opponent's healing and what opponents do to themselves with their own moves are unchanged.
+
+The `multiplier` option applies to both. It accepts a whole number from 1 (default 10) to 2147483647, which "No limit" stands for. It is written as a float at the end of the added code. The patch works with "Full health in duels", which already keeps your health at its maximum.
+
+The added code is `native/duel_damage.S`. It replaces the start of `btGeneric6DofConstraint::setAxis`, which has no reference in either library.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, before patching and with the multipliers 1, 2, 10 and 2147483647: 1,500 random moves and 1,500 random sets of lasting effects each, through the game's two helpers. All matched. The random draws, the fight and its configuration were stand-ins. It has not been run in the game. Two things are unknown: how the server reacts, and whether a story duel can misbehave when it ends earlier than its script expects.
 
 ## Reward choice multiplier
 
@@ -325,6 +355,16 @@ With `copyAnimagusChoices`, `native/change_character.c` copies the recorded iden
 `native/change_house.c` takes the end of `duDebugDrawTileCachePolyMesh` (the star rewards code takes its start) and `native/change_character.c` the place of `FT_Bitmap_Embolden`. Neither function has a reference in either library.
 
 Emulated with Unicorn inside the complete library, on ARM64 and x86-64. House: random synthetic stories (common, house-specific and class quests), 250 cases per house and per architecture. In every case where the house changed, each chain could still be continued; when a waiting condition applied, or with the setting off, nothing was modified. Gender, messages and copied choices: 60 cases for each of five combinations of settings, and the original code, per architecture, with the game's own `HPGenericModalConfig`. The order of calls, arguments, registers and memory were as expected. The game's configuration, the random look, the model loading and the notification handlers were stand-ins. None of it has been run in the game, and the server's reaction is unknown.
+
+## Allow any name
+
+The name screens check a name with `NameFilter::allowName`, which has one version for a single name and one for a first and last name. It refuses the words of three lists of the game's configuration (`FilteredName`, `ExactFilteredName` and `FilteredNamePair`), words written in the library, and empty names. The patch replaces both versions with code that only refuses empty or blank names.
+
+The other limits come from the text field and are unchanged: the characters allowed by the game's languages and present in its font, and the length. The same filter is used for pets and for the random name button. The character's name can be changed later from the character sheet.
+
+The added code is `native/allow_name.c`, written over the two functions themselves.
+
+Emulated with Unicorn inside the complete library, on ARM64 and x86-64, before and after patching: ordinary names, accented names, a word banned by the library, and empty or blank names. The patched filter accepted every name except the empty and blank ones. The lists sent by the server and the conversion to lower case were stand-ins. It has not been run in the game, and whether the server checks names is unknown.
 
 ## No page consumption
 

@@ -11,10 +11,13 @@ import app.morphe.patcher.patch.loadPatchesFromJar
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import java.io.File
+import kotlin.reflect.KClass
+import kotlin.reflect.KType
+import kotlin.reflect.KVariance
 
 private const val NOTE =
-    "Do NOT manually edit this file. This file is automatically updated when semantic release " +
-        "(release.yml) runs. Manually editing this file can break your releases and break third " +
+    "Do NOT manually edit this file. This file is automatically updated when the release " +
+        "workflow runs. Manually editing this file can break your releases and break third " +
         "party tools that use this file."
 
 fun main(args: Array<String>) {
@@ -34,7 +37,7 @@ private fun findBundle(version: String): File {
     return bundle
 }
 
-private fun writePatchList(version: String, patches: Set<Patch<*>>) {
+private fun writePatchList(version: String, patches: Set<Patch>) {
     val gson = GsonBuilder()
         .serializeNulls()
         .disableHtmlEscaping()
@@ -49,7 +52,37 @@ private fun writePatchList(version: String, patches: Set<Patch<*>>) {
                 description = patch.description,
                 default = patch.default,
                 category = patch.category,
-                dependencies = listOf(patch.javaClass.simpleName),
+                compatiblePackages = patch.compatibility?.map { compat ->
+                    JsonCompatibility(
+                        packageName = compat.packageName!!,
+                        name = compat.name,
+                        description = compat.description,
+                        apkFileType = compat.apkFileType?.name,
+                        appIconColor = compat.appIconColor?.let { "#%06X".format(it) },
+                        signatures = compat.signatures,
+                        formFactor = compat.formFactor?.name,
+                        targets = compat.targets.map { target ->
+                            JsonCompatibility.Target(
+                                version = target.version,
+                                versionCodes = target.versionCodes?.mapKeys { it.key.name },
+                                isExperimental = target.isExperimental,
+                                minSdk = target.minSdk,
+                                description = target.description,
+                            )
+                        },
+                    )
+                },
+                options = patch.options.values.map { option ->
+                    JsonPatch.Option(
+                        key = option.key,
+                        title = option.title,
+                        description = option.description,
+                        required = option.required,
+                        type = option.type.kotlinName(),
+                        default = option.default,
+                        values = option.values,
+                    )
+                },
             )
         }
 
@@ -61,11 +94,59 @@ private fun writePatchList(version: String, patches: Set<Patch<*>>) {
     File("../patches-list.json").writeText(gson.toJson(root) + "\n")
 }
 
+private fun KType.kotlinName(): String {
+    val name = (classifier as? KClass<*>)?.qualifiedName ?: classifier.toString()
+    if (arguments.isEmpty()) {
+        return name + if (isMarkedNullable) "?" else ""
+    }
+    val arguments = arguments.joinToString(prefix = "<", postfix = ">") { argument ->
+        val argumentType = argument.type
+        val argumentName = if (argumentType != null) argumentType.kotlinName() else "*"
+        when (argument.variance) {
+            KVariance.IN -> "in $argumentName"
+            KVariance.OUT -> "out $argumentName"
+            else -> argumentName
+        }
+    }
+    return name + arguments + if (isMarkedNullable) "?" else ""
+}
+
 @Suppress("unused")
 private class JsonPatch(
     val name: String?,
     val description: String?,
     val default: Boolean,
     val category: String?,
-    val dependencies: List<String>,
-)
+    val compatiblePackages: List<JsonCompatibility>?,
+    val options: List<Option>,
+) {
+    class Option(
+        val key: String,
+        val title: String?,
+        val description: String?,
+        val required: Boolean,
+        val type: String,
+        val default: Any?,
+        val values: Map<String, Any?>?,
+    )
+}
+
+@Suppress("unused")
+private class JsonCompatibility(
+    val packageName: String,
+    val name: String?,
+    val description: String?,
+    val apkFileType: String?,
+    val appIconColor: String?,
+    val signatures: Set<String>?,
+    val formFactor: String?,
+    val targets: List<Target>,
+) {
+    class Target(
+        val version: String?,
+        val versionCodes: Map<String, Int>?,
+        val isExperimental: Boolean,
+        val minSdk: Int?,
+        val description: String?,
+    )
+}

@@ -67,8 +67,8 @@ public class CaptionToolsTest {
         // the fixture says what they stand for here rather than repeating this build's numbers.
         int textId = View.generateViewId();
         int backgroundId = View.generateViewId();
-        CaptionStyle.resolveForTests("48.3.3:d9m", textId);
-        CaptionStyle.resolveForTests("48.3.3:d9j", backgroundId);
+        CaptionStyle.resolveForTests("48.3.4:d9m", textId);
+        CaptionStyle.resolveForTests("48.3.4:d9j", backgroundId);
         FrameLayout root = new FrameLayout(Utils.getContext());
         TextView text = new TextView(Utils.getContext());
         text.setId(textId);
@@ -101,8 +101,8 @@ public class CaptionToolsTest {
     @Test public void chosenCaptionBackgroundKeepsTikToksRoundedCorners() {
         int textId = View.generateViewId();
         int backgroundId = View.generateViewId();
-        CaptionStyle.resolveForTests("48.3.3:d9m", textId);
-        CaptionStyle.resolveForTests("48.3.3:d9j", backgroundId);
+        CaptionStyle.resolveForTests("48.3.4:d9m", textId);
+        CaptionStyle.resolveForTests("48.3.4:d9j", backgroundId);
         FrameLayout root = new FrameLayout(Utils.getContext());
         FrameLayout strip = new FrameLayout(Utils.getContext());
         strip.setId(backgroundId);
@@ -149,8 +149,8 @@ public class CaptionToolsTest {
     @Test public void chosenCaptionBackgroundUsesTikToksCornersWhateverShapeItCopies() {
         int textId = View.generateViewId();
         int backgroundId = View.generateViewId();
-        CaptionStyle.resolveForTests("48.3.3:d9m", textId);
-        CaptionStyle.resolveForTests("48.3.3:d9j", backgroundId);
+        CaptionStyle.resolveForTests("48.3.4:d9m", textId);
+        CaptionStyle.resolveForTests("48.3.4:d9j", backgroundId);
         FrameLayout root = new FrameLayout(Utils.getContext());
         FrameLayout strip = new FrameLayout(Utils.getContext());
         strip.setId(backgroundId);
@@ -399,15 +399,15 @@ public class CaptionToolsTest {
     @Test public void aBuildWithoutTheCaptionIdsSaysSoOnTheHookStatusRow() {
         HookStatus.clear();
         // What a reshuffled resource table looks like from here: the names resolve to nothing.
-        CaptionStyle.resolveForTests("48.3.3:d9m", 0);
-        CaptionStyle.resolveForTests("48.3.3:d9j", 0);
+        CaptionStyle.resolveForTests("48.3.4:d9m", 0);
+        CaptionStyle.resolveForTests("48.3.4:d9j", 0);
         Settings.CAPTION_TEXT_SIZE.save(32);
         Settings.CAPTION_BACKGROUND.save("black");
 
         CaptionStyle.apply(new FrameLayout(Utils.getContext()));
 
         assertTrue(HookStatus.anyMissing());
-        assertEquals(java.util.Arrays.asList("view id '48.3.3:d9m'", "view id '48.3.3:d9j'"),
+        assertEquals(java.util.Arrays.asList("view id '48.3.4:d9m'", "view id '48.3.4:d9j'"),
                 HookStatus.missing("captions"));
         assertTrue(String.join(" ", HookStatus.report()).contains("captions"));
         HookStatus.clear();
@@ -424,8 +424,8 @@ public class CaptionToolsTest {
         CaptionStyle.resetLookupsForTests();
         // The ids resolve, which is what tells this apart from the case above. They just are
         // not the views in this container.
-        CaptionStyle.resolveForTests("48.3.3:d9m", View.generateViewId());
-        CaptionStyle.resolveForTests("48.3.3:d9j", View.generateViewId());
+        CaptionStyle.resolveForTests("48.3.4:d9m", View.generateViewId());
+        CaptionStyle.resolveForTests("48.3.4:d9j", View.generateViewId());
         Settings.CAPTION_TEXT_SIZE.save(32);
         Settings.CAPTION_BACKGROUND.save("black");
 
@@ -437,7 +437,7 @@ public class CaptionToolsTest {
         assertTrue("a build where neither caption view is reachable says nothing",
                 HookStatus.anyMissing());
         assertEquals(java.util.Arrays.asList(
-                        "view caption container#48.3.3:d9m", "view caption container#48.3.3:d9j"),
+                        "view caption container#48.3.4:d9m", "view caption container#48.3.4:d9j"),
                 HookStatus.missing("captions"));
         HookStatus.clear();
         CaptionStyle.resetLookupsForTests();
@@ -446,8 +446,8 @@ public class CaptionToolsTest {
     @Test public void aNonTextViewAtTextIdDoesNotThrowAndStillStylesBackground() {
         int textId = View.generateViewId();
         int backgroundId = View.generateViewId();
-        CaptionStyle.resolveForTests("48.3.3:d9m", textId);
-        CaptionStyle.resolveForTests("48.3.3:d9j", backgroundId);
+        CaptionStyle.resolveForTests("48.3.4:d9m", textId);
+        CaptionStyle.resolveForTests("48.3.4:d9j", backgroundId);
         Settings.CAPTION_TEXT_SIZE.save(24);
         Settings.CAPTION_BACKGROUND.save("black");
         try {
@@ -479,8 +479,8 @@ public class CaptionToolsTest {
     @Test public void anEmptyRendererIsNotAMissHoweverManyTimesItArrives() {
         HookStatus.clear();
         CaptionStyle.resetLookupsForTests();
-        CaptionStyle.resolveForTests("48.3.3:d9m", View.generateViewId());
-        CaptionStyle.resolveForTests("48.3.3:d9j", View.generateViewId());
+        CaptionStyle.resolveForTests("48.3.4:d9m", View.generateViewId());
+        CaptionStyle.resolveForTests("48.3.4:d9j", View.generateViewId());
         Settings.CAPTION_TEXT_SIZE.save(32);
         Settings.CAPTION_BACKGROUND.save("black");
 
@@ -499,8 +499,8 @@ public class CaptionToolsTest {
         CaptionStyle.resetLookupsForTests();
         int textId = View.generateViewId();
         int backgroundId = View.generateViewId();
-        CaptionStyle.resolveForTests("48.3.3:d9m", textId);
-        CaptionStyle.resolveForTests("48.3.3:d9j", backgroundId);
+        CaptionStyle.resolveForTests("48.3.4:d9m", textId);
+        CaptionStyle.resolveForTests("48.3.4:d9j", backgroundId);
         Settings.CAPTION_TEXT_SIZE.save(32);
         Settings.CAPTION_BACKGROUND.save("black");
 
@@ -539,8 +539,8 @@ public class CaptionToolsTest {
         HookStatus.clear();
         CaptionStyle.resetLookupsForTests();
         int textId = View.generateViewId();
-        CaptionStyle.resolveForTests("48.3.3:d9m", textId);
-        CaptionStyle.resolveForTests("48.3.3:d9j", View.generateViewId());
+        CaptionStyle.resolveForTests("48.3.4:d9m", textId);
+        CaptionStyle.resolveForTests("48.3.4:d9j", View.generateViewId());
         Settings.CAPTION_TEXT_SIZE.save(32);
         Settings.CAPTION_BACKGROUND.save("black");
 
@@ -555,7 +555,7 @@ public class CaptionToolsTest {
                 text.getTextSize() > 16);
         assertEquals("the half of the build that works was reported as broken, or the half "
                         + "that does not was not reported at all",
-                java.util.Collections.singletonList("view caption container#48.3.3:d9j"),
+                java.util.Collections.singletonList("view caption container#48.3.4:d9j"),
                 HookStatus.missing("captions"));
         HookStatus.clear();
         CaptionStyle.resetLookupsForTests();
@@ -572,8 +572,8 @@ public class CaptionToolsTest {
         CaptionStyle.resetLookupsForTests();
         int textId = View.generateViewId();
         int backgroundId = View.generateViewId();
-        CaptionStyle.resolveForTests("48.3.3:d9m", textId);
-        CaptionStyle.resolveForTests("48.3.3:d9j", backgroundId);
+        CaptionStyle.resolveForTests("48.3.4:d9m", textId);
+        CaptionStyle.resolveForTests("48.3.4:d9j", backgroundId);
         Settings.CAPTION_TEXT_SIZE.save(32);
         Settings.CAPTION_BACKGROUND.save("black");
 
@@ -701,9 +701,9 @@ public class CaptionToolsTest {
             title.setId(View.generateViewId());
             sheet.addView(title, new FrameLayout.LayoutParams(200, 80));
             app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
-                    activity.getPackageName(), "48.3.3:hzm", sheet.getId());
+                    activity.getPackageName(), "48.3.4:hzm", sheet.getId());
             app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
-                    activity.getPackageName(), "48.3.3:ku6", title.getId());
+                    activity.getPackageName(), "48.3.4:ku6", title.getId());
             try {
                 Settings.KEEP_CAPTIONS_CLEAR_DISPLAY.save(true);
                 CaptionTools.onVideoChanged("double-tapped");
@@ -730,9 +730,9 @@ public class CaptionToolsTest {
                 assertEquals("Still talking", caption.getText().toString());
             } finally {
                 app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
-                        activity.getPackageName(), "48.3.3:hzm", 0);
+                        activity.getPackageName(), "48.3.4:hzm", 0);
                 app.morphe.extension.pinedrama.blockauthor.FeedVisibility.resolveForTests(
-                        activity.getPackageName(), "48.3.3:ku6", 0);
+                        activity.getPackageName(), "48.3.4:ku6", 0);
             }
         }
     }
@@ -748,7 +748,7 @@ public class CaptionToolsTest {
             var activity = owner.get();
             Utils.setContext(activity);
             int stripId = View.generateViewId();
-            CaptionStyle.resolveForTests("48.3.3:d9j", stripId);
+            CaptionStyle.resolveForTests("48.3.4:d9j", stripId);
             FrameLayout source = new FrameLayout(activity);
             FrameLayout strip = new FrameLayout(activity);
             strip.setId(stripId);
@@ -807,7 +807,7 @@ public class CaptionToolsTest {
             var activity = owner.get();
             Utils.setContext(activity);
             int stripId = View.generateViewId();
-            CaptionStyle.resolveForTests("48.3.3:d9j", stripId);
+            CaptionStyle.resolveForTests("48.3.4:d9j", stripId);
             FrameLayout source = new FrameLayout(activity);
             FrameLayout strip = new FrameLayout(activity);
             strip.setId(stripId);
@@ -944,7 +944,7 @@ public class CaptionToolsTest {
             var activity = owner.get();
             Utils.setContext(activity);
             int stripId = View.generateViewId();
-            CaptionStyle.resolveForTests("48.3.3:d9j", stripId);
+            CaptionStyle.resolveForTests("48.3.4:d9j", stripId);
             FrameLayout source = new FrameLayout(activity);
             FrameLayout strip = new FrameLayout(activity);
             strip.setId(stripId);

@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0 or later.
  * Modified by lavinhoque33, 2026-11-14.
  * Written by lavinhoque33, 2026-11-13.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.music.interaction.crossfade
@@ -90,6 +91,43 @@ internal class NativeCrossfadeBoundary(private val context: BytecodePatchContext
     private val classes = boundary("classes") {
         buildList { context.classDefForEach { add(it) } }
     }
+    // The wrapper and sample queues are obfuscated on 9.50. Follow the actual native dispose and
+    // the pair of holders cleared by that same close, never a URL, client name or prefetch flag.
+    val streamOwner = boundary("streamOwner") {
+        mutable(classes.single {
+            it.superclass == "Lcom/google/android/libraries/youtube/media/interfaces/PlaybackControllerCallbacks;"
+        }.type)
+    }
+    val streamClose = boundary("streamClose") {
+        streamOwner.methods.single { method ->
+            method.name == "close" && method.signature(emptyList(), "V") &&
+                AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.references().any {
+                    it.definingClass == "Lcom/google/android/libraries/youtube/media/interfaces/PlaybackController;" &&
+                        it.name == "dispose" && it.parameterTypes.isEmpty() && it.returnType == "V"
+                }
+        }
+    }
+    private fun Method.readsSample() = returnType == "I" && parameterTypes.size == 3 &&
+        parameterTypes[1].toString() == "Landroidx/media3/decoder/DecoderInputBuffer;" &&
+        parameterTypes[2].toString() == "I" && !AccessFlags.STATIC.isSet(accessFlags) && implementation != null
+
+    val streamBuffers = boundary("streamBuffers") {
+        val reads = streamClose.boundaryCode().filter { it.opcode == Opcode.IGET_OBJECT }
+            .mapNotNull { it.getReference<FieldReference>() }.distinctBy { it.toString() }
+        reads.filter { it.definingClass == streamOwner.type }.mapNotNull { manager ->
+            val holders = reads.filter { it.definingClass == manager.type }.groupBy { it.type }
+                .filter { (type, fields) ->
+                    fields.size == 2 && classes.firstOrNull { it.type == type }
+                        ?.methods?.any { it.readsSample() } == true
+                }.values.singleOrNull() ?: return@mapNotNull null
+            manager to holders
+        }.single()
+    }
+    val sampleRead = boundary("sampleRead") {
+        mutable(streamBuffers.second.first().type).methods.single { it.readsSample() }
+    }
+
     val queuePublication = boundary("queuePublication") {
         with(context) { MediaSessionSetPlaybackStateFingerprint.method }
     }

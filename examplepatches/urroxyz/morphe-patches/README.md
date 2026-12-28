@@ -57,6 +57,16 @@ Please open a pull request whenever. I'll accept it.
 </sub>
 </td>
 <td width="176" align="center" valign="top">
+<a href="#motion-cues"><img src="https://cdn-icons-png.flaticon.com/512/17486/17486444.png" width="52" height="52" alt="Motion Cues icon"></a>
+<br>
+<strong><a href="#motion-cues">Motion Cues</a></strong>
+<br>
+<sub>
+<a href="#vehicle-auto-start-fix">Auto-start fix</a>
+<br><a href="#show-cues-over-every-app">Cues over every app</a>
+</sub>
+</td>
+<td width="176" align="center" valign="top">
 <a href="#universal"><img src="https://cdn-icons-png.flaticon.com/512/17486/17486444.png" width="52" height="52" alt="Universal globe icon"></a>
 <br>
 <strong><a href="#universal">UNIVERSAL</a></strong>
@@ -221,6 +231,56 @@ Tested support:
 </details>
 
 The hooks resolve Gboard's obfuscated classes and key methods from its own diagnostic markers and API shapes, rather than assuming one release's short class names or resource IDs. I've tested the versions listed above. A native UI redesign can still need a patch update; ambiguous matches stop patching with an error instead of guessing.
+
+### Motion Cues
+#### Vehicle auto-start fix
+*TL;DR - Auto-Start actually starts.*
+
+<details>
+<summary>info</summary>
+
+Motion Cues puts moving dots on your screen to curb motion sickness. Its `Auto-Start` switch is meant to turn them on when you get in a vehicle, but on some phones it never does, even with the Physical Activity permission granted.
+
+It isn't the app's fault, or your permission. Google Play services goes through the apps that want activity updates one by one, and gives up at the first one it can't notify anymore, like an app you uninstalled. Every app behind that one hears nothing.
+
+This patch signs Motion Cues up in several places in that line and keeps the first one that gets through:
+- The overlay opens after one confident vehicle reading, or two likely ones close together.
+- It closes once you walk away, or after 10 minutes without a vehicle reading. Traffic lights and bus stops don't end it.
+- If you close the overlay during a ride, it stays closed for that ride. If you opened it yourself, it's left alone.
+
+It also fixes two ways `Auto-Start` could quietly stop working: every app update cancelled detection until you flipped the switch again or restarted the phone, and one failed sign-up with Play services turned the switch off.
+
+There's nothing to set up. Keep `Auto-Start` on, and allow Physical Activity, display over other apps, and unrestricted battery use. Android won't let the overlay open in the background without that last one.
+
+If it still doesn't start, restart your phone. That clears the uninstalled apps out of Play services.
+
+Tested support:
+- 1.0.11
+- Pixel 10 Pro XL, GrapheneOS with sandboxed Google Play: real activity readings from Play services, and the overlay opening and closing in the background on simulated rides
+
+</details>
+
+#### Show cues over every app
+*TL;DR - the dots don't vanish in Files or Settings anymore.*
+
+<details>
+<summary>info</summary>
+
+Some apps, like Files, Settings and permission prompts, tell Android to hide everything drawn on top of them, cues included. `Display over other apps` can't get around that, but Accessibility overlays are allowed to stay.
+
+When you open Motion Cues, this patch asks you to turn on `Motion Cues overlay` in Accessibility settings, and keeps asking each time until you do. Say `Not now` and the cues work like they did before.
+
+The service only draws the cues. It asks Android for no events, can't read your screen, and touches go straight through to the app below.
+
+If the switch is grayed out, open Motion Cues' App info, tap the three dots and choose `Allow restricted settings`.
+
+This one isn't selected by default, so tick it when patching.
+
+Tested support:
+- 1.0.11
+- Pixel 10 Pro XL, GrapheneOS: cues stay on screen in Files
+
+</details>
 
 ### UNIVERSAL
 

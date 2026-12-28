@@ -258,7 +258,7 @@ public final class ZaloWorkQuietSchedule {
         return cfg.formatWindow() + (cfg.weekendsAllDay ? (vi ? " • T7/CN" : " • Wknd") : "");
     }
 
-    /** Opens the Aurora X0R v5.0 Glass Studio sheet to configure Quiet Hours & VIP Bypass. */
+    /** Opens the Aurora Glass Studio sheet to configure Quiet Hours & VIP Bypass. */
     public static void openStudio(Activity activity, boolean darkMode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean vi = ZaloEnv.isVietnamese(Patch.NOTIFICATION_RULES, activity);

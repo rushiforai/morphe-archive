@@ -147,6 +147,27 @@ Use the headings that apply:
 ## Verification               build, device, date, and what was not exercised
 ```
 
+## Device tests
+
+**Every app has a device test.** `tools/device_test.py` is the standard way to test a patched build:
+
+```bash
+uv run tools/device_test.py .tmp/<app>/<version>/out/<patched>.apk
+```
+
+It runs the shared checks (version, crashes, tracking) and the app's flow, `tools/device_flows/<app>.py`, which opens
+the app's screens and checks what the patches change.
+
+- **A new app needs a passing flow before it is published**, so before its PR is merged into `dev`.
+  CI fails without the flow file, but only you can confirm that it passes on a device.
+- **Check what the patches change**, not only that the app starts. A useful check fails on the unpatched app.
+- **Say what the flow can't reach**, such as screens behind a sign-in. Test those by hand and record them in the
+  handbook's Verification section.
+- Run the flow again after every patch change or version bump, and update it in the same PR.
+
+How to write a flow, and what the exit codes mean, is in
+[docs/device-checks.md](docs/device-checks.md#automated-checks).
+
 ## Working with the user
 
 - **Which app to update is the user's choice.** When asked what is outdated, run
@@ -155,8 +176,8 @@ Use the headings that apply:
 - **The operator signs in.** At any account wall, on an emulator or a phone, stop and ask the user to log in,
   then wait. Never bypass, fake or script authentication, and never report signed-in checks as done while
   logged out.
-- **Use the emulator by default.** Ask before switching to a physical phone. If no device is attached
-  (`tools/check-device.sh`), ask the user to start one.
+- **Test phone apps on the physical phone and TV apps on an Android TV emulator.** Ask before installing an app on
+  the phone. If the device isn't attached (`tools/check-device.sh`), ask the user to connect or start it.
 - **Leave the test build in place.** After a round, don't uninstall the app, clear its data or stop the
   emulator unless the user asks.
 - **Don't hammer mirrors.** Never loop on a 403/429 or run several checkers or downloads at once.

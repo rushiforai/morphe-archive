@@ -1349,4 +1349,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">测试振动</string>
     <string name="gboard_patches_shift_case_selection_only_summary">仅在选中文本时切换大小写，以便正常输入混合大小写单词</string>
     <string name="gboard_patches_shift_case_selection_only_title">仅对选中的文本生效</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">設定 Gemini 長按快捷鍵的 API 金鑰與提示詞</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Gemini API 金鑰</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">點一下即可設定或變更 Gemini API 金鑰</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">已儲存 · 點一下可變更</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">貼上你的 Gemini API 金鑰</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">動作 1 提示詞（G）</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">用於選取或編輯中文字的提示詞。使用 --- 將文字與指令分開。</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">動作 2 提示詞（Q）</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">用於依剪貼簿或編輯中文字產生回覆的提示詞。</string>
 </resources>

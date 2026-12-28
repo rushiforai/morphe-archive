@@ -51,8 +51,8 @@ private fun Method.invokes(opcode: Opcode): List<MethodReference> =
 /**
  * Whether [method] is the share sheet's Not interested request: the `(int, Aweme, String)String`
  * member of PineDrama's ShareDependService that hands the video to `disLikeAweme`. The share row
- * (`key()` "dislike", LX/0W07 on 48.3.3) sends it through its item dislike model's worker as
- * `LJIL(channel, aweme, commitType)` (LX/0VvR on 48.3.3).
+ * (`key()` "dislike", LX/0WDQ on 48.3.4) sends it through its item dislike model's worker as
+ * `LJIL(channel, aweme, commitType)` (LX/0WBN on 48.3.4).
  */
 internal fun isShareRowDislike(method: Method, classDef: ClassDef) =
     SHARE_DEPEND_SERVICE in classDef.interfaces && method.returnType == STRING &&
@@ -69,7 +69,7 @@ internal object ShareRowDislikeFingerprint : Fingerprint(
  * The button sends the request PineDrama's share sheet sends for Not interested, through the same
  * service: `ServiceManager.get().getService(IProfileService).disLikeAweme(...)`. Its implementation
  * hands that to a static that builds the request (ad ids, commit type, channel, common params) and
- * calls the Retrofit method carrying [DISLIKE_ENDPOINT] (LX/0Xzl.LIZ and LX/0Cx2.LIZ on 48.3.3).
+ * calls the Retrofit method carrying [DISLIKE_ENDPOINT] (LX/0WYr.LIZ and LX/0Cwz.LIZ on 48.3.4).
  * [shareRow] is the share sheet's own call, or null when no build member matched it.
  */
 internal fun notInterestedContractProblem(classOf: (String) -> ClassDef?, shareRow: Method?): String? {

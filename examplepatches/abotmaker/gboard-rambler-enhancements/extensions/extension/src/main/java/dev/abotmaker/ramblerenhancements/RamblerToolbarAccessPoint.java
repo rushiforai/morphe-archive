@@ -38,10 +38,15 @@ public final class RamblerToolbarAccessPoint {
     public static final String LABEL = "Rambler";
     public static final String QUICK_ACTIONS_TOKEN = "rambler_quick_actions";
     public static final String QUICK_ACTIONS_LABEL = "Quick Actions";
+    /** Gboard's own buttons that make room first, because the emoji key leads to them too. */
+    private static final String[] MAKE_ROOM_TOKENS = {"gif_search", "sticker"};
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private static final Map<Object, WeakReference<Context>> CONTROLLERS =
             Collections.synchronizedMap(new WeakHashMap<Object, WeakReference<Context>>());
+    /** What the visible toolbar looked like the last time Gboard drew it. */
+    private static final Map<Object, Shown> SHOWN =
+            Collections.synchronizedMap(new WeakHashMap<Object, Shown>());
     private static volatile Handles cachedHandles;
     private static volatile ClassLoader cachedCopyLoader;
     private static volatile Method cachedCopyMethod;
@@ -54,6 +59,34 @@ public final class RamblerToolbarAccessPoint {
         cachedCopyLoader = null;
         cachedCopyMethod = null;
         CONTROLLERS.clear();
+        SHOWN.clear();
+    }
+
+    enum QuickActionsSpot {
+        /** On the visible toolbar, or about to be the next time the keyboard opens. */
+        ON_TOOLBAR,
+        /** Only in the four-dots menu; {@link #addQuickActionsToToolbar} can move it. */
+        IN_MENU,
+        /** The keyboard is not running, or this Gboard's toolbar could not be read. */
+        UNKNOWN
+    }
+
+    private static final class Shown {
+        /** How many buttons fit, or -1 until the toolbar was on screen once. */
+        int count = -1;
+        /** Weak, because Gboard's own objects can lead back to the map's key. */
+        WeakReference<Object> quickActions = new WeakReference<Object>(null);
+    }
+
+    private static Shown shownFor(Object controller) {
+        synchronized (SHOWN) {
+            Shown shown = SHOWN.get(controller);
+            if (shown == null) {
+                shown = new Shown();
+                SHOWN.put(controller, shown);
+            }
+            return shown;
+        }
     }
 
     public static Object includeOrderCatalog(Context context, Object original) {
@@ -101,9 +134,171 @@ public final class RamblerToolbarAccessPoint {
             Context appContext = context.getApplicationContext();
             Context safeContext = appContext != null ? appContext : context;
             CONTROLLERS.put(controller, new WeakReference<Context>(safeContext));
-            applyToController(controller, safeContext);
+            applyToController(controller, safeContext, false);
         } catch (Throwable err) {
             logWarningSafely("Failed to register Rambler toolbar access point", err);
+        }
+    }
+
+    /**
+     * Called each time Gboard draws the toolbar.
+     *
+     * @param visibleCount how many buttons fit before the four-dots menu takes over
+     */
+    public static void onToolbarShown(Object controller, int visibleCount) {
+        try {
+            WeakReference<Context> ref = controller == null ? null : CONTROLLERS.get(controller);
+            Context context = ref == null ? null : ref.get();
+            if (context == null) {
+                return;
+            }
+            shownFor(controller).count = visibleCount;
+            if (visibleCount > 0
+                    && RamblerEnhancementsSettings.isQuickActionsPlacementPending(context)
+                    && RamblerEnhancementsSettings.readPostActionChipsEnabled(context)) {
+                // Gboard is in the middle of drawing the old order.
+                MAIN_HANDLER.post(() -> placeQuickActions(controller, context, false));
+            }
+        } catch (Throwable err) {
+            logWarningSafely("Failed to read the visible toolbar", err);
+        }
+    }
+
+    private static boolean isQuickActionsVisible(Handles handles, Object controller)
+            throws Throwable {
+        Shown shown = shownFor(controller);
+        Object quickActions = shown.quickActions.get();
+        if (quickActions == null
+                || !(handles.placement.buttons.invoke(controller) instanceof List<?> buttons)) {
+            return false;
+        }
+        for (int i = 0; i < shown.count && i < buttons.size(); i++) {
+            if (buttons.get(i) == quickActions) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The first of these buttons that is on the visible toolbar, or null. */
+    private static String findVisible(Handles handles, Object controller, String... tokens)
+            throws Throwable {
+        if (!(handles.placement.buttons.invoke(controller) instanceof List<?> buttons)) {
+            return null;
+        }
+        int count = Math.min(shownFor(controller).count, buttons.size());
+        for (String token : tokens) {
+            for (int i = 0; i < count; i++) {
+                if (hasToken(buttons.get(i), token)) {
+                    return token;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasToken(Object button, String token) throws IllegalAccessException {
+        for (Field field : button.getClass().getDeclaredFields()) {
+            if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers())) {
+                field.setAccessible(true);
+                if (token.equals(field.get(button))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static QuickActionsSpot readQuickActionsSpot(Context context) {
+        QuickActionsSpot result = QuickActionsSpot.UNKNOWN;
+        if (!RamblerEnhancementsSettings.readPostActionChipsEnabled(context)) {
+            return result;
+        }
+        for (Object controller : controllers()) {
+            try {
+                Handles handles = resolveHandles(controller.getClass().getClassLoader());
+                if (handles == null || handles.placement == null) {
+                    continue;
+                }
+                Shown shown = shownFor(controller);
+                if (isQuickActionsVisible(handles, controller)
+                        || (shown.count < 0
+                                && RamblerEnhancementsSettings.isQuickActionsPlacementPending(context)
+                                && !handles.isOrderCustomized(controller))) {
+                    return QuickActionsSpot.ON_TOOLBAR;
+                }
+                if (shown.count >= 0) {
+                    result = QuickActionsSpot.IN_MENU;
+                }
+            } catch (Throwable err) {
+                logWarningSafely("Failed to look up the Quick Actions button", err);
+            }
+        }
+        return result;
+    }
+
+    /** The user asked for it, so this also changes a toolbar they arranged themselves. */
+    static boolean addQuickActionsToToolbar(Context context) {
+        boolean added = false;
+        for (Object controller : controllers()) {
+            added |= placeQuickActions(controller, context, true);
+        }
+        return added;
+    }
+
+    /**
+     * Puts the button in the last visible spot, the same way Gboard does when it is dragged there.
+     * Happens by itself only once, and never on a toolbar the user arranged.
+     */
+    private static boolean placeQuickActions(Object controller, Context context, boolean asked) {
+        try {
+            Handles handles = resolveHandles(controller.getClass().getClassLoader());
+            if (handles == null || handles.placement == null) {
+                return false;
+            }
+            Shown shown = shownFor(controller);
+            boolean arranged = handles.isOrderCustomized(controller);
+            if (!asked) {
+                if (!RamblerEnhancementsSettings.isQuickActionsPlacementPending(context)) {
+                    return false;
+                }
+                if (isQuickActionsVisible(handles, controller) || arranged) {
+                    RamblerEnhancementsSettings.finishQuickActionsPlacement(context);
+                    return false;
+                }
+            }
+            if (shown.count < 0 || (shown.count == 0 && !asked)) {
+                return false;
+            }
+            int spot = Math.max(0, shown.count - 1);
+            if (!arranged) {
+                // The last button is the one that has to go, and by default that is the clipboard.
+                String makesRoom = findVisible(handles, controller, MAKE_ROOM_TOKENS);
+                if (makesRoom != null) {
+                    handles.placement.place.invoke(controller, makesRoom, spot, Boolean.FALSE);
+                }
+            } else if (handles.placement.storeCount != null) {
+                // Dragging buttons off makes the toolbar shorter. Use the free space before moving
+                // another button to the menu; Gboard ignores the extra spot if there is none.
+                handles.placement.storeCount.invoke(
+                        handles.controllerOrderHelperField.get(controller), shown.count + 1);
+                shown.count = Math.max(1, shown.count);
+            }
+            handles.placement.place.invoke(controller, QUICK_ACTIONS_TOKEN, spot, Boolean.FALSE);
+            RamblerEnhancementsSettings.finishQuickActionsPlacement(context);
+            handles.placement.refresh.invoke(controller);
+            return isQuickActionsVisible(handles, controller);
+        } catch (Throwable err) {
+            // Do not try again on every keyboard opening.
+            RamblerEnhancementsSettings.finishQuickActionsPlacement(context);
+            logWarningSafely("Failed to put Quick Actions on the toolbar", err);
+            return false;
+        }
+    }
+
+    private static List<Object> controllers() {
+        synchronized (CONTROLLERS) {
+            return new ArrayList<Object>(CONTROLLERS.keySet());
         }
     }
 
@@ -123,14 +318,19 @@ public final class RamblerToolbarAccessPoint {
                 continue;
             }
             try {
-                applyToController(controller, ctx);
+                applyToController(controller, ctx, true);
+                if (RamblerEnhancementsSettings.readPostActionChipsEnabled(ctx)) {
+                    placeQuickActions(controller, ctx, false);
+                }
             } catch (Throwable ignored) {
                 // Next keyboard session / controller creation will sync.
             }
         }
     }
 
-    private static void applyToController(Object controller, Context context) throws Throwable {
+    /** @param live the toolbar already exists, so changes must reach it now */
+    private static void applyToController(Object controller, Context context, boolean live)
+            throws Throwable {
         ClassLoader loader = controller.getClass().getClassLoader();
         if (loader == null) {
             loader = context.getClassLoader();
@@ -144,32 +344,47 @@ public final class RamblerToolbarAccessPoint {
         boolean quickEnabled = RamblerEnhancementsSettings.readPostActionChipsEnabled(context);
         Object orderHelper = handles.controllerOrderHelperField.get(controller);
         if (orderHelper != null) {
-            syncOrderHelperCatalog(handles, orderHelper, ramblerEnabled, quickEnabled);
+            boolean added = syncOrderHelperCatalog(
+                    handles, orderHelper, ramblerEnabled, quickEnabled);
+            if (live && added && handles.placement != null && handles.placement.reload != null) {
+                // Brings a button that was switched off back to where the user had it.
+                handles.placement.reload.invoke(orderHelper);
+            }
+        }
+        if (live && handles.placement != null && handles.placement.remove != null
+                && !(ramblerEnabled && quickEnabled)) {
+            if (!ramblerEnabled) {
+                handles.placement.remove.invoke(controller, TOKEN);
+            }
+            if (!quickEnabled) {
+                handles.placement.remove.invoke(controller, QUICK_ACTIONS_TOKEN);
+            }
+            handles.placement.refresh.invoke(controller);
         }
         if (ramblerEnabled) {
-            registerDescriptor(
+            Object descriptor = buildDescriptor(
                     handles,
-                    controller,
                     TOKEN,
                     LABEL,
                     createRamblerToolbarIcon(context),
                     new OpenRamblerAction(context));
+            handles.controllerRegisterMethod.invoke(controller, descriptor, Boolean.FALSE);
         }
         if (quickEnabled) {
-            String quickLabel = resolveQuickActionsLabel(context);
-            registerDescriptor(
+            Object descriptor = buildDescriptor(
                     handles,
-                    controller,
                     QUICK_ACTIONS_TOKEN,
-                    quickLabel,
+                    resolveQuickActionsLabel(context),
                     createQuickActionsToolbarIcon(context),
                     new ToggleQuickActionsAction(context));
+            // First, because registering can draw the toolbar right away.
+            shownFor(controller).quickActions = new WeakReference<Object>(descriptor);
+            handles.controllerRegisterMethod.invoke(controller, descriptor, Boolean.FALSE);
         }
     }
 
-    private static void registerDescriptor(
+    private static Object buildDescriptor(
             Handles handles,
-            Object controller,
             String token,
             String label,
             Icon icon,
@@ -181,8 +396,7 @@ public final class RamblerToolbarAccessPoint {
         }
         handles.builderLabelField.set(builder, label);
         handles.builderRunnableMethod.invoke(builder, action);
-        Object descriptor = handles.builderBuildMethod.invoke(builder);
-        handles.controllerRegisterMethod.invoke(controller, descriptor, Boolean.FALSE);
+        return handles.builderBuildMethod.invoke(builder);
     }
 
     private static String resolveQuickActionsLabel(Context context) {
@@ -197,19 +411,20 @@ public final class RamblerToolbarAccessPoint {
         return QUICK_ACTIONS_LABEL;
     }
 
-    private static void syncOrderHelperCatalog(
+    /** @return true if a button that was missing from the catalog is now in it */
+    private static boolean syncOrderHelperCatalog(
             Handles handles,
             Object orderHelper,
             boolean ramblerPresent,
             boolean quickPresent) throws Throwable {
         Object original = handles.orderHelperCatalogField.get(orderHelper);
         if (!(original instanceof Collection<?> collection)) {
-            return;
+            return false;
         }
         boolean hasRambler = collection.contains(TOKEN);
         boolean hasQuick = collection.contains(QUICK_ACTIONS_TOKEN);
         if (hasRambler == ramblerPresent && hasQuick == quickPresent) {
-            return;
+            return false;
         }
         List<String> updated = collectUniqueStrings(collection);
         updated = ramblerPresent
@@ -219,9 +434,11 @@ public final class RamblerToolbarAccessPoint {
                 ? appendToken(updated, QUICK_ACTIONS_TOKEN)
                 : removeToken(updated, QUICK_ACTIONS_TOKEN);
         Object replacement = handles.immutableSetCopyMethod.invoke(null, updated);
-        if (replacement instanceof Set<?>) {
-            handles.orderHelperCatalogField.set(orderHelper, replacement);
+        if (!(replacement instanceof Set<?>)) {
+            return false;
         }
+        handles.orderHelperCatalogField.set(orderHelper, replacement);
+        return (ramblerPresent && !hasRambler) || (quickPresent && !hasQuick);
     }
 
     private static List<String> collectUniqueStrings(Collection<?> original) {
@@ -478,6 +695,62 @@ public final class RamblerToolbarAccessPoint {
         }
     }
 
+    /** Moving buttons on the visible toolbar. Missing when this Gboard's toolbar is unfamiliar. */
+    private static final class Placement {
+        final Method place;
+        final Method refresh;
+        final Method buttons;
+        final Method remove;
+        final Method reload;
+        final Method storeCount;
+        final Field orderField;
+        final Method customized;
+
+        private Placement(Class<?> controllerClass, Class<?> orderHelperClass, ClassLoader loader)
+                throws Throwable {
+            place = method(controllerClass, RamblerDynamicConfig.AP_CONTROLLER_PLACE_METHOD,
+                    String.class, int.class, boolean.class);
+            refresh = method(controllerClass, RamblerDynamicConfig.AP_CONTROLLER_REFRESH_METHOD);
+            buttons = method(controllerClass, RamblerDynamicConfig.AP_CONTROLLER_BUTTONS_METHOD);
+            remove = RamblerDynamicConfig.AP_CONTROLLER_REMOVE_METHOD.isEmpty()
+                    ? null
+                    : method(controllerClass, RamblerDynamicConfig.AP_CONTROLLER_REMOVE_METHOD,
+                            String.class);
+            reload = RamblerDynamicConfig.AP_ORDER_HELPER_RELOAD_METHOD.isEmpty()
+                    ? null
+                    : method(orderHelperClass, RamblerDynamicConfig.AP_ORDER_HELPER_RELOAD_METHOD);
+            storeCount = RamblerDynamicConfig.AP_ORDER_HELPER_STORE_COUNT_METHOD.isEmpty()
+                    ? null
+                    : method(orderHelperClass,
+                            RamblerDynamicConfig.AP_ORDER_HELPER_STORE_COUNT_METHOD, int.class);
+            orderField = Handles.findField(
+                    orderHelperClass, RamblerDynamicConfig.AP_ORDER_HELPER_ORDER_FIELD);
+            customized = method(
+                    Class.forName(RamblerDynamicConfig.AP_ORDER_CLASS, false, loader),
+                    RamblerDynamicConfig.AP_ORDER_CUSTOMIZED_METHOD);
+        }
+
+        private static Method method(Class<?> owner, String name, Class<?>... params)
+                throws NoSuchMethodException {
+            Method method = owner.getDeclaredMethod(name, params);
+            method.setAccessible(true);
+            return method;
+        }
+
+        static Placement resolveOrNull(
+                Class<?> controllerClass, Class<?> orderHelperClass, ClassLoader loader) {
+            if (RamblerDynamicConfig.AP_CONTROLLER_PLACE_METHOD.isEmpty()) {
+                return null;
+            }
+            try {
+                return new Placement(controllerClass, orderHelperClass, loader);
+            } catch (Throwable err) {
+                logWarningSafely("Toolbar buttons will stay in the 4-dots menu", err);
+                return null;
+            }
+        }
+    }
+
     private static final class Handles {
         final ClassLoader loader;
         final Class<?> controllerClass;
@@ -491,6 +764,7 @@ public final class RamblerToolbarAccessPoint {
         final Field builderIconField;
         final Field builderLabelField;
         final Method controllerRegisterMethod;
+        final Placement placement;
 
         Handles(
                 ClassLoader loader,
@@ -504,7 +778,8 @@ public final class RamblerToolbarAccessPoint {
                 Method builderBuildMethod,
                 Field builderIconField,
                 Field builderLabelField,
-                Method controllerRegisterMethod) {
+                Method controllerRegisterMethod,
+                Placement placement) {
             this.loader = loader;
             this.controllerClass = controllerClass;
             this.controllerOrderHelperField = controllerOrderHelperField;
@@ -517,6 +792,14 @@ public final class RamblerToolbarAccessPoint {
             this.builderIconField = builderIconField;
             this.builderLabelField = builderLabelField;
             this.controllerRegisterMethod = controllerRegisterMethod;
+            this.placement = placement;
+        }
+
+        /** True once buttons were dragged around; false while Gboard picks the order. */
+        boolean isOrderCustomized(Object controller) throws Throwable {
+            Object orderHelper = controllerOrderHelperField.get(controller);
+            Object order = orderHelper == null ? null : placement.orderField.get(orderHelper);
+            return order == null || Boolean.TRUE.equals(placement.customized.invoke(order));
         }
 
         static Handles resolve(ClassLoader loader) throws Throwable {
@@ -580,7 +863,8 @@ public final class RamblerToolbarAccessPoint {
                     builderBuildMethod,
                     builderIconField,
                     builderLabelField,
-                    controllerRegisterMethod);
+                    controllerRegisterMethod,
+                    Placement.resolveOrNull(controllerClass, orderHelperClass, loader));
         }
 
         private static Field findField(Class<?> cls, String name) throws NoSuchFieldException {

@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Auto-Save Moments",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Feature idea from public feature comparison; implemented independently."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own analysis of the 688 history photo model; its constructor arguments are reported to a local saver.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-27",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Hook installed by the patcher; see the engineering notes for device checks.",
+    "not_checked": "Behaviour that needs a second account or an incoming moment."
+  }
+}

@@ -1501,14 +1501,20 @@ public final class SettingsActivity extends Activity {
                     addRecordCallChats(wrapper);
                     callRecording.addFolderTo(wrapper);
                     callRecording.addFormatTo(wrapper);
+                    callRecording.addBitrateTo(wrapper);
                     callRecording.addTracksTo(wrapper);
                     callRecording.addKeepTo(wrapper);
                     ui.add(wrapper, controlRow(CallRecordings.NOTIFY, text.format(CallRecordings.NOTIFY),
                         text.format("call_recording_notify_help"), false), 8);
                     ui.add(wrapper, controlRow(CallRecordings.HIDE_BUTTONS, text.format(CallRecordings.HIDE_BUTTONS),
                         text.format("call_recording_hide_buttons_help"), false), 8);
+                    ui.add(wrapper, controlRow(CallRecordings.FOLD_BUTTONS, text.format(CallRecordings.FOLD_BUTTONS),
+                        text.format("call_recording_fold_buttons_help"), false), 8);
                     ui.add(wrapper, controlRow(CallRecordings.VIDEO, text.format(CallRecordings.VIDEO),
                         text.format("call_recording_video_help"), false), 8);
+                    callRecording.addVideoQualityTo(wrapper);
+                    ui.add(wrapper, controlRow(CallRecordings.HEVC, text.format(CallRecordings.HEVC),
+                        text.format("call_recording_video_hevc_help"), false), 8);
                 }
                 else if (CallCaptions.KEY.equals(spec[0])) {
                     callCaptions.addTo(wrapper);
@@ -2297,12 +2303,18 @@ public final class SettingsActivity extends Activity {
         // #373: how long the dot after a new switch stays. A card of its own, since a search hides the view switches.
         homeCard(rightToLeft, 22).addView(findable(newRowMark.row(), NewRowMarkRow.ROW, "dot dots badge new update updates"),
             new LinearLayout.LayoutParams(-1, -2));
-        // Copy and Paste, the same as Your choices' buttons.
+        // Copy and Paste, and Save to a file and Restore from a file (#430), the same as Your choices' buttons.
         LinearLayout backupCard = homeCard(rightToLeft, 22);
         backupCard.addView(findable(CategoryRows.row(ui, "home_export", SettingsIcons.EXPORT, CategoryTiles.color("backup_export"), text.get("export"),
             false, backup::exportChoices), "export", "backup copy save"), new LinearLayout.LayoutParams(-1, -2));
         backupCard.addView(findable(CategoryRows.row(ui, "home_import", SettingsIcons.DOWNLOADS, CategoryTiles.color("backup_import"),
             text.get("import_choices"), false, backup::importChoices), "import_choices", "backup paste restore"), new LinearLayout.LayoutParams(-1, -2));
+        backupCard.addView(findable(CategoryRows.row(ui, "home_save_file", SettingsIcons.STORAGE, CategoryTiles.color("backup_export"),
+            text.get("save_choices_file"), false, backup::saveFile), "save_choices_file", "backup file export save json zip"),
+            new LinearLayout.LayoutParams(-1, -2));
+        backupCard.addView(findable(CategoryRows.row(ui, "home_read_file", SettingsIcons.STORAGE, CategoryTiles.color("backup_import"),
+            text.get("read_choices_file"), false, backup::readFile), "read_choices_file", "backup file import restore load json zip"),
+            new LinearLayout.LayoutParams(-1, -2));
         // "If your account gets suspended" opens in place, with its chevron turned down.
         LinearLayout suspendedCard = homeCard(rightToLeft, 22);
         LinearLayout suspended = CategoryRows.row(ui, RiskNotice.SUSPENDED, SettingsIcons.BLOCK, CategoryTiles.color("suspended"),
@@ -3017,6 +3029,8 @@ public final class SettingsActivity extends Activity {
                     + " " + text.get("call_recording_folder_choose") + " " + text.get("call_recording_folder_reset");
                 inside += " " + text.get(CallRecordings.FORMAT) + " " + text.get("call_recording_format_help");
                 for (String format : CallRecordings.FORMATS) inside += " " + text.get(CallRecordings.FORMAT + "_" + format);
+                inside += " " + text.get(CallRecordings.BITRATE) + " " + text.get("call_recording_bitrate_help");
+                for (String bitrate : CallRecordings.BITRATES) inside += " " + CallRecordingRow.bitrateLabel(text, bitrate);
                 inside += " " + text.get(CallRecordings.TRACKS) + " " + text.get("call_recording_tracks_help");
                 for (String tracks : CallRecordings.TRACK_CHOICES)
                     inside += " " + text.get(CallRecordings.TRACKS + "_" + tracks);
@@ -3025,7 +3039,11 @@ public final class SettingsActivity extends Activity {
                     inside += " " + text.get("0".equals(days) ? "call_recording_keep_all" : "call_recording_keep_days", days);
                 inside += " " + text.get(CallRecordings.NOTIFY) + " " + text.get("call_recording_notify_help");
                 inside += " " + text.get(CallRecordings.HIDE_BUTTONS) + " " + text.get("call_recording_hide_buttons_help");
+                inside += " " + text.get(CallRecordings.FOLD_BUTTONS) + " " + text.get("call_recording_fold_buttons_help");
                 inside += " " + text.get(CallRecordings.VIDEO) + " " + text.get("call_recording_video_help");
+                inside += " " + text.get(CallRecordings.VIDEO_QUALITY) + " " + text.get("call_recording_video_quality_help");
+                for (String quality : CallRecordings.VIDEO_QUALITIES) inside += " " + CallRecordingRow.videoQualityLabel(text, quality);
+                inside += " " + text.get(CallRecordings.HEVC) + " " + text.get("call_recording_video_hevc_help");
             }
             if (QuietMode.KEY.equals(spec[0])) {
                 inside = text.get("quiet_mode_break") + " " + text.get(QuietMode.DAILY) + " " + text.get("quiet_mode_daily_help");

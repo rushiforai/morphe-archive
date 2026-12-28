@@ -42,12 +42,11 @@ while IFS=$'\t' read -r version before after; do
   # Protobuf element type of the stored model catalog. Recheck the field e schema for new APKs.
   case "$version" in
     17.82.15.ve.arm64) row='Lhagh;' ;;
-    17.82.15.sa.arm64) row='Lhdlk;' ;;
     17.82.19.ve.arm64) row='Lhagh;' ;;
     17.84.16.ve.arm64) row='Lhfjo;' ;;
     17.84.16.sa.arm64) row='Lhigu;' ;;
     17.86.10.ve.arm64) row='Lhjue;' ;;
-    17.86.10.sa.arm64) row='Lhmvz;' ;;
+    17.86.10.sa.arm64|17.86.11.sa.arm64) row='Lhmvz;' ;;
     17.85.20.sa.arm64) row='Lhjyn;' ;;
     17.85.19.ve.arm64|17.85.20.ve.arm64) row='Lhhbq;' ;;
     *) fail "No model fixture for $version" ;;

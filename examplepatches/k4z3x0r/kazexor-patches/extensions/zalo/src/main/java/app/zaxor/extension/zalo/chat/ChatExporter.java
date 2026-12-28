@@ -80,7 +80,7 @@ public final class ChatExporter {
 
     private ChatExporter() { }
 
-    public static String bakedStoreGetterClass() { return "png"; }
+    public static String bakedStoreGetterClass() { return ""; }
     public static String bakedStoreGetterMethod() { return "a"; }
     public static String bakedListMessagesMethod() { return "s"; }
     public static String bakedCalendarIdField() { return ""; }

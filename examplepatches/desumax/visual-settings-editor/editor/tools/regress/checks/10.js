@@ -109,7 +109,7 @@ module.exports = [
     const held = await p.evaluate(() => [...liquidSessions].filter(x => x.held).length); ok(!held, `${held} still held after both fingers left`);
   }),
   on("the-glass-cache-stays-within-its-limit", 34, "42 rims left 66 entries in a cache of 48.", "index.html", WEB, async p => {
-    const n = await p.evaluate(() => { for (let i = 0; i < 60; i++) lqCapMaps(32, 16, i); return liquidMaps.size; }); ok(n <= 48, `${n} entries`);
+    const n = await p.evaluate(() => { Array.from({ length: 6 }, () => glassGL()).forEach(G => G.release()); return glassFree.length; }); ok(n >= 1 && n <= 2, `${n} canvases kept after six at once`); // (until Dec 27: bend maps; now the shader's canvases, each a WebGL context)
   }),
   on("a-late-arrival-does-not-play-over-another-tab", 35, "tapping Seekbar just after a setting's screen drew played that setting over it.", "index.html", WEB, async p => {
     const r = await p.evaluate(async () => { const w = __rt.wait; setPicker(false); quickSection("player"); await w(700); goToSetting("morphe_feed_thumbnail_scrub");

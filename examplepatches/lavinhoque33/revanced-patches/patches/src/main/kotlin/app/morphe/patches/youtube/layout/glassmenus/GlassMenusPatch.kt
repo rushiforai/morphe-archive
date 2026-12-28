@@ -4,6 +4,7 @@
  *
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-12-01.
@@ -32,6 +33,7 @@ import app.morphe.patches.shared.layout.glassmenus.GLASS_MENUS_EXTENSION
 import app.morphe.patches.shared.layout.glassmenus.GLASS_MENUS_NAME
 import app.morphe.patches.shared.layout.glassmenus.hasGlassMenusVersion
 import app.morphe.patches.shared.layout.glassmenus.installGlassMenus
+import app.morphe.patches.shared.mainactivity.injectOnCreateMethodCall
 import app.morphe.patches.shared.mapping.ResourceType.ID
 import app.morphe.patches.shared.mapping.ResourceType.LAYOUT
 import app.morphe.patches.shared.mapping.resourceLiteral
@@ -41,7 +43,9 @@ import app.morphe.patches.youtube.general.snackbar.BottomUiContainerFingerprint
 import app.morphe.patches.youtube.general.snackbar.snackBarComponentsBytecodePatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.Constants.GENERAL_PATH
+import app.morphe.patches.youtube.utils.extension.Constants.PATCHES_PATH
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.utils.mainactivity.mainActivityResolvePatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.Utils.printWarn
@@ -290,6 +294,7 @@ val glassMenusPatch = bytecodePatch(GLASS_MENUS_NAME, GLASS_MENUS_DESCRIPTION) {
         drawableColorHookPatch,
         resourceMappingPatch,
         snackBarComponentsBytecodePatch,
+        mainActivityResolvePatch,
     )
 
     execute {
@@ -313,6 +318,8 @@ val glassMenusPatch = bytecodePatch(GLASS_MENUS_NAME, GLASS_MENUS_DESCRIPTION) {
             return@execute printWarn("Glass menus: popup window hook is unavailable; menus are unchanged.")
         }
         if (!installGlassMenus()) return@execute
+
+        injectOnCreateMethodCall("$PATCHES_PATH/liquidglass/LiquidGlassMenus;", "initialize")
 
         popups.forEach { (method, index) ->
             val register = method.getInstruction<FiveRegisterInstruction>(index).registerC

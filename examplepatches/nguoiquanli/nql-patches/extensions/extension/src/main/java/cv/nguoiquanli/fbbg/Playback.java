@@ -39,7 +39,19 @@ final class Playback {
   final ThreadLocal<Boolean> dispatchingLifecyclePause = new ThreadLocal<>();
   volatile long backgroundSince;
   private volatile boolean touchInProgress;
-  private final ReelGesture gesture = new ReelGesture(this);
+  private final ViewerPolicy policy = new ViewerPolicy();
+  private final FrameAnchor anchor = new FrameAnchor(this);
+  private volatile boolean dragging;
+  private volatile long dragEnd;
+  private volatile int dragSequence;
+  private Object waitingPlayer;
+  private long lastExit;
+  private Object stoppingPlayer;
+  private final Runnable advance = this::advanceHandoff;
+  private String waitingMedia;
+  private Object waitingReason;
+  private long waitingUntil;
+  private WeakReference<View> waitingPage = new WeakReference<>(null);
   private volatile long touchSettlesAt;
   Method speedSetter;
 
@@ -102,6 +114,12 @@ final class Playback {
     WeakReference<View> view;
     String origin;
     long lastPlay;
+    volatile int swipeSequence = -1;
+    volatile long lastAutoPause;
+    volatile String lastAutoMedia;
+    String stoppedMedia, interruptedMedia;
+    long interruptedUntil;
+    WeakReference<ViewGroup> interruptedPager;
   }
 
   Playback(FacebookModule mod, Reflect r, Context context) throws Exception {
@@ -164,7 +182,20 @@ final class Playback {
           if (view instanceof View && target != null)
             main.post(
                 () -> {
-                  candidate(target).view = new WeakReference<>((View) view);
+                  // RecyclerView may rebind one surface to a new player before releasing the old one.
+                  for (Object old : new ArrayList<>(candidates.keySet())) {
+                    if (old == target || boundView(old) != view) continue;
+                    candidates.get(old).view.clear();
+                    forgetPause(old);
+                    if (!background && resumedActivity != null && !next.pending())
+                      pauseLeavingPlayer(old, "surface rebound");
+                  }
+                  Candidate binding = candidate(target);
+                  if (boundView(target) != view && target != player) binding.interruptedMedia = null;
+                  if (target == player && boundView(target) != view) anchor.reset();
+                  binding.view = new WeakReference<>((View) view);
+                  if (inDrag() && swipeList.get() != null && ReelNext.pageIn(binding, swipeList.get()) != null)
+                    binding.swipeSequence = dragSequence;
                   queueScan();
                 });
           return result;
@@ -186,22 +217,54 @@ final class Playback {
         play,
         call -> {
           Object target = call.receiver();
+          if (ready && !background && Looper.myLooper() == Looper.getMainLooper()
+              && resumedActivity != null && behindViewer(target, frontViewer())) {
+            mod.trace("Blocked play behind foreground viewer");
+            return null;
+          }
           if (ready && next.blocksOldPlay(target)) {
             mod.trace("Ignored autoplay from the outgoing Reel");
             return null;
           }
+          if (ready && !background && !Boolean.TRUE.equals(reading.get())
+              && inDrag() && !next.pending()) {
+            Object request = call.arg(0);
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+              if (deferForSibling(target, request)) return null;
+            } else {
+              Candidate binding = candidates.get(target);
+              int sequence = dragSequence;
+              if (binding != null && binding.swipeSequence == sequence && target != player) {
+                String media = identity(target);
+                if (media != null && main.post(() -> {
+                  if (!ready || sequence != dragSequence || background || next.pending()
+                      || binding != candidates.get(target) || !media.equals(identity(target))
+                      || media.equals(binding.stoppedMedia) || resumedActivity == null) return;
+                  if (!deferForSibling(target, request) && onCurrentPage(target))
+                    invoke(play, target, request);
+                })) return null;
+              }
+            }
+          }
           forgetPause(target);
           checkHeldPause(target);
-          if (ready) gesture.beforePlay(target);
           Object result = call.proceed();
           main.post(
               () -> {
                 if (ready && Boolean.TRUE.equals(invoke(playing, target))) {
+                  if (!background && resumedActivity != null && behindViewer(target, frontViewer())) {
+                    pauseLeavingPlayer(target, "behind foreground viewer");
+                    queueScan();
+                    return;
+                  }
                   checkHeldPause(target);
-                  gesture.beforePlay(target);
+                  if (inDrag() && !background) stopOverlap();
+                  Candidate active = candidate(target);
+                  active.interruptedMedia = null;
+                  active.stoppedMedia = null;
+                  if (target == player) userPaused = false;
                 }
                 candidate(target).lastPlay = SystemClock.elapsedRealtime();
-                if (target == player) userPaused = false;
                 queueScan();
               });
           return result;
@@ -224,37 +287,70 @@ final class Playback {
                       && cause.equals("BY_USER")
                       && target == departingPlayer))
               && Objects.equals(id, identity(target))) return null;
-          String pausedId = target == player ? id : null;
-          boolean autoPause = pausedId != null && cause.equals("BY_AUTOPLAY")
-              && !background && !userPaused && !Boolean.TRUE.equals(reading.get());
-          if (!autoPause) forgetPause(target);
-          boolean sheetPause = pausedId != null && !background && !userPaused
-              && !Boolean.TRUE.equals(reading.get())
-              && (cause.equals("BY_DIALOG") || cause.equals("BY_DIALOG_WITH_SNAPSHOT")
-                  || cause.equals("BY_NEWSFEED_OCCLUSION"))
-              && isPlaying();
-          if (FacebookModule.DEBUG && pausedId != null && !background)
-            mod.trace("Foreground pause " + cause + ", internal=" + Boolean.TRUE.equals(reading.get()));
-          boolean departed =
-              target == departingPlayer && SystemClock.elapsedRealtime() < leavingUntil;
-          if (target == player && !background && gesture.isCurrent(target)) {
-            if (!Boolean.TRUE.equals(reading.get())) gesture.recordPause(cause, target);
-            if (!Boolean.TRUE.equals(reading.get()) && gesture.keepPlaying(cause, call.arg(0)))
-              return null;
+          boolean internal = Boolean.TRUE.equals(reading.get());
+          boolean visibility = ReelGesture.visibilityReason(cause);
+          boolean manual = cause.equals("BY_USER") || cause.equals("BY_MANUAL_CLICK_PAUSE");
+          boolean menu = cause.equals("BY_DIALOG") || cause.equals("BY_DIALOG_WITH_SNAPSHOT")
+              || cause.equals("BY_NEWSFEED_OCCLUSION") || cause.equals("BY_FLYOUT");
+          String pausedId = internal ? null : identity(target);
+          boolean departed = target == departingPlayer && SystemClock.elapsedRealtime() < leavingUntil;
+          boolean automatic = !internal && visibility && !background && !userPaused
+              && pausedId != null && !pausedId.isEmpty() && !departed;
+          long pauseTime = SystemClock.elapsedRealtime();
+          if (automatic && target == player) {
+            Candidate active = candidates.get(target);
+            if (active != null) {
+              active.lastAutoPause = pauseTime;
+              active.lastAutoMedia = pausedId;
+            }
           }
-          if (autoPause && holdAutoplay(target, pausedId, call.arg(0))) return null;
+          if (automatic && (cause.equals("BY_AUTOPLAY") || foregroundGesture())
+              && holdAutoplay(target, pausedId, call.arg(0))) return null;
+          forgetPause(target);
+          boolean wasPlaying = (automatic || menu) && !internal
+              && Boolean.TRUE.equals(invoke(playing, target));
           Object result = call.proceed();
-          if (Boolean.TRUE.equals(reading.get())) return result;
+          if (internal) return result;
           main.post(
               () -> {
-                if (autoPause) armAutoplay(target, pausedId);
-                else if (target == player) autoId = null;
-                if (cause.equals("BY_MANUAL_CLICK_PAUSE") || cause.equals("BY_AUDIO_FOCUS_LOSS_PAUSE"))
+                boolean all = cause.equals("BY_PAUSE_ALL_PLAYERS")
+                    || cause.equals("BY_AUDIO_FOCUS_LOSS_PAUSE");
+                if (all) {
                   clearFeed();
-                if (sheetPause && target == player && pausedId.equals(id) && !background
-                    && !userPaused && feedSurface()) {
-                  sheetId = pausedId;
-                  sheetUntil = SystemClock.elapsedRealtime() + 120000;
+                  heldPause.set(null);
+                }
+                if (manual || all) cancelHandoff();
+                Candidate binding = candidates.get(target);
+                if (binding != null && pausedId != null && pausedId.equals(identity(target))
+                    && !Boolean.TRUE.equals(invoke(playing, target))) {
+                  // A transient BY_PLAYER can immediately follow BY_AUTOPLAY while the
+                  // comment panel restores its parent pager. It is not a new user action.
+                  boolean followUp = ViewerPolicy.followsVisibility(cause, pausedId.equals(binding.lastAutoMedia),
+                      pauseTime - binding.lastAutoPause);
+                  if (!followUp && !automatic) binding.interruptedMedia = null;
+                  if (manual || all || (!automatic && !followUp)) binding.lastAutoMedia = null;
+                  if (manual || cause.equals("BY_AUDIO_FOCUS_LOSS_PAUSE"))
+                    binding.stoppedMedia = pausedId;
+                  boolean recent = target == player && pausedId.equals(lastPlayingId)
+                      && pauseTime - lastPlayingAt < 900;
+                  if (!background && !all && !manual && !userPaused && (wasPlaying || recent || followUp)) {
+                    ViewGroup list = next.gesturePager(target);
+                    if ((automatic || followUp) && (target == player || (list != null
+                        && (list == swipeList.get() || list == viewer.get())))) {
+                      if (automatic) {
+                        binding.lastAutoPause = pauseTime;
+                        binding.lastAutoMedia = pausedId;
+                      }
+                      rememberInterruption(target, binding, pausedId, list);
+                      if (followUp) mod.trace("Retained visibility pause across BY_PLAYER");
+                    }
+                    if (menu && target == player && pausedId.equals(id)) {
+                      captureFrame();
+                      sheetId = pausedId;
+                      sheetUntil = SystemClock.elapsedRealtime() + 120000;
+                      mod.trace("Tracking viewer menu pause " + cause);
+                    }
+                  }
                 }
                 if (departed
                     && target == departingPlayer
@@ -265,7 +361,7 @@ final class Playback {
                 if (target == player
                     && pausedId != null
                     && pausedId.equals(id)
-                    && (cause.equals("BY_USER") || cause.equals("BY_MANUAL_CLICK_PAUSE"))) {
+                    && manual && !isPlaying()) {
                   clearFeed();
                   userPaused = true;
                   transition();
@@ -279,16 +375,7 @@ final class Playback {
         call -> {
           Object target = call.receiver();
           forgetPause(target);
-          String releaseReason = FacebookModule.DEBUG ? String.valueOf(call.arg(0)) : null;
           String releasedId = target == player ? id : null;
-          if (FacebookModule.DEBUG && releasedId != null && background) {
-            long age = backgroundSince == 0 ? -1 : SystemClock.elapsedRealtime() - backgroundSince;
-            mod.trace("Background release after " + age + " ms, reason=" + releaseReason);
-            StackTraceElement[] stack = Thread.currentThread().getStackTrace();
-            for (int i = 2; i < Math.min(stack.length, 10); i++)
-              mod.trace(
-                  "Release frame " + stack[i].getClassName() + "." + stack[i].getMethodName());
-          }
           boolean recover =
               background
                   && !userPaused
@@ -297,15 +384,9 @@ final class Playback {
           Object result = call.proceed();
           main.post(
               () -> {
+                if (target == waitingPlayer) cancelHandoff();
                 candidates.remove(target);
                 if (target == player) {
-                  mod.trace(
-                      "Active player released ("
-                          + releaseReason
-                          + "), background="
-                          + background
-                          + ", skip pending="
-                          + next.pending());
                   if (!next.pending()) {
                     select(null, null);
                     if (recover && background) {
@@ -345,7 +426,6 @@ final class Playback {
         call -> {
           int action = ((MotionEvent) call.arg(0)).getActionMasked();
           feedTouch((MotionEvent) call.arg(0));
-          gesture.onTouch((MotionEvent) call.arg(0));
           next.observeTouch((MotionEvent) call.arg(0));
           if (action == MotionEvent.ACTION_DOWN) {
             touchInProgress = true;
@@ -357,21 +437,15 @@ final class Playback {
           }
           return call.proceed();
         });
-    // The APK cannot wrap framework Dialog.dismiss. Observe focus returning to
-    // the Facebook window after a share sheet or a menu closes.
+    // The direct APK patch only wraps Facebook methods. Observe the host
+    // window on both edges of a panel transition instead of hooking Dialog.
     ViewTreeObserver.OnWindowFocusChangeListener focus = focused -> {
-      if (!focused || !ready || background) return;
-          main.post(() -> {
-            if (autoId != null && !background) {
-              autoCovered = true;
-              autoAfter = SystemClock.elapsedRealtime() + 180;
-              queueScan();
-            }
-            if (sheetId != null && !background) {
-              obscured = true;
-              queueScan();
-            }
-          });
+      if (!ready || background) return;
+      captureFrame();
+      if (focused && sheetId != null) {
+        obscured = true;
+        queueScan();
+      }
     };
     callbacks =
         new Application.ActivityLifecycleCallbacks() {
@@ -383,9 +457,9 @@ final class Playback {
           }
 
           public void onActivityResumed(Activity a) {
-            resumedActivity = a;
             ViewTreeObserver tree = a.getWindow().getDecorView().getViewTreeObserver();
             if (tree.isAlive()) tree.addOnWindowFocusChangeListener(focus);
+            resumedActivity = a;
             started.add(a);
             foreground();
             queueScan();
@@ -397,9 +471,12 @@ final class Playback {
             if (resumedActivity == a) resumedActivity = null;
             touchInProgress = false;
             touchSettlesAt = 0;
-            autoId = null;
+            clearFeed();
+            endDrag();
+            anchor.reset();
+            viewer.clear();
             next.cancelForegroundMove();
-            gesture.clear();
+            heldPause.set(null);
           }
 
           public void onActivityStopped(Activity a) {
@@ -482,6 +559,8 @@ final class Playback {
 
   void setBackground(boolean value) {
     if (value != background) {
+      endDrag();
+      anchor.reset();
       clearFeed();
       heldPause.set(null);
       background = value;
@@ -554,6 +633,76 @@ final class Playback {
     return (long) bounds.width() * bounds.height();
   }
 
+  // A feed row can stay attached and report a visible rectangle under the viewer.
+  // Require a full-page pager, not an arbitrary ancestor RecyclerView.
+  private boolean viewerVisible(ViewGroup list) {
+    Rect area = new Rect(), window = new Rect();
+    if (!inViewport(list, area) || !list.hasWindowFocus()
+        || !list.getRootView().getGlobalVisibleRect(window)) return false;
+    return area.width() >= window.width() * 0.85 && area.height() >= window.height() * 0.7
+        && area.contains(window.centerX(), window.centerY())
+        && !coveredByOpaqueSibling(list, area);
+  }
+
+  // Compare branches at their common parent, including elevated fragment containers.
+  private static boolean above(View front, View back) {
+    if (front.getRootView() != back.getRootView()) return front.hasWindowFocus() && !back.hasWindowFocus();
+    for (View a = front; a.getParent() instanceof ViewGroup; ) {
+      ViewGroup parent = (ViewGroup) a.getParent();
+      for (View b = back; b.getParent() instanceof ViewGroup; b = (View) b.getParent()) {
+        if (b.getParent() != parent) continue;
+        if (a == b) return false;
+        return a.getZ() == b.getZ() ? parent.indexOfChild(a) > parent.indexOfChild(b)
+            : a.getZ() > b.getZ();
+      }
+      a = parent;
+    }
+    return false;
+  }
+
+  private WeakReference<ViewGroup> viewer = new WeakReference<>(null);
+
+  private ViewGroup frontViewer() {
+    ViewGroup front = viewer.get();
+    if (front != null && !viewerVisible(front)) front = null;
+    for (Object target : new ArrayList<>(candidates.keySet())) {
+      ViewGroup list = next.gesturePager(target);
+      if (list == null || list == front || !viewerVisible(list)) continue;
+      View page = ReelNext.pageIn(candidates.get(target), list);
+      if (!ReelGesture.centered(list, page) || page.getHeight() < list.getHeight() * 0.9) continue;
+      if (front == null || above(list, front)) front = list;
+    }
+    ViewGroup previous = viewer.get();
+    if (front == null && previous != null && previous.isShown()
+        && !previous.hasWindowFocus()) return null;
+    if (front != viewer.get()) {
+      policy.reset();
+      viewer = new WeakReference<>(front);
+      mod.trace("Foreground viewer=" + (front == null ? "none" : System.identityHashCode(front)));
+    }
+    return front;
+  }
+
+  private boolean behindViewer(Object target, ViewGroup front) {
+    View view = boundView(target);
+    return front != null && view != null && view.isAttachedToWindow()
+        && ReelNext.pageIn(candidates.get(target), front) == null
+        && (otherActivity(view) || above(front, view));
+  }
+
+  private boolean canResumeViewer(Object target, ViewGroup list) {
+    if (list == null || !foregroundSettled() || list != frontViewer()
+        || next.pending() || list.isLayoutRequested()
+        || !ReelGesture.centered(list, ReelNext.pageIn(candidates.get(target), list))) return false;
+    View v = boundView(target);
+    if (v == null || !v.hasWindowFocus() || visibleArea(v, new Rect()) <= 0) return false;
+    for (Object other : new ArrayList<>(candidates.keySet())) {
+      if (other == target || !Boolean.TRUE.equals(invoke(playing, other))) continue;
+      return false;
+    }
+    return true;
+  }
+
   private boolean coveredByOpaqueSibling(View view, Rect videoBounds) {
     Rect cover = new Rect();
     for (View branch = view; branch.getParent() instanceof ViewGroup; ) {
@@ -595,7 +744,8 @@ final class Playback {
     if (!Boolean.TRUE.equals(invoke(playing, old))) return true;
     invoke(pause, old, exitReason);
     boolean stopped = !Boolean.TRUE.equals(invoke(playing, old));
-    mod.trace("Foreground player exit " + why + ", stopped=" + stopped);
+    mod.trace("Foreground player exit " + why + ", stopped=" + stopped
+        + " player=" + System.identityHashCode(old));
     return stopped;
   }
 
@@ -603,13 +753,6 @@ final class Playback {
   private String sheetId, swipeId, lastPlayingId;
   private long lastPlayingAt;
 
-  private boolean feedSurface() {
-    if (!next.showNavigation()) return true;
-    View v = boundView(player);
-    ViewGroup pager = next.gesturePager(player);
-    return v != null && pager != null && v.getHeight() > 0
-        && v.getHeight() < pager.getHeight() * 0.8;
-  }
   private long sheetUntil, swipeUntil;
   private boolean obscured;
   private float feedX, feedY;
@@ -619,6 +762,7 @@ final class Playback {
   private static final class HeldPause {
     final Object target, cause;
     final String media;
+    long unstableSince;
 
     HeldPause(Object target, String media, Object cause) {
       this.target = target;
@@ -640,30 +784,40 @@ final class Playback {
     View view = boundView(target);
     Rect bounds = new Rect();
     if (!inViewport(view, bounds)) return false;
-    if (list == null) return !view.hasWindowFocus() || coveredByOpaqueSibling(view, bounds);
+    if (list == null) return false;
+    boolean covered = target == player && viewer.get() == list && !view.hasWindowFocus();
+    if (!covered && list != frontViewer()) return false;
     View page = ReelNext.pageIn(candidates.get(target), list);
     return ReelGesture.centered(list, page)
         && (long) bounds.width() * bounds.height() * 2 >= (long) view.getWidth() * view.getHeight();
   }
 
+  // Exactly one deferred native pause. Never replace another player's pending stop.
   private boolean holdAutoplay(Object target, String media, Object cause) {
-    if (!ready || background || userPaused || target != player || next.pending()
-        || SystemClock.elapsedRealtime() < leavingUntil || touchInProgress) return false;
+    if (!ready || next.pending() || SystemClock.elapsedRealtime() < leavingUntil) return false;
     boolean ui = Looper.myLooper() == Looper.getMainLooper();
-    if (ui && (resumedActivity == null || !onCurrentPage(target) || !syncIdentity())) return false;
+    if (ui) {
+      if (resumedActivity == null || !onCurrentPage(target)) return false;
+      Candidate binding = candidates.get(target);
+      if (binding == null || media.equals(binding.stoppedMedia)) return false;
+      if (target != player) {
+        if (!Boolean.TRUE.equals(invoke(playing, target))) return false;
+        checkHeldPause(target);
+      }
+    } else if (target != player || !media.equals(id)) return false;
     HeldPause held = new HeldPause(target, media, cause);
-    heldPause.set(held);
-    // Never traverse Android views on a player thread.
+    HeldPause old = heldPause.get();
+    if (old != null && old.target != target) return false;
+    if (!heldPause.compareAndSet(old, held)) return false;
     if (!main.post(() -> {
       if (heldPause.get() != held) return;
       checkHeldPause(null);
       if (heldPause.get() == held) {
-        autoId = null;
-        mod.trace("Prevented autoplay pause on current page");
+        mod.trace("Held visibility pause player=" + System.identityHashCode(target));
         queueScan();
       }
     })) {
-      heldPause.compareAndSet(held, null);
+      heldPause.compareAndSet(held, old);
       return false;
     }
     return true;
@@ -672,164 +826,304 @@ final class Playback {
   private void checkHeldPause(Object incoming) {
     HeldPause held = heldPause.get();
     if (held == null || Looper.myLooper() != Looper.getMainLooper()) return;
-    if (!ready || background || userPaused || !held.media.equals(identity(held.target))) {
+    if (!ready || background || !held.media.equals(identity(held.target))) {
       heldPause.compareAndSet(held, null);
       return;
     }
-    if (held.target == player && (resumedActivity == null || SystemClock.elapsedRealtime() < leavingUntil))
+    if (resumedActivity == null || SystemClock.elapsedRealtime() < leavingUntil) return;
+    if (onCurrentPage(held.target)
+        && (incoming == null || incoming == held.target || !onCurrentPage(incoming))) {
+      held.unstableSince = 0;
       return;
-    if (held.target == player && onCurrentPage(held.target)
-        && (incoming == null || incoming == held.target || !onCurrentPage(incoming))) return;
+    }
+    // A panel can briefly reparent the same surface. A real swipe or a competing
+    // play request must never wait for the layout grace period.
+    if (!inDrag() && incoming == null && held.target == player && !next.pending()) {
+      View bound = boundView(held.target);
+      long now = SystemClock.elapsedRealtime();
+      if (held.unstableSince == 0) held.unstableSince = now;
+      if (bound != null && bound.isAttachedToWindow() && !otherActivity(bound)
+          && now - held.unstableSince < 240) {
+        queueScan();
+        return;
+      }
+    }
     if (heldPause.compareAndSet(held, null) && Boolean.TRUE.equals(invoke(playing, held.target))) {
-      mod.trace("Released autoplay pause on page exit");
+      Candidate binding = candidates.get(held.target);
+      if (binding != null && held.target == player && !userPaused)
+        rememberInterruption(held.target, binding, held.media, next.gesturePager(held.target));
+      mod.trace("Released visibility pause player=" + System.identityHashCode(held.target));
       invoke(pause, held.target, held.cause);
     }
   }
 
-  // Facebook can send BY_AUTOPLAY after the incoming page has already won selection.
-  // Follow the actual view, including feed viewers that report a Reels origin.
-  private String autoId;
-  private long autoAfter, autoUntil, lastRetry;
-  private boolean autoCovered;
-
-  private void armAutoplay(Object target, String media) {
-    long now = SystemClock.elapsedRealtime();
-    if (target != player || !media.equals(id) || background || userPaused
-        || next.pending() || now < leavingUntil || (lastRetry != 0 && now - lastRetry < 1800)) return;
-    autoId = media;
-    autoAfter = now + 300;
-    autoUntil = now + 2600;
-    autoCovered = false;
-    main.postDelayed(this::queueScan, 250);
-    mod.trace("Watching external autoplay pause");
-  }
-
-  private boolean recoverAutoplay(long now, boolean active) {
-    if (autoId == null) return false;
-    if (now > autoUntil || userPaused || !autoId.equals(id) || !syncIdentity()
-        || (active && now >= autoAfter)) {
-      autoId = null;
-      return false;
-    }
-    View view = boundView(player);
-    if (view == null || !view.isAttachedToWindow() || otherActivity(view)) return false;
-    Rect bounds = new Rect();
-    if (!view.hasWindowFocus() || (inViewport(view, bounds) && coveredByOpaqueSibling(view, bounds))) {
-      if (!autoCovered) autoUntil = now + 120000;
-      autoCovered = true;
-      autoAfter = now + 180;
-      return true;
-    }
-    if (now < autoAfter) {
-      queueScan();
-      return true;
-    }
-    ViewGroup list = next.gesturePager(player);
-    if (list != null) {
-      View page = ReelNext.pageIn(candidates.get(player), list);
-      if (!ReelGesture.centered(list, page) || list.isLayoutRequested()
-          || Math.abs(page.getY()) > list.getHeight() * 0.08) return true;
-    } else if (!autoCovered && !obscured) return false;
-    long area = visibleArea(view, bounds);
-    if (area <= 0 || area < (long) view.getWidth() * view.getHeight() / 2
-        || !Boolean.FALSE.equals(invoke(playing, player))
-        || (duration() > 0 && position() >= duration() - 350)) return true;
-    for (Object other : new ArrayList<>(candidates.keySet()))
-      if (other != player && Boolean.TRUE.equals(invoke(playing, other))) return true;
-    clearFeed();
-    lastRetry = now;
-    mod.trace("Retrying visible player after external autoplay pause");
-    invoke(play, player, reason);
-    queueScan();
-    return true;
-  }
-
   private void clearFeed() {
-    autoId = null;
+    policy.reset();
+    for (Candidate binding : new ArrayList<>(candidates.values())) {
+      binding.interruptedMedia = null;
+      binding.lastAutoMedia = null;
+    }
     lastPlayingId = sheetId = swipeId = null;
     obscured = false;
     swipeUntil = 0;
     swipeList.clear();
   }
 
+  private void rememberInterruption(Object target, Candidate binding, String media, ViewGroup list) {
+    if (media.equals(binding.stoppedMedia) || (target != player && list == null)) return;
+    binding.interruptedMedia = media;
+    binding.interruptedPager = new WeakReference<>(list);
+    binding.interruptedUntil = SystemClock.elapsedRealtime() + 3200;
+    queueScan();
+  }
+
+  private void captureFrame() {
+    if (player == null || background || inDrag() || resumedActivity == null) return;
+    ViewGroup list = next.gesturePager(player);
+    if (list != null && list == viewer.get())
+      anchor.capture(player, id, boundView(player), list, ReelNext.pageIn(candidates.get(player), list));
+  }
+
+  private boolean inDrag() {
+    return dragging || SystemClock.elapsedRealtime() < dragEnd;
+  }
+
+  private void beginDrag() {
+    anchor.reset();
+    ViewGroup list = swipeList.get();
+    if (list == null) return;
+    for (Candidate c : new ArrayList<>(candidates.values()))
+      if (ReelNext.pageIn(c, list) != null) c.swipeSequence = dragSequence;
+    dragging = true;
+  }
+
+  private void endDrag() {
+    dragging = false;
+    dragEnd = 0;
+    dragSequence++;
+    cancelHandoff();
+  }
+
+  private void cancelHandoff() {
+    main.removeCallbacks(advance);
+    waitingPage.clear();
+    waitingPlayer = waitingReason = stoppingPlayer = null;
+    waitingMedia = null;
+  }
+
+  // Never let two pages own audio while the finger is between them. A native
+  // pause can return before isPlaying changes, so confirm on subsequent frames.
+  private boolean deferForSibling(Object target, Object request) {
+    ViewGroup list = swipeList.get();
+    if (list == null || list != viewer.get() || !list.hasWindowFocus()) return false;
+    View page = ReelNext.pageIn(candidates.get(target), list);
+    if (page == null || Boolean.TRUE.equals(invoke(playing, target))) return false;
+    String media = identity(target);
+    if (media == null || media.isEmpty()) return false;
+    boolean centered = ReelGesture.centered(list, page);
+    if (centered && siblingPlaying(list, page, target) == null) {
+      cancelHandoff();
+      return false;
+    }
+    if (waitingPlayer == target && media.equals(waitingMedia) && waitingPage.get() == page) return true;
+    if (waitingPlayer != null && !centered && ReelGesture.centered(list, waitingPage.get()))
+      return true;
+    cancelHandoff();
+    waitingPlayer = target;
+    waitingMedia = media;
+    waitingReason = request;
+    waitingPage = new WeakReference<>(page);
+    waitingUntil = SystemClock.elapsedRealtime() + 1200;
+    mod.trace("Waiting for single-page playback player=" + System.identityHashCode(target));
+    main.post(advance);
+    return true;
+  }
+
+  private Object siblingPlaying(ViewGroup list, View page, Object target) {
+    for (Object other : new ArrayList<>(candidates.keySet())) {
+      if (other == target) continue;
+      View sibling = ReelNext.pageIn(candidates.get(other), list);
+      if (sibling != null && sibling != page && Boolean.TRUE.equals(invoke(playing, other)))
+        return other;
+    }
+    return null;
+  }
+
+  // A worker may start before the main-thread bind callback. Resolve this on the
+  // first UI turn, even when the normal scan is suspended during a drag.
+  private void stopOverlap() {
+    ViewGroup list = swipeList.get();
+    if (list == null || list != viewer.get() || !list.hasWindowFocus() || next.pending()) return;
+    for (Object target : new ArrayList<>(candidates.keySet())) {
+      View page = ReelNext.pageIn(candidates.get(target), list);
+      if (!ReelGesture.centered(list, page) || !Boolean.TRUE.equals(invoke(playing, target))) continue;
+      Object sibling = siblingPlaying(list, page, target);
+      if (sibling != null) {
+        forgetPause(sibling);
+        pauseLeavingPlayer(sibling, "overlap during drag");
+      }
+      break;
+    }
+  }
+
+  private void advanceHandoff() {
+    Object target = waitingPlayer;
+    ViewGroup list = swipeList.get();
+    View page = waitingPage.get();
+    Candidate c = candidates.get(target);
+    long now = SystemClock.elapsedRealtime();
+    if (target == null || list == null || page == null || c == null || background || !ready
+        || resumedActivity == null || now < leavingUntil || next.pending() || (!dragging && now >= waitingUntil)
+        || list != viewer.get() || !list.hasWindowFocus() || page != ReelNext.pageIn(c, list)
+        || !waitingMedia.equals(identity(target)) || waitingMedia.equals(c.stoppedMedia)) {
+      cancelHandoff();
+      return;
+    }
+    boolean centered = ReelGesture.centered(list, page);
+    Object sibling = centered ? siblingPlaying(list, page, target) : null;
+    if (ViewerPolicy.canStart(centered, sibling != null, visibleArea(boundView(target), new Rect()))
+        && !behindViewer(target, frontViewer()) && list == viewer.get()) {
+      Object request = waitingReason;
+      cancelHandoff();
+      if (!Boolean.TRUE.equals(invoke(playing, target))) invoke(play, target, request);
+      queueScan();
+      return;
+    }
+    if (sibling != null && (sibling != stoppingPlayer || now - lastExit >= 160)) {
+      stoppingPlayer = sibling;
+      lastExit = now;
+      forgetPause(sibling);
+      pauseLeavingPlayer(sibling, "swipe handoff");
+    }
+    if (waitingPlayer != null) main.postDelayed(advance, 16);
+  }
+
   private void feedTouch(MotionEvent event) {
     if (background || !ready) return;
     int action = event.getActionMasked();
     if (action == MotionEvent.ACTION_DOWN) {
+      endDrag();
       swipeId = null;
       swipeUntil = 0;
-      if (player == null || userPaused || !feedSurface()
-          || (!isPlaying() && sheetId == null)) return;
-      View v = boundView(player);
-      ViewGroup list = next.gesturePager(player);
-      // Short feed items do not pass the full-height Reel pager test.
-      for (View at = v; list == null && at != null && at.getParent() instanceof ViewGroup; ) {
-        at = (ViewGroup) at.getParent();
-        for (Class<?> type = at.getClass(); type != null; type = type.getSuperclass())
-          if (type.getName().equals("androidx.recyclerview.widget.RecyclerView")) {
-            list = (ViewGroup) at;
-            break;
-          }
-      }
+      policy.reset();
+      swipeList.clear();
+      if (next.pending() || resumedActivity == null) return;
+      ViewGroup list = frontViewer();
       if (list == null) return;
+      // The previous player can be released before the next touch. Anchor to the
+      // actual centered page, including when it is paused and not selected yet.
+      for (Object target : new ArrayList<>(candidates.keySet())) {
+        if (!ReelGesture.centered(list, ReelNext.pageIn(candidates.get(target), list))
+            || visibleArea(boundView(target), new Rect()) == 0) continue;
+        String value = identity(target);
+        if (value == null || value.isEmpty()) continue;
+        if (swipeId != null && !swipeId.equals(value)) {
+          swipeId = null;
+          return;
+        }
+        swipeId = value;
+      }
+      if (swipeId == null) return;
       swipeList = new WeakReference<>(list);
-      swipeId = id;
       feedX = event.getRawX();
       feedY = event.getRawY();
-    } else if (action == MotionEvent.ACTION_CANCEL) {
+    } else if (action == MotionEvent.ACTION_MOVE && swipeId != null && !dragging) {
+      if (ViewerPolicy.vertical(event.getRawX() - feedX, event.getRawY() - feedY,
+          android.view.ViewConfiguration.get(context).getScaledTouchSlop())) beginDrag();
+    } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
+      endDrag();
       swipeId = null;
     } else if (action == MotionEvent.ACTION_UP && swipeId != null) {
-      float dy = Math.abs(event.getRawY() - feedY);
-      if (dy > Math.abs(event.getRawX() - feedX)
-          && dy > 2 * android.view.ViewConfiguration.get(context).getScaledTouchSlop())
+      if (ViewerPolicy.vertical(event.getRawX() - feedX, event.getRawY() - feedY,
+          android.view.ViewConfiguration.get(context).getScaledTouchSlop())) {
+        if (!dragging) beginDrag();
         swipeUntil = SystemClock.elapsedRealtime() + 2200;
-      else swipeId = null;
+      } else {
+        swipeId = null;
+        if (!dragging) captureFrame();
+      }
+      if (dragging) {
+        dragEnd = SystemClock.elapsedRealtime() + 350;
+        if (waitingPlayer != null) waitingUntil = dragEnd + 350;
+      }
+      dragging = false;
     }
   }
 
-  private void recoverFeed(long now) {
-    if (userPaused || background || next.pending() || resumedActivity == null) return;
-    boolean swipe = swipeId != null && now < swipeUntil;
-    boolean sheet = sheetId != null && obscured && now < sheetUntil;
-    if (!swipe && !sheet) return;
-    ViewGroup list = swipeList.get();
-    Object best = null;
-    long largest = 0;
-    Rect bounds = new Rect();
+  // Require the page to cover the pager viewport, regardless of padding, insets or translations.
+  private View settledPage(ViewGroup list, Object target) {
+    if (list == null || list.isLayoutRequested()) return null;
+    View page = ReelNext.pageIn(candidates.get(target), list);
+    if (!ReelGesture.centered(list, page)) return null;
+    Rect viewport = new Rect(), visible = new Rect();
+    if (!list.getGlobalVisibleRect(viewport) || !page.getGlobalVisibleRect(visible)) return null;
+    return ViewerPolicy.settled(viewport.height(), page.getHeight(), visible.height()) ? page : null;
+  }
+
+  private void recoverViewer(long now, ViewGroup list) {
+    if (list == null || next.pending() || waitingPlayer != null || !foregroundSettled()) {
+      policy.reset();
+      return;
+    }
+    Object winner = null;
+    String media = null;
+    View page = null;
     for (Object target : new ArrayList<>(candidates.keySet())) {
+      View child = settledPage(list, target);
+      if (child == null) continue;
       View view = boundView(target);
       if (view == null || !view.hasWindowFocus()) continue;
-      long area = visibleArea(view, bounds);
-      if (area <= largest || area < (long) view.getWidth() * view.getHeight() / 2) continue;
-      String media = identity(target);
-      if (media == null || media.isEmpty()) continue;
-      boolean same = sheet && sheetId.equals(media) && target == player;
-      if (!same) {
-        if (!swipe || list == null || swipeId.equals(media) || list.isLayoutRequested()) continue;
-        View page = ReelNext.pageIn(candidates.get(target), list);
-        if (!ReelGesture.centered(list, page)) continue;
-        if (page.getHeight() >= 0.9 * list.getHeight()
-            && Math.abs(page.getY()) > list.getHeight() * 0.08) continue;
+      long area = visibleArea(view, new Rect());
+      if (area <= 0 || area * 2 < (long) view.getWidth() * view.getHeight()) continue;
+      String value = identity(target);
+      if (value == null || value.isEmpty()) continue;
+      // Do not guess between multiple live surfaces on the same page.
+      if (winner != null) {
+        policy.reset();
+        return;
       }
-      if (!Boolean.FALSE.equals(invoke(playing, target))) continue;
-      best = target;
-      largest = area;
+      winner = target;
+      media = value;
+      page = child;
     }
-    if (best == null) return;
-    if (best == player && duration() > 0 && position() >= duration() - 350) {
+    if (winner == null) {
+      policy.reset();
+      return;
+    }
+    Candidate binding = candidates.get(winner);
+    boolean swipe = list == swipeList.get() && swipeId != null && now < swipeUntil
+        && !swipeId.equals(media);
+    boolean sheet = winner == player && obscured && media.equals(sheetId) && now < sheetUntil;
+    boolean interrupted = media.equals(binding.interruptedMedia) && now < binding.interruptedUntil
+        && (list == binding.interruptedPager.get() || (winner == player && media.equals(id)
+            && next.gesturePager(winner) == list));
+    if (!ViewerPolicy.eligible(swipe, sheet, interrupted, media.equals(binding.stoppedMedia),
+        userPaused)) return;
+    if (!policy.stable(list, page, winner, media, Math.round(page.getY()), now)) {
+      queueScan();
+      return;
+    }
+    if (!canResumeViewer(winner, list) || !media.equals(identity(winner))
+        || !Boolean.FALSE.equals(invoke(playing, winner))) return;
+    long length = durationOf(winner);
+    Object offset = invoke(position, winner);
+    if (length > 0 && offset instanceof Number && ((Number) offset).longValue() >= length - 350) {
       clearFeed();
       return;
     }
-    mod.trace("Feed recovery after " + (Objects.equals(sheetId, identity(best)) ? "sheet" : "swipe"));
+    if (!policy.claim(winner, media, now)) return;
+    mod.trace("Viewer recovery " + (swipe ? "swipe" : sheet ? "menu" : "visibility")
+        + " player=" + System.identityHashCode(winner) + " pager=" + System.identityHashCode(list));
     clearFeed();
-    invoke(play, best, reason);
+    invoke(play, winner, reason);
     queueScan();
   }
 
   void scan() {
     checkHeldPause(null);
     if (foregroundGesture()) {
-      if (!touchInProgress) queueScan();
+      if (inDrag() && waitingPlayer == null) stopOverlap();
+      if (!touchInProgress || heldPause.get() != null) queueScan();
       return;
     }
     if (next.pending()) {
@@ -854,7 +1148,7 @@ final class Playback {
       if (currentView != null && !otherActivity(currentView) && currentView.isAttachedToWindow()
           && (!currentView.hasWindowFocus()
               || (inViewport(currentView, bounds) && coveredByOpaqueSibling(currentView, bounds)))
-          && !userPaused && feedSurface() && (sheetId != null || isPlaying()
+          && !userPaused && next.gesturePager(player) != null && (sheetId != null || isPlaying()
               || (now - lastPlayingAt < 900 && Objects.equals(lastPlayingId, id)))) {
         if (sheetId == null) {
           sheetId = id;
@@ -865,8 +1159,7 @@ final class Playback {
       if (currentView != null
           && !otherActivity(currentView)
           && currentView.isAttachedToWindow()
-          && !currentView.hasWindowFocus()) {
-        if (autoId != null) recoverAutoplay(now, false);
+          && !currentView.hasWindowFocus() && frontViewer() == null) {
         hiddenSince = 0;
         if (bridge != null && syncIdentity()) publish();
         return;
@@ -878,6 +1171,21 @@ final class Playback {
         hiddenSince = 0;
       }
     }
+    ViewGroup front = checkForeground ? frontViewer() : null;
+    // Native play and pause callbacks can be delivered in either order. Once a full page
+    // settles, an outgoing player on that same pager cannot win by surface area or recency.
+    View ownerPage = null;
+    if (front != null) {
+      for (Object target : new ArrayList<>(candidates.keySet())) {
+        View page = settledPage(front, target);
+        if (page == null || visibleArea(boundView(target), new Rect()) == 0) continue;
+        if (ownerPage != null && page != ownerPage) {
+          ownerPage = null;
+          break;
+        }
+        ownerPage = page;
+      }
+    }
     Candidate active = candidates.get(player);
     View activeView = boundView(player);
     boolean bestNewSurface = false;
@@ -886,8 +1194,24 @@ final class Playback {
       Candidate c = entry.getValue();
       if (target == null) continue;
       View bound = c.view == null ? null : c.view.get();
-      if (target != player && bound != null && !bound.isAttachedToWindow()) continue;
+      if (target != player && bound != null && !bound.isAttachedToWindow()) {
+        if (ownerPage != null && c.lastPlay > 0 && Boolean.TRUE.equals(invoke(playing, target)))
+          pauseLeavingPlayer(target, "detached video");
+        continue;
+      }
       if (!Boolean.TRUE.equals(invoke(playing, target))) continue;
+      if (ownerPage != null) {
+        View otherPage = ReelNext.pageIn(c, front);
+        if (otherPage != null && otherPage != ownerPage) {
+          forgetPause(target);
+          pauseLeavingPlayer(target, "outside centered page");
+          continue;
+        }
+      }
+      if (behindViewer(target, front)) {
+        pauseLeavingPlayer(target, "behind foreground viewer");
+        continue;
+      }
       String media = identity(target);
       if (media == null || media.isEmpty()) continue;
       long area = background ? 0 : visibleArea(bound, bounds);
@@ -929,12 +1253,14 @@ final class Playback {
           obscured = false;
         }
       }
-      boolean watching = recoverAutoplay(now, best != null);
-      if (best == null) {
-        if (!watching && !isPlaying()) recoverFeed(now);
-      } else if (swipeId != null && !swipeId.equals(bestId) && now > swipeUntil)
-        swipeId = null;
+      if (best == null) recoverViewer(now, front);
+      else policy.reset();
       if (swipeId != null && now < swipeUntil) queueScan();
+      else if (swipeId != null && swipeUntil != 0) {
+        swipeId = null;
+        swipeList.clear();
+        policy.reset();
+      }
     }
     if (best != null) {
       if (checkForeground && bestArea > 0) pausePreviousSurface(best);
@@ -968,10 +1294,10 @@ final class Playback {
     if (target != null && target != player) checkHeldPause(target);
     next.selectedInForeground(target, media);
     if (player == target && Objects.equals(id, media)) return;
+    anchor.reset();
     mod.trace(
         target == null ? "Cleared active player" : "Selected player, background=" + background);
-    autoId = null;
-    lastRetry = 0;
+    policy.reset();
     id = media;
     player = target;
     userPaused = false;
@@ -1007,6 +1333,8 @@ final class Playback {
 
   void rollback() {
     ready = false;
+    endDrag();
+    anchor.reset();
     main.removeCallbacks(monitor);
     main.removeCallbacks(endHandoff);
     main.removeCallbacks(confirmLeave);
@@ -1057,9 +1385,12 @@ final class Playback {
     }
     if (!syncIdentity()) return;
     next.cancel();
-    gesture.clear();
+    endDrag();
+    heldPause.set(null);
     clearFeed();
     userPaused = !start;
+    Candidate current = candidates.get(player);
+    if (current != null) current.stoppedMedia = start ? null : id;
     mod.trace(start ? "Media control play" : "Media control pause");
     invoke(start ? play : pause, player, reason);
     transition();
@@ -1097,7 +1428,11 @@ final class Playback {
   }
 
   long duration() {
-    Object value = invoke(params, player);
+    return durationOf(player);
+  }
+
+  private long durationOf(Object target) {
+    Object value = invoke(params, target);
     try {
       return value == null ? 0 : durationField.getInt(value);
     } catch (IllegalAccessException e) {

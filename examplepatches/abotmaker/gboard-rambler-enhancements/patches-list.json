@@ -1,9 +1,9 @@
 {
-  "version": "4.0.0",
+  "version": "4.1.0",
   "patches": [
     {
       "name": "App Name \u0026 ID",
-      "description": "Makes these patches work on their own: installs as \"Gboard Rambler\" next to Google\u0027s Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and GboardWu\u0027s name and ID are kept, so you can leave it on.",
+      "description": "Makes these patches work on their own: installs as \"Gboard Rambler\" next to Google\u0027s Gboard, with Rambler turned on. If you also use GboardWu\u0027s \"Package Rename\", GboardWu\u0027s name and ID are kept, so you can leave this on.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -16,14 +16,14 @@
         {
           "key": "app_display_name",
           "title": "Keyboard name",
-          "description": "The name shown on your phone. Not used together with GboardWu.",
+          "description": "The name shown on your phone. Not used together with GboardWu\u0027s \"Package Rename\".",
           "default": "Gboard Rambler",
           "required": true
         },
         {
           "key": "package_name",
           "title": "App ID",
-          "description": "Leave this as it is, unless your keyboard already uses another ID. Android sees a different ID as a different app, which starts without your settings. Not used together with GboardWu.",
+          "description": "Leave this as it is, unless your keyboard already uses another ID. Android sees a different ID as a different app, which starts without your settings. Not used together with GboardWu\u0027s \"Package Rename\".",
           "default": "dev.jason.com.google.android.inputmethod.latin",
           "required": true
         }

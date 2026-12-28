@@ -53,6 +53,9 @@ const P = {
   dragh: "M20 9H4v2h16V9zM4 15h16v-2H4v2z",
   you: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
   bell: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
+  // Transcript search (Morphe's morphe_transcript_search icon, its strokes as outlines), and the play triangle as an outline
+  trsearch: "M11 2a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM17.37 15.95l4.34 4.34a1 1 0 0 1-1.42 1.42l-4.34-4.34zM7.6 8.55h6.8a.85.85 0 0 1 0 1.7H7.6a.85.85 0 0 1 0-1.7zM7.6 11.75h4.6a.85.85 0 0 1 0 1.7H7.6a.85.85 0 0 1 0-1.7z",
+  playo: "M10 8.64L15.27 12 10 15.36V8.64M8 5v14l11-7L8 5z",
   search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
   mic: "M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
   loop: "M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z",
@@ -77,6 +80,9 @@ const P = {
   info: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
   translate: "M12.87 15.07l-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7 1.62-4.33L19.12 17h-3.24z",
   lock: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z",
+  // YouTube's sleep timer moon with its z (drawn after yt_outline_moon_z), and SponsorBlock's shield (morphe_sb_logo)
+  moonz: "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-5.4-5.4c0-1.81.89-3.42 2.26-4.4A9.1 9.1 0 0 0 12 3zm-2.4 2.43a7.4 7.4 0 0 0 9.1 9.1A7 7 0 1 1 9.6 5.43zM16 3h5.2v1.5L18 8.3h3.2V10H15.6V8.5l3.2-3.8H16z",
+  sblogo: "M12.000145,2.0000008 C 8.8230689,1.9990926 5.6959192,2.7864027 2.9017488,4.2906678 2.3373945,4.5948398 1.9899198,5.1860103 2.000223,5.8244635 2.0930396,12.358829 5.4926743,18.31271 11.094442,21.749998 c 0.557183,0.333336 1.253849,0.333336 1.811031,0 5.601767,-3.438045 9.001096,-9.391169 9.094295,-15.9255345 0.01052,-0.6386247 -0.337035,-1.2300179 -0.9016,-1.5341683 -2.794107,-1.5040456 -5.92111,-2.2912233 -9.098023,-2.2902944 z m 0.08082,0.8705548 c 3.003625,0.013255 5.957553,0.7636027 8.599879,2.1845129 0.277414,0.151228 0.448533,0.4421907 0.44513,0.7568723 C 21.034684,12.23921 17.58825,17.8544 12.446767,21.009378 c -0.274165,0.167124 -0.619386,0.167124 -0.893551,0 C 6.4117365,17.854399 2.9652339,12.239209 2.8739372,5.8119397 2.8705209,5.4972741 3.0416092,5.2063196 3.3189962,5.0550685 6.0095892,3.608201 9.0224769,2.8570356 12.080969,2.8705556 Z M 9.6351953,6.7701615 v 8.3406435 l 7.2606727,-4.170358 z",
   timer: "M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z",
   help: "M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z",
   tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
@@ -89,6 +95,10 @@ const P = {
   dollar: "M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z",
   emoji: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z",
   gift: "M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68A3.01 3.01 0 0 0 9 2C7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 12 7.4l3.38 4.6L17 10.83 14.92 8H20v6z",
+  course: "M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z",
+  podcast: "M14 12c0 .74-.4 1.38-1 1.72V22h-2v-8.28c-.6-.35-1-.98-1-1.72 0-1.1.9-2 2-2s2 .9 2 2zm-2-6c-3.31 0-6 2.69-6 6 0 1.74.75 3.31 1.94 4.4l1.42-1.42A3.96 3.96 0 0 1 8 12c0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.19-.53 2.25-1.36 2.98l1.42 1.42A5.96 5.96 0 0 0 18 12c0-3.31-2.69-6-6-6zm0-4C6.48 2 2 6.48 2 12c0 2.85 1.2 5.41 3.11 7.24l1.42-1.42A7.99 7.99 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8c0 2.29-.98 4.36-2.53 5.82l1.42 1.42A9.97 9.97 0 0 0 22 12c0-5.52-4.48-10-10-10z",
+  // Morphe's DeArrow button (dearrowbutton/drawable/morphe_yt_dearrow_bold.xml)
+  dearrow: "M15.3167,11.9222 C15.3167,13.6784,13.8439,15.1565,12.0878,15.1565 C10.3317,15.1565,8.96963,13.6784,8.96963,11.9222 C8.96963,10.166,10.3317,8.73604,12.0878,8.73604 C13.8439,8.73604,15.3167,10.166,15.3167,11.9222 Z M12.0898,1 C9.11051,1,6.47604,2.46218,4.52344,4.45703 C2.57082,6.45189,1,9.14131,1,12.1855 C1,15.2298,2.21732,18.2805,4.16992,20.2754 C6.12253,22.2702,9.1099,22.9512,12.0898,22.9512 C15.0698,22.9512,17.5923,21.7956,19.5449,19.8008 C21.4975,17.8059,23,15.2298,23,12.1855 C23,9.14193,21.7364,6.32103,19.7832,4.32617 C17.8306,2.33133,15.0692,1,12.0898,1 Z M11.8906,3.42578 C14.2597,3.42578,16.3243,4.74678,17.877,6.29883 C19.4297,7.85087,20.4648,9.91599,20.4648,12.2852 C20.4648,14.6543,19.6836,16.9733,18.1309,18.5254 C16.5782,20.0774,14.259,20.5254,11.8906,20.5254 C9.52227,20.5254,7.53903,19.7415,5.98633,18.1895 C4.43363,16.6374,3.53516,14.6543,3.53516,12.2852 C3.53516,9.91599,4.17849,7.67581,5.73047,6.12305 C7.28245,4.57029,9.52154,3.42578,11.8906,3.42578 Z",
   shorts: "M17.77 10.32l-1.2-.5L18 9.06a3.74 3.74 0 0 0-3.5-6.62L6 6.94a3.74 3.74 0 0 0 .23 6.74l1.2.49L6 14.93a3.75 3.75 0 0 0 3.5 6.63l8.5-4.5a3.74 3.74 0 0 0-.23-6.74zM10 14.65v-5.3L15 12l-5 2.65z",
   queue: "M4 6h12v2H4zm0 4h12v2H4zm0 4h8v2H4zm10 0v6l5-3z",
   vr: "M20.74 6H3.21C2.55 6 2 6.57 2 7.28v10.44c0 .7.55 1.28 1.23 1.28h4.79c.52 0 .96-.33 1.14-.79l1.4-3.48c.23-.59.79-1.01 1.44-1.01s1.21.42 1.45 1.01l1.39 3.48c.19.46.63.79 1.11.79h4.79c.71 0 1.26-.57 1.26-1.28V7.28c0-.7-.55-1.28-1.26-1.28zM7.5 14.62c-1.17 0-2.13-.95-2.13-2.12 0-1.17.96-2.13 2.13-2.13s2.12.96 2.12 2.13-.95 2.12-2.12 2.12zm9 0c-1.17 0-2.13-.95-2.13-2.12 0-1.17.96-2.13 2.13-2.13s2.12.96 2.12 2.13-.95 2.12-2.12 2.12z",
@@ -253,7 +263,11 @@ function newSince() {
     const fresh = values.filter(v => newFresh(n.addedValues?.[k]?.[v]));
     if (fresh.length) vals[k] = new Set(fresh.map(String));
   }
-  return newOf = { cat: CAT, unreviewed, choices, keys: new Set([...unreviewed].filter(k => newFresh(n.added?.[k]))), vals };
+  // A release lists everything Morphe added in its last week, approved or not: only the preview drops a setting once Max
+  // says to move it (Max, Dec 27: "in the actual patch ... the "new" tab is supposed to list all new options based on the
+  // time limit that was set")
+  const dated = !newFresh("2000-01-01"), moved = dated ? (n.reviewed || []).filter(k => n.added?.[k]) : [];
+  return newOf = { cat: CAT, unreviewed, choices, keys: new Set([...unreviewed, ...moved].filter(k => newFresh(n.added?.[k]))), vals };
 }
 // (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
 // note with the settings it explains, never listed or tagged on its own)
@@ -301,6 +315,11 @@ const PLAYER_BUTTONS = [
   // engine+ round 1: the preview showed a fixed "ms" and drew nothing for Video delay)
   { key: "video_delay_button_overlay", icon: null, row: "bottom", area: 2, also: "video_delay" },
   { key: "external_downloader_overlay_button", icon: "dl", row: "top", area: 7 },
+  // Morphe 2.8's sleep timer (SleepTimerButton: opens YouTube's own sleep timer sheet) and 2.9's one SponsorBlock button
+  // (SponsorBlockButton, in place of the two buttons before it; only while SponsorBlock is on). away: its card is on
+  // another tab, so the Player tab's tray of buttons that are off leaves it out
+  { key: "sleep_timer_button", icon: "moonz", row: "top", area: 8, result: true },
+  { key: "sb_player_button", icon: "sblogo", row: "top", inDef: false, away: true },
   // Morphe 2.5's two: Replay slower (ReplayVideoButton) and Ghost mode's button (GhostPlayButton, only while Ghost mode is
   // on), both PlayerOverlayButton.addButton, in the bottom row left of Fullscreen like the others (turned on,
   // Show Replay slower button showed its button nowhere in the preview, only in its story)
@@ -312,7 +331,9 @@ const PLAYER_BUTTONS = [
   { key: "video_bookmarks_library_button", icon: "vbooklib", row: "bottom", inDef: false, result: true },
 ];
 def("player", "vis", PLAYER_BUTTONS.filter(b => b.inDef !== false).map(b => b.key).join(" "));
-def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity");
+def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity "
+  + "player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge");
+def("player", "layout", "player_buttons_layout");
 
 def("endscreen", "overlay", "hide_end_screen_cards hide_autoplay_preview hide_end_screen_suggested_video");
 def("endscreen", "vis", "hide_info_cards hide_channel_watermark hide_end_screen_store_banner");
@@ -322,7 +343,7 @@ def("seekbar", "vis", "hide_seekbar hide_timestamp seekbar_thumbnail_preview hid
 def("seekbar", "gesture", "tap_to_seek slide_to_seek disable_precise_seeking_gesture");
 def("seekbar", "style", "seekbar_custom_color seekbar_custom_color_primary seekbar_custom_color_accent");
 
-def("watch", "vis", "hide_channel_bar hide_join_membership_button hide_action_bar hide_like_dislike_button hide_share_button hide_remix_button hide_thanks_button hide_download_button hide_clip_button hide_save_button hide_report_button hide_shop_button hide_ask_button hide_hype_button hide_promote_button hide_stop_ads_button hide_more_button hide_comments_section hide_comments_preview_comment hide_info_panels");
+def("watch", "vis", "hide_channel_bar hide_join_membership_button hide_action_bar hide_like_dislike_button hide_like_count hide_share_button hide_remix_button hide_thanks_button hide_download_button hide_clip_button hide_save_button hide_report_button hide_shop_button hide_ask_button hide_hype_button hide_promote_button hide_stop_ads_button hide_more_button hide_comments_section hide_comments_preview_comment hide_info_panels");
 def("watch", "overlay", "hide_player_related_videos");
 def("watch", "layout", "video_action_bar_layout");
 def("watch", "behaviour", "disable_like_subscribe_glow");
@@ -332,11 +353,11 @@ def("fullscreen", "overlay", "hide_player_related_videos_overlay");
 def("fullscreen", "gesture", "swipe_left_zone swipe_right_zone swipe_seek");
 def("fullscreen", "style", "fullscreen_video_scale swipe_overlay_style");
 
-def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts_home hide_mix_playlists hide_live_streams hide_youtube_doodles");
+def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts_home hide_mix_playlists hide_course_cards hide_playlist_cards hide_podcast_cards hide_live_streams hide_youtube_doodles");
 def("feed", "layout", "feed_card_layout");
 def("feed", "style", "feed_glass_badges");
 
-def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
+def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button hide_shorts_header hide_shorts_chat_button hide_shorts_gemini_button shorts_view_count");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 
 def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button show_downloads_button show_history_button hide_navigation_new_content_dot hide_you_button");
@@ -346,7 +367,7 @@ def("nav", "style", "narrow_navigation_buttons navigation_bar_style");
 
 def("comments", "vis", "hide_comments_filter_bar_options hide_live_chat_ai_chat_summary hide_comments_community_guidelines hide_comments_channel_guidelines hide_comments_emoji_button hide_comments_timestamp_button hide_comments_gif_button hide_comments_thanks_button hide_comments_create_a_short_button hide_comments_dislike_button hide_comments_translate_button hide_comments_menu_button hide_live_chat_gift_button hide_comments_info_button");
 
-def("flyout", "vis", "hide_player_flyout_quality hide_player_flyout_captions hide_player_flyout_speed hide_player_flyout_sleep_timer hide_player_flyout_loop_video hide_player_flyout_ambient_mode hide_player_flyout_lock_screen hide_player_flyout_stable_volume hide_player_flyout_audio_track hide_player_flyout_listen_with_youtube_music hide_player_flyout_watch_in_vr hide_player_flyout_on_the_go hide_player_flyout_additional_settings hide_player_flyout_help pip_button_flyout video_delay_button_flyout save_to_watch_later_flyout_button");
+def("flyout", "vis", "hide_player_flyout_quality hide_player_flyout_captions hide_player_flyout_speed hide_player_flyout_sleep_timer hide_player_flyout_loop_video hide_player_flyout_ambient_mode hide_player_flyout_lock_screen hide_player_flyout_stable_volume hide_player_flyout_audio_track hide_player_flyout_listen_with_youtube_music hide_player_flyout_watch_in_vr hide_player_flyout_on_the_go hide_player_flyout_additional_settings hide_player_flyout_help pip_button_flyout video_delay_button_flyout save_to_watch_later_flyout_button transcript_search_flyout");
 
 def("captions", "style", "secondary_caption_language");
 def("captions", "behaviour", "stable_caption_blocks");
@@ -431,11 +452,17 @@ const ghosts = new Set();
 // Settings whose preview acts on an element another setting can hide. While one of them is selected,
 // that element is drawn as a ghost (dimmed, dashed) even when your settings hide it, so the demo
 // still has something to act on: a hidden seekbar still shows for tap to seek, thumbnails, colours.
-const SEEKBAR_USERS = "tap_to_seek slide_to_seek seekbar_thumbnail_preview hide_player_gesture_hints disable_precise_seeking_gesture seekbar_custom_color seekbar_custom_color_primary seekbar_custom_color_accent custom_seekbar_thumb custom_seekbar_thumb_scale_type custom_seekbar_thumb_file";
+const SEEKBAR_USERS = "tap_to_seek slide_to_seek seekbar_thumbnail_preview hide_player_gesture_hints disable_precise_seeking_gesture seekbar_custom_color seekbar_custom_color_primary seekbar_custom_color_accent custom_seekbar_thumb custom_seekbar_thumb_scale_type custom_seekbar_thumb_file disable_haptic_feedback_chapters disable_haptic_feedback_precise_seeking disable_haptic_feedback_seek_undo";
 const NEEDS = Object.fromEntries(SEEKBAR_USERS.split(" ").map(k => ["morphe_" + k, ["morphe_hide_seekbar"]]));
 NEEDS.morphe_swap_save_and_queue_actions = ["morphe_save_to_watch_later_button"];
 NEEDS.morphe_video_quality_dialog_button_resolution = ["morphe_video_quality_dialog_button"];
+NEEDS.morphe_show_settings_button_type = NEEDS.morphe_settings_button = ["morphe_hide_navigation_bar"]; // its story taps the bar's Settings button
+NEEDS.morphe_post_like_dislike_buttons = ["morphe_hide_post_like_dislike_buttons", "morphe_hide_post_dislike_button"]; // the buttons its choices hide
+NEEDS.morphe_clear_search_on_open = ["morphe_hide_toolbar_search_button"]; // its story taps Search
 NEEDS.morphe_sb_create_new_segment_step = ["morphe_sb_create_new_segment"]; // the step acts in the editor that button opens
+NEEDS.morphe_player_buttons_layout = ["pip_button_overlay", "loop_video_button", "copy_video_link_button", "mute_video_button"].map(k => "morphe_" + k); // (drawn only while none is on, scenes/player.js)
+for (const k of ["while_scrolling", "duration"]) NEEDS["morphe_enhanced_ambient_mode_dim_" + k] = ["morphe_hide_player_related_videos"]; // their finger scrolls the videos that come next
+for (const k of ["", "_delay"]) NEEDS["morphe_change_form_factor_car_display_hide_navigation_bar" + k] = ["morphe_hide_navigation_bar"]; // the bar that hides itself
 const lentTo = (k, x) => !!k && (NEEDS[k] || []).includes(x) && !shown(x);
 const LS = "morphe-visual-editor-v1";
 // The App view's stand-in app (build_app_view.py) shares the page's storage with the web preview: its values, baseline
@@ -451,7 +478,8 @@ const store = {
 // Morphe Color, since Morphe's patches include Custom branding)
 // A default that is not one of the list's choices shows the choice Morphe uses for it (AiSearchTypePreference.getValue:
 // Default checks the type in use, Gemma Embeddings on most phones, Gemini Nano where the phone has it).
-const COMPUTED_DEFAULTS = { morphe_splash_screen_style: ["RIVE_GLOW_MORPHE", "MORPHE_COLOR"], morphe_settings_ai_search_type: ["GEMMA_EMBEDDINGS"] };
+const COMPUTED_DEFAULTS = { morphe_splash_screen_style: ["RIVE_GLOW_MORPHE", "MORPHE_COLOR"], morphe_settings_ai_search_type: ["GEMMA_EMBEDDINGS"],
+  morphe_live_chat_translate_text_color: ["custom"], morphe_niconico_comments_translate_text_color: ["none"] };
 function initialValue(p) {
   let d = p.default;
   const vals = (p.entries || []).map(e => e.value);
@@ -482,8 +510,28 @@ function stockOf(k) {
   if (p.type === "boolean") return false;
   return defaults[k];
 }
+// Switches Morphe 2.9 made into one list (Settings.migrateSwitchesToLists): old switch -> its list and the choices that do
+// what the switch did. The preview's drawings read the switch; its value is the list's too, so both draw one part.
+const MERGED = Object.fromEntries(Object.entries({
+  disable_ambient_mode: ["disable_ambient_mode_where", "ALWAYS"], disable_fullscreen_ambient_mode: ["disable_ambient_mode_where", "FULLSCREEN", "ALWAYS"],
+  dearrow_titles_icon: ["dearrow_icon", "TITLES", "TITLES_AND_THUMBNAILS"],
+  disable_hdr_video: ["hdr_video", "DISABLE"], force_hdr_video: ["hdr_video", "FORCE"],
+  hide_account_picture: ["you_tab_icon", "GENERIC"], hide_account_picture_as_library: ["you_tab_icon", "LIBRARY"],
+  hide_notification_media_prev_next: ["notification_media_prev_next", "HIDE"], seek_notification_media_prev_next: ["notification_media_prev_next", "SEEK"],
+  hide_post_like_dislike_buttons: ["post_like_dislike_buttons", "HIDE"], hide_post_dislike_button: ["post_like_dislike_buttons", "HIDE_DISLIKE"],
+  hide_status_bar: ["hide_status_bar_mode", "ALWAYS"], hide_status_bar_tabletop: ["hide_status_bar_mode", "TABLETOP"],
+  hide_subscribed_channels_bar: ["subscribed_channels_bar", "HIDE"], hide_subscribed_channels_bar_names: ["subscribed_channels_bar", "HIDE_NAMES"],
+  ryd_feed_like_count: ["ryd_feed_likes", "COUNT", "BOTH"], ryd_feed_like_ratio: ["ryd_feed_likes", "PERCENTAGE", "BOTH"],
+  show_settings_button: ["settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_settings_button_type: ["settings_button", "MORPHE_SETTINGS"],
+  show_toolbar_settings_button: ["toolbar_settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_toolbar_settings_button_type: ["toolbar_settings_button", "MORPHE_SETTINGS"],
+}).map(([k, [list, ...on]]) => ["morphe_" + k, ["morphe_" + list, new Set(on)]]));
+const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].has(get(MERGED[k][0]));
+// A switch whose list is here too has no row: Morphe shows the one or the other, and the preview, which knows both, showed
+// Account picture, Show the tab as Library and 'You' tab icon at once (Max, Dec 27: "doesn't this setting conflict?")
+const replaced = k => k in MERGED && MERGED[k][0] in PREF;
+const rowOf = k => (replaced(k) ? MERGED[k][0] : k); // (the list takes the switch's place in the groups, the boxes and the preview)
 // The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
-const V = k => (mode === "orig" ? stockOf(k) : prefValues[k]); // the hot read: straight from the values, not through the guard
+const V = k => (mode === "orig" ? stockOf(k) : prefValues[k] || (k in MERGED ? mergedOn(k) : prefValues[k])); // the hot read: straight from the values, not through the guard
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
 // What `fn` reads with your settings, also while the preview shows Original: the stage's height, so the list below it never moves
 const mine = fn => { const m = mode; mode = "mod"; try { return fn(); } finally { mode = m; } };
@@ -633,17 +681,18 @@ function entryLabel(k, v) { const e = (PREF[k]?.entries || []).find(x => String(
 // ------------------------------------------------------------------ component helper
 // C(key, inner, {blk, cls, style, tag}) wraps a component so it can be selected, ghosted or hidden.
 function C(k, inner, o = {}) {
-  const full = "morphe_" + k;
+  const old = MERGED["morphe_" + k], full = old && (replaced("morphe_" + k) || !PREF["morphe_" + k]) ? old[0] : "morphe_" + k; // (the list has the row: the part is the list's)
   // a setting this YouTube version doesn't have: the stock element stays, but it isn't tied to a setting
   if (PREF[full] && !inVersion(full)) return `<${o.tag || "div"} class="${o.blk ? "blk" : ""}" style="position:relative;${o.style || ""}">${inner}</${o.tag || "div"}>`;
-  const a = ad(full);
+  const a = ad("morphe_" + k);
   const cls = ["c"];
   if (o.blk) cls.push("blk");
   if (o.cls) cls.push(o.cls);
-  if (a && (a.kind === "vis" || a.kind === "overlay") && !shown(full)) cls.push("off");
-  if (ghosts.has(full) || lentTo(selected, full)) cls.push("ghost");
+  if (a && (a.kind === "vis" || a.kind === "overlay") && !shown("morphe_" + k)) cls.push("off");
+  if (ghosts.has(full) || lentTo(selected, "morphe_" + k)) cls.push("ghost");
   // also: one or more other settings (space-separated) this element stands for in the preview
   const also = o.also ? o.also.split(" ").map(x => "morphe_" + x) : [];
+  if (old && old[0] === full && PREF["morphe_" + k]) also.push("morphe_" + k);
   if (selected === full || also.includes(selected)) cls.push("sel");
   return `<${o.tag || "div"} class="${cls.join(" ")}" data-k="${full}" ${also.length ? `data-also="${also.join(" ")}"` : ""} data-label="${esc(title(full))}" style="${o.style || ""}">${inner}</${o.tag || "div"}>`;
 }
@@ -694,12 +743,13 @@ function tapFeel(kind) {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { P, I, esc, svgArt, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGrouped, lastTab, groupOf,
   tabOrder, setTabOrder, tabsOf, openingTab, A, STALE_VALUES, omitFromRedesign, newSince, isNewKey, isNewVal, NEW_TAG,
-  hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS, STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected,
+  hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS, STOCK, KIND_NAME, PREF, selected, mode, CAT, section, setSelected,
   setModeValue, setSection, setCAT, prefValues, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless,
   isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, V, shown, mine, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
-  classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
-  ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  changedOnly, isHideKey, stockOf, MERGED, mergedOn, replaced, rowOf, V, shown, mine, addCoveredParents,
+  SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf,
+  shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb,
+  clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
@@ -717,7 +767,8 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS,
   LS_STATE: () => LS_STATE, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
   initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
-  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, mine: () => mine,
+  isHideKey: () => isHideKey, stockOf: () => stockOf, MERGED: () => MERGED, mergedOn: () => mergedOn,
+  replaced: () => replaced, rowOf: () => rowOf, V: () => V, shown: () => shown, mine: () => mine,
   COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
   SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
   addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,

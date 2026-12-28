@@ -45,6 +45,27 @@ public final class GestureGuide {
     private static final String ALIAS_PREFIX = "haiagaru.multiGesture.";
     private static final Map<View, State> STATES = new WeakHashMap<>();
     private static final Map<View, Long> EDITING_TOUCH = new WeakHashMap<>();
+    private static final int POST_EDITOR_TAG = 0x7e0b0026;
+
+    static void markPostEditor(View root) {
+        root.setTag(POST_EDITOR_TAG, Boolean.TRUE);
+    }
+
+    private static boolean isPostEditor(View view) {
+        android.app.Activity activity = NativeToolTabs.activity(view.getContext());
+        if (activity != null) {
+            String name = activity.getClass().getName();
+            if (name.equals("jp.syoboi.a2chMate.activity.ResEditActivity")
+                    || name.startsWith("jp.syoboi.a2chMate.activity.ResEditActivity$")) return true;
+        }
+        // The same posting fragment may also be hosted inside another activity.
+        for (View parent = view; parent != null; ) {
+            if (Boolean.TRUE.equals(parent.getTag(POST_EDITOR_TAG))) return true;
+            android.view.ViewParent next = parent.getParent();
+            parent = next instanceof View ? (View) next : null;
+        }
+        return false;
+    }
 
     /** Keep the entire pointer sequence with the editable child, including drag selection. */
     public static boolean editingTouch(View layout, MotionEvent event) {
@@ -53,7 +74,7 @@ public final class GestureGuide {
             int x = (int) event.getRawX(), y = (int) event.getRawY();
             View focused = layout.getRootView().findFocus();
             boolean selecting = focused instanceof android.widget.EditText
-                    && ((android.widget.EditText) focused).hasSelection();
+                    && !isPostEditor(focused) && ((android.widget.EditText) focused).hasSelection();
             if (selecting || (focused instanceof android.widget.EditText && editableAt(focused, x, y))
                     || editableAt(layout, x, y))
                 EDITING_TOUCH.put(layout, event.getDownTime());
@@ -67,6 +88,7 @@ public final class GestureGuide {
         android.graphics.Rect bounds = new android.graphics.Rect();
         if (!view.getGlobalVisibleRect(bounds)) return false;
         if (view instanceof android.widget.EditText && view.isEnabled()) {
+            if (isPostEditor(view)) return false;
             android.widget.EditText edit = (android.widget.EditText) view;
             // Selection handles are drawn outside EditText's rectangle.
             if (edit.hasFocus() && edit.getSelectionStart() != edit.getSelectionEnd()) {

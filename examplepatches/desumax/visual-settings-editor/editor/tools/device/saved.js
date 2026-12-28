@@ -53,7 +53,9 @@ let corner;
 async function press(sel, fit = "e => true") {
   let last;
   const p = await until("nothing to tap: " + sel, async () => {
-    const now = await ed.ev(`(() => { for (const e of document.querySelectorAll(${JSON.stringify(sel)})) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width && (${fit})(e) && y > 0 && y < innerHeight - 40 && e.contains(document.elementFromPoint(x, y))) return [x, y, e.dataset.sw || ""]; } return null; })()`);
+    const now = await ed.ev(`(() => { for (const e of document.querySelectorAll(${JSON.stringify(sel)})) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (r.width && (${fit})(e) && y > 0 && y < innerHeight - 40 && e.contains(document.elementFromPoint(x, y))) return [x, y, e.dataset.sw || ""]; }
+      const below = [...document.querySelectorAll(${JSON.stringify(sel)})].find(e => e.closest("#list") && (${fit})(e)); // (further down the list: scrolled to, clear of the lower edge)
+      if (below) { below.style.scrollMarginBottom = "80px"; below.scrollIntoView({ block: "end" }); } return null; })()`);
     const still = now && String(now) === last; last = String(now); return still && now;
   });
   tap(corner[0] + p[0] * corner[2], corner[1] + p[1] * corner[2]);

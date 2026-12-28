@@ -477,17 +477,19 @@ public final class PhotosTimelineSqlRewriter {
         String customPredicate = null;
         if (hasCustom) {
             String buckets = joinBuckets(customNonCamera);
-            customPredicate = "(media.dedup_key IN (SELECT dedup_key FROM local_media WHERE bucket_id IN (" + buckets + ") "
-                    + "AND (state = 0 OR state IS NULL) "
-                    + "AND (desired_state != 2 OR desired_state IS NULL) "
-                    + "AND (trash_timestamp IS NULL OR trash_timestamp = 0)) "
+            // Looked up per row on purpose: an IN (SELECT ...) list reads the whole table before the first page shows.
+            customPredicate = "(EXISTS (SELECT 1 FROM local_media lm WHERE lm.dedup_key = media.dedup_key "
+                    + "AND lm.bucket_id IN (" + buckets + ") "
+                    + "AND (lm.state = 0 OR lm.state IS NULL) "
+                    + "AND (lm.desired_state != 2 OR lm.desired_state IS NULL) "
+                    + "AND (lm.trash_timestamp IS NULL OR lm.trash_timestamp = 0)) "
                     + "AND (media.trash_timestamp IS NULL OR media.trash_timestamp = 0) "
                     + "AND media.is_deleted = 0)";
         }
 
         // Phase 2: Build outer visibility conjunction preserving active cloud items & allowed folders
         String cloudVisibility = "(((media.canonical_media_key IS NOT NULL "
-                + "AND media.dedup_key IN (SELECT dedup_key FROM remote_media WHERE state = 0)) "
+                + "AND EXISTS (SELECT 1 FROM remote_media rm WHERE rm.dedup_key = media.dedup_key AND rm.state = 0)) "
                 + "OR (media.has_local = 0 "
                 + "AND NOT EXISTS (SELECT 1 FROM remote_media rm WHERE rm.dedup_key = media.dedup_key AND rm.state != 0))) "
                 + "AND (media.trash_timestamp IS NULL OR media.trash_timestamp = 0) "
@@ -497,10 +499,10 @@ public final class PhotosTimelineSqlRewriter {
         if (!hideCamera) {
             Set<String> allowedAll = new LinkedHashSet<>(customNonCamera);
             allowedAll.add(DEFAULT_CAMERA_BUCKET_ID);
-            outerClause.append(" OR (media.in_camera_folder = 1 AND media.dedup_key NOT IN (")
-                    .append("SELECT dedup_key FROM local_media WHERE bucket_id NOT IN (")
+            outerClause.append(" OR (media.in_camera_folder = 1 AND NOT EXISTS (")
+                    .append("SELECT 1 FROM local_media lm WHERE lm.dedup_key = media.dedup_key AND lm.bucket_id NOT IN (")
                     .append(joinBuckets(allowedAll))
-                    .append(") AND LOWER(COALESCE(folder_name, '')) != 'camera'))");
+                    .append(") AND LOWER(COALESCE(lm.folder_name, '')) != 'camera'))");
         }
         if (customPredicate != null) {
             outerClause.append(" OR ").append(customPredicate);
@@ -547,10 +549,10 @@ public final class PhotosTimelineSqlRewriter {
             rewritten = rewriteCameraPredicatesForBlocklist(rewritten, blockedCsv);
         }
 
-        String blockGate = "(media.dedup_key NOT IN ("
-                + "SELECT dedup_key FROM local_media WHERE bucket_id IN (" + blockedCsv + ") "
-                + "AND (state = 0 OR state IS NULL) "
-                + "AND (trash_timestamp IS NULL OR trash_timestamp = 0)))";
+        String blockGate = "(NOT EXISTS ("
+                + "SELECT 1 FROM local_media lm WHERE lm.dedup_key = media.dedup_key AND lm.bucket_id IN (" + blockedCsv + ") "
+                + "AND (lm.state = 0 OR lm.state IS NULL) "
+                + "AND (lm.trash_timestamp IS NULL OR lm.trash_timestamp = 0)))";
 
         return anchorTopLevelGate(rewritten, blockGate);
     }

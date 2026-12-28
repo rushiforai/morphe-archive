@@ -35,12 +35,14 @@ All patches are opt-in.
 | Faster dialogue text | Dialogue text appears at 100 characters per second. |
 | Quicker reward reveals | Shortens three pauses in the reward reveal screen. |
 | Quicker outfit previews | Halves the camera transition when changing clothes. |
-| Hide automatic paid greeting | Hides the automatic paid greeting and two starter offers. The shop stays available. |
+| Hide automatic paid greeting | Hides the paid offers that the game opens by itself. The shop stays available. |
 | Full health in duels | Your health stays at its maximum in duels and turn-based fights. Damage numbers still appear. |
+| Duel damage and healing multiplier | Multiplies the damage your opponent takes and the health you recover in duels and turn-based fights. Whole number from 1 with no upper limit (default 10). |
 | Reward choice multiplier | Multiplies the reward picked on the "Choose your reward" screen by a whole number from 1, with no upper limit (default 10), gems included. Covers every place that opens this screen: stars of an activity, creatures, login cards, season grand prizes, and the friendship and romance rewards given after the maximum level. |
 | Unlimited timer toffees | Regular, premium and add-time toffees are not used up. Opening a toffee screen tops up each kind to a minimum. Option: a whole number from 0, with no upper limit (default 1). |
 | Maximum energy | Sets the maximum energy. Option: a whole number from 1, with no upper limit (default 100). |
 | Change character | Changes your character when the game loads, with one setting for the gender and one for the house (both unchanged by default). A new gender gives a random starter look. The house change waits while an activity or a house-specific quest is in progress: read [its limits](docs/hogwarts-mystery.md#house) first. A third setting copies the recorded Animagus choices, to prepare a change of form. |
+| Allow any name | Accepts the first names, last names and pet names that the game's banned list refuses. Empty names, unsupported characters and names that are too long are still refused. |
 | No page consumption | Keeps your pages when you replay a Memory Book event or exchange pages for notebooks. Events can be started at any balance. |
 | Immediate spell skip | Shows the skip button as soon as a spell has to be traced. Graded traces, where the game never offers it, are unchanged. |
 | Friendship and romance experience multiplier | Two whole numbers, one for friendship and one for romance, from 1 with no upper limit (default 10 each). One gain stops at the maximum level or, after it, at one reward. A romance gain also stops at the first level the story still locks. |
@@ -48,11 +50,11 @@ All patches are opt-in.
 | Save export and import | Lets the companion app [HM Save Tool](https://github.com/Asphali0n/hm-save-tool) export the game's account to a file and import it back, without root. [Why it is needed](#save-transfer-app). |
 
 <!-- PATCHES_START -->
-> **[v1.0.2](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/releases/tag/v1.0.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/Asphali0n/hogwarts-mystery-morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**21 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Harry Potter: Hogwarts Mystery**](PATCHES.md#harry-potter-hogwarts-mystery-comtinycopotter) | 19 | `7.4.2` | [`com.tinyco.potter`](https://play.google.com/store/apps/details?id=com.tinyco.potter) |
+| 1 | [**Harry Potter: Hogwarts Mystery**](PATCHES.md#harry-potter-hogwarts-mystery-comtinycopotter) | 21 | `7.4.2` | [`com.tinyco.potter`](https://play.google.com/store/apps/details?id=com.tinyco.potter) |
 <!-- PATCHES_END -->
 
 ## Save transfer app
@@ -81,7 +83,7 @@ The file holds the key to your account, not a frozen copy of your progress, whic
 - **In-game use on 7.4.2:** I tested every patch of v1.14.0 in the game, except the gender change, now part of "Change character" (24 December 2026). This covers one setup; no detailed results were recorded. Most patches were ported from the 7.3.4 patches, which the original author tested on an emulator. The port was checked statically and in emulation: see [docs/hogwarts-mystery.md](docs/hogwarts-mystery.md), section "7.4.2 port".
 - **Your save:** the patched app has a different signature, so the official app must be uninstalled first. Uninstalling erases a guest account from the phone, and Google or Facebook sign-in can fail in the patched game: read [Save transfer app](#save-transfer-app) first. Test on a disposable device or emulator first.
 - **Your account:** modifying the game client most likely breaks Jam City's terms of service and may lead to sanctions. Use at your own risk.
-- The two hidden starter offers are identified by campaign IDs that come from the server. They may no longer be served.
+- The game's announcements come from the server. "Hide automatic paid greeting" recognizes the paid ones by words such as "bundle" or "offer" in their configuration, so it could miss one or hide a free announcement.
 
 ## Updating to a new game version
 

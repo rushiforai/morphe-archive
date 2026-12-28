@@ -4,6 +4,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -19,9 +20,7 @@ import com.google.android.libraries.youtube.media.interfaces.HttpHeader;
 import app.morphe.extension.shared.patches.MediaHttpHeader;
 import app.morphe.extension.shared.patches.MediaHttpRequest;
 import app.morphe.extension.shared.patches.WebMediaRequest;
-import app.morphe.extension.shared.spoof.InnerTubeRequestBody;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
@@ -29,7 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Narrowly strips known identifying headers, without reading or logging header values. */
+/** Keeps account headers and InnerTube context consistent without reading or logging credentials. */
 final class GhostRequestHeaders {
     private static final String PLAYER = "/youtubei/v1/player";
     private static final String NEXT = "/youtubei/v1/next";
@@ -39,11 +38,31 @@ final class GhostRequestHeaders {
 
     private GhostRequestHeaders() {}
 
+    /** Null means keep the entire signed request. A private request may itself have a null body. */
+    private record AnonymousRequest(@Nullable byte[] body) {}
+
     static Map<String, String> sanitize(String url, Map<String, String> headers, @Nullable byte[] body) {
         if (url == null || !targetPath(url)) return headers;
-        Uri uri = parseTarget(url);
-        if (uri == null || !shouldStrip(uri, body)) return headers;
-        return strip(headers);
+        AnonymousRequest request = playbackRequest(url, body);
+        return request == null ? headers : strip(headers, request.body() == body ? null : request.body());
+    }
+
+    // The next instruction takes the replacement before any observer can retain the headers.
+    private static final class RewrittenHeaders extends LinkedHashMap<String, String> {
+        private byte[] replacement;
+
+        RewrittenHeaders(int size, byte[] replacement) {
+            super(size);
+            this.replacement = replacement;
+        }
+    }
+
+    @Nullable
+    static byte[] takeBody(Map<String, String> headers, @Nullable byte[] original) {
+        if (!(headers instanceof RewrittenHeaders rewritten) || rewritten.replacement == null) return original;
+        byte[] body = rewritten.replacement;
+        rewritten.replacement = null;
+        return body;
     }
 
     /**
@@ -82,34 +101,43 @@ final class GhostRequestHeaders {
     }
 
     /** The account headers of a search are removed only while a Ghost session or timer is active. */
-    static Map<String, String> searchHeaders(Map<String, String> headers, boolean ghostSession) {
-        return ghostSession ? strip(headers) : headers;
+    static Map<String, String> searchHeaders(Map<String, String> headers, boolean ghostSession, @Nullable byte[] body) {
+        if (!ghostSession) return headers;
+        byte[] anonymous = anonymousSearchBody(body);
+        return strip(headers, anonymous == body ? null : anonymous);
+    }
+
+    @Nullable
+    private static byte[] anonymousSearchBody(@Nullable byte[] body) {
+        GhostRequestBody request = GhostRequestBody.parse(body);
+        return request == null ? body : request.anonymize(body, false, false);
     }
 
     /** Same as {@link #searchHeaders} for a request that native code starts. */
     static MediaHttpRequest sanitizeNativeSearch(MediaHttpRequest request) {
         if (!(request instanceof WebMediaRequest bridge) || !isSearchRequest(bridge.patch_getUrl())) return request;
-        return withoutIdentifyingHeaders(bridge, request);
+        byte[] body = bridge.patch_getBody();
+        return withoutIdentity(bridge, body, anonymousSearchBody(body));
     }
 
     static MediaHttpRequest sanitizeNative(MediaHttpRequest request) {
         if (!(request instanceof WebMediaRequest bridge)) return request;
         String url = bridge.patch_getUrl();
         if (url == null || !targetPath(url)) return request;
-        Uri uri = parseTarget(url);
-        if (uri == null || !shouldStrip(uri, bridge.patch_getBody())) return request;
 
-        return withoutIdentifyingHeaders(bridge, request);
+        byte[] body = bridge.patch_getBody();
+        AnonymousRequest anonymous = playbackRequest(url, body);
+        return anonymous == null ? request : withoutIdentity(bridge, body, anonymous.body());
     }
 
-    private static MediaHttpRequest withoutIdentifyingHeaders(WebMediaRequest bridge, MediaHttpRequest request) {
+    private static MediaHttpRequest withoutIdentity(WebMediaRequest bridge, byte[] original, byte[] body) {
         ArrayList<HttpHeader> headers = bridge.patch_getHeaders();
-        if (headers == null) return request;
+        if (headers == null) return body == original ? bridge : bridge.patch_withBody(body);
 
         ArrayList<HttpHeader> filtered = null;
         for (int i = 0; i < headers.size(); i++) {
             HttpHeader header = headers.get(i);
-            if ((Object) header instanceof MediaHttpHeader named && isIdentifying(named.patch_getName())) {
+            if ((Object) header instanceof MediaHttpHeader named && remove(named.patch_getName(), body != original)) {
                 if (filtered == null) {
                     filtered = new ArrayList<>(headers.size() - 1);
                     filtered.addAll(headers.subList(0, i));
@@ -118,7 +146,8 @@ final class GhostRequestHeaders {
                 filtered.add(header);
             }
         }
-        return filtered == null ? request : bridge.patch_withBodyAndHeaders(bridge.patch_getBody(), filtered);
+        if (filtered == null && body == original) return bridge;
+        return bridge.patch_withBodyAndHeaders(body, filtered == null ? headers : filtered);
     }
 
     private static boolean targetPath(String url) {
@@ -135,25 +164,28 @@ final class GhostRequestHeaders {
                 || host.equals("youtubei.googleapis.com") ? uri : null;
     }
 
-    private static boolean shouldStrip(Uri uri, @Nullable byte[] body) {
+    @Nullable
+    private static AnonymousRequest playbackRequest(String url, @Nullable byte[] body) {
+        Uri uri = parseTarget(url);
+        if (uri == null) return null;
         String path = uri.getPath();
-        if (path == null) return false;
+        if (path == null) return null;
 
         boolean shortRequest = path.equals(REEL);
         boolean playerRequest = path.equals(PLAYER) || path.equals(WATCH);
         boolean videoRequest = shortRequest || playerRequest || path.equals(NEXT);
-        if (!videoRequest && !isPlaybackTrackingPath(path) && !path.equals("/initplayback")) return false;
+        if (!videoRequest && !isPlaybackTrackingPath(path) && !path.equals("/initplayback")) return null;
 
+        GhostRequestBody request = videoRequest ? GhostRequestBody.parse(body) : null;
+        boolean nested = shortRequest || path.equals(WATCH);
         String id = queryId(uri);
-        if (id == null && videoRequest && body != null && body.length > 0) {
-            try {
-                String bodyId = InnerTubeRequestBody.readVideoId(body, shortRequest || path.equals(WATCH));
-                if (GhostPlayPatch.validVideoId(bodyId)) id = bodyId;
-            } catch (IOException | RuntimeException ignored) {
-                // An unidentifiable request cannot be attributed to a one-video action.
-            }
-        }
-        return GhostPlayPatch.shouldStripHeaders(id, shortRequest, playerRequest);
+        if (id == null && request != null) id = request.videoId(nested);
+        if (!GhostPlayPatch.shouldStripHeaders(id, shortRequest, playerRequest)) return null;
+
+        // Unknown continuations, even without a video ID, may still belong to the private watch page.
+        if (request == null) return new AnonymousRequest(body);
+        if (id == null && path.equals(NEXT) && request.isCommentsContinuation()) return null;
+        return new AnonymousRequest(request.anonymize(body, nested, path.equals(WATCH)));
     }
 
     static boolean isPlaybackTrackingPath(String path) {
@@ -172,25 +204,27 @@ final class GhostRequestHeaders {
         return GhostPlayPatch.validVideoId(id) ? id : null;
     }
 
-    static Map<String, String> strip(Map<String, String> headers) {
-        boolean hasIdentity = false;
-        for (String key : headers.keySet()) {
-            if (isIdentifying(key)) {
-                hasIdentity = true;
-                break;
-            }
-        }
-        if (!hasIdentity) return headers;
+    static Map<String, String> strip(Map<String, String> headers, @Nullable byte[] replacement) {
+        if (replacement == null && !hasIdentity(headers)) return headers;
 
-        Map<String, String> filtered = new LinkedHashMap<>(headers.size());
+        Map<String, String> filtered = replacement == null
+                ? new LinkedHashMap<>(headers.size()) : new RewrittenHeaders(headers.size(), replacement);
         for (Map.Entry<String, String> header : headers.entrySet()) {
-            if (!isIdentifying(header.getKey())) filtered.put(header.getKey(), header.getValue());
+            if (!remove(header.getKey(), replacement != null)) filtered.put(header.getKey(), header.getValue());
         }
         return filtered;
     }
 
-    private static boolean isIdentifying(@Nullable String name) {
-        return "authorization".equalsIgnoreCase(name) || "x-goog-pageid".equalsIgnoreCase(name)
+    private static boolean hasIdentity(Map<String, String> headers) {
+        for (String key : headers.keySet()) {
+            if (remove(key, false)) return true;
+        }
+        return false;
+    }
+
+    private static boolean remove(@Nullable String name, boolean bodyChanged) {
+        return (bodyChanged && "content-length".equalsIgnoreCase(name))
+                || "authorization".equalsIgnoreCase(name) || "x-goog-pageid".equalsIgnoreCase(name)
                 || "cookie".equalsIgnoreCase(name) || "x-goog-visitor-id".equalsIgnoreCase(name)
                 || "x-youtube-identity-token".equalsIgnoreCase(name) || "x-goog-authuser".equalsIgnoreCase(name);
     }

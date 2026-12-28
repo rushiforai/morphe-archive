@@ -57,6 +57,17 @@ class VersionKeyTests(unittest.TestCase):
         self.assertGreater(cav.compare_versions("3.1.1", "3.1.1-ad_mob"), 0)
         self.assertLess(cav.compare_versions("3.1.1-ad_mob", "3.1.1"), 0)
 
+    def test_release_sorts_above_prerelease_with_digits(self) -> None:
+        for prerelease in ("1.0-alpha1", "1.0-beta2", "1.0-rc1", "1.0.0-rc1"):
+            with self.subTest(prerelease=prerelease):
+                self.assertGreater(cav.compare_versions("1.0", prerelease), 0)
+                self.assertLess(cav.compare_versions(prerelease, "1.0"), 0)
+        self.assertLess(cav.compare_versions("1.0-alpha", "1.0-alpha1"), 0)
+        self.assertLess(cav.compare_versions("1.0-alpha1", "1.0-beta2"), 0)
+        self.assertLess(cav.compare_versions("1.0-beta2", "1.0-rc1"), 0)
+        self.assertGreater(cav.compare_versions("1.0.1-alpha1", "1.0"), 0)
+        self.assertGreater(cav.compare_versions("2.8.0.1", "2.8"), 0)
+
     def test_extra_numeric_segment_is_newer(self) -> None:
         self.assertGreater(cav.compare_versions("2.8.1", "2.8"), 0)
 
@@ -384,8 +395,31 @@ class ApkmirrorCookieCacheTests(unittest.TestCase):
         self.assertIn("cf_clearance=abc", header)
         self.assertNotIn("stale", header)
         self.assertNotIn("other", header)
+        self.assertIn("cf_clearance=abc", session.cookie_header("https://apkmirror.com/"))
+        self.assertEqual(session.cookie_header("https://evilapkmirror.com/"), "")
+        self.assertEqual(session.cookie_header("https://not-apkmirror.com/"), "")
         self.assertEqual(session.cookie_header("https://example.com/"), "")
         self.assertEqual(session.request_headers()["User-Agent"], "Browser/1.0")
+
+    def test_cookie_header_requires_dot_boundary_for_cookie_domain(self) -> None:
+        session = cav.ApkmirrorSession()
+        session.update(
+            {
+                "cookies": [
+                    {"name": "exact", "value": "1", "domain": "apkmirror.com"},
+                    {"name": "partial", "value": "2", "domain": "mirror.com"},
+                    {"name": "subdomain_partial", "value": "3", "domain": "ww.apkmirror.com"},
+                    {"name": "subdomain_exact", "value": "4", "domain": "www.apkmirror.com"},
+                ]
+            }
+        )
+        www_header = session.cookie_header("https://www.apkmirror.com/")
+        self.assertIn("exact=1", www_header)
+        self.assertIn("subdomain_exact=4", www_header)
+        self.assertNotIn("partial", www_header)
+        self.assertNotIn("subdomain_partial", www_header)
+        root_header = session.cookie_header("https://apkmirror.com/")
+        self.assertEqual(root_header, "exact=1")
 
     def test_cookie_cache_file_round_trip(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -751,6 +785,57 @@ class PublishIssuesTests(unittest.TestCase):
         self.assertTrue(
             any(args[:3] == ("issue", "close", "7") for args in calls)
         )
+
+    def test_find_report_issues_returns_none_on_gh_failure(self) -> None:
+        failed = subprocess.CompletedProcess(["gh", "issue", "list"], 1, "", "auth error")
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(cav, "gh", return_value=failed),
+            mock.patch.object(sys, "stderr", stderr),
+        ):
+            self.assertIsNone(cav.find_report_issues())
+        self.assertIn("auth error", stderr.getvalue())
+
+    def test_main_skips_issue_and_discord_when_issue_lookup_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            patches_path = Path(directory) / "patches-list.json"
+            patches_path.write_text(
+                make_patches_list([patch("one", [package("com.a.app", "A App", ["1.0"])])]),
+                encoding="utf-8",
+            )
+            json_out = Path(directory) / "report.json"
+            summary_out = Path(directory) / "summary.md"
+            sample_result = cav.AppResult(
+                app=app("com.a.app", "A App", ("1.0",)),
+                versions={"play": "1.1"},
+            )
+            stderr = io.StringIO()
+            with (
+                mock.patch.object(cav, "check_all", return_value=[sample_result]),
+                mock.patch.object(cav, "find_report_issues", return_value=None),
+                mock.patch.object(cav, "publish_issues") as publish,
+                mock.patch.object(cav, "notify_discord") as notify,
+                mock.patch.object(cav, "close_flaresolverr_session") as close_session,
+                mock.patch.object(sys, "stderr", stderr),
+                mock.patch.dict(
+                    "os.environ",
+                    {
+                        "GITHUB_STEP_SUMMARY": str(summary_out),
+                        "DISCORD_WEBHOOK_URL": "https://discord.example/hook",
+                    },
+                ),
+            ):
+                exit_code = cav.main(
+                    ["--patches-list", str(patches_path), "--json-out", str(json_out)]
+                )
+
+            self.assertEqual(exit_code, 0)
+            self.assertTrue(json_out.exists())
+            self.assertTrue(summary_out.exists())
+            publish.assert_not_called()
+            notify.assert_not_called()
+            close_session.assert_called_once()
+            self.assertIn("Skipping issue updates and Discord notification", stderr.getvalue())
 
 
 if __name__ == "__main__":

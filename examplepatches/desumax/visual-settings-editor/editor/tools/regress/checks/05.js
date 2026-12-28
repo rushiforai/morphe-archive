@@ -442,7 +442,7 @@ module.exports = [
     async run() {
       for (const k of ["morphe_show_search_button", "morphe_show_settings_button"]) {
         const { p, ctx, errors } = await open();
-        await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+        await p.evaluate(() => { delete MERGED.morphe_show_settings_button; buildMembers(); setPicker(false); quickSection("nav"); }); await sleep(1200); // (a Morphe before 2.9: the switch, not the list it became)
         await p.evaluate(k => document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }), k); await sleep(400);
         // picked while hidden: the button pops in as a ghost; its ring keeps one shape through the motion
         await p.evaluate(k => {

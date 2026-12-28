@@ -815,13 +815,21 @@ class RamblerEnhancementsPatchTest {
 
         fun invokedNames(m: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): List<String> =
             m.implementation!!.instructions
-                .filter { it.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC }
+                .filter {
+                    it.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC ||
+                        it.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE
+                }
                 .map {
                     ((it as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
                         .reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference).name
                 }
 
         assertEquals(listOf("onVoiceStop", "onVoiceErrorPendingRetry"), invokedNames(onVoiceStop))
+        // The error hook gets Gboard's reason: the method's only parameter, in its last register.
+        val errorBegin = onVoiceError.implementation!!.instructions.first() as
+            com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+        assertEquals(3, errorBegin.startRegister)
+        assertEquals(1, errorBegin.registerCount)
         assertEquals(
             listOf(
                 "onVoiceErrorBegin",

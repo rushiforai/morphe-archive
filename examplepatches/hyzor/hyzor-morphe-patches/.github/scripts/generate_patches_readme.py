@@ -104,8 +104,13 @@ for patch in data["patches"]:
                 "name": f"{app_name} ({suffix})" if suffix else app_name,
                 "package": package_name,
                 "patches": {},
-                "targets": pkg_entry.get("targets") or [],
+                "targets": [],
             }
+
+        # An app can have several entries, such as one per file type, each with its own versions.
+        targets = by_pkg[key]["targets"]
+        listed = {target.get("version") for target in targets}
+        targets.extend(t for t in pkg_entry.get("targets") or [] if t.get("version") not in listed)
 
         # Deduplicate patches that appear across multiple packages.
         if patch["name"] not in by_pkg[key]["patches"]:

@@ -122,6 +122,10 @@ public final class CallRecording {
     private static boolean startedThisCall;
     /** Keeps the time on the button going while a recording runs. */
     private static final Runnable TICKING = CallRecording::refreshPill;
+    /** When Pause and Stop fold back into the Record button after a tap opened them, by SystemClock.uptimeMillis (#432). */
+    private static long openUntil;
+    /** How long a tap on the folded button leaves Pause and Stop open. */
+    static final long FOLD_AFTER_MS = 5000;
 
     private CallRecording() {}
 
@@ -138,6 +142,7 @@ public final class CallRecording {
         session = null;
         stopReceiver = null;
         notified = false;
+        openUntil = 0;
         hiddenFor = null;
         application = null;
         startedThisCall = false;
@@ -391,20 +396,30 @@ public final class CallRecording {
             }
             Session running = session;
             boolean paused = running != null && running.paused();
+            boolean folded = folded();
             SettingsText text = new SettingsText(top);
-            // The time stands on the button while it records, and stops where it is while it's held (#193).
-            pill.setText(running == null ? text.get("call_recording_start")
-                : text.get(paused ? "call_recording_paused_time" : "call_recording_stop_time", clock(running.elapsed())));
-            pill.setContentDescription(running == null ? null : text.get("call_recording_stop_pill"));
+            if (folded) {
+                // Folded (#432): a dot and the time, and a tap opens Pause and Stop.
+                pill.setText("\u25CF " + clock(running.elapsed()));
+                pill.setContentDescription(text.get("call_recording_folded_open", clock(running.elapsed())));
+            } else {
+                // The time stands on the button while it records, and stops where it is while it's held (#193).
+                pill.setText(running == null ? text.get("call_recording_start")
+                    : text.get(paused ? "call_recording_paused_time" : "call_recording_stop_time", clock(running.elapsed())));
+                pill.setContentDescription(running == null ? null : text.get("call_recording_stop_pill"));
+            }
             // Listed under the words it starts with and the words it pauses with, whatever the time on it says.
             InvisibleButtons.own(pill, text.get("call_recording_start"));
             InvisibleButtons.own(pausePill, text.get("call_recording_pause"));
             paint(pill, running != null ? SettingsUi.RECORDING : SettingsUi.CALL_SCRIM);
-            pausePill.setVisibility(running == null ? View.GONE : View.VISIBLE);
+            pausePill.setVisibility(running == null || folded ? View.GONE : View.VISIBLE);
             pausePill.setText(text.get(paused ? "call_recording_resume" : "call_recording_pause"));
             paint(pausePill, SettingsUi.CALL_SCRIM);
             MAIN.removeCallbacks(TICKING);
+            long stillOpen = openUntil - SystemClock.uptimeMillis();
             if (running != null && !paused) MAIN.postDelayed(TICKING, 1000);
+            // A held recording doesn't tick, so the opened buttons get one more look when they're due to fold.
+            else if (running != null && !folded && stillOpen > 0) MAIN.postDelayed(TICKING, stillOpen);
         } catch (RuntimeException error) {
             Settings.hookFailedPrivately(KEY, "Couldn't show the Record button", error);
         }
@@ -436,6 +451,25 @@ public final class CallRecording {
             android.util.Log.i("HushMessenger", "call_recording: Pause and Stop hidden while it records, the notification stops it");
         }
         return true;
+    }
+
+    /**
+     * Whether Pause and Stop are folded into the Record button (#432): the switch is on, a call is recording, and no tap
+     * opened them in the last {@link #FOLD_AFTER_MS}.
+     */
+    private static boolean folded() {
+        return session != null && Settings.preferences != null
+            && Settings.preferences.getBoolean(CallRecordings.FOLD_BUTTONS, false) && SystemClock.uptimeMillis() >= openUntil;
+    }
+
+    /** A folded Record button opens Pause and Stop for a while; otherwise it starts or stops the recording, as always. */
+    private static void pillTapped(Activity activity) {
+        if (folded()) {
+            openUntil = SystemClock.uptimeMillis() + FOLD_AFTER_MS;
+            refreshPill();
+            return;
+        }
+        tapped(activity);
     }
 
     /** A recording's time, as a phone's own call screen counts it. */
@@ -478,7 +512,7 @@ public final class CallRecording {
         // takes taps under it instead of over it (#303). A row left at 0 sat under anything with an elevation.
         row.setTranslationZ(density * 24);
         pausePill = makePill(activity, "call_recording_pause", clicked -> pauseTapped());
-        pill = makePill(activity, "call_recording_pill", clicked -> tapped(activity));
+        pill = makePill(activity, "call_recording_pill", clicked -> pillTapped(activity));
         LinearLayout.LayoutParams hold = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         // On the Hold button, so a call that isn't recording still centers the Record button on the screen.
@@ -647,6 +681,8 @@ public final class CallRecording {
     /** Back on the main thread once a recording's file is finished. */
     private static void finished(Session done, Context context, boolean kept, boolean failed, boolean video) {
         if (session == done) session = null;
+        // The next recording starts folded again.
+        openUntil = 0;
         hideNotification(context);
         refresh();
         if (!kept && !failed) return;
@@ -701,15 +737,17 @@ public final class CallRecording {
     }
 
     /**
-     * How the file is written: Opus when that's what the name says, since the format is settled before the file is
-     * made, and the plain WAV otherwise. An encoder that won't start takes the WAV rather than the call (#193).
+     * How the file is written: Opus or M4A when that's what the name says, since the format is settled before the file
+     * is made, and the plain WAV otherwise. An encoder that won't start takes the WAV rather than the call (#193).
      */
     private static CallMix.Sink sink(Target target, String name, int channels) throws IOException {
-        if (name.endsWith("." + VoiceMessages.Format.OGG.extension) && target.descriptor() != null) {
+        CallEncoder.Codec codec = name.endsWith("." + VoiceMessages.Format.OGG.extension) ? CallEncoder.Codec.OPUS
+            : name.endsWith("." + VoiceMessages.Format.M4A.extension) ? CallEncoder.Codec.AAC : null;
+        if (codec != null && target.descriptor() != null) {
             try {
-                return new CallOpus(target.descriptor(), channels);
+                return new CallEncoder(target.descriptor(), channels, codec);
             } catch (IOException | RuntimeException unusable) {
-                Settings.hookFailedPrivately(KEY, "Couldn't record this call as Opus", unusable);
+                Settings.hookFailedPrivately(KEY, "Couldn't record this call as " + codec.label, unusable);
             }
         }
         return new CallMix.Wav(target.channel(), channels);

@@ -1,4 +1,4 @@
-// Check reselecting a tab never cycles its sort, using the native legacy state.
+// Check unread sort retention and native cycling of other HOME tabs.
 rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.scheduleOnMainThread(()=>{
  let prefs,settings,oldValues,oldEnabled,hadEnabled,stateField,nativeState,nativeValue,states,oldState,fragment,sorter;
  try{
@@ -22,12 +22,14 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
    const method=T.class.getDeclaredMethod('legacyState',Java.array('java.lang.Class',[ObjectClass.class]));method.setAccessible(true);
    nativeState=method.invoke(null,Java.array('java.lang.Object',[fragment]));stateField=nativeState.getClass().getDeclaredField(v==='191'?'y':'s');stateField.setAccessible(true);nativeValue=stateField.getInt(nativeState);
    check(!T.legacyEnter(fragment,101,true)&&stateField.getInt(nativeState)===1,'restore unread sort');
-   check(T.legacyTabIncrement(1,1)===1&&!T.legacyTabToggle(true),'tab click does not cycle');
+   T.legacyTabClick(fragment,101);check(T.legacyTabIncrement(fragment,1,1)===1&&!T.legacyTabToggle(101,true),'unread click keeps its sort');
+   T.legacyTabClick(fragment,102);check(T.legacyTabIncrement(fragment,1,1)===2&&T.legacyTabToggle(102,true),'thread click cycles its sort');
+   T.legacyTabClick(fragment,107);check(T.legacyTabIncrement(fragment,1,1)===2&&T.legacyTabToggle(107,true),'board click cycles its sort');
    check(T.legacyEnter(fragment,101,true)&&stateField.getInt(nativeState)===1,'explicit sort request preserved');
    check(!T.legacyEnter(fragment,100,true)&&stateField.getInt(nativeState)===0,'other tab sort');
    check(!T.legacyEnter(fragment,101,true)&&stateField.getInt(nativeState)===1,'return restores unread');
    settings.edit().putBoolean('homeTabSortMemoryEnabled',false).commit();
-   check(T.legacyTabIncrement(1,1)===2&&T.legacyTabToggle(true),'disabled native click behavior');
+   check(T.legacyTabIncrement(fragment,1,1)===2&&T.legacyTabToggle(101,true),'disabled native click behavior');
   }
   resolve({version:v,reselectPreserved:true});
  }catch(e){reject(Error(String(e.stack||e)));}finally{

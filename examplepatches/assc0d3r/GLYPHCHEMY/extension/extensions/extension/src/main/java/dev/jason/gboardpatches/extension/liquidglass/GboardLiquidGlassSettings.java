@@ -79,7 +79,7 @@ public final class GboardLiquidGlassSettings {
 
     public static boolean writeEnabled(Context context, boolean enabled) {
         if (context == null) return false;
-        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
         if (prefs == null) return false;
         boolean ok = prefs.edit().putBoolean(PREF_KEY_ENABLED, enabled).commit();
         if (ok) {
@@ -94,7 +94,7 @@ public final class GboardLiquidGlassSettings {
 
     public static boolean writeEnabledInternal(Context context, boolean enabled) {
         if (context == null) return false;
-        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
         boolean ok = prefs != null && prefs.edit().putBoolean(PREF_KEY_ENABLED, enabled).commit();
         if (ok) {
             CONFIG_VERSION.incrementAndGet();
@@ -250,7 +250,7 @@ public final class GboardLiquidGlassSettings {
 
     public static boolean resetToDefaults(Context context) {
         if (context == null) return false;
-        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
         if (prefs == null) return false;
         boolean ok = prefs.edit()
                 .putInt(PREF_KEY_EDGE_INTENSITY, DEFAULT_EDGE_INTENSITY)
@@ -328,7 +328,7 @@ public final class GboardLiquidGlassSettings {
 
     private static boolean writeBoolean(Context context, String key, boolean value) {
         if (context == null) return false;
-        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
         boolean ok = prefs != null && prefs.edit().putBoolean(key, value).commit();
         if (ok) {
             CONFIG_VERSION.incrementAndGet();
@@ -349,7 +349,7 @@ public final class GboardLiquidGlassSettings {
 
     private static boolean writeInt(Context context, String key, int value) {
         if (context == null) return false;
-        SharedPreferences prefs = GboardPatchesSettings.preferences(context);
+        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
         boolean ok = prefs != null && prefs.edit().putInt(key, value).commit();
         if (ok) {
             CONFIG_VERSION.incrementAndGet();

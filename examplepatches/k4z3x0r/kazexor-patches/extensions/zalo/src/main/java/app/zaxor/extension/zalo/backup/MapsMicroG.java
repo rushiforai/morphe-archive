@@ -43,11 +43,6 @@ public final class MapsMicroG {
     };
     private static final int ELF_HEADER_PROBE_BYTES = 4096;
     private static final int PT_LOAD = 1;
-    private static final String[] CANDIDATE_PROVIDERS = {
-        "app.revanced.android.gms",
-        "app.morphe.android.gms",
-    };
-
     /**
      * Pinned SHA-256 certificate digests for trusted GmsCore/MicroG-RE providers:
      * 1. Official ReVanced GmsCore
@@ -229,7 +224,8 @@ public final class MapsMicroG {
     private static Context resolveVerifiedProviderContext(Context host) {
         PackageManager pm = host.getPackageManager();
         if (pm == null) return null;
-        for (String pkg : CANDIDATE_PROVIDERS) {
+        for (MicroGProvider provider : MicroGProvider.values()) {
+            String pkg = provider.packageName;
             try {
                 ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
                 if (!info.enabled) {

@@ -47,13 +47,16 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
     private static final WeakHashMap<Window, WeakReference<TouchCallback>> TOUCH_CALLBACKS = new WeakHashMap<>();
     private static final float MIN_OVERLAY_WIDTH_DP = 260f;
     private static final float MIN_OVERLAY_HEIGHT_DP = 240f;
-    private static final long V2_LOAD_TIMEOUT_MS = 1500L;
     private static final long AUTO_SLIDE_GRACE_MS = 1200L;
     private static final long USER_SWIPE_COOLDOWN_MS = 1200L;
     private static final int TRANS_IDLE = 0;
     private static final int TRANS_EXITING = 1;
     private static final int TRANS_FADING = 2;
-    private static final long MAX_TOTAL_EXIT_MS = 8000L;
+    private static final long MAX_TOTAL_EXIT_MS = 4500L;
+
+    static boolean shouldCrossFadeToNext(boolean nextActiveUseV2, boolean nextHasMapPreview) {
+        return nextActiveUseV2 && nextHasMapPreview;
+    }
 
     private final TurnPreview host;
     private final Window window;
@@ -131,12 +134,23 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
     private boolean activeMapNight;
     private int tileGeneration;
     private int activeTileGeneration;
-    private long pendingMapKey;
-    private boolean pendingMapNight;
-    private long pendingSinceMs;
-    private boolean pendingTimedOut;
-    private long lastPrefetchKey;
+    private long lastPrefetchCurKey;
     private boolean lastPrefetchNight;
+    private float lastPrefetchCardW;
+
+    private static int prefetchPriorityFor(int index) {
+        switch (index) {
+            case 0: return TurnPreviewTileStore.PRIO_PREFETCH_STEP1;
+            case 1: return TurnPreviewTileStore.PRIO_PREFETCH_STEP2;
+            default: return TurnPreviewTileStore.PRIO_PREFETCH_STEP3;
+        }
+    }
+
+    private void resetPrefetchState() {
+        lastPrefetchCurKey = 0L;
+        lastPrefetchNight = false;
+        lastPrefetchCardW = 0f;
+    }
 
     // Negative-cache: decor.findViewById is a full tree walk, and PreDraw asks every frame.
     private static final long VIEW_MISS_RETRY_MS = 250L;
@@ -194,13 +208,6 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
     private final TurnPreviewTileStore.Listener tileListener = () -> {
         if (closed) return;
         tileGeneration++;
-        syncWithMapsTree();
-        invalidate();
-    };
-
-    private final Runnable v2TimeoutRunnable = () -> {
-        if (closed) return;
-        pendingTimedOut = true;
         syncWithMapsTree();
         invalidate();
     };
@@ -280,13 +287,6 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
             tileStore.clearListener(tileListener);
             tileListening = false;
         }
-    }
-
-    private void resetV2Pending() {
-        main.removeCallbacks(v2TimeoutRunnable);
-        pendingMapKey = 0L;
-        pendingSinceMs = 0L;
-        pendingTimedOut = false;
     }
 
     private void resetViewLookupCooldowns() {
@@ -472,11 +472,14 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
             boolean nextReady = data.mapPreview == null || nextTileState != TurnPreviewMapRenderer.TILES_LOADING;
             boolean totalCap = (now - exitStartMs) >= MAX_TOTAL_EXIT_MS;
             boolean armDone = exitClearedAtMs > 0L && (armElapsed >= armTargetMs || mapRenderer.lastReachedEnd());
-            boolean waitDone = nextReady || armElapsed >= armTargetMs + TurnPreviewMapRenderer.EXIT_EXTRA_MS;
+            boolean waitDone = nextReady || armElapsed >= armTargetMs + TurnPreviewMapRenderer.computeExitExtraWaitMs(nextDistM);
             if (totalCap || (armDone && waitDone)) {
                 transPhase = TRANS_FADING;
                 fadeStartMs = now;
                 syncWithMapsTree();
+                if (!shouldCrossFadeToNext(activeUseV2, data != null && data.mapPreview != null)) {
+                    cancelTransition();
+                }
             }
             invalidate();
             scheduleAnimFrame();
@@ -598,8 +601,7 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
             style = nextStyle;
             cancelTransition();
             cancelAnimFrame();
-            resetV2Pending();
-            lastPrefetchKey = 0L;
+            resetPrefetchState();
         }
         syncTileListener();
         refreshMetrics();
@@ -653,9 +655,8 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
                     style = nextStyle;
                     cancelTransition();
                     cancelAnimFrame();
-                    resetV2Pending();
+                    resetPrefetchState();
                     resetTileEvalCache();
-                    lastPrefetchKey = 0L;
                     syncTileListener();
                     if (host != null) host.onStyleChanged(nextStyle);
                     syncWithMapsTree();
@@ -669,9 +670,8 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
                 boolean on = TurnPreview.enabled(getContext());
                 enabled = on;
                 style = TurnPreview.style(getContext());
-                resetV2Pending();
+                resetPrefetchState();
                 resetTileEvalCache();
-                lastPrefetchKey = 0L;
                 syncTileListener();
                 if (!on) {
                     if (host != null) host.onPreferenceDisabled();
@@ -858,7 +858,7 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
         if (host.temporaryStock) {
             cancelTransition();
             cancelAnimFrame();
-            resetV2Pending();
+            resetPrefetchState();
             activeUseV2 = false;
             customCardRect.setEmpty();
             customPillRect.setEmpty();
@@ -925,6 +925,7 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
             float mapScale = mapRenderer.computeLayout(data, anchorRect, ow, oh, showNextPill, laneView, rtl,
                     customCardRect, customPillRect, customLaneRect);
             if (mapScale > 0f) {
+                if (host != null) host.updateLayoutHint(customCardRect.width(), density);
                 int tileState;
                 if (transPhase == TRANS_IDLE
                         && lastEvalTileState == TurnPreviewMapRenderer.TILES_READY
@@ -941,36 +942,26 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
                     lastEvalMapNight = mapNight;
                     lastEvalCardW = customCardRect.width();
                 }
-                if (tileState == TurnPreviewMapRenderer.TILES_READY) {
-                    resetV2Pending();
+                if (tileState == TurnPreviewMapRenderer.TILES_READY
+                        || tileState == TurnPreviewMapRenderer.TILES_PARTIAL_READY) {
                     useV2 = true;
-                } else if (tileState == TurnPreviewMapRenderer.TILES_FAILED) {
-                    resetV2Pending();
-                } else {
-                    long now = SystemClock.uptimeMillis();
-                    if (pendingMapKey != data.mapPreview.key || pendingMapNight != mapNight) {
-                        main.removeCallbacks(v2TimeoutRunnable);
-                        pendingMapKey = data.mapPreview.key;
-                        pendingMapNight = mapNight;
-                        pendingSinceMs = now;
-                        pendingTimedOut = false;
-                        main.postDelayed(v2TimeoutRunnable, V2_LOAD_TIMEOUT_MS);
-                    } else if (!pendingTimedOut && now - pendingSinceMs >= V2_LOAD_TIMEOUT_MS) {
-                        pendingTimedOut = true;
+                }
+                if (data.upcomingMapPreviews != null && data.upcomingMapPreviews.length > 0
+                        && (lastPrefetchCurKey != data.mapPreview.key
+                        || lastPrefetchNight != mapNight
+                        || Math.abs(lastPrefetchCardW - customCardRect.width()) >= 0.5f)) {
+                    long gen = tileStore.currentPrefetchGeneration();
+                    if (gen == 0L) gen = tileStore.advancePrefetchGeneration();
+                    for (int i = 0; i < data.upcomingMapPreviews.length; i++) {
+                        if (data.upcomingMapPreviews[i] == null) continue;
+                        mapRenderer.prefetch(data.upcomingMapPreviews[i], customCardRect, mapScale,
+                                mapNight, prefetchPriorityFor(i), gen, tileStore);
                     }
-                    useV2 = !pendingTimedOut;
-                }
-                if (data.nextMapPreview != null
-                        && (lastPrefetchKey != data.nextMapPreview.key || lastPrefetchNight != mapNight)) {
-                    mapRenderer.prefetch(data.nextMapPreview, customCardRect, mapScale, mapNight, tileStore);
-                    lastPrefetchKey = data.nextMapPreview.key;
+                    lastPrefetchCurKey = data.mapPreview.key;
                     lastPrefetchNight = mapNight;
+                    lastPrefetchCardW = customCardRect.width();
                 }
-            } else {
-                resetV2Pending();
             }
-        } else {
-            resetV2Pending();
         }
         if (!useV2) {
             renderer.computeLayout(data, anchorRect, ow, oh, showNextPill, laneView, rtl,
@@ -1303,7 +1294,7 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
     }
 
     private void deactivate() {
-        resetV2Pending();
+        resetPrefetchState();
         resetTileEvalCache();
         cancelTransition();
         cancelAnimFrame();
@@ -1362,7 +1353,7 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
                     showNextPill, activeLaneView, night, rtl);
         }
 
-        if (transPhase == TRANS_FADING && exitData != null && exitData.mapPreview != null) {
+        if (transPhase == TRANS_FADING && activeUseV2 && data.mapPreview != null && exitData != null && exitData.mapPreview != null) {
             float fp = Math.max(0f, Math.min(1f,
                     (float) (now - fadeStartMs) / (float) TurnPreviewMapRenderer.FADE_MS));
             int oldAlpha = Math.round((1f - fp) * 255f);
@@ -1396,7 +1387,6 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
         detachTouchCallback();
         prefs.unregisterOnSharedPreferenceChangeListener(this);
         mapsPrefs.unregisterOnSharedPreferenceChangeListener(this);
-        resetV2Pending();
         if (tileListening) {
             tileStore.clearListener(tileListener);
             tileListening = false;
@@ -1577,6 +1567,26 @@ final class TurnPreviewOverlay extends View implements SharedPreferences.OnShare
         if (customCardRect.contains(ox, oy)) return true;
         if (!customPillRect.isEmpty() && customPillRect.contains(ox, oy)) return true;
         return !customLaneRect.isEmpty() && customLaneRect.contains(ox, oy);
+    }
+
+    int visibleTopCardBottom(int bandLeft, int bandRight) {
+        if (!isShown() || !bannerAvailable || customCardRect.isEmpty()) return 0;
+        if (host != null && host.temporaryStock) return 0;
+        int offX = getLeft();
+        int offY = getTop();
+        float bottom = 0f;
+        if (customCardRect.right + offX > bandLeft && customCardRect.left + offX < bandRight) {
+            bottom = Math.max(bottom, customCardRect.bottom + offY);
+        }
+        if (!customPillRect.isEmpty()
+                && customPillRect.right + offX > bandLeft && customPillRect.left + offX < bandRight) {
+            bottom = Math.max(bottom, customPillRect.bottom + offY);
+        }
+        if (!customLaneRect.isEmpty()
+                && customLaneRect.right + offX > bandLeft && customLaneRect.left + offX < bandRight) {
+            bottom = Math.max(bottom, customLaneRect.bottom + offY);
+        }
+        return Math.round(bottom);
     }
 
     private boolean dispatchRemapped(MotionEvent ev, Window.Callback wrapped) {

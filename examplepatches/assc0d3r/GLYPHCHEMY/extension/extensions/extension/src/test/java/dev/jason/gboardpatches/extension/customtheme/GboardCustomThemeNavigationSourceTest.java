@@ -157,6 +157,6 @@ public final class GboardCustomThemeNavigationSourceTest {
     private static String readSource(String fileName) throws Exception {
         return new String(Files.readAllBytes(Path.of(
                 "src/main/java/dev/jason/gboardpatches/extension/customtheme/" + fileName)),
-                StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 }

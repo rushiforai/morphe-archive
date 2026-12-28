@@ -148,7 +148,8 @@ private fun applyOptions() {
 
 /**
  * Maps: SafeArea(bounds, size) first replaces its bounds with ones whose route view (the map's viewport) leaves out
- * the open card: new Bounds(primary, new Rect(MapCentre.mapLeft(l, r), top, MapCentre.mapRight(l, r), bottom)), then
+ * the open card: new Bounds(primary, new Rect(MapCentre.mapLeft(l, r), top, MapCentre.mapRight(l, r),
+ * MapCentre.mapBottom(top, bottom))) (the bottom: only in portrait, where the cards lie at the bottom), then
  * the same for the primary bounds (Maps' buttons and Google logo) with MapCentre.buttonsLeft / buttonsRight, each only
  * when that changes anything. The bounds class and its rectangle class are found from SafeArea's constructor.
  */
@@ -192,11 +193,18 @@ private fun keepMapCentreClear() {
             move-result v3
             invoke-static { v1, v2 }, $MAP_CENTRE_CLASS->mapRight(II)I
             move-result v4
-            if-ne v3, v1, :adjust
-            if-eq v4, v2, :keep
-            :adjust
             iget v1, v0, $top
             iget v2, v0, $bottom
+            invoke-static { v1, v2 }, $MAP_CENTRE_CLASS->mapBottom(II)I
+            move-result v2
+            iget v1, v0, $left
+            if-ne v3, v1, :adjust
+            iget v1, v0, $right
+            if-ne v4, v1, :adjust
+            iget v1, v0, $bottom
+            if-eq v2, v1, :keep
+            :adjust
+            iget v1, v0, $top
             new-instance v0, $rectType
             invoke-direct { v0, v3, v1, v4, v2 }, $rectType-><init>(IIII)V
             iget-object v1, p1, $primary

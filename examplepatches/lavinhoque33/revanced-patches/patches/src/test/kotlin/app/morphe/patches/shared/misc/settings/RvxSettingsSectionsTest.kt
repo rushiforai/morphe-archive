@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  */
@@ -14,6 +15,7 @@ import app.morphe.patches.music.utils.settings.MUSIC_DOWNLOADS_CATEGORY
 import app.morphe.patches.music.utils.settings.arrangeMusicSettings
 import app.morphe.patches.youtube.utils.settings.addRvxEntryHeading
 import app.morphe.patches.youtube.utils.settings.arrangeYouTubeSettings
+import app.morphe.patches.youtube.utils.settings.pruneLiquidGlassSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -99,6 +101,30 @@ class RvxSettingsSectionsTest {
         val after = indexedRows(root)
         assertEquals(before.keys + setOf(PRIVACY_SCREEN, DOWNLOADS_SCREEN), after.keys)
         before.forEach { (key, row) -> assertSame(key, row, after.getValue(key)) }
+    }
+
+    @Test
+    fun liquidGlassWithoutNavigationKeepsIndependentSurfacesButNotAnEmptyScreen() {
+        val key = "morphe_liquid_glass_screen"
+        val controls = "morphe_liquid_glass_player_buttons"
+        val mini = "morphe_liquid_glass_miniplayer"
+        fun toggle(name: String) = """<SwitchPreference android:key="$name" />"""
+        fun preferences(extra: String) = xml(
+            screen("general", summarized(key, leaf("morphe_liquid_glass_preview") + toggle("morphe_liquid_glass") +
+                leaf("morphe_liquid_glass_tint_opacity") + toggle(mini) + extra)),
+        )
+
+        val root = preferences(toggle(controls))
+        pruneLiquidGlassSettings(root)
+        arrangeYouTubeSettings(root)
+
+        assertParent(root, key, "morphe_preference_screen_theme_settings")
+        assertParent(root, controls, key)
+        assertFalse(indexedRows(root).containsKey(mini))
+
+        val empty = preferences("")
+        pruneLiquidGlassSettings(empty)
+        assertFalse(indexedRows(empty).containsKey(key))
     }
 
     @Test

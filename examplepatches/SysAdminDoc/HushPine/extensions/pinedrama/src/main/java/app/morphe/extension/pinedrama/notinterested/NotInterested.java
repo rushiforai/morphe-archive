@@ -25,7 +25,7 @@ import app.morphe.extension.pinedrama.settings.L10n;
  * </pre>
  *
  * The share row's item dislike model makes that call on a worker (through ShareDependService and
- * its IProfileService wrapper on 48.3.3), and the service's implementation builds the request
+ * its IProfileService wrapper on 48.3.4), and the service's implementation builds the request
  * (ad ids, commit type, channel, common params) and sends it to {@code /aweme/v1/commit/dislike/item/}.
  * Every name used here is a real one, kept through obfuscation, and the patch checks each of them
  * on the build it patches.
@@ -37,7 +37,7 @@ public final class NotInterested {
 
     /**
      * The channel the share row sends from the feed. It maps the page's enter_from to a number
-     * (LX/0GTb.LIZ on 48.3.3), and the feed's {@code homepage_hot} is 0.
+     * (LX/0GTZ.LIZ on 48.3.4), and the feed's {@code homepage_hot} is 0.
      */
     static final int FEED_CHANNEL = 0;
 

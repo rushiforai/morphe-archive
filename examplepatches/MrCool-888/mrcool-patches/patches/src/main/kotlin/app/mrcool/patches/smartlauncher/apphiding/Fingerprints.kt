@@ -3,22 +3,22 @@ package app.mrcool.patches.smartlauncher.apphiding
 import app.morphe.patcher.Fingerprint
 
 internal object AppPageQuickSettingsFingerprint : Fingerprint(
-    definingClass = "Ln29;",
+    definingClass = "Lt59;",
     name = "d",
     parameters = listOf("I", "Z"),
     returnType = "Ljava/util/LinkedList;"
 )
 
 internal object ComposePopupFingerprint : Fingerprint(
-    definingClass = "Lfj0;",
-    name = "p",
-    parameters = listOf("Lm29;", "Ly55;", "Lrc7;", "Ljava/lang/String;", "Lxc7;", "J", "Lm;", "Lr82;", "I"),
+    definingClass = "Lkn9;",
+    name = "j",
+    parameters = listOf("Ls59;", "Lu85;", "Lag7;", "Ljava/lang/String;", "Lgg7;", "J", "Lm;", "J", "Lwa2;", "I"),
     returnType = "V"
 )
 
 internal object ComposeMenuSectionFingerprint : Fingerprint(
     definingClass = "Lx5;",
-    name = "t",
+    name = "u",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;"
 )

@@ -105,6 +105,10 @@ public final class NowPlayingSettings {
         rows.add(SettingsPage.Row.toggle("Move the map aside",
                 MapCentre.enabled(preferences) ? "The car stays in view beside the card" : "The card can cover the car",
                 MapCentre.enabled(preferences), value -> preferences.edit().putBoolean(MapCentre.KEY, value).apply()));
+        rows.add(SettingsPage.Row.toggle("Cards at the bottom in portrait",
+                "With the screen upright, the cards lie at the bottom of the map (1/3 or 2/3) instead of at its side"
+                        + (MapCentre.enabled(preferences) ? "" : " (needs Move the map aside)"),
+                Portrait.on(preferences), value -> preferences.edit().putBoolean(Portrait.KEY, value).apply()));
     }
 
     /** One card's page: shown or not first, then its own settings. */
@@ -204,6 +208,18 @@ public final class NowPlayingSettings {
         static final String KEY = "tap_resize";
 
         private TapResize() {
+        }
+
+        static boolean on(SharedPreferences preferences) {
+            return preferences.getBoolean(KEY, true);
+        }
+    }
+
+    /** Portrait: the cards at the bottom of the map (owner, 2026-12-26); off, at its side as in landscape. */
+    static final class Portrait {
+        static final String KEY = "portrait_bottom";
+
+        private Portrait() {
         }
 
         static boolean on(SharedPreferences preferences) {

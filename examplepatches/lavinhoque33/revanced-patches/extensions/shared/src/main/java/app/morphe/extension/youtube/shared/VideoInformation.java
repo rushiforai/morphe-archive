@@ -22,6 +22,7 @@
  * - Jav1x (https://github.com/Jav1x)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-20
  * Modified by lavinhoque33, 2026-12-05
  * Modified by lavinhoque33, 2026-12-10
@@ -205,7 +206,7 @@ public final class VideoInformation {
     /**
      * The current playback speed
      */
-    private static float playbackSpeed = DEFAULT_YOUTUBE_PLAYBACK_SPEED;
+    private static volatile float playbackSpeed = DEFAULT_YOUTUBE_PLAYBACK_SPEED;
 
     public static final float DEFAULT_PLAYBACK_AUDIO_PITCH = 1.0f;
     public static final float PLAYBACK_AUDIO_PITCH_MAXIMUM = 8.0f;
@@ -231,6 +232,16 @@ public final class VideoInformation {
 
     public static void removeOnPlaybackSpeedChangeListener(Runnable listener) {
         if (listener != null) playbackSpeedChangeListeners.remove(listener);
+    }
+
+    private static void notifyPlaybackSpeedChanged() {
+        for (Runnable listener : playbackSpeedChangeListeners) {
+            try {
+                listener.run();
+            } catch (Exception ex) {
+                Logger.printException(() -> "Playback speed listener", ex);
+            }
+        }
     }
 
     /**
@@ -279,8 +290,11 @@ public final class VideoInformation {
         videoIdSet = false;
         videoTime = -1;
         videoLength = 0;
-        playbackSpeed = DEFAULT_YOUTUBE_PLAYBACK_SPEED;
         playbackAudioPitch = DEFAULT_PLAYBACK_AUDIO_PITCH;
+        if (playbackSpeed != DEFAULT_YOUTUBE_PLAYBACK_SPEED) {
+            playbackSpeed = DEFAULT_YOUTUBE_PLAYBACK_SPEED;
+            notifyPlaybackSpeedChanged();
+        }
         Logger.printDebug(() -> "Initialized Player");
     }
 
@@ -982,9 +996,7 @@ public final class VideoInformation {
                     updatePlaybackAudioPitchValue(newlyLoadedPlaybackSpeed);
                 }
             }
-            for (Runnable r : playbackSpeedChangeListeners) {
-                try { r.run(); } catch (Exception e) { Logger.printException(() -> "Playback speed listener", e); }
-            }
+            notifyPlaybackSpeedChanged();
         }
     }
 
@@ -1078,9 +1090,7 @@ public final class VideoInformation {
                     updatePlaybackAudioPitchValue(speedOverride);
                 }
             }
-            for (Runnable r : playbackSpeedChangeListeners) {
-                try { r.run(); } catch (Exception e) { Logger.printException(() -> "Playback speed listener", e); }
-            }
+            notifyPlaybackSpeedChanged();
         }
     }
 

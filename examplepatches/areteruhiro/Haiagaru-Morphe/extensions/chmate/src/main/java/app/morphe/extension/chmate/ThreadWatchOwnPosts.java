@@ -27,6 +27,13 @@ final class ThreadWatchOwnPosts {
         Set<Integer> missing = new HashSet<>(numbers);
         missing.removeAll(read(context, nativeBoard, nativeId));
         if (missing.isEmpty()) return;
+        setFlags(context,nativeBoard,nativeId,missing,1,1,true);
+    }
+
+    /** Set native response-index flags, preserving an existing explicit choice when requested. */
+    static void setFlags(Context context,String nativeBoard,String nativeId,Set<Integer> numbers,
+                         int mask,int value,boolean preserveExisting)throws Exception {
+        if(numbers.isEmpty())return;
         String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
         String typeName = version.contains("191") ? "o.r8lambdaY6jOWe768BsjNXDLvrbMiwug18"
                 : version.contains("226") ? "o.SocketAdapter" : "o.hMq3";
@@ -42,10 +49,12 @@ final class ThreadWatchOwnPosts {
         java.lang.reflect.Method write = type.getMethod(writeMethod, int[].class, int.class, int.class);
         Object index = type.getConstructor(File.class).newInstance(dat);
         try {
-            for (int number : missing) {
-                if (number < 1 || number > 1_000_000 || (((Number) read.invoke(index, number)).intValue() & 1) != 0) continue;
+            for (int number : numbers) {
+                if (number < 1 || number > 1_000_000) continue;
+                int existing=((Number)read.invoke(index,number)).intValue()&mask;
+                if(existing==value||preserveExisting&&existing!=0)continue;
                 // Native method clears the supplied mask and ORs the supplied value under its own lock.
-                write.invoke(index, new int[]{number}, 1, 1);
+                write.invoke(index, new int[]{number}, mask, value);
             }
         } finally {
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {

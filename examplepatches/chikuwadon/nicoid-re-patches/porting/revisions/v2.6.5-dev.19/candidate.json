@@ -1,0 +1,80 @@
+{
+  "families": {
+    "CacheResult265": "helper",
+    "QualityLabel265": "helper",
+    "ResultMotion265": "helper"
+  },
+  "parts": {
+    "helper": {
+      "replace": [
+        "Le/e/a/CacheControl110;",
+        "Le/e/a/CacheHls;",
+        "Le/e/a/CachePack;",
+        "Le/e/a/ModernControls;",
+        "Le/e/a/ModernEnhancements;",
+        "Le/e/a/PatchVersion237;",
+        "Le/e/a/Quality195$1$1;",
+        "Le/e/a/Quality195$1$2;",
+        "Le/e/a/ResultMotion265;"
+      ],
+      "add": [
+        "Le/e/a/CacheResult265$0;",
+        "Le/e/a/CacheResult265$Op;",
+        "Le/e/a/CacheResult265$Pending;",
+        "Le/e/a/CacheResult265;",
+        "Le/e/a/QualityLabel265$FadeSpan;",
+        "Le/e/a/QualityLabel265$OldPaint;",
+        "Le/e/a/QualityLabel265$Snapshot;",
+        "Le/e/a/QualityLabel265$Track$0;",
+        "Le/e/a/QualityLabel265$Track$1;",
+        "Le/e/a/QualityLabel265$Track;",
+        "Le/e/a/QualityLabel265;"
+      ]
+    },
+    "tls": {
+      "replace": [
+        "Le/e/a/PlayerPanel311$State;"
+      ],
+      "add": []
+    },
+    "native": {
+      "replace": [
+        "Lcom/sauzask/nicoid/NicoidDownloadCache$c$a;",
+        "Lcom/sauzask/nicoid/NicoidDownloadCache$d;",
+        "Lcom/sauzask/nicoid/NicoidDownloadCache$e$a;",
+        "Lcom/sauzask/nicoid/NicoidDownloadCache;",
+        "Lcom/sauzask/nicoid/NicoidVideoFragment$u;",
+        "Lcom/sauzask/nicoid/NicoidVideoFragment;"
+      ],
+      "add": []
+    }
+  },
+  "added": [
+    "Le/e/a/CacheResult265$0;",
+    "Le/e/a/CacheResult265$Op;",
+    "Le/e/a/CacheResult265$Pending;",
+    "Le/e/a/CacheResult265;",
+    "Le/e/a/QualityLabel265$FadeSpan;",
+    "Le/e/a/QualityLabel265$OldPaint;",
+    "Le/e/a/QualityLabel265$Snapshot;",
+    "Le/e/a/QualityLabel265$Track$0;",
+    "Le/e/a/QualityLabel265$Track$1;",
+    "Le/e/a/QualityLabel265$Track;",
+    "Le/e/a/QualityLabel265;"
+  ],
+  "material": {
+    "bytes": 333636,
+    "sha256": "890697f847e83855133ffa70df70011e5d74713e525c159943fffc8c068e83ca"
+  },
+  "members": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/MaterialPilotExtension.class",
+    "classes.dex",
+    "nicoid/helpers.mpe",
+    "nicoid/material-slider.mpe",
+    "nicoid/method-delta.dex"
+  ],
+  "raw": "3e52936e0ad1acdac3d71d8a8b5cf36940b37981b75c0011613853ea19331a2c",
+  "mpp": "84f8406224983a7f5dd8315e3488b4047229f8d184e799ed730f7b15f6d58607"
+}

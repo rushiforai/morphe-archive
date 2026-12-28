@@ -14,11 +14,14 @@ import java.util.Set;
 /**
  * Keeps a voice message playing after you leave its chat or Messenger (#308). Messenger pauses the clip that's playing
  * as the chat screen pauses or the app stops, through its voice player manager, and again as each bubble leaves the
- * screen, through the bubble's controller. The patch asks {@link #keep} at the start of both pauses. With the switch
- * on, a pause that comes from a screen's onPause or onStop while a clip plays is skipped, and {@link VoiceKeepService}
- * takes the clip under a media playback notification with Pause and Stop. The bubbles' own pauses for that clip are
- * skipped too while it's kept. Every other pause, a tap on the bubble, a recording starting or another app taking the
- * sound, goes through as before, and the service lets go once the clip isn't playing.
+ * screen, through the bubble's controller. Right after the composer's pause, the chat's own pause handler (and a chat
+ * opened as its own screen) also calls the manager's stop, which stops and releases the player: 0.35.0 skipped only
+ * the pauses, so the kept clip died half a second later. The patch asks {@link #keep} at the start of all three. With
+ * the switch on, a pause or stop that comes from a screen's onPause or onStop while a clip plays is skipped, and
+ * {@link VoiceKeepService} takes the clip under a media playback notification with Pause and Stop. The bubbles' pauses
+ * and the manager's stops for that clip are skipped too while it's kept. Every other pause, a tap on the bubble, a
+ * recording starting or another app taking the sound, goes through as before, and the service lets go once the clip
+ * isn't playing.
  *
  * <p>Messenger's player is reached by what it can do, not by name: the object within two fields of the manager or the
  * controller that answers isPlaying, pause, start, getCurrentPosition, getDuration and seekTo, the way a MediaPlayer does.
@@ -29,6 +32,11 @@ public final class VoiceKeep {
     static final String KEY = "voice_keep_playing";
     /** The screen calls whose pause means the clip's screen is going away. */
     static final Set<String> LEAVING = Set.of("onPause", "onStop");
+    /**
+     * How far above the hooked pause or stop a screen's onPause or onStop is looked for. The composer pauses straight
+     * from its onPause, but the chat's pause handler stops the clip a few listener calls below the fragment's onPause.
+     */
+    static final int LEAVING_FRAMES = 12;
     /** How many fields down from the manager or controller the player is looked for. */
     static final int DEPTH = 2;
     /** How many objects that look may read at most. */
@@ -73,11 +81,14 @@ public final class VoiceKeep {
         }
     }
 
-    /** Whether the pause that called keep was called from a screen's onPause or onStop, two frames up. */
+    /** Whether the pause or stop that called keep runs inside a screen's onPause or onStop, within [LEAVING_FRAMES] calls. */
     static boolean leaving(StackTraceElement[] stack) {
         for (int i = 0; i + 2 < stack.length; i++) {
             if (VoiceKeep.class.getName().equals(stack[i].getClassName()) && "keep".equals(stack[i].getMethodName())) {
-                return LEAVING.contains(stack[i + 2].getMethodName());
+                for (int up = i + 2; up < stack.length && up <= i + 1 + LEAVING_FRAMES; up++) {
+                    if (LEAVING.contains(stack[up].getMethodName())) return true;
+                }
+                return false;
             }
         }
         return false;

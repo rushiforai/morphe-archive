@@ -13,8 +13,12 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.MotionEvent;
+import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
@@ -50,6 +54,7 @@ public final class ColorOs17KeyboardRuntime {
     private static final String DOCKED_ROOT_TAG = ".keyboard-base-area.keyboard-outline";
     private static final String FLOATING_ROOT_TAG = ".keyboard-base-area";
     private static final long HIDE_GRACE_MS = 450L;
+    private static final long CONFIG_REFRESH_DEBOUNCE_MS = 32L;
 
     private static final int KIND_SURFACE = 1;
     private static final int KIND_LETTER_KEY = 2;
@@ -68,8 +73,37 @@ public final class ColorOs17KeyboardRuntime {
     private static final WeakHashMap<View, SessionState> SESSIONS = new WeakHashMap<>();
     private static final WeakHashMap<View, ViewTreeObserver.OnGlobalLayoutListener> PANEL_HOOKS = new WeakHashMap<>();
     private static WeakReference<SessionState> activeSessionRef;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile boolean refreshScheduled;
+    private static final Runnable REFRESH_RUNNABLE = () -> {
+        refreshScheduled = false;
+        try {
+            SessionState state = activeSessionRef != null ? activeSessionRef.get() : null;
+            if (state == null || state.hiding) return;
+            View inputView = state.observedInputView;
+            if (inputView == null || !inputView.isAttachedToWindow()) return;
+            state.appliedConfigVersion = -1;
+            applyIfReady(inputView, state);
+            View root = state.keyboardRoot != null ? state.keyboardRoot.get() : null;
+            if (root != null && root.isAttachedToWindow()) {
+                root.invalidate();
+            }
+        } catch (Throwable ignored) {
+        }
+    };
 
     private ColorOs17KeyboardRuntime() {
+    }
+
+    /**
+     * Re-applies the latest Aqua Settings snapshot onto the currently visible keyboard session
+     * (e.g. while testing in the pinned EditText inside ColorOs17SettingsActivity).
+     * Coalesced to ~32ms so dragging sliders stays smooth.
+     */
+    public static void onConfigChanged() {
+        if (refreshScheduled) return;
+        refreshScheduled = true;
+        MAIN.postDelayed(REFRESH_RUNNABLE, CONFIG_REFRESH_DEBOUNCE_MS);
     }
 
     public static void onAccessPointsPanelAttached(View panelView) {
@@ -260,11 +294,82 @@ public final class ColorOs17KeyboardRuntime {
             activeSessionRef = new WeakReference<>(state);
             cancelPendingCleanup(state);
             state.hiding = false;
+            state.holdUntil = 0;
             state.structureDirty = true;
             installObservers(inputView, state);
             applyIfReady(inputView, state);
         } catch (Throwable ignored) {
         }
+    }
+
+    // Only retain the kind of action. EditorInfo may contain private application data.
+    private static boolean closingAction;
+
+    public static void onInputEditor(EditorInfo info) {
+        closingAction = false;
+        if (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
+            int action = info.imeOptions & EditorInfo.IME_MASK_ACTION;
+            closingAction = action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_ACTION_SEARCH
+                    || action == EditorInfo.IME_ACTION_GO;
+        }
+        onEditorStarted();
+    }
+
+    // Runs before InputView dispatches the release to Gboard. A search can replace
+    // the entire key layout before the framework reports onFinishInputView.
+    public static void onActionTouch(View inputView, MotionEvent event) {
+        SessionState state = SESSIONS.get(inputView);
+        if (state == null || !state.wasApplied || state.hiding) return;
+        int action = event.getActionMasked();
+        if (action != MotionEvent.ACTION_UP) {
+            if (state.holdUntil != 0) {
+                state.holdUntil = 0;
+                inputView.postInvalidateOnAnimation();
+            }
+            return;
+        }
+        if (!closingAction || event.getPointerCount() != 1) return;
+        for (int i = 0; i < state.targets.size(); i++) {
+            TaggedTarget target = state.targets.get(i);
+            if (target.kind != KIND_ACTION_KEY && target.kind != KIND_ACTION_FG) continue;
+            View key = target.view.get();
+            if (key == null || !key.isShown() || !key.isAttachedToWindow()) continue;
+            View host = key;
+            for (int depth = 0; depth < 4 && host != inputView; depth++) {
+                if (isSoftKeyWrapper(host)) {
+                    key = host;
+                    break;
+                }
+                if (!(host.getParent() instanceof View parent)) break;
+                host = parent;
+            }
+            if (!key.getLocalVisibleRect(state.actionBounds)) continue;
+            key.getLocationOnScreen(state.actionOrigin);
+            state.actionBounds.offset(state.actionOrigin[0], state.actionOrigin[1]);
+            if (!state.actionBounds.contains((int) event.getRawX(), (int) event.getRawY())) continue;
+            state.structureDirty = true;
+            state.holdUntil = android.os.SystemClock.uptimeMillis() + 220L;
+            break;
+        }
+    }
+
+    public static void onEditorFinishing() {
+        SessionState state = activeSessionRef == null ? null : activeSessionRef.get();
+        if (state == null || !state.wasApplied || state.hiding || state.holdUntil != 0) return;
+        View view = state.observedInputView;
+        if (view == null || !view.isShown() || view.getWindowVisibility() != View.VISIBLE) return;
+        // Retain the last submitted surface while Gboard rebinds the closing editor.
+        // Repeated finish callbacks must never extend the deadline.
+        state.holdUntil = android.os.SystemClock.uptimeMillis() + 220L;
+        state.structureDirty = true;
+    }
+
+    public static void onEditorStarted() {
+        SessionState state = activeSessionRef == null ? null : activeSessionRef.get();
+        if (state == null) return;
+        state.holdUntil = 0;
+        state.structureDirty = true;
+        if (state.observedInputView != null) state.observedInputView.postInvalidateOnAnimation();
     }
 
     public static void onInputViewDetached(View inputView) {
@@ -287,6 +392,7 @@ public final class ColorOs17KeyboardRuntime {
                 activeSessionRef = new WeakReference<>(state);
                 cancelPendingCleanup(state);
                 state.hiding = false;
+                state.holdUntil = 0;
                 state.structureDirty = true;
                 state.appliedConfigVersion = -1; // refresh Monet / theme on every keyboard open
                 installObservers(inputView, state);
@@ -369,7 +475,14 @@ public final class ColorOs17KeyboardRuntime {
             detachPreDraw(state);
             ViewTreeObserver.OnPreDrawListener preDraw = () -> {
                 try {
-                    if (!state.hiding) {
+                    if (state.holdUntil != 0) {
+                        if (inputView.getWindowVisibility() == View.VISIBLE && inputView.isShown()
+                                && android.os.SystemClock.uptimeMillis() < state.holdUntil) {
+                            return false;
+                        }
+                        state.holdUntil = 0;
+                    }
+                    if (!state.hiding || (state.wasApplied && state.structureDirty)) {
                         applyIfReady(inputView, state);
                     }
                 } catch (Throwable ignored) {
@@ -411,7 +524,9 @@ public final class ColorOs17KeyboardRuntime {
         // Fast steady-state check: skip work on idle typing frames.
         View cachedRoot = state.keyboardRoot != null ? state.keyboardRoot.get() : null;
         boolean forceTextColors = cfg.themeMode != ColorOs17Prefs.THEME_AUTO;
-        boolean canaryStale = false;
+        // Gboard may replace the panel drawable without requesting a layout.
+        boolean canaryStale = cachedRoot != null && state.panelBackground != null
+                && cachedRoot.getBackground() != state.panelBackground.get();
         if (forceTextColors) {
             TextView canary = state.tintCanary != null ? state.tintCanary.get() : null;
             if (canary != null && (!canary.isAttachedToWindow()
@@ -503,6 +618,7 @@ public final class ColorOs17KeyboardRuntime {
         applyTargets(root, state, cfg, palette, density);
 
         state.keyboardRoot = new WeakReference<>(root);
+        state.panelBackground = new WeakReference<>(root.getBackground());
         state.appliedConfigVersion = cfg.version;
         state.appliedDark = palette.dark;
         state.appliedAccent = palette.enterAccent;
@@ -2375,9 +2491,8 @@ public final class ColorOs17KeyboardRuntime {
     }
 
     private static View findVisibleByTag(View view, String expectedTag) {
-        if (view == null) return null;
+        if (view == null || view.getVisibility() != View.VISIBLE) return null;
         if (expectedTag.equals(view.getTag())
-                && view.getVisibility() == View.VISIBLE
                 && view.getWidth() > 0 && view.getHeight() > 0) {
             return view;
         }
@@ -2392,6 +2507,7 @@ public final class ColorOs17KeyboardRuntime {
 
     private static void scheduleHideGrace(View inputView, SessionState state) {
         state.hiding = true;
+        state.structureDirty = true;
         cancelPendingCleanup(state);
         float scale = 1f;
         try {
@@ -2594,6 +2710,7 @@ public final class ColorOs17KeyboardRuntime {
         ViewTreeObserver.OnGlobalLayoutListener globalLayoutListener;
         View.OnLayoutChangeListener layoutListener;
         WeakReference<View> keyboardRoot;
+        WeakReference<Drawable> panelBackground;
         WeakReference<TextView> tintCanary;
         WeakReference<ImageView> iconTintCanary;
         WeakReference<ImageView> micIconCanary;
@@ -2603,6 +2720,9 @@ public final class ColorOs17KeyboardRuntime {
         WeakReference<TextView> letterCaseCanary;
 
         boolean structureDirty = true;
+        final Rect actionBounds = new Rect();
+        final int[] actionOrigin = new int[2];
+        long holdUntil;
         boolean hiding;
         boolean wasApplied;
         boolean appliedLettersUppercase;

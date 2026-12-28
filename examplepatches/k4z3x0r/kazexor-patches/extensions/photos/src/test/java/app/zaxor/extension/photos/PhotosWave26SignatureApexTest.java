@@ -52,6 +52,10 @@ public class PhotosWave26SignatureApexTest {
                 PhotosWave26SignatureEngine.parseExifDateFromFilename("PXL_20261214_053022.jpg"));
         assertEquals("2025:08:19 14:22:09",
                 PhotosWave26SignatureEngine.parseExifDateFromFilename("Screenshot_2025-08-19-14-22-09.png"));
+        assertEquals("2024:02:29 10:15:00",
+                PhotosWave26SignatureEngine.parseExifDateFromFilename("IMG_20240229_101500.jpg"));
+        assertNull(PhotosWave26SignatureEngine.parseExifDateFromFilename("IMG_20250229_101500.jpg"));
+        assertNull(PhotosWave26SignatureEngine.parseExifDateFromFilename("IMG_20260431_101500.jpg"));
         assertNotNull(PhotosWave26SignatureEngine.parseExifDateFromFilename("zalo_1723456789000.jpg"));
         assertNull(PhotosWave26SignatureEngine.parseExifDateFromFilename("random_meme.jpg"));
     }
@@ -65,6 +69,15 @@ public class PhotosWave26SignatureApexTest {
         assertFalse(PhotosWave26SignatureEngine.isAllowedLanOrHttpsEndpoint("http://evil-public.example.com/api"));
         assertFalse(PhotosWave26SignatureEngine.isAllowedLanOrHttpsEndpoint("ftp://192.168.1.50/photos"));
         assertFalse(PhotosWave26SignatureEngine.isAllowedLanOrHttpsEndpoint(""));
+        assertEquals("https://photos.mydomain.com/api/server/ping",
+                PhotosWave26SignatureEngine.buildNasPingUrl("https://photos.mydomain.com/", "immich"));
+        assertEquals("http://192.168.1.50:8080/dav/",
+                PhotosWave26SignatureEngine.buildNasPingUrl("http://192.168.1.50:8080/dav/", "webdav"));
+        assertNull(PhotosWave26SignatureEngine.buildNasPingUrl("http://evil-public.example.com/api", "immich"));
+        PhotosWave26SignatureEngine.NasProbeResult rejected =
+                PhotosWave26SignatureEngine.probeNasEndpoint("http://evil-public.example.com/api", "immich");
+        assertFalse(rejected.reachable);
+        assertEquals(-1, rejected.httpCode);
     }
 
     @Test

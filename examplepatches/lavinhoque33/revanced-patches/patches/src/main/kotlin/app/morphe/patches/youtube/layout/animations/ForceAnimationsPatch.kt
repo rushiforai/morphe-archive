@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3872
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-10-24
  * Modified by lavinhoque33, 2026-12-04
  */
@@ -20,6 +21,7 @@ import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.mapping.resourceMappingPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.patches.youtube.utils.extension.Constants.PATCH_STATUS_CLASS_DESCRIPTOR
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.FORCE_ANIMATIONS
 import app.morphe.patches.youtube.utils.playservice.is_20_41_or_greater
@@ -34,6 +36,7 @@ import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.insertLiteralOverride
 import app.morphe.util.insertLiteralOverrideAtInlinedSites
+import app.morphe.util.updatePatchStatus
 import app.morphe.util.Utils.printWarn
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -166,6 +169,40 @@ private fun BytecodePatchContext.overrideFeatureFlag(
 
     runCatching { fingerprint.matchAll() }.getOrNull()?.forEach {
         it.method.insertLiteralOverride(flag, extensionMethod)
+    }
+}
+
+private fun BytecodePatchContext.hookSearchCursor() {
+    // Settings uses a framework SearchView, not YouTube's SearchEditText.
+    updatePatchStatus(PATCH_STATUS_CLASS_DESCRIPTOR, "ForceAnimations")
+
+    val field = mutableClassDefByOrNull("Lcom/google/android/apps/youtube/app/ui/SearchEditText;")
+    val parent = field?.superclass
+    var installed = false
+
+    field?.methods?.forEach { constructor ->
+        if (constructor.name != "<init>") return@forEach
+        // Only install once, even when another constructor delegates to this one.
+        val superCall = constructor.implementation?.instructions?.indexOfFirst { instruction ->
+            (instruction.opcode == Opcode.INVOKE_DIRECT || instruction.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                instruction.getReference<MethodReference>()?.let {
+                    it.definingClass == parent && it.name == "<init>"
+                } == true
+        } ?: -1
+
+        if (superCall >= 0) {
+            val register = constructor.getInstruction(superCall).receiverRegister()
+            constructor.addInstruction(
+                superCall + 1,
+                "invoke-static/range { v$register .. v$register }, " +
+                    "Lapp/morphe/extension/youtube/patches/SearchCursor;->install(Landroid/view/View;)V"
+            )
+            installed = true
+        }
+    }
+
+    if (!installed) {
+        printWarn("Force animations: search field not found; only the settings search cursor will animate.")
     }
 }
 
@@ -305,5 +342,6 @@ val forceAnimationsPatch = bytecodePatch(
         // The floating menus, such as the menu of a feed video on a tablet, are shown without an animation.
         // When the animations are always on they fade and zoom in and out.
         hookFloatingMenus()
+        hookSearchCursor()
     }
 }

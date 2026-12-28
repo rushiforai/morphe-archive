@@ -20,6 +20,7 @@ package me.toidicakhia.extension.azota;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -64,7 +65,7 @@ class AzotaWebViewBridgeTest {
         InMemorySharedPreferences prefs = new InMemorySharedPreferences();
         AzotaSettings.setPrefsForTest(prefs, new InMemorySharedPreferences());
 
-        AzotaWebViewBridge.BridgeObject bridge = new AzotaWebViewBridge.BridgeObject();
+        AzotaWebViewBridge.BridgeObject bridge = new AzotaWebViewBridge.BridgeObject(null);
 
         // All 5 bridge methods must carry @JavascriptInterface
         for (String name : new String[]{
@@ -298,10 +299,79 @@ class AzotaWebViewBridgeTest {
     }
 
     @Test
+    void multiWebViewBridgeValidatesOwnerUrlNotActiveWebView() throws Exception {
+        Activity fakeActivity = allocateInstance(Activity.class);
+        Field activityRefField = AzotaRuntime.class.getDeclaredField("currentActivityRef");
+        activityRefField.setAccessible(true);
+        activityRefField.set(null, new WeakReference<>(fakeActivity));
+
+        List<Activity> opened = new ArrayList<>();
+        AzotaRuntime.setSettingsOpener(opened::add);
+
+        StubWebView evilWebView = allocateInstance(StubWebView.class);
+        evilWebView.url = "https://evil.example/page";
+        StubWebView azotaWebView = allocateInstance(StubWebView.class);
+        azotaWebView.url = "https://student2.azota.vn/settings";
+
+        AzotaWebViewBridge.attach(evilWebView);
+        AzotaWebViewBridge.attach(azotaWebView);
+
+        assertEquals(AzotaWebViewBridge.JS_BRIDGE_NAME, evilWebView.attachedName);
+        assertEquals(AzotaWebViewBridge.JS_BRIDGE_NAME, azotaWebView.attachedName);
+        assertTrue(evilWebView.attachedBridge instanceof AzotaWebViewBridge.BridgeObject);
+        assertTrue(azotaWebView.attachedBridge instanceof AzotaWebViewBridge.BridgeObject);
+
+        AzotaWebViewBridge.BridgeObject evilBridge = (AzotaWebViewBridge.BridgeObject) evilWebView.attachedBridge;
+        AzotaWebViewBridge.BridgeObject azotaBridge = (AzotaWebViewBridge.BridgeObject) azotaWebView.attachedBridge;
+
+        // activeWebViewRef points to azotaWebView, but evilBridge must still validate its own WebView URL.
+        evilBridge.openSettings();
+        assertEquals(0, opened.size());
+
+        azotaBridge.openSettings();
+        assertEquals(1, opened.size());
+        assertSame(fakeActivity, opened.get(0));
+
+        // Attaching another untrusted WebView updates activeWebViewRef without breaking azotaBridge.
+        StubWebView otherEvilWebView = allocateInstance(StubWebView.class);
+        otherEvilWebView.url = "https://evil2.example/page";
+        AzotaWebViewBridge.attach(otherEvilWebView);
+        AzotaWebViewBridge.BridgeObject otherEvilBridge =
+                (AzotaWebViewBridge.BridgeObject) otherEvilWebView.attachedBridge;
+
+        azotaBridge.openSettings();
+        assertEquals(2, opened.size());
+
+        otherEvilBridge.openSettings();
+        assertEquals(2, opened.size());
+    }
+
+    @Test
     void unboundWebViewHelpersAreSafeNoOps() {
         assertDoesNotThrow(() -> AzotaWebViewBridge.attach(null));
         assertDoesNotThrow(AzotaWebViewBridge::reloadActiveWebView);
         assertDoesNotThrow(AzotaWebViewBridge::refreshInjectedRow);
+    }
+
+    private static final class StubWebView extends WebView {
+        String url;
+        Object attachedBridge;
+        String attachedName;
+
+        StubWebView() {
+            super((Context) null);
+        }
+
+        @Override
+        public String getUrl() {
+            return url;
+        }
+
+        @Override
+        public void addJavascriptInterface(Object object, String name) {
+            this.attachedBridge = object;
+            this.attachedName = name;
+        }
     }
 
     @SuppressWarnings("unchecked")

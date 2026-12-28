@@ -130,8 +130,16 @@ final class Glide {
             return FitKeyboard.active() ? FitKeyboard.onTouch(ev) : pass(ev);
         }
 
-        /** A touch on Gboard's own keys: long presses and glides first, then Gboard. */
+        /** A touch on Gboard's own keys: Enter swipe, long presses and glides first, then Gboard. */
         boolean pass(MotionEvent ev) {
+            boolean swiped;
+            try {
+                swiped = EnterSwipe.onTouch(ev);
+            } catch (Throwable t) {
+                Log.e(TAG, "enter swipe touch", t);
+                swiped = false;
+            }
+            if (swiped) return true;
             boolean held;
             try {
                 held = LongPress.onTouch(ev);
@@ -160,6 +168,7 @@ final class Glide {
     static void attach(Frame f, View gboardView) {
         frame = f;
         gboard = gboardView;
+        EnterSwipe.attach(f, gboardView);
         LongPress.attach(f, gboardView);
         if (InputMode.simple()) return;  // it types through Mozkey
         if (!DataAssets.hasAsset(f.getContext(), ASSET_SGM)) return;  // built without glide

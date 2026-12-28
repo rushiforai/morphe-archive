@@ -196,3 +196,27 @@ object MyMusicTabViewSetupFingerprint : Fingerprint(
         "ViewPager.Adapter should implement ScrollableTabAdapter"
     )
 )
+
+/**
+ * Samsung Music 16.2.46.0 Sound quality and effects launch path.
+ * The first Log.i call is followed by the cached SoundAlive availability IF_EQZ.
+ */
+object SoundAliveLaunchFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/app/music/util/d;",
+    name = "o",
+    returnType = "V",
+    parameters = listOf("Landroidx/fragment/app/L;", "I", "Z"),
+    strings = listOf(
+        "android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL",
+        "launch() but no action."
+    )
+)
+
+/** Samsung Music 16.2.46.0 media-browser caller/signature validation method. */
+object MediaBrowserCallerFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/app/musiclibrary/core/service/browser/b;",
+    name = "a",
+    returnType = "Z",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    strings = listOf("This request is not valid name")
+)

@@ -1,3 +1,75 @@
+## [1.13.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.12.0...v1.13.0) (2026-12-27)
+
+### ✨ New Features
+
+* **Balatro:** add suit badges, boss reminders, extra slots and a searchable Joker picker ([08ea75e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/08ea75ee2c63fa7a282685ab5495efa79955f313))
+* **Balatro:** automatically install verified Pokermon and Steamodded downloads ([ad288a5](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ad288a54719257d064ed96fc1d5238d72f127d09))
+* **Balatro:** clean APKVision and AN1 repacks with a shared verified patch ([558f8e0](https://github.com/smtgpm/morphe-patches-smtgpm/commit/558f8e0ab876670d522eb8c4c0a2ac3f3df5c1a9))
+* **Balatro:** compile Pokermon and Steamodded for an offline AN1 build ([dbb7363](https://github.com/smtgpm/morphe-patches-smtgpm/commit/dbb7363197a7158579c62553cc8338401d75e983))
+* **Balatro:** filter the mod catalog and switch Pokermon profiles on Android ([b0db5cc](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b0db5cc7e43531eb26b3b9706cb7a12ff6901d02))
+* **Balatro:** inspect content cards and paginate pack previews ([ba6b01c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ba6b01c9f66e0f2a0f40936cbca01d48bd01c01c))
+* **Balatro:** move individual unlocks into Cheats and confirm profile-wide unlocks ([8ac687e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/8ac687e812d8176facc3be3cec334ec211e74c64))
+* **Balatro:** Register run-specific content packs and add Pocket Grove ([04f7c4d](https://github.com/smtgpm/morphe-patches-smtgpm/commit/04f7c4dc0215d1132e425bd9d07bdef07aa62841))
+* **Balatro:** share the Mods catalog and open Pokermon settings directly ([18537d2](https://github.com/smtgpm/morphe-patches-smtgpm/commit/18537d2512ffaceb6ceb4d9fd891b6422cdc3dc7))
+* Support French Coinche 3.3.3 with the Tarot ad and privacy patches ([2647193](https://github.com/smtgpm/morphe-patches-smtgpm/commit/2647193c8f0b472c14bd6a6e9e76ddb5d17d6904))
+
+### 🔧 Improvements
+
+* **Balatro:** reuse Manager's shared workspace for Pokermon archives ([093ad09](https://github.com/smtgpm/morphe-patches-smtgpm/commit/093ad090f4ccf1c931fb37fd90dc465fd649aead))
+
+### 🐛 Bug Fixes
+
+* **Balatro:** fall back to Morphe workspace for Pokermon downloads ([f21e38e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/f21e38e252fd75fe3400f0dc1b98c0c8524605a6))
+* **Balatro:** restore Pokermon card effects alongside Pocket Grove ([70fa47c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/70fa47c5438a1f3851df1235f495672b93de32f7))
+* **build:** run discoverable Gradle tests before patch list generation ([14e3cdf](https://github.com/smtgpm/morphe-patches-smtgpm/commit/14e3cdfe3f4c7a7940529a93af400790c00d15a2))
+
+## [1.13.0-dev.6](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0-dev.5...v1.13.0-dev.6) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Balatro:** restore Pokermon card effects alongside Pocket Grove ([70fa47c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/70fa47c5438a1f3851df1235f495672b93de32f7))
+
+## [1.13.0-dev.5](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0-dev.4...v1.13.0-dev.5) (2026-12-26)
+
+### 🔧 Improvements
+
+* **Balatro:** reuse Manager's shared workspace for Pokermon archives ([093ad09](https://github.com/smtgpm/morphe-patches-smtgpm/commit/093ad090f4ccf1c931fb37fd90dc465fd649aead))
+
+### 🐛 Bug Fixes
+
+* **build:** run discoverable Gradle tests before patch list generation ([14e3cdf](https://github.com/smtgpm/morphe-patches-smtgpm/commit/14e3cdfe3f4c7a7940529a93af400790c00d15a2))
+
+## [1.13.0-dev.4](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0-dev.3...v1.13.0-dev.4) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* **Balatro:** fall back to Morphe workspace for Pokermon downloads ([f21e38e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/f21e38e252fd75fe3400f0dc1b98c0c8524605a6))
+
+## [1.13.0-dev.3](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0-dev.2...v1.13.0-dev.3) (2026-12-26)
+
+### ✨ New Features
+
+* **Balatro:** automatically install verified Pokermon and Steamodded downloads ([ad288a5](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ad288a54719257d064ed96fc1d5238d72f127d09))
+* **Balatro:** clean APKVision and AN1 repacks with a shared verified patch ([558f8e0](https://github.com/smtgpm/morphe-patches-smtgpm/commit/558f8e0ab876670d522eb8c4c0a2ac3f3df5c1a9))
+
+## [1.13.0-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-26)
+
+### ✨ New Features
+
+* **Balatro:** add suit badges, boss reminders, extra slots and a searchable Joker picker ([08ea75e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/08ea75ee2c63fa7a282685ab5495efa79955f313))
+* **Balatro:** compile Pokermon and Steamodded for an offline AN1 build ([dbb7363](https://github.com/smtgpm/morphe-patches-smtgpm/commit/dbb7363197a7158579c62553cc8338401d75e983))
+* **Balatro:** filter the mod catalog and switch Pokermon profiles on Android ([b0db5cc](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b0db5cc7e43531eb26b3b9706cb7a12ff6901d02))
+* **Balatro:** inspect content cards and paginate pack previews ([ba6b01c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ba6b01c9f66e0f2a0f40936cbca01d48bd01c01c))
+* **Balatro:** move individual unlocks into Cheats and confirm profile-wide unlocks ([8ac687e](https://github.com/smtgpm/morphe-patches-smtgpm/commit/8ac687e812d8176facc3be3cec334ec211e74c64))
+* **Balatro:** Register run-specific content packs and add Pocket Grove ([04f7c4d](https://github.com/smtgpm/morphe-patches-smtgpm/commit/04f7c4dc0215d1132e425bd9d07bdef07aa62841))
+* **Balatro:** share the Mods catalog and open Pokermon settings directly ([18537d2](https://github.com/smtgpm/morphe-patches-smtgpm/commit/18537d2512ffaceb6ceb4d9fd891b6422cdc3dc7))
+
+## [1.13.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.12.0...v1.13.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* Support French Coinche 3.3.3 with the Tarot ad and privacy patches ([2647193](https://github.com/smtgpm/morphe-patches-smtgpm/commit/2647193c8f0b472c14bd6a6e9e76ddb5d17d6904))
+
 ## [1.12.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.11.0...v1.12.0) (2026-12-24)
 
 ### ✨ New Features

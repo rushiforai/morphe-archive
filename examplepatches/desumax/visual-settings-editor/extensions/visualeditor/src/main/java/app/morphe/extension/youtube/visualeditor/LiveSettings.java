@@ -218,6 +218,23 @@ final class LiveSettings {
         }
     }
 
+    /**
+     * What each action row's summary says now. Morphe rewrites some after the list was read
+     * (Auto-export settings: "Off" becomes "Saves to ..." once a folder was picked).
+     */
+    static JSONObject actionSummaries() {
+        JSONObject out = new JSONObject();
+        for (Map.Entry<String, WeakReference<Preference>> e : ACTIONS.entrySet()) {
+            try {
+                Preference p = e.getValue().get();
+                if (p != null && p.getSummary() != null) out.put(e.getKey(), p.getSummary().toString());
+            } catch (Exception ex) {
+                Logger.printException(() -> "Visual editor: could not read the summary of " + e.getKey(), ex);
+            }
+        }
+        return out;
+    }
+
     /** A keyless row is named after its title string, minus "_title" (as extract_catalogue.py does). */
     @Nullable
     private static String keyFromTitle(Preference p) {

@@ -57,11 +57,6 @@ internal object DirectScreenshotCaptureTriggerFingerprint : Fingerprint(
     strings = listOf("igd_screenshot_capture"),
 )
 
-internal object InstantViewerFingerprint : Fingerprint(
-    name = "onCreate",
-    filters = listOf(string("quick_snap_viewer_media_author_id")),
-)
-
 internal object ScreenshotProtectionSurfaceFingerprint : Fingerprint(
     name = "<init>",
     parameters = listOf("Landroid/view/SurfaceView;"),
@@ -73,7 +68,6 @@ internal object ScreenshotProtectionSurfaceFingerprint : Fingerprint(
 )
 
 internal object InstantSecureWindowFingerprint : Fingerprint(
-    classFingerprint = InstantViewerFingerprint,
     returnType = "V",
     parameters = listOf("Z"),
     filters = listOf(

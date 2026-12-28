@@ -1,5 +1,6 @@
 package app.template.patches.opera.settings
 
+import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
@@ -71,7 +72,7 @@ val miniNoWallet = patch(
             seen += cls.type
         }
         if (seen != targets) unsupported("MiniPay")
-        println("MiniPay provider, availability and missions disabled")
+        patchLog.info("MiniPay provider, availability and missions disabled")
     }
 }
 
@@ -108,7 +109,7 @@ val quietPro = patch(
             }
         }
         if (hooks != 2) unsupported("Pro UI")
-        println("Found both VPN Pro banner hooks")
+        patchLog.info("Found both VPN Pro banner hooks")
     }
 }
 
@@ -158,6 +159,6 @@ val localAppearance = patch(
             }
         }
         if (found.size != 4 || icons != 1) unsupported("appearance")
-        println("Local appearance: four wallpaper checks and two icon flags")
+        patchLog.info("Local appearance: four wallpaper checks and two icon flags")
     }
 }

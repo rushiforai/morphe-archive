@@ -20,7 +20,7 @@ object Constants {
             // Same stable target as the official Morphe YouTube Music patches,
             // so both bundles can be applied together.
             AppTarget(
-                version = "9.30.53",
+                version = "9.35.54",
                 minSdk = 26
             )
         )

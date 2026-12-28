@@ -40,6 +40,7 @@ import java.util.Set;
 import app.zaxor.aurora.AuroraAboutDialog;
 import app.zaxor.aurora.AuroraComponents;
 import app.zaxor.aurora.AuroraConfig;
+import app.zaxor.aurora.AuroraControlHub;
 import app.zaxor.aurora.AuroraGraphics;
 import app.zaxor.aurora.AuroraHubChrome;
 import app.zaxor.aurora.AuroraMotion;
@@ -55,16 +56,7 @@ public final class PhotosSettingsDialog extends Dialog {
     private final Activity host;
     private AuroraConfig auroraConfig;
     private AuroraTokens.AuroraPalette aurora;
-    private LinearLayout rootContainer;
-    private LinearLayout featureListContainer;
-    private LinearLayout heroHolder;
-    private FrameLayout studioDeckHolder;
-    private FrameLayout chipStripHolder;
-    private EditText searchInput;
-
-    private String searchQuery = "";
-    private String activeFilter = "ALL";
-    private String activeStudioTab = "FEATURED";
+    private Runnable hubRebuild;
 
     public PhotosSettingsDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -82,8 +74,8 @@ public final class PhotosSettingsDialog extends Dialog {
                 ACCENT_AMBER,
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
-                        "Aurora v5.0 Spatial Glass UI (14 Themes, API 31+ Backdrop Blur, Kinetic Spring Sheets, Dual ON/OFF Explanations, 222+ Languages, 17 RTL & Adaptive 120Hz)",
-                        "35 consolidated non-root Studio & Feature patches (56 live controls) for Google Photos 8.3.0: Auto Pixel XL 4K Profile Engine (Media3/ExoPlayer isolation), 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Profiles, Filename-to-EXIF Restorer, Immich/WebDAV NAS Bridge, Screenshot Auto-Expiry, Restore Creations Archive, Proactive AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Bridge, Pro AI Video Boost & Relighting, Local Face Clustering, RAW Retention & Locked Folder Guard, Storage Hygiene, Timeline Filter v2, MX Viewer Gestures, Live EXIF HUD, 6 Vector Icons & App Lock",
+                        "Aurora v7.0 Spatial Glass UI (14 Themes, API 31+ Backdrop Blur, Kinetic Spring Sheets, Dual ON/OFF Explanations, 222+ Languages, 17 RTL & Adaptive 120Hz)",
+                        "Google Photos tools · Auto Pixel XL 4K Profile Engine (Media3/ExoPlayer isolation), 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Profiles, Filename-to-EXIF Restorer, Immich/WebDAV NAS Bridge, Screenshot Auto-Expiry, Restore Creations Archive, Proactive AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Bridge, Pro AI Video Boost & Relighting, Local Face Clustering, RAW Retention & Locked Folder Guard, Storage Hygiene, Timeline Filter v2, MX Viewer Gestures, Live EXIF HUD, 6 Vector Icons & App Lock",
                         "Built on MorpheApp patcher framework \u2022 KazeXor Patches (GPL-3.0)"
                 }
         );
@@ -112,67 +104,274 @@ public final class PhotosSettingsDialog extends Dialog {
             AuroraMotion.applyWindowChrome(w, aurora, auroraConfig);
             PhotosAppLock.secureDialog(this);
         }
-        rootContainer = new LinearLayout(host);
-        rootContainer.setOrientation(LinearLayout.VERTICAL);
-        AuroraMotion.applySafeSystemBarInsets(rootContainer, 0, 0, 0, 680);
-        setContentView(rootContainer);
-        rebuildUi();
+        hubRebuild = AuroraControlHub.attach(host, this, new Host());
+        PhotosWindowController.applyNightDimmerToDialog(host, this);
     }
 
     public void rebuildUi() {
-        if (rootContainer == null) return;
-        auroraConfig = AuroraConfig.load(host);
-        aurora = AuroraTokens.resolve(host, auroraConfig, photosBrandSpec());
-        AuroraComponents.registerSecureHost(host, PhotosAppLock.isRecentsShieldRequired());
-        Window w = getWindow();
-        if (w != null) {
-            AuroraMotion.applyWindowChrome(w, aurora, auroraConfig);
-            PhotosAppLock.secureDialog(this);
-        }
-        if (AuroraConfig.hasLanguageModeStored(host)) {
-            String globalLang = AuroraConfig.getLanguageMode(host);
-            if (!globalLang.equals(PhotosSettings.getLanguage())) {
-                PhotosSettings.setLanguage(globalLang);
+        if (hubRebuild == null) return;
+        hubRebuild.run();
+        PhotosWindowController.applyNightDimmerToDialog(host, this);
+    }
+
+    /** Photos state, actions and cards for the shared Aurora hub. */
+    private final class Host extends AuroraControlHub.Host {
+        @Override public AuroraTokens.BrandSpec brand() {
+            // Keep the Photos-local and shared language choices in step before titles are read.
+            if (AuroraConfig.hasLanguageModeStored(host)) {
+                String global = AuroraConfig.getLanguageMode(host);
+                if (!global.equals(PhotosSettings.getLanguage())) PhotosSettings.setLanguage(global);
+            } else if (!app.zaxor.aurora.AuroraI18n.LANG_AUTO.equals(PhotosSettings.getLanguage())) {
+                AuroraConfig.setLanguageMode(host, PhotosSettings.getLanguage());
             }
-        } else {
-            String appLang = PhotosSettings.getLanguage();
-            if (!app.zaxor.aurora.AuroraI18n.LANG_AUTO.equals(appLang)) {
-                AuroraConfig.setLanguageMode(host, appLang);
+            return photosBrandSpec();
+        }
+
+        @Override public AuroraTokens.AuroraPalette palette(Context ctx, AuroraConfig cfg,
+                AuroraTokens.BrandSpec brand) {
+            auroraConfig = cfg;
+            aurora = AuroraTokens.resolve(ctx, cfg, brand);
+            return aurora;
+        }
+
+        @Override public void onWindow(android.app.Dialog dialog) {
+            AuroraComponents.registerSecureHost(host, PhotosAppLock.isRecentsShieldRequired());
+            PhotosAppLock.secureDialog(PhotosSettingsDialog.this);
+        }
+
+        @Override public List<AuroraControlHub.Section> sections() {
+            List<AuroraControlHub.Section> out = new java.util.ArrayList<>();
+            for (PhotosPatchFeature.Section sec : PhotosPatchFeature.Section.values()) {
+                List<AuroraControlHub.Feature> features = new java.util.ArrayList<>();
+                for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+                    if (f.section != sec || !PhotosSettings.isApplied(f)
+                            || f == PhotosPatchFeature.IMMICH_WEBDAV_NAS_BRIDGE) continue;
+                    features.add(new AuroraControlHub.Feature(f.id, f.getTitle(), f.getDescription(), f));
+                }
+                if (!features.isEmpty()) {
+                    out.add(new AuroraControlHub.Section(sec.name(), app.zaxor.aurora.AuroraI18n.localize(
+                            PhotosSettings.getLanguage(), sec.titleEn, sec.titleVi), features));
+                }
+            }
+            return out;
+        }
+
+        @Override public boolean isEnabled(AuroraControlHub.Feature feature) {
+            return PhotosSettings.isFeatureToggledOn((PhotosPatchFeature) feature.tag());
+        }
+
+        private boolean guarded(PhotosPatchFeature f) {
+            return f == PhotosPatchFeature.BIOMETRIC_APP_LOCK || f == PhotosPatchFeature.PRIVACY_RECENTS_SHIELD;
+        }
+
+        private void apply(PhotosPatchFeature f, boolean enabled) {
+            PhotosSettings.setFeatureToggledOn(f, enabled);
+            if (f == PhotosPatchFeature.BIOMETRIC_APP_LOCK && enabled) PhotosAppLock.markSessionUnlocked();
+            if (guarded(f)) {
+                AuroraComponents.registerSecureHost(host, PhotosAppLock.isRecentsShieldRequired());
+                PhotosAppLock.secureDialog(PhotosSettingsDialog.this);
+            }
+            PhotosRuntime.refreshActiveWindow();
+        }
+
+        @Override public boolean setEnabled(AuroraControlHub.Feature feature, boolean enabled, Runnable rebuild) {
+            PhotosPatchFeature f = (PhotosPatchFeature) feature.tag();
+            if (f == PhotosPatchFeature.BIOMETRIC_APP_LOCK && enabled && !PhotosAppLock.isDeviceAuthAvailable(host)) {
+                Toast.makeText(host,
+                        PhotosI18n.t("Set a PIN in App Lock Studio or enable device lock first",
+                                "Hãy đặt mã PIN trong mục Khóa ứng dụng hoặc bật khóa máy trước"),
+                        Toast.LENGTH_LONG).show();
+                openStudioModal("applock");
+                return false;
+            }
+            if (guarded(f) && PhotosAppLock.isLockEnabled()) {
+                PhotosAppLock.confirmSensitiveChange(host, () -> {
+                    apply(f, enabled);
+                    AuroraConfig.recordRecent(host, f.id);
+                    rebuild.run();
+                }, null);
+                return false;
+            }
+            apply(f, enabled);
+            return true;
+        }
+
+        @Override public boolean matches(AuroraControlHub.Feature feature, String query) {
+            PhotosPatchFeature f = (PhotosPatchFeature) feature.tag();
+            String folded = PhotosI18n.normalizeSearch(query);
+            String hay = PhotosI18n.normalizeSearch(f.titleEn + " " + f.titleVi + " " + f.descEn + " " + f.descVi
+                    + " " + f.offDescEn + " " + f.offDescVi + " " + f.id);
+            return hay.contains(folded)
+                    || app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getTitle(), f.titleEn, f.titleVi, f.id)
+                    || app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getDescription(), f.descEn, f.descVi, f.id)
+                    || app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getWhenOffDescription(), f.offDescEn, f.offDescVi, f.id);
+        }
+
+        @Override public boolean isPaused() {
+            return PhotosSettings.isMasterPaused();
+        }
+
+        @Override public void setPaused(boolean paused, Runnable rebuild) {
+            Runnable change = () -> {
+                PhotosSettings.setMasterPaused(paused);
+                PhotosRuntime.refreshActiveWindow();
+                rebuild.run();
+            };
+            if (PhotosAppLock.isLockEnabled()) {
+                PhotosAppLock.confirmSensitiveChange(host, change, null);
+            } else {
+                change.run();
             }
         }
-        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(rootContainer,
-                app.zaxor.aurora.AuroraI18n.resolveForAurora(host, PhotosI18n.isVietnamese()));
-        rootContainer.setBackground(AuroraGraphics.makeCanvasBackground(aurora));
-        rootContainer.removeAllViews();
 
-        ScrollView scroll = new ScrollView(host);
-        scroll.setFillViewport(true);
-        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        LinearLayout body = new LinearLayout(host);
-        body.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(14);
-        body.setPadding(pad, dp(10), pad, dp(52));
-        scroll.addView(body, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        heroHolder = new LinearLayout(host);
-        heroHolder.setOrientation(LinearLayout.VERTICAL);
-        rebuildHeroDashboard();
-        LinearLayout.LayoutParams hhLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hhLp.bottomMargin = dp(10);
-        body.addView(heroHolder, hhLp);
-
-        body.addView(buildCloudMediaCounterCard());
-
-        if (PhotosLogger.isSafeModeActive()) {
-            body.addView(buildSafeModeBanner());
+        @Override public void setAllEnabled(boolean enabled) {
+            // Lock and recents shield are never bulk-changed: turning them off needs authentication.
+            for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+                if (PhotosSettings.isApplied(f) && !guarded(f)
+                        && f != PhotosPatchFeature.IMMICH_WEBDAV_NAS_BRIDGE) {
+                    PhotosSettings.setFeatureToggledOn(f, enabled);
+                }
+            }
+            PhotosRuntime.refreshActiveWindow();
         }
 
+        @Override public View details(AuroraControlHub.Feature feature, AuroraTokens.AuroraPalette p,
+                Runnable rebuild) {
+            PhotosPatchFeature f = (PhotosPatchFeature) feature.tag();
+            return AuroraControlHub.onOffBlock(host, p,
+                    app.zaxor.aurora.AuroraI18n.resolveForAurora(host, isViUi()),
+                    PhotosSettings.isFeatureToggledOn(f), f.getWhenOnDescription(), f.getWhenOffDescription());
+        }
+
+        @Override public void addCards(LinearLayout parent, AuroraTokens.AuroraPalette p, Runnable rebuild) {
+            parent.addView(buildCloudMediaCounterCard());
+            if (PhotosLogger.isSafeModeActive()) parent.addView(buildSafeModeBanner());
+            addExpiredScreenshotsBanner(parent);
+            parent.addView(buildHideEntryCard());
+        }
+
+        @Override public List<AuroraControlHub.Studio> studios(AuroraTokens.AuroraPalette p, Runnable rebuild) {
+            List<AuroraControlHub.Studio> out = new java.util.ArrayList<>();
+            // {id, title, subtitle, accentTag, tabGroup, featuredFlag}
+            for (String[] e : studioCatalog()) {
+                if (!isQuickStudioVisible(e[0])) continue;
+                out.add(new AuroraControlHub.Studio("TOOLS".equals(e[4]), "1".equals(e[5]), studioIconFor(e[0]),
+                        studioAccentColor(e[3]), e[1], e[2], () -> openStudioModal(e[0])));
+            }
+            out.add(new AuroraControlHub.Studio(true, false, AuroraGraphics.Icon.BUG, p.accent,
+                    PhotosI18n.t("\uD83E\uDDEA Open Hidden Google Photos Developer Settings",
+                            "\uD83E\uDDEA Mở Menu Ẩn Google Photos Developer Settings"), "Google Photos",
+                    () -> {
+                    try {
+                        android.content.Intent i = new android.content.Intent();
+                        i.setClassName(host.getPackageName(), "com.google.android.libraries.social.debug.settings.DeveloperSettingsActivity");
+                        host.startActivity(i);
+                    } catch (Throwable ignored) {
+                        android.widget.Toast.makeText(host,
+                                isViUi() ? "Menu ẩn Developer Settings bị hạn chế trên bản build này" : "Hidden Developer Settings restricted on this build",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                    }));
+            return out;
+        }
+
+        @Override public void registerIntegrations() {
+            AuroraTokens.BrandSpec brand = photosBrandSpec();
+            app.zaxor.aurora.AuroraSafeMode.registerAppHandler(brand.appName,
+                    (ctx, safe) -> PhotosSettings.setMasterPaused(safe));
+            app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
+                    app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter(PhotosSettings.PREFS_NAME));
+            app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
+                int changed = 0;
+                if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
+                    PhotosPatchFeature[] fs = {
+                            PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE,
+                            PhotosPatchFeature.SANITIZE_SHARED_LINKS,
+                            PhotosPatchFeature.PRIVACY_RECENTS_SHIELD,
+                            PhotosPatchFeature.REMOVE_TELEMETRY
+                    };
+                    for (PhotosPatchFeature f : fs) {
+                        if (PhotosSettings.isApplied(f)) {
+                            PhotosSettings.setFeatureToggledOn(f, true);
+                            changed++;
+                        }
+                    }
+                } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
+                    PhotosPatchFeature[] fs = {
+                            PhotosPatchFeature.AMOLED_DARK_THEME,
+                            PhotosPatchFeature.HIGH_REFRESH_RATE,
+                            PhotosPatchFeature.OLED_NIGHT_DIMMER
+                    };
+                    for (PhotosPatchFeature f : fs) {
+                        if (PhotosSettings.isApplied(f)) {
+                            PhotosSettings.setFeatureToggledOn(f, true);
+                            changed++;
+                        }
+                    }
+                } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
+                    PhotosPatchFeature[] fs = {
+                            PhotosPatchFeature.HIDE_STORAGE_PROMOS,
+                            PhotosPatchFeature.HIDE_MEMORIES_NAGS,
+                            PhotosPatchFeature.HIDE_PRINT_SHOP_OFFERS,
+                            PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY
+                    };
+                    for (PhotosPatchFeature f : fs) {
+                        if (PhotosSettings.isApplied(f)) {
+                            PhotosSettings.setFeatureToggledOn(f, true);
+                            changed++;
+                        }
+                    }
+                } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
+                    if (PhotosSettings.isApplied(PhotosPatchFeature.HIGH_REFRESH_RATE)) {
+                        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIGH_REFRESH_RATE, false);
+                        changed++;
+                    }
+                    if (PhotosSettings.isApplied(PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY)) {
+                        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY, true);
+                        changed++;
+                    }
+                    if (PhotosSettings.isApplied(PhotosPatchFeature.AMOLED_DARK_THEME)) {
+                        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME, true);
+                        changed++;
+                    }
+                }
+                return changed;
+            });
+            app.zaxor.aurora.AuroraCrashFlightRecorder.registerIsolator(brand.appName, (ctx, featureId) -> {
+                for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
+                    if (f.id.equals(featureId) && PhotosSettings.isApplied(f)) {
+                        PhotosSettings.setFeatureToggledOn(f, false);
+                        return true;
+                    }
+                }
+                return false;
+            });
+            app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
+                    brand.appName,
+                    new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
+                        @Override
+                        public String getNonSensitiveFlagsSummary() {
+                            return "profile=" + PhotosSettings.getDeviceProfile()
+                                    + ", paused=" + PhotosSettings.isMasterPaused()
+                                    + ", safeMode=" + PhotosLogger.isSafeModeActive()
+                                    + ", active=" + PhotosSettings.getActiveFeatureCount()
+                                    + "/" + PhotosSettings.getAppliedCount()
+                                    + ", hits=" + PhotosHooks.formatHitSummary();
+                        }
+
+                        @Override
+                        public String getLastErrorExcerpt() {
+                            return PhotosLogger.dumpDiagnostics();
+                        }
+                    });
+        }
+    }
+
+    private void addExpiredScreenshotsBanner(LinearLayout parent) {
         final int expireDays = PhotosSettings.getScreenshotExpireDays();
         if (expireDays > 0 && PhotosSettings.isFeatureActive(PhotosPatchFeature.STORAGE_HYGIENE_CLEANER)) {
             final FrameLayout expireBannerHolder = new FrameLayout(host);
-            body.addView(expireBannerHolder, new LinearLayout.LayoutParams(
+            parent.addView(expireBannerHolder, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             final Context appCtx = host.getApplicationContext() != null ? host.getApplicationContext() : host;
             Thread t = new Thread(() -> {
@@ -202,144 +401,6 @@ public final class PhotosSettingsDialog extends Dialog {
             t.setDaemon(true);
             t.start();
         }
-
-        body.addView(buildMasterPauseCard());
-        body.addView(buildSectionLabel(PhotosI18n.hub("command_studios")));
-        studioDeckHolder = new FrameLayout(host);
-        refreshStudioDeck(false);
-        body.addView(studioDeckHolder, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        body.addView(buildSearchBar());
-
-        chipStripHolder = new FrameLayout(host);
-        refreshCategoryChips();
-        body.addView(chipStripHolder, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        featureListContainer = new LinearLayout(host);
-        featureListContainer.setOrientation(LinearLayout.VERTICAL);
-        body.addView(featureListContainer, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        renderFeatureList();
-
-        rootContainer.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        PhotosWindowController.applyNightDimmerToDialog(host, this);
-    }
-
-    private void rebuildHeroDashboard() {
-        if (heroHolder == null) return;
-        heroHolder.removeAllViews();
-        AuroraTokens.BrandSpec brand = photosBrandSpec();
-        int active = PhotosSettings.getActiveFeatureCount();
-        int applied = PhotosSettings.getAppliedCount();
-        app.zaxor.aurora.AuroraSafeMode.registerAppHandler(brand.appName,
-                (ctx, safe) -> PhotosSettings.setMasterPaused(safe));
-        app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
-                app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter(PhotosSettings.PREFS_NAME));
-        app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
-            int changed = 0;
-            if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
-                PhotosPatchFeature[] fs = {
-                        PhotosPatchFeature.AUTO_SCRUB_EXIF_ON_SHARE,
-                        PhotosPatchFeature.SANITIZE_SHARED_LINKS,
-                        PhotosPatchFeature.PRIVACY_RECENTS_SHIELD,
-                        PhotosPatchFeature.REMOVE_TELEMETRY
-                };
-                for (PhotosPatchFeature f : fs) {
-                    if (PhotosSettings.isApplied(f)) {
-                        PhotosSettings.setFeatureToggledOn(f, true);
-                        changed++;
-                    }
-                }
-            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
-                PhotosPatchFeature[] fs = {
-                        PhotosPatchFeature.AMOLED_DARK_THEME,
-                        PhotosPatchFeature.HIGH_REFRESH_RATE,
-                        PhotosPatchFeature.OLED_NIGHT_DIMMER
-                };
-                for (PhotosPatchFeature f : fs) {
-                    if (PhotosSettings.isApplied(f)) {
-                        PhotosSettings.setFeatureToggledOn(f, true);
-                        changed++;
-                    }
-                }
-            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
-                PhotosPatchFeature[] fs = {
-                        PhotosPatchFeature.HIDE_STORAGE_PROMOS,
-                        PhotosPatchFeature.HIDE_MEMORIES_NAGS,
-                        PhotosPatchFeature.HIDE_PRINT_SHOP_OFFERS,
-                        PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY
-                };
-                for (PhotosPatchFeature f : fs) {
-                    if (PhotosSettings.isApplied(f)) {
-                        PhotosSettings.setFeatureToggledOn(f, true);
-                        changed++;
-                    }
-                }
-            } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
-                if (PhotosSettings.isApplied(PhotosPatchFeature.HIGH_REFRESH_RATE)) {
-                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIGH_REFRESH_RATE, false);
-                    changed++;
-                }
-                if (PhotosSettings.isApplied(PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY)) {
-                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.DISABLE_GRID_VIDEO_AUTOPLAY, true);
-                    changed++;
-                }
-                if (PhotosSettings.isApplied(PhotosPatchFeature.AMOLED_DARK_THEME)) {
-                    PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME, true);
-                    changed++;
-                }
-            }
-            return changed;
-        });
-        app.zaxor.aurora.AuroraCrashFlightRecorder.registerIsolator(brand.appName, (ctx, featureId) -> {
-            for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
-                if (f.id.equals(featureId) && PhotosSettings.isApplied(f)) {
-                    PhotosSettings.setFeatureToggledOn(f, false);
-                    return true;
-                }
-            }
-            return false;
-        });
-        app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
-                brand.appName,
-                new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
-                    @Override
-                    public String getNonSensitiveFlagsSummary() {
-                        return "profile=" + PhotosSettings.getDeviceProfile()
-                                + ", paused=" + PhotosSettings.isMasterPaused()
-                                + ", safeMode=" + PhotosLogger.isSafeModeActive()
-                                + ", active=" + PhotosSettings.getActiveFeatureCount()
-                                + "/" + PhotosSettings.getAppliedCount()
-                                + ", hits=" + PhotosHooks.formatHitSummary();
-                    }
-
-                    @Override
-                    public String getLastErrorExcerpt() {
-                        return PhotosLogger.dumpDiagnostics();
-                    }
-                });
-        View hero = AuroraHubChrome.buildHeroDashboard(
-                host, brand, auroraConfig, aurora,
-                active, applied, isViUi(), this::rebuildUi, this::dismiss);
-        heroHolder.addView(hero, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        heroHolder.addView(AuroraComponents.makeButton(host, aurora,
-                isViUi() ? "🧪 Mở Menu Ẩn Google Photos Developer Settings" : "🧪 Open Hidden Google Photos Developer Settings",
-                1, v -> {
-                    try {
-                        android.content.Intent i = new android.content.Intent();
-                        i.setClassName(host.getPackageName(), "com.google.android.libraries.social.debug.settings.DeveloperSettingsActivity");
-                        host.startActivity(i);
-                    } catch (Throwable ignored) {
-                        android.widget.Toast.makeText(host,
-                                isViUi() ? "Menu ẩn Developer Settings bị hạn chế trên bản build này" : "Hidden Developer Settings restricted on this build",
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                }), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private View buildCloudMediaCounterCard() {
@@ -393,13 +454,10 @@ public final class PhotosSettingsDialog extends Dialog {
                                 : ("Total: " + cloud.totalBackedUp() + " items (" + cloud.backedUpPhotos + " photos · " + cloud.backedUpVideos + " videos)"));
                     } else {
                         mainStat.setText(vi
-                                ? "Chưa đồng bộ CSDL Photos (mở lưới ảnh để cập nhật)"
-                                : "Photos DB syncing (open main grid to refresh)");
+                                ? "Không đọc được dữ liệu Photos"
+                                : "Photos data unavailable");
                     }
-                    String pendingPrefix = delta.exactMatch ? "" : "~";
-                    subStat.setText(vi
-                            ? ("Trên máy: " + delta.localTotal + " mục · Chưa sao lưu: " + pendingPrefix + delta.estimatedUnbacked + " · Chạm xem chi tiết")
-                            : ("On device: " + delta.localTotal + " items · Pending: " + pendingPrefix + delta.estimatedUnbacked + " · Tap for details"));
+                    subStat.setText(delta.formatDeltaLine(vi));
                 });
             } catch (Throwable ignored) {
             }
@@ -433,65 +491,9 @@ public final class PhotosSettingsDialog extends Dialog {
         return card;
     }
 
-    private View buildMasterPauseCard() {
-        final String uiLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(host, isViUi());
-        final boolean pausedNow = PhotosSettings.isMasterPaused();
-        LinearLayout card = makeCard(pausedNow ? aurora.warning : 0, 0);
+    private View buildHideEntryCard() {
+        LinearLayout card = makeCard(0, 0);
         card.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout topRow = new LinearLayout(host);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        LinearLayout texts = new LinearLayout(host);
-        texts.setOrientation(LinearLayout.VERTICAL);
-
-        TextView title = new TextView(host);
-        title.setText(PhotosI18n.hub("master_pause_title"));
-        title.setTextColor(aurora.textPrimary);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        texts.addView(title);
-
-        TextView desc = new TextView(host);
-        desc.setText(PhotosI18n.hub("master_pause_desc"));
-        desc.setTextColor(aurora.textSecondary);
-        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.6f);
-        desc.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        desc.setLineSpacing(dp(1), 1.04f);
-        desc.setPaddingRelative(0, dp(3), dp(8), 0);
-        texts.addView(desc);
-
-        topRow.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(host, aurora, pausedNow);
-        sw.setOnCheckedChangeListener((btn, checked) -> {
-            if (PhotosAppLock.isLockEnabled()) {
-                sw.setCheckedImmediate(!checked);
-                PhotosAppLock.confirmSensitiveChange(host, () -> {
-                    sw.setCheckedImmediate(checked);
-                    PhotosSettings.setMasterPaused(checked);
-                    rebuildUi();
-                    PhotosRuntime.refreshActiveWindow();
-                }, null);
-                return;
-            }
-            PhotosSettings.setMasterPaused(checked);
-            rebuildHeroDashboard();
-            PhotosRuntime.refreshActiveWindow();
-        });
-        bindSingleStopSwitch(topRow, sw);
-        topRow.addView(sw);
-        card.addView(topRow);
-
-        // Issue #171: Optional toggle to hide the in-app Photos X0R entry inside stock Settings
-        View sep = new View(host);
-        sep.setBackgroundColor(aurora.dark ? 0x22FFFFFF : 0x1A000000);
-        LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        sepLp.topMargin = dp(10);
-        sepLp.bottomMargin = dp(10);
-        card.addView(sep, sepLp);
 
         LinearLayout hideRow = new LinearLayout(host);
         hideRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -617,67 +619,27 @@ public final class PhotosSettingsDialog extends Dialog {
         }
     }
 
-    private void refreshStudioDeck(boolean animateCards) {
-        if (studioDeckHolder == null) return;
-        studioDeckHolder.removeAllViews();
-        studioDeckHolder.addView(buildQuickStudiosGrid(animateCards));
-    }
-
-    private View buildQuickStudiosGrid(boolean animateCards) {
-        LinearLayout deck = new LinearLayout(host);
-        deck.setOrientation(LinearLayout.VERTICAL);
-
+    private String[][] studioCatalog() {
         String modeVi = PhotosTimelineFilter.MODE_ALLOWLIST.equals(PhotosTimelineFilter.getMode())
                 ? "Chỉ hiện" : "Danh sách chặn";
         String modeLabel = isViUi() ? modeVi : PhotosTimelineFilter.getMode();
-
-        // Segmented glass category pills so the cockpit stays futuristic, scannable, and zero-wall!
-        String[][] tabs = {
-                {"FEATURED", PhotosI18n.hub("tab_featured")},
-                {"PIXEL_CLOUD", PhotosI18n.hub("tab_pixel_cloud")},
-                {"PRIVACY", PhotosI18n.hub("tab_privacy")},
-                {"MEDIA", PhotosI18n.hub("tab_media")},
-                {"TOOLS", PhotosI18n.hub("tab_tools")}
-        };
-        HorizontalScrollView tabScroll = new HorizontalScrollView(host);
-        tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.setHorizontalFadingEdgeEnabled(true);
-        tabScroll.setFadingEdgeLength(dp(16));
-        LinearLayout tabRow = new LinearLayout(host);
-        tabRow.setOrientation(LinearLayout.HORIZONTAL);
-        tabRow.setPadding(0, dp(2), 0, dp(10));
-        for (int i = 0; i < tabs.length; i++) {
-            final String tabKey = tabs[i][0];
-            boolean sel = tabKey.equals(activeStudioTab);
-            TextView pill = AuroraComponents.makeChip(host, aurora, tabs[i][1], sel, aurora.accent, v -> {
-                if (!tabKey.equals(activeStudioTab)) {
-                    activeStudioTab = tabKey;
-                    refreshStudioDeck(true);
-                }
-            });
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tlp.setMarginEnd(dp(6));
-            tabRow.addView(pill, tlp);
-        }
-        tabScroll.addView(tabRow);
-        deck.addView(tabScroll);
 
         // Full 32-studio catalog: {id, title, subtitle, accentTag, tabGroup, featuredFlag}
         String speedIso = "\u2066\u200E" + PhotosVideoPlaybackController.formatSpeedLabel(PhotosSettings.getVideoSpeedX100() / 100f) + "\u200E\u2069";
         String brightIso = "\u2066\u200E" + PhotosSettings.getViewerBrightnessPct() + "%\u200E\u2069";
         String scoreIso = "\u2066\u200E" + PhotosBackupHealthMonitor.captureSnapshot(host).computeHealthScore() + "/100\u200E\u2069";
-        String cloudShort = PhotosBackupHealthMonitor.queryCloudBackedUpCounts(host).formatShortBadge(isViUi());
+        PhotosBackupHealthMonitor.CloudBackupCount cachedCloud = PhotosBackupHealthMonitor.getCachedCloudBackupCount();
+        String cloudShort = cachedCloud == null ? "" : cachedCloud.formatShortBadge(isViUi());
         String backupSub = cloudShort.isEmpty()
                 ? (scoreIso + " \u2022 " + (PhotosMicroGNotice.isMicroGInstalled(host) ? "MicroG" : "GMS"))
                 : (cloudShort + " \u2022 " + scoreIso);
-        String[][] catalog = {
+        return new String[][] {
                 {"device_profile", PhotosI18n.hub("studio_device_profile"),
                         PhotosI18n.formatProfileBadgeLocalized(
                                 PhotosDeviceProfileEngine.formatShortBadge(false),
                                 PhotosDeviceProfileEngine.formatShortBadge(true)), "blue", "PIXEL_CLOUD", "1"},
                 {"hidden_labs", PhotosI18n.t("Hidden Labs", "Cờ Ẩn Labs"),
-                        PhotosI18n.t("45 flags \u2022 Live Hits", "45 cờ ẩn \u2022 Đếm thực"), "violet", "PIXEL_CLOUD", "1"},
+                        PhotosI18n.t("Installed groups & live hits", "Nhóm đã cài và lượt kích hoạt"), "violet", "PIXEL_CLOUD", "1"},
                 {"phenotype_lab", PhotosI18n.t("Phenotype Flag Explorer", "Quét Cờ Động Phenotype"),
                         PhotosI18n.t("Live Scan \u2022 Override", "Quét động \u2022 Ghi đè"), "indigo", "PIXEL_CLOUD", "1"},
                 {"wave1_print_social", PhotosI18n.t("ID Photo & Social Studio", "Ảnh Thẻ 4R & Khung MXH"),
@@ -717,8 +679,7 @@ public final class PhotosSettingsDialog extends Dialog {
                                 ? PhotosI18n.hub("sub_auto_scrub_on")
                                 : PhotosI18n.hub("sub_manual_saf"), "violet", "PRIVACY", "1"},
                 {"local_vault", PhotosI18n.hub("studio_local_vault"),
-                        PhotosLocalVaultEngine.listLocalVaultEntries(host).size()
-                                + PhotosI18n.hub("sub_locked_decoy"), "violet", "PRIVACY", "1"},
+                        PhotosI18n.t("Browse encrypted files", "Xem tệp đã mã hóa"), "violet", "PRIVACY", "1"},
                 {"hygiene", PhotosI18n.hub("studio_hygiene"),
                         PhotosI18n.hub("sub_hygiene"), "amber", "TOOLS", "1"},
                 {"viewer", PhotosI18n.hub("studio_viewer"),
@@ -791,101 +752,6 @@ public final class PhotosSettingsDialog extends Dialog {
                 {"backup", PhotosI18n.t("JSON Backup", "Sao lưu cấu hình"),
                         PhotosI18n.t("Export \u2022 Import \u2022 Reset", "Xuất \u2022 Nhập \u2022 Đặt lại"), "blue", "TOOLS", "0"}
         };
-
-        java.util.List<String[]> visibleItems = new java.util.ArrayList<>(8);
-        for (String[] entry : catalog) {
-            if (!isQuickStudioVisible(entry[0])) continue;
-            if ("FEATURED".equals(activeStudioTab)) {
-                if ("1".equals(entry[5])) visibleItems.add(entry);
-            } else if (activeStudioTab.equals(entry[4])) {
-                visibleItems.add(entry);
-            }
-        }
-
-        LinearLayout grid = new LinearLayout(host);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        for (int r = 0; r < visibleItems.size(); r += 2) {
-            LinearLayout row = new LinearLayout(host);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setBaselineAligned(false);
-            row.setMeasureWithLargestChildEnabled(true);
-            row.setWeightSum(2f);
-            for (int c = 0; c < 2 && (r + c) < visibleItems.size(); c++) {
-                String[] item = visibleItems.get(r + c);
-                final String id = item[0];
-                int dotColor = studioAccentColor(item[3]);
-
-                LinearLayout tile = new LinearLayout(host);
-                tile.setOrientation(LinearLayout.VERTICAL);
-                tile.setGravity(Gravity.CENTER_VERTICAL);
-                tile.setMinimumHeight(dp(92));
-                tile.setBackground(AuroraGraphics.makeRoundedSurface(host, aurora, 18f, true, true, dotColor));
-                tile.setPaddingRelative(dp(12), dp(11), dp(12), dp(11));
-                tile.setClickable(true);
-                tile.setFocusable(true);
-                AuroraComponents.setButtonRole(tile);
-                AuroraMotion.attachSpringPress(tile, aurora);
-
-                // Top row: Glowing 32dp Vector Icon Medallion + subtle trailing chevron hint
-                LinearLayout iconHeader = new LinearLayout(host);
-                iconHeader.setOrientation(LinearLayout.HORIZONTAL);
-                iconHeader.setGravity(Gravity.CENTER_VERTICAL);
-
-                AuroraGraphics.IconMedallionView med = new AuroraGraphics.IconMedallionView(
-                        host, studioIconFor(id), dotColor, aurora);
-                int medSz = dp(32);
-                iconHeader.addView(med, new LinearLayout.LayoutParams(medSz, medSz));
-
-                View sp = new View(host);
-                iconHeader.addView(sp, new LinearLayout.LayoutParams(0, 1, 1f));
-
-                AuroraGraphics.IconMedallionView chev = new AuroraGraphics.IconMedallionView(
-                        host, AuroraGraphics.Icon.CHEVRON, aurora.textMuted, aurora);
-                int chevSz = dp(20);
-                chev.setAlpha(0.75f);
-                iconHeader.addView(chev, new LinearLayout.LayoutParams(chevSz, chevSz));
-
-                LinearLayout.LayoutParams ihLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                ihLp.bottomMargin = dp(8);
-                tile.addView(iconHeader, ihLp);
-
-                TextView t = new TextView(host);
-                t.setText(item[1]);
-                t.setTextColor(aurora.textPrimary);
-                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-                t.setTypeface(Typeface.DEFAULT_BOLD);
-                t.setIncludeFontPadding(false);
-                t.setMaxLines(1);
-                t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-                tile.addView(t);
-
-                TextView s = new TextView(host);
-                s.setText(item[2]);
-                s.setTextColor(AuroraTokens.ensureReadableInk(dotColor, aurora.cardElevated, 4.8));
-                s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
-                s.setIncludeFontPadding(false);
-                s.setMaxLines(1);
-                s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                s.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-                s.setPadding(0, dp(4), 0, 0);
-                tile.addView(s);
-
-                tile.setOnClickListener(v -> openStudioModal(id));
-
-                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-                tlp.setMargins(c == 0 ? 0 : dp(4), 0, c == 0 ? dp(4) : 0, dp(8));
-                row.addView(tile, tlp);
-            }
-            grid.addView(row);
-        }
-        deck.addView(grid);
-        if (animateCards) {
-            grid.post(() -> AuroraMotion.animateStaggeredChildren(grid, aurora, 6));
-        }
-        return deck;
     }
 
     private AuroraGraphics.Icon studioIconFor(String id) {
@@ -913,332 +779,6 @@ public final class PhotosSettingsDialog extends Dialog {
         if ("cyan".equals(tag)) return aurora.dark ? 0xFF38BDF8 : 0xFF0369A1;
         if ("amber".equals(tag)) return aurora.dark ? 0xFFFBBF24 : 0xFFB45309;
         return aurora.accentInk;
-    }
-
-    private View buildSearchBar() {
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int applied = PhotosSettings.getAppliedCount();
-        LinearLayout bar = AuroraComponents.makeSearchBar(
-                host, aurora,
-                PhotosI18n.searchHint(applied),
-                searchQuery,
-                new TextWatcher() {
-                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-                    @Override
-                    public void afterTextChanged(Editable s) {
-                        searchQuery = s != null ? s.toString() : "";
-                        renderFeatureList();
-                    }
-                });
-        View found = bar.findViewWithTag("aurora-search-input");
-        if (found instanceof EditText) {
-            searchInput = (EditText) found;
-        }
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        row.addView(bar, barLp);
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(4);
-        lp.bottomMargin = dp(8);
-        row.setLayoutParams(lp);
-        return row;
-    }
-
-    private void refreshCategoryChips() {
-        if (chipStripHolder == null) return;
-        chipStripHolder.removeAllViews();
-        chipStripHolder.addView(buildCategoryChips());
-    }
-
-    private View buildCategoryChips() {
-        HorizontalScrollView hsv = new HorizontalScrollView(host);
-        hsv.setHorizontalScrollBarEnabled(false);
-        hsv.setHorizontalFadingEdgeEnabled(true);
-        hsv.setFadingEdgeLength(dp(18));
-
-        LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(2), 0, dp(10));
-
-        String uiLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(host, isViUi());
-        addChip(row, app.zaxor.aurora.AuroraI18n.s(uiLang, app.zaxor.aurora.AuroraGlobalStrings.K_ALL), "ALL", aurora.accent);
-        addChip(row, app.zaxor.aurora.AuroraI18n.s(uiLang, app.zaxor.aurora.AuroraGlobalStrings.K_ACTIVE), "ACTIVE", aurora.success);
-        addChip(row, app.zaxor.aurora.AuroraI18n.s(uiLang, app.zaxor.aurora.AuroraGlobalStrings.K_INACTIVE), "INACTIVE", aurora.accentSecondary);
-        addChip(row, "\u2605 " + app.zaxor.aurora.AuroraI18n.s(uiLang, app.zaxor.aurora.AuroraGlobalStrings.K_FILTER_FAVORITES), "FAVORITES", 0xFFF59E0B);
-        addChip(row, "\u25f7 " + app.zaxor.aurora.AuroraI18n.s(uiLang, app.zaxor.aurora.AuroraGlobalStrings.K_FILTER_RECENT), "RECENTS", aurora.accentTertiary);
-        for (PhotosPatchFeature.Section sec : PhotosPatchFeature.Section.values()) {
-            addChip(row, app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), sec.titleEn, sec.titleVi), sec.name(), aurora.accent);
-        }
-
-        hsv.addView(row);
-        return hsv;
-    }
-
-    private void addChip(LinearLayout row, String label, String key, int accentOverride) {
-        boolean selected = key.equals(activeFilter);
-        TextView chip = AuroraComponents.makeChip(host, aurora, label, selected, accentOverride, v -> {
-            if (!key.equals(activeFilter)) {
-                activeFilter = key;
-                refreshCategoryChips();
-                renderFeatureList();
-            }
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMarginEnd(dp(6));
-        row.addView(chip, lp);
-    }
-
-    private void renderFeatureList() {
-        if (featureListContainer == null) return;
-        featureListContainer.removeAllViews();
-        String folded = PhotosI18n.normalizeSearch(searchQuery);
-        Set<String> favs = "FAVORITES".equals(activeFilter) ? AuroraConfig.getFavorites(host) : null;
-        List<String> recents = "RECENTS".equals(activeFilter) ? AuroraConfig.getRecents(host) : null;
-        boolean isSmart = "ALL".equals(activeFilter) || "ACTIVE".equals(activeFilter)
-                || "INACTIVE".equals(activeFilter) || "FAVORITES".equals(activeFilter)
-                || "RECENTS".equals(activeFilter);
-        int shown = 0;
-
-        for (PhotosPatchFeature.Section sec : PhotosPatchFeature.Section.values()) {
-            if (!isSmart && !sec.name().equals(activeFilter)) continue;
-            boolean headerAdded = false;
-            for (PhotosPatchFeature f : PhotosPatchFeature.values()) {
-                if (f.section != sec) continue;
-                if (!PhotosSettings.isApplied(f) || f == PhotosPatchFeature.IMMICH_WEBDAV_NAS_BRIDGE) continue;
-                boolean toggled = PhotosSettings.isFeatureToggledOn(f);
-                if ("ACTIVE".equals(activeFilter) && !toggled) continue;
-                if ("INACTIVE".equals(activeFilter) && toggled) continue;
-                if (favs != null && !favs.contains(f.id)) continue;
-                if (recents != null && !recents.contains(f.id)) continue;
-
-                if (!folded.isEmpty()) {
-                    String hay = PhotosI18n.normalizeSearch(
-                            f.titleEn + " " + f.titleVi + " " + f.descEn + " " + f.descVi
-                                    + " " + f.offDescEn + " " + f.offDescVi + " " + f.id);
-                    if (!hay.contains(folded)
-                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getTitle(), f.titleEn, f.titleVi, f.id)
-                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getDescription(), f.descEn, f.descVi, f.id)
-                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getWhenOffDescription(), f.offDescEn, f.offDescVi, f.id)) continue;
-                }
-
-                if (!headerAdded) {
-                    featureListContainer.addView(buildSectionLabel(app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), sec.titleEn, sec.titleVi)));
-                    headerAdded = true;
-                }
-                featureListContainer.addView(buildFeatureRow(f));
-                shown++;
-            }
-        }
-
-        if (shown == 0) {
-            TextView empty = new TextView(host);
-            empty.setText(PhotosI18n.t("No matching features found.", "Không tìm thấy tính năng phù hợp."));
-            empty.setTextColor(aurora.textSecondary);
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(dp(12), dp(24), dp(12), dp(24));
-            featureListContainer.addView(empty);
-        }
-    }
-
-    private View buildFeatureRow(final PhotosPatchFeature f) {
-        final String uiLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(host, isViUi());
-        final boolean initialOn = PhotosSettings.isFeatureToggledOn(f);
-        final String whenOn = f.getWhenOnDescription();
-        final String whenOff = f.getWhenOffDescription();
-
-        LinearLayout card = makeCard(initialOn ? aurora.accent : 0, 0);
-        card.setOrientation(LinearLayout.VERTICAL);
-        AuroraComponents.attachCopyFeatureNameOnLongPress(card, f.getTitle(), aurora, uiLang);
-
-        // Top Row: Star + Title/Pills + Live AuroraSwitch
-        LinearLayout topRow = new LinearLayout(host);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        View star = AuroraHubChrome.makeFavoriteStarButton(host, aurora, f.id, () -> {
-            if ("FAVORITES".equals(activeFilter)) renderFeatureList();
-        });
-        LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(42), dp(42));
-        starLp.setMarginEnd(dp(6));
-        topRow.addView(star, starLp);
-
-        LinearLayout titleCol = new LinearLayout(host);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-
-        TextView title = new TextView(host);
-        title.setText(f.getTitle());
-        title.setTextColor(aurora.textPrimary);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        title.setLineSpacing(dp(1), 1.02f);
-        titleCol.addView(title);
-
-        // Clean micro-pill metadata strip: [ON/OFF] [Instant/Restart] [ON/OFF Details ▾]
-        LinearLayout pillStrip = new LinearLayout(host);
-        pillStrip.setOrientation(LinearLayout.HORIZONTAL);
-        pillStrip.setGravity(Gravity.CENTER_VERTICAL);
-        pillStrip.setPadding(0, dp(5), 0, 0);
-
-        final TextView statePill = AuroraComponents.makeMicroPill(
-                host, aurora,
-                initialOn ? app.zaxor.aurora.AuroraI18n.labelStateOn(uiLang)
-                        : app.zaxor.aurora.AuroraI18n.labelStateOff(uiLang),
-                initialOn ? aurora.success : aurora.textSecondary,
-                initialOn);
-        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        spLp.setMarginEnd(dp(5));
-        pillStrip.addView(statePill, spLp);
-
-        TextView modePill = AuroraComponents.makeMicroPill(
-                host, aurora,
-                f.liveToggle ? app.zaxor.aurora.AuroraI18n.labelInstantPill(uiLang)
-                        : app.zaxor.aurora.AuroraI18n.labelRestartPill(uiLang),
-                f.liveToggle ? aurora.info : aurora.warning,
-                false);
-        LinearLayout.LayoutParams mpLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mpLp.setMarginEnd(dp(5));
-        pillStrip.addView(modePill, mpLp);
-
-        final TextView detailChip = AuroraComponents.makeMicroPill(
-                host, aurora,
-                app.zaxor.aurora.AuroraI18n.labelTapForOnOff(uiLang) + "  \u25be",
-                aurora.accent, false);
-        pillStrip.addView(detailChip);
-        titleCol.addView(pillStrip);
-
-        LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tcLp.setMarginEnd(dp(8));
-        topRow.addView(titleCol, tcLp);
-
-        final AuroraComponents.AuroraSwitch sw = new AuroraComponents.AuroraSwitch(host, aurora, initialOn);
-        topRow.addView(sw);
-        card.addView(topRow);
-
-        // Live active-state summary line (immediately explains what ON or OFF is currently doing)
-        final TextView activeSummary = new TextView(host);
-        activeSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        activeSummary.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        activeSummary.setLineSpacing(dp(2), 1.04f);
-        activeSummary.setPaddingRelative(dp(4), dp(8), dp(4), dp(2));
-        card.addView(activeSummary);
-
-        // Smooth expandable Dual Behavior Panel showing BOTH "When ON" and "When OFF"
-        final LinearLayout dualContainer = AuroraComponents.makeBehaviorDualBlock(
-                host, aurora, uiLang, initialOn, whenOn, whenOff);
-        LinearLayout.LayoutParams dcLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dcLp.topMargin = dp(8);
-        dualContainer.setVisibility(View.GONE);
-        card.addView(dualContainer, dcLp);
-
-        final boolean[] expanded = { false };
-        final Runnable refreshCardState = () -> {
-            boolean isOn = PhotosSettings.isFeatureToggledOn(f);
-            statePill.setText(isOn
-                    ? app.zaxor.aurora.AuroraI18n.labelStateOn(uiLang)
-                    : app.zaxor.aurora.AuroraI18n.labelStateOff(uiLang));
-            int pillTint = isOn ? aurora.success : aurora.textSecondary;
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(dp(9));
-            if (isOn) {
-                bg.setColor(pillTint);
-                statePill.setTextColor(AuroraTokens.pickOnAccent(pillTint));
-            } else {
-                int composite = AuroraTokens.blend(aurora.cardBase, pillTint, aurora.dark ? 0.18f : 0.10f);
-                bg.setColor(AuroraTokens.withAlpha(pillTint, aurora.dark ? 42 : 24));
-                bg.setStroke(Math.max(1, dp(1)), AuroraTokens.withAlpha(pillTint, aurora.dark ? 110 : 75));
-                statePill.setTextColor(AuroraTokens.ensureReadableInk(pillTint, composite, 4.6));
-            }
-            statePill.setBackground(bg);
-
-            String prefix = isOn
-                    ? app.zaxor.aurora.AuroraI18n.labelWhenOn(uiLang)
-                    : app.zaxor.aurora.AuroraI18n.labelWhenOff(uiLang);
-            String descText = isOn ? whenOn : whenOff;
-            android.text.SpannableString ss = new android.text.SpannableString(prefix + ": " + descText);
-            int prefixColor = isOn
-                    ? AuroraTokens.ensureReadableInk(aurora.success, aurora.cardBase, 4.6)
-                    : aurora.textSecondary;
-            ss.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, prefix.length() + 1,
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            ss.setSpan(new android.text.style.ForegroundColorSpan(prefixColor), 0, prefix.length() + 1,
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            ss.setSpan(new android.text.style.ForegroundColorSpan(aurora.textSecondary),
-                    prefix.length() + 1, ss.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            activeSummary.setText(ss);
-
-            AuroraComponents.updateBehaviorDualBlockState(dualContainer, aurora, uiLang, isOn);
-            card.setBackground(AuroraGraphics.makeGlassCard(host, aurora, false, false, isOn ? aurora.accent : 0));
-        };
-        refreshCardState.run();
-
-        View.OnClickListener toggleExpand = v -> {
-            expanded[0] = !expanded[0];
-            AuroraMotion.hapticTick(v, aurora);
-            detailChip.setText(app.zaxor.aurora.AuroraI18n.labelTapForOnOff(uiLang)
-                    + (expanded[0] ? "  \u25b4" : "  \u25be"));
-            activeSummary.setVisibility(expanded[0] ? View.GONE : View.VISIBLE);
-            AuroraMotion.animateExpand(dualContainer, expanded[0], aurora);
-        };
-        detailChip.setClickable(true);
-        detailChip.setOnClickListener(toggleExpand);
-        titleCol.setClickable(true);
-        titleCol.setFocusable(true);
-        titleCol.setOnClickListener(toggleExpand);
-        activeSummary.setClickable(true);
-        activeSummary.setOnClickListener(toggleExpand);
-        card.setOnClickListener(toggleExpand);
-
-        sw.setOnCheckedChangeListener((btn, checked) -> {
-            boolean isSec = f == PhotosPatchFeature.BIOMETRIC_APP_LOCK
-                    || f == PhotosPatchFeature.PRIVACY_RECENTS_SHIELD;
-            if (f == PhotosPatchFeature.BIOMETRIC_APP_LOCK && checked && !PhotosAppLock.isDeviceAuthAvailable(host)) {
-                sw.setCheckedImmediate(false);
-                Toast.makeText(host,
-                        PhotosI18n.t("Set a PIN in App Lock Studio or enable device lock first",
-                                "Hãy đặt mã PIN trong mục Khóa ứng dụng hoặc bật khóa máy trước"),
-                        Toast.LENGTH_LONG).show();
-                openStudioModal("applock");
-                return;
-            }
-            if (isSec && PhotosAppLock.isLockEnabled()) {
-                sw.setCheckedImmediate(!checked);
-                PhotosAppLock.confirmSensitiveChange(host, () -> {
-                    sw.setCheckedImmediate(checked);
-                    PhotosSettings.setFeatureToggledOn(f, checked);
-                    if (f == PhotosPatchFeature.BIOMETRIC_APP_LOCK && checked) {
-                        PhotosAppLock.markSessionUnlocked();
-                    }
-                    AuroraConfig.recordRecent(host, f.id);
-                    rebuildUi();
-                    PhotosRuntime.refreshActiveWindow();
-                }, null);
-                return;
-            }
-            PhotosSettings.setFeatureToggledOn(f, checked);
-            if (f == PhotosPatchFeature.BIOMETRIC_APP_LOCK && checked) {
-                PhotosAppLock.markSessionUnlocked();
-            }
-            if (isSec) {
-                AuroraComponents.registerSecureHost(host, PhotosAppLock.isRecentsShieldRequired());
-                PhotosAppLock.secureDialog(this);
-            }
-            AuroraConfig.recordRecent(host, f.id);
-            refreshCardState.run();
-            rebuildHeroDashboard();
-            PhotosRuntime.refreshActiveWindow();
-        });
-        return card;
     }
 
     private void openStudioModal(String id) {
@@ -1851,10 +1391,6 @@ public final class PhotosSettingsDialog extends Dialog {
         return card;
     }
 
-    private TextView buildSectionLabel(String text) {
-        return AuroraComponents.makeSectionHeading(host, aurora, text);
-    }
-
     private int dp(int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, host.getResources().getDisplayMetrics());
     }
@@ -2264,9 +1800,6 @@ public final class PhotosSettingsDialog extends Dialog {
                     boolean isHybrid = PhotosDeviceProfileEngine.PROFILE_HYBRID_4K_AI.equals(chosen);
                     boolean isAiOnlyProfile = PhotosDeviceProfileEngine.PROFILE_PIXEL_10_PRO_XL.equals(chosen)
                             || PhotosDeviceProfileEngine.PROFILE_PIXEL_9_PRO_XL.equals(chosen);
-                    if ((isHybrid || isAiOnlyProfile) && PhotosSettings.isApplied(PhotosPatchFeature.HIDE_AI_TOOLS)) {
-                        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIDE_AI_TOOLS, false);
-                    }
                     rebuildUi();
                     String msg = isHybrid
                             ? PhotosI18n.t(
@@ -2309,7 +1842,7 @@ public final class PhotosSettingsDialog extends Dialog {
         };
         final String[] titles = {
                 PhotosI18n.t("Magic Editor / Udon & Eraser v3 (12)", "Magic Editor / Udon & Tẩy v3 (12)"),
-                PhotosI18n.t("Best Take (fondue) & Zoom Enhance (kepler) (5)", "Best Take & Zoom Enhance (5)"),
+                PhotosI18n.t("Best Take (fondue) (3)", "Best Take (3)"),
                 PhotosI18n.t("Video Unblur, Audio Eraser & Spotlight (7)", "Khử mờ Video, Lọc âm & Spotlight (7)"),
                 PhotosI18n.t("HDRify, Pro Tone, Blur & Quality (16)", "HDRify, Pro Tone, Xóa phông & Chất lượng (16)"),
                 PhotosI18n.t("Ask Photos 1-Up, Stories & Agentic (8)", "Ask Photos 1-Up, Stories & Agentic (8)"),

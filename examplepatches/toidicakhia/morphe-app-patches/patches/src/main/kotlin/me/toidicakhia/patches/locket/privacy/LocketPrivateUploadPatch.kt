@@ -36,14 +36,6 @@ private const val PRIVATE_UPLOAD = "Lme/toidicakhia/extension/locket/privacy/Loc
 private object SendSelectionInitFingerprint : Fingerprint(definingClass = "Lr4e;", name = "<init>",
     parameters = listOf("Ljava/util/List;", "Z", "Lj67;", "Ljava/lang/Integer;"), returnType = "V")
 
-/** Full constructor of the queued upload: (6 strings, J, recipients, selfOnly, sentToAll, ...). */
-private object QueuedUploadInitFingerprint : Fingerprint(definingClass = "Ly3e;", name = "<init>",
-    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;",
-        "Ljava/lang/String;", "Ljava/lang/String;", "J", "Ljava/util/List;", "Z", "Z", "Ljava/lang/String;",
-        "Ljava/lang/String;", "Lt4e;", "Lt4e;", "Ljava/lang/String;", "Ljava/lang/String;", "Li3e;", "I", "I",
-        "Ljava/lang/Long;", "Z", "Lj67;", "Ljava/lang/Long;", "Lhig;", "Ljava/lang/String;", "Lp6a;", "Z",
-        "Lre2;", "Lzib;", "Z", "Lz39;", "Ljava/lang/Integer;", "Ln7e;", "Z"), returnType = "V")
-
 @Suppress("unused")
 val locketPrivateUploadPatch = patch(
     name = "Private upload (Only me)",
@@ -73,7 +65,7 @@ val locketPrivateUploadPatch = patch(
         """.trimIndent())
 
         // J takes p7-p8, so p9 = recipients, p10 = self only, p11 = sent to all.
-        QueuedUploadInitFingerprint.matchSingle().method.addInstructions(0, """
+        LocketQueuedUploadInitFingerprint.matchSingle().method.addInstructions(0, """
             invoke-static/range {p9 .. p10}, $PRIVATE_UPLOAD->selfOnly(Ljava/util/List;Z)Z
             move-result p10
             invoke-static/range {p9 .. p11}, $PRIVATE_UPLOAD->sentToAll(Ljava/util/List;ZZ)Z

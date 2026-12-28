@@ -166,6 +166,11 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "1g"
+            // Robolectric keeps every sandbox it builds for as long as the worker lives, one for
+            // each mix of API level, graphics mode and extra shadows a class asks for. One worker
+            // for all 450 classes ran out of this heap on 2026-12-23. A fresh worker every hundred
+            // classes holds far fewer, whatever the suite grows to.
+            it.forkEvery = 100
             // The translation tables are read from disk at run time, by the test that compares
             // them against the generated table. Without this Gradle sees no input change when a
             // table is edited, calls the task up to date, and the comparison never runs.

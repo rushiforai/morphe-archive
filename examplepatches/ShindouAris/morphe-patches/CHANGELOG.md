@@ -1,3 +1,66 @@
+## [1.20.0](https://github.com/ShindouAris/morphe-patches/compare/v1.19.0...v1.20.0) (2026-12-27)
+
+### ✨ New Features
+
+* **Google Maps:** add Clean navigation map patch with 4-corner button positioning ([90d874e](https://github.com/ShindouAris/morphe-patches/commit/90d874e792ca1c54ab35905520ef81543a229dcd))
+* support Morphe microG-RE 8.0.0 in Maps, Waze and WYN ([f9a62c3](https://github.com/ShindouAris/morphe-patches/commit/f9a62c36cdd246b08af11985981dadd070688976))
+* **waze:** merge familiar and headless alert audio from PR [#10](https://github.com/ShindouAris/morphe-patches/issues/10) ([48557a6](https://github.com/ShindouAris/morphe-patches/commit/48557a67acff15ca58ec28d967587cc4734b6d3f))
+* **waze:** restore audio for familiar permanent hazards ([e5544df](https://github.com/ShindouAris/morphe-patches/commit/e5544df54f9f48cbd054572288f48754c4047450))
+
+### 🔧 Improvements
+
+* **Google Maps:** speed up Turn Preview V2 tile loading ([a0c87a0](https://github.com/ShindouAris/morphe-patches/commit/a0c87a0155aca6b28310ca242ce841ad55dc8d80))
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** fix Turn Preview V1/V2 geometry, U-turn, roundabout, and transition edge cases ([3f9ba21](https://github.com/ShindouAris/morphe-patches/commit/3f9ba21f7f22c10e5d3be1bcab004c615914643e))
+* **Google Maps:** support MERGE/SIDE_UNSPECIFIED/STRAIGHT in Turn Preview V2 and stabilize approach bearing ([bc4f00a](https://github.com/ShindouAris/morphe-patches/commit/bc4f00ac57ca36f3c2bffc1b21650742528fb290))
+* **maps:** merge Turn Preview maneuver and bearing fixes from PR [#13](https://github.com/ShindouAris/morphe-patches/issues/13) ([718aa66](https://github.com/ShindouAris/morphe-patches/commit/718aa6617c010e837bcb9d9daf600d4b3e66c327))
+* **maps:** prevent crash when requesting Waze Mod access from the phone overlay ([24059e1](https://github.com/ShindouAris/morphe-patches/commit/24059e165cff7eed053e1ae2ba28840d8571eb49))
+* **waze:** trigger native alert audio in headless background mode ([cae2377](https://github.com/ShindouAris/morphe-patches/commit/cae23778faa940b3028417ce07272bb0b79ebdbb))
+
+## [1.20.0-dev.4](https://github.com/ShindouAris/morphe-patches/compare/v1.20.0-dev.3...v1.20.0-dev.4) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** support MERGE/SIDE_UNSPECIFIED/STRAIGHT in Turn Preview V2 and stabilize approach bearing ([bc4f00a](https://github.com/ShindouAris/morphe-patches/commit/bc4f00ac57ca36f3c2bffc1b21650742528fb290))
+* **maps:** merge Turn Preview maneuver and bearing fixes from PR [#13](https://github.com/ShindouAris/morphe-patches/issues/13) ([718aa66](https://github.com/ShindouAris/morphe-patches/commit/718aa6617c010e837bcb9d9daf600d4b3e66c327))
+
+## [1.20.0-dev.3](https://github.com/ShindouAris/morphe-patches/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2026-12-27)
+
+### ✨ New Features
+
+* **waze:** merge familiar and headless alert audio from PR [#10](https://github.com/ShindouAris/morphe-patches/issues/10) ([48557a6](https://github.com/ShindouAris/morphe-patches/commit/48557a67acff15ca58ec28d967587cc4734b6d3f))
+* **waze:** restore audio for familiar permanent hazards ([e5544df](https://github.com/ShindouAris/morphe-patches/commit/e5544df54f9f48cbd054572288f48754c4047450))
+
+### 🐛 Bug Fixes
+
+* **waze:** trigger native alert audio in headless background mode ([cae2377](https://github.com/ShindouAris/morphe-patches/commit/cae23778faa940b3028417ce07272bb0b79ebdbb))
+
+## [1.20.0-dev.2](https://github.com/ShindouAris/morphe-patches/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-27)
+
+### ✨ New Features
+
+* support Morphe microG-RE 8.0.0 in Maps, Waze and WYN ([f9a62c3](https://github.com/ShindouAris/morphe-patches/commit/f9a62c36cdd246b08af11985981dadd070688976))
+
+### 🐛 Bug Fixes
+
+* **maps:** prevent crash when requesting Waze Mod access from the phone overlay ([24059e1](https://github.com/ShindouAris/morphe-patches/commit/24059e165cff7eed053e1ae2ba28840d8571eb49))
+
+## [1.20.0-dev.1](https://github.com/ShindouAris/morphe-patches/compare/v1.19.0...v1.20.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **Google Maps:** add Clean navigation map patch with 4-corner button positioning ([90d874e](https://github.com/ShindouAris/morphe-patches/commit/90d874e792ca1c54ab35905520ef81543a229dcd))
+
+### 🔧 Improvements
+
+* **Google Maps:** speed up Turn Preview V2 tile loading ([a0c87a0](https://github.com/ShindouAris/morphe-patches/commit/a0c87a0155aca6b28310ca242ce841ad55dc8d80))
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** fix Turn Preview V1/V2 geometry, U-turn, roundabout, and transition edge cases ([3f9ba21](https://github.com/ShindouAris/morphe-patches/commit/3f9ba21f7f22c10e5d3be1bcab004c615914643e))
+
 ## [1.19.0](https://github.com/ShindouAris/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-21)
 
 ### ✨ New Features

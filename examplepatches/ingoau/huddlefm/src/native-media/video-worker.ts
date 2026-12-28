@@ -1,6 +1,8 @@
 // The video card, the screen share and their encoders, off the audio thread.
 // VideoThread in video-thread.ts starts this worker and describes the
 // messages.
+import { DoomCard } from "./doom-card.ts";
+import { DoomFrames } from "./doom-frames.ts";
 import { ProgressBarOverlay } from "./progress-bar.ts";
 import { UnitRing } from "./unit-ring.ts";
 import { ArtworkLoader, VideoCard } from "./video-card.ts";
@@ -17,6 +19,8 @@ const shareCheckMs = 100;
 /** The camera tile's square card, and the screen share's wide one. */
 let cards: VideoCard[] = [];
 let feed: VideoFeed | undefined;
+/** The camera tile while Doom is on, in place of its card. */
+let doom: DoomCard | undefined;
 let share: Share | undefined;
 
 const send = (message: FromVideoWorker) => self.postMessage(message);
@@ -237,7 +241,7 @@ self.addEventListener("message", (event) => {
     const shareCard = card(true);
     cards = [videoCard, shareCard];
     feed = new VideoFeed(
-      () => videoCard.rgba(),
+      () => (doom ?? videoCard).rgba(),
       sink(new UnitRing(message.units), "camera"),
       (error) =>
         send({
@@ -303,5 +307,10 @@ self.addEventListener("message", (event) => {
       return share.setProgressBar(message.on);
     case "share_keyframe":
       return share.requestKeyframe();
+    case "doom":
+      doom = message.frames && new DoomCard(new DoomFrames(message.frames));
+      return;
+    case "doom_press":
+      return doom?.press(message.name, message.button);
   }
 });

@@ -173,7 +173,7 @@ class HideVideoOverlaysAnchorsTest {
     private fun MutableMethod.guardReportGate() = hideReportButton()
 
     /**
-     * A lambda shaped like 48.3.3's: read the multi-tag slot, call getAnchors, copy the answer.
+     * A lambda shaped like 48.3.4's: read the multi-tag slot, call getAnchors, copy the answer.
      * Index 3, right after the result, is where the hook goes. With [branchOntoHook] a goto
      * further down lands there, which would skip the filter.
      */

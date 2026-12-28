@@ -130,11 +130,11 @@ internal val blockBackgroundTrackersPatch = patch {
         registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, m3)
         registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, m4)
 
-        VoipNativeCallLogFingerprint.matchAll(0..4).forEach { match ->
+        VoipNativeCallLogFingerprint.matchAll(1..4).forEach { match ->
             patchIntKeys(match.method, listOf(VOIP_NATIVE_CALL_LOG_KEY))
             registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, match.method)
         }
-        SyncDailyLogFingerprint.matchAll(0..4).forEach { match ->
+        SyncDailyLogFingerprint.matchAll(1..4).forEach { match ->
             patchIntKeys(match.method, listOf(SYNC_DAILY_LOG_KEY))
             registerTouched(PatchId.BLOCK_BACKGROUND_TRACKERS, match.method)
         }

@@ -36,6 +36,7 @@ public final class RuntimePreferences {
         Bundle applied=installed;
         if(p==null||applied==null||!applied.getBoolean(PREFIX+key,false))return;
         p.edit().putBoolean(key,value).apply();
+        if("post_delivery_review".equals(key))ReviewBanner.settingChanged();
         if("cart_value".equals(key))LiveCartValue.changed();
         if("spending_dashboard".equals(key)){
             if(!value)SpendingHistoryCapture.reset();

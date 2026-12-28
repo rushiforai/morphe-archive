@@ -3,21 +3,30 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { createHash } from 'node:crypto';
-import { app as getPlayApp } from '@mradex77/google-play-scraper';
+import { fileURLToPath } from 'node:url';
 
 const ISSUE_TITLE = 'Upstream app compatibility review';
 const UNKNOWN_VERSION = /^(?:vary|varies with device|varies by device)$/i;
 
 function parseArgs(argv) {
-  const result = { root: process.cwd(), output: '', updateSnapshot: false, publishIssue: false };
+  const result = { root: fileURLToPath(new URL('../', import.meta.url)), exclude: new Set(), output: '', updateSnapshot: false, publishIssue: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--root') result.root = path.resolve(argv[++i]);
+    else if (arg === '--exclude-packages') {
+      const ids = argv[++i].split(',').map(id => id.trim());
+      if (ids.some(id => !id.includes('.'))) throw new Error('Expected package IDs');
+      result.exclude = new Set(ids);
+    } else if (arg === '--offline') result.offline = true;
+    else if (arg === '--strict') result.strict = true;
     else if (arg === '--output') result.output = path.resolve(argv[++i]);
     else if (arg === '--update-snapshot') result.updateSnapshot = true;
     else if (arg === '--publish-issue') result.publishIssue = true;
     else if (arg === '--help' || arg === '-h') result.help = true;
     else throw new Error(`Unknown argument: ${arg}`);
+  }
+  if ((result.offline || result.exclude.size) && (result.updateSnapshot || result.publishIssue)) {
+    throw new Error('Offline or filtered audits cannot update global state');
   }
   return result;
 }
@@ -32,7 +41,7 @@ function makeCompatibilityMap(catalog) {
       const app = apps.get(packageName);
       const targets = compatible.targets ?? [];
       const stableVersions = new Set();
-      let anyVersionTarget = false;
+      let anyVersionTarget = targets.length === 0;
       for (const target of targets) {
         if (target.isExperimental) continue;
         if (typeof target.version === 'string' && target.version.trim()) stableVersions.add(target.version.trim());
@@ -84,6 +93,7 @@ async function getPublicPageListing(source) {
 
 async function getSourceListing(source, registry) {
   if (source.sourceType === 'google-play') {
+    const { app: getPlayApp } = await import('@mradex77/google-play-scraper');
     const listing = await getPlayApp({
       appId: source.packageName,
       country: source.country || registry.country,
@@ -170,6 +180,7 @@ async function appendStepSummary(report) {
     `- Channels needing review: ${report.summary.actionableChannels}`,
     `- Patch targets needing review: ${report.summary.patchesNeedingReview}`,
     `- Versions not reported: ${report.summary.unreportedVersions}`,
+    `- Missing cached versions: ${report.summary.missingSnapshots}`,
     `- Source errors: ${report.summary.sourceErrors}`,
   ];
   await fs.appendFile(summaryPath, `${lines.join('\n')}\n`, 'utf8');
@@ -178,7 +189,7 @@ async function appendStepSummary(report) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: node scripts/upstream_version_watch.mjs [--root DIR] [--output FILE] [--update-snapshot] [--publish-issue]');
+    console.log('Usage: node scripts/upstream_version_watch.mjs [--root DIR] [--offline] [--strict] [--exclude-packages ID,ID] [--output FILE] [--update-snapshot] [--publish-issue]');
     return;
   }
   const catalogPath = path.join(args.root, 'patches-list.json');
@@ -188,19 +199,27 @@ async function main() {
   const registry = JSON.parse(await fs.readFile(registryPath, 'utf8'));
   const priorSnapshot = await fs.readFile(snapshotPath, 'utf8').then(JSON.parse).catch(() => ({ entries: [] }));
   const supportedApps = makeCompatibilityMap(catalog);
+  for (const id of args.exclude) supportedApps.delete(id);
+  if (!supportedApps.size) throw new Error('Empty catalog scope');
   const previous = new Map((priorSnapshot.entries ?? []).map(entry => [entry.packageName, entry]));
   const sourceRecords = new Map((registry.packageChannels ?? []).map(entry => [entry.packageName, entry]));
+  if (sourceRecords.size !== registry.packageChannels.length) throw new Error('Duplicate upstream source');
   const entries = [];
   const nextSnapshot = new Map([...previous.entries()].filter(([pkg]) => supportedApps.has(pkg)));
 
   for (const packageName of [...supportedApps.keys()].sort()) {
     const source = sourceRecords.get(packageName);
-    if (!source) {
+    if (!source || !['google-play', 'meta-store', 'official-page'].includes(source.sourceType)) {
       entries.push({ packageName, appName: packageName, status: 'source_missing', error: 'No source registry entry' });
       continue;
     }
     try {
-      const listing = await getSourceListing(source, registry);
+      const cached = previous.get(packageName);
+      if (args.offline && !cached) {
+        entries.push({ packageName, status: 'snapshot_missing', appName: source.appName });
+        continue;
+      }
+      const listing = args.offline ? { ...cached, updated: cached.updatedMs } : await getSourceListing(source, registry);
       const latestVersion = isExactVersion(listing.version) ? listing.version.trim() : null;
       const updatedMs = Number.isFinite(Number(listing.updated)) ? Number(listing.updated) : null;
       const prior = previous.get(packageName);
@@ -259,10 +278,11 @@ async function main() {
 
   const actionable = entries.filter(entry => entry.needsReviewPatchCount > 0 || entry.status === 'source_error' || entry.status === 'source_missing' || (entry.upstreamChanged && entry.status === 'version_unreported'));
   const sourceErrors = entries.filter(entry => entry.status === 'source_error' || entry.status === 'source_missing').length;
-  const successful = entries.length - sourceErrors;
+  const successful = entries.filter(e => !['source_missing', 'source_error', 'snapshot_missing'].includes(e.status)).length;
   const report = {
     schemaVersion: 1,
-    source: 'Per-channel public store or official app page',
+    source: args.offline ? 'Cached snapshot only' : 'Per-channel public store or official app page',
+    excludedPackages: [...args.exclude],
     checkedAt: new Date().toISOString(),
     catalogVersion: catalog.version,
     summary: {
@@ -273,6 +293,7 @@ async function main() {
       patchesNeedingReview: entries.reduce((sum, entry) => sum + (entry.needsReviewPatchCount || 0), 0),
       upstreamChangedChannels: entries.filter(entry => entry.upstreamChanged).length,
       actionableChannels: actionable.length,
+      missingSnapshots: entries.filter(entry => entry.status === 'snapshot_missing').length,
       unreportedVersions: entries.filter(entry => entry.status === 'version_unreported').length,
     },
     entries,
@@ -302,7 +323,7 @@ async function main() {
   await appendStepSummary(report);
 
   console.log(JSON.stringify(report.summary));
-  if (successful === 0) process.exitCode = 1;
+  if (successful === 0 || (!args.publishIssue && sourceErrors) || (args.strict && entries.some(e => e.status !== 'covered'))) process.exitCode = 1;
 }
 
 main().catch(error => {

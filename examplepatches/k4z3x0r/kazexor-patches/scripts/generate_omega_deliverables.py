@@ -26,7 +26,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Set
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+from repo_paths import ROOT, inventory_path
 OMEGA = ROOT / "engineering" / "omega"
 REPORTS = ROOT / "build" / "omega-pipeline" / "reports"
 OMEGA_RESEARCH = pathlib.Path.home() / ".kazexor" / "omega-research"
@@ -114,7 +114,7 @@ def extract_patch_dependency_graph(patches_list: List[Dict[str, Any]]) -> Dict[s
 
 def main() -> int:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    inv = load_json(ROOT / "rea" / "APK_INVENTORY.json") or load_json(ROOT / "research" / "reports" / "APK_INVENTORY.json")
+    inv = load_json(inventory_path())
     apps = inv["apps"]
     plist_raw = load_json(ROOT / "patches-list.json", {})
     patches_list = plist_raw.get("patches", plist_raw) if isinstance(plist_raw, dict) else plist_raw
@@ -171,8 +171,7 @@ def main() -> int:
         "- **Facebook `590.1.0.55.111` & Threads `459.0.0.50.69`:** Verified `BrowserLiteIntent.EXTRA_URI` URL passing across Meta in-app browser activities, `AppBadgingInitializer` + Vivo/iQOO `CHANGE_APPLICATION_NOTIFICATION_NUM` launcher badge clearing (Issues #246, #248), custom Meta `<permission>` coexistence collisions (`FB_APP_COMMUNICATION`, `receiver.permission.ACCESS`), `Analytics2` / `XAnalyticsHolder` telemetry loggers, and `LocationPluginImpl` guards.",
         "- **Instagram `459.0.0.47.68`, Messenger `590.0.0.61.199`, Facebook Lite `542.0.0.7.103`:** Verified dynamic `PackageInfo.versionName` resolution (`459.0`), persistent surface/button declutter storage, QuickSnap media harvesting (#205), `InboxThreadPreviewDialogFragment` tap-stay safety (#168), and primary-DEX `ClassTracingLoggerFbLite` telemetry suppression.",
         "",
-        "### Cluster 2 — Media & Creative (`capcut`, `photos`, `netflix`, `soundcloud`, `spotify`)",
-        "- **CapCut `20.6.0`:** Verified free-tier default ending ('Epilogue') controls (`MultiTrackLayout->setNeedEpilogue(Z)V`, `ItemTrackLayout->setEpilogueEnable(Z)V`), `HubNativeAdLoader` / `HubInterstitialAdLoader`, `VibrateUtil` timeline scrub haptic spam, and `ExportActivity` thermal/awake scoping.",
+        "### Cluster 2 — Media & Creative (`photos`, `netflix`, `soundcloud`, `spotify`)",
         "- **SoundCloud `2026.12.04-release`:** Verified `PlayAdFeatures` / `QueueStartAdRepository` / `PlayerAdsController`, ExoPlayer speed/pitch control, Android `Equalizer`/`BassBoost`/`LoudnessEnhancer` session binding, `?si=` share tracker stripping, waveform timed-comment declutter, and built-in `Sunset`/`Lavender` launcher icon aliases.",
         "- **Spotify `9.2.8.2987`, Netflix `9.95.0`, Google Photos `8.4.0`:** Verified `v16..v255` single-register `ThreadLocal` `PackageManager` signature trust (`SpotifySignatureTrust`, Issue #179), multi-category SponsorBlock podcast segment skipping (#234), non-empty `HomeStructure` fallback guard, `PauseAdsVideoDataResult` V2 pause-ad suppression, and Android 15–18 edge-to-edge system navigation bar clearance (#174/#206).",
         "",
@@ -199,7 +198,6 @@ def main() -> int:
         "| **1.1.1.1 WARP** (`6.38.12`) | `WarpPlusState.UNLIMITED` (`AccountData`) & `CertificatePinner` bypass | `SERVER_ENTITLEMENT / SECURITY` | **EXCLUDED & REMOVED** per Section 6.3. |",
         "| **Facebook** (`590.1.0.55.111`) | Built-in `<activity-alias>` launcher icon variants & notification badging channels | `LOCAL_PRESENTATION` | **Exposed** via Launcher Icon Studio & Vivo/OEM Zero-Badge Sync (#248). |",
         "| **SoundCloud** (`2026.12.04-release`) | Built-in `Sunset` & `Lavender` `<activity-alias>` launcher icons + ExoPlayer `PlaybackParameters` speed/pitch | `LOCAL_PRESENTATION / AUDIO` | **Exposed** in `SoundCloudAudioStudio` (`0.5x–2.5x` speed/pitch + icon switcher). |",
-        "| **CapCut** (`20.6.0`) | Timeline default-ending (`MultiTrackLayout.setNeedEpilogue(false)`) vs `com.vega.subscriptionapi` Pro assets | `LOCAL_PREF vs SERVER_PRO` | **Free-tier Epilogue toggle exposed**; paid `GeneratorRemoveWatermarkConfig` **EXCLUDED & REMOVED**. |",
         "| **Duolingo** (`6.108.3`) | `RiveAnimationView` / `LottieAnimationView` reduced-motion controls & `SessionActivity` script scaling | `LOCAL_ACCESSIBILITY` | **Exposed** in Motion Comfort & Target-Script Magnifier (`100%–145%`); Super/Max/Energy **EXCLUDED**. |",
         "| **Locket Widget** (`2.5.0`) | Coil 3 `coil3_disk_cache` capacity (`10–768 MiB`), History v4 pagination window, 7-day friend profile cache | `LOCAL_CACHE_TUNING` | **Upgraded** for pure Native Kotlin `2.5.0` with `20%` free-space safety clamp. |",
         "| **Waze** (`5.30.0.0`) | `waze.com/ul?ll=` coordinate extraction & night OLED HUD projection | `LOCAL_NAVIGATION_UX` | **Exposed** via Universal `geo:` Converter & Mirrored Windshield HUD. |",
@@ -245,7 +243,6 @@ def main() -> int:
         "| **Audio Speed/Pitch (`0.5x–2.5x`), 5-Band EQ & Logarithmic Sleep Fade** | SoundCloud (`2026.12.04`) | Clean-room ExoPlayer `PlaybackParameters` + Android `Equalizer`/`BassBoost`/`LoudnessEnhancer` studio with smooth logarithmic sleep fade-out. |",
         "| **Mirrored OLED Night Windshield HUD & Thermal Guard** | Waze (`5.30.0.0`) | `scaleX(-1f)` high-contrast windshield reflection HUD with periodic OLED pixel-shift burn-in protection and `>= 43°C` battery thermal alert. |",
         "| **Motion Comfort Rive/Lottie Tamer & Target-Script Magnifier** | Duolingo (`6.108.3`) | Accessibility scale boost (`100%–145%`) for CJK/Arabic/Devanagari glyph legibility, `LoudnessEnhancer` listening clarity boost, and Pomodoro focus HUD. |",
-        "| **Broadcast/Social SMPTE, TikTok, Reels & Shorts Safe-Zone Studio** | CapCut (`20.6.0`) | Live multi-aspect canvas safe-zone guides + battery thermal & haptic export completion studio. |",
         "| **Native `2.5.0` Coil 3 Free-Space-Aware 768 MiB Cache Engine** | Locket Widget (`2.5.0`) | Dynamically scales Coil 3 `RealDiskCache` up to `768 MiB` (`<= 20%` free disk safety bound) while keeping OkHttp signed-byte concurrency 100% live-toggleable. |",
         "| **Accidental Super-Like/Boost Shield & Dual-Unit `mi <-> km` Binder** | Tinder (`17.47.0`) | Intercepts accidental high-cost gamepad/swipe taps with a confirmation prompt and renders inline `mi (km)` dual-unit distances. |",
         "| **Local Regex/Keyword/Flair Feed Filter & `/s/` Share Unwrapper** | Reddit (`2026.50.0`) | Client-side keyword/subreddit/flair filter studio + clean canonical share links (`utm_*`/`share_id` stripped, optional `old.reddit`/`vxreddit` host). |",
@@ -290,8 +287,8 @@ def main() -> int:
         "- **Decision:** Retain optional RN/Hermes branches without early `return@execute` aborts and bind structural non-obfuscated Kotlin/Coil 3/Media3/`WidgetPushService` hooks for `2.5.0`.",
         "",
         "## ADR-04: Security & Entitlement Boundary Enforcement",
-        "- **Problem:** Legacy WARP (`SSL_PINNING_BYPASS`, `UNLIMITED_UI_PREVIEW`) and CapCut (`GeneratorRemoveWatermarkConfig`) stubs touched TLS certificate pinning or subscription config classes.",
-        "- **Decision:** Remove those hooks completely, classify paid/entitlement/DRM/pinning bypasses as `EXCLUDED`, and replace them with TLS-verified `/cdn-cgi/trace` diagnostics and CapCut's free-tier default-ending (`setNeedEpilogue`) controls.",
+        "- **Problem:** Legacy WARP (`SSL_PINNING_BYPASS`, `UNLIMITED_UI_PREVIEW`) stubs touched TLS certificate pinning or subscription config classes.",
+        "- **Decision:** Remove those hooks completely, classify paid/entitlement/DRM/pinning bypasses as `EXCLUDED`, and replace them with TLS-verified `/cdn-cgi/trace` diagnostics.",
     ]
     write_md("ARCHITECTURE_DECISIONS.md", adr_lines)
 
@@ -384,7 +381,6 @@ def main() -> int:
         f"- **Generated:** `{now}`",
         "- **Authorization & Entitlement Audit:**",
         "  - Removed `SSL_PINNING_BYPASS` (`okhttp3.CertificatePinner` bypass) and `UNLIMITED_UI_PREVIEW` (`WarpPlusState.UNLIMITED`) from 1.1.1.1 WARP `6.38.12`.",
-        "  - Removed `GeneratorRemoveWatermarkConfig` (`com.vega.subscriptionapi.settings`) and `PainterLayerImpl` paid-asset hooks from CapCut `20.6.0`.",
         "  - Classified `55+` external paid-subscription, DRM/Widevine, server-quota, and root-only concepts across Spotify, Netflix, Duolingo, Tinder, Reddit, Booking, Locket, and Zalo as `EXCLUDED`.",
         "- **Secret & Key Hygiene (`portfolio_quality_gate.py --strict-warnings`):** `0` signing keys, `.jks`/`.keystore` files, passphrases, stock APKs, decompiled sources, or raw PII logcats tracked in Git.",
         "- **Non-Root Stock Android Safety:** Zero `su` / Xposed / LSPosed runtime dependencies across all 19 extensions; diagnostic/log export redacted via `AuroraRedactor` and `sanitize_log_line`.",
@@ -484,7 +480,7 @@ def main() -> int:
         f"- **Generated:** `{now}`",
         "",
         "1. **Server-Enforced Entitlements, Subscriptions & DRM (By Design):**",
-        "   - KazeXor strictly does not bypass server-side billing, paid subscriptions (Spotify Lossless/server Premium downloads, Netflix/Widevine DRM, Duolingo Super/Max/server Energy, CapCut Pro cloud exports, Tinder Gold/server blurred-likes, Cloudflare WARP+ server keys, Zalo paid zCloud quotas), or TLS certificate pinning.",
+        "   - KazeXor strictly does not bypass server-side billing, paid subscriptions (Spotify Lossless/server Premium downloads, Netflix/Widevine DRM, Duolingo Super/Max/server Energy, Tinder Gold/server blurred-likes, Cloudflare WARP+ server keys, Zalo paid zCloud quotas), or TLS certificate pinning.",
         "2. **Clone Package Constraints on Play Integrity / Hardcoded Google Sign-In:**",
         "   - Side-by-side `.x0r` clone builds allow safe non-destructive coexistence alongside stock Play Store apps without root, while features requiring package-bound Android Auto, GmsCore registration, or Meta cross-app IPC work best via standard package builds (paired with our new non-clone Meta Family Coexistence patch where applicable).",
         "3. **Authenticated Deep-Flow Coverage on Physical Device:**",

@@ -44,7 +44,7 @@ internal fun Method.isPictureInPictureModeChange() =
 /**
  * The first class from [start] up that declares an instance method [matches] with code, which is
  * the one Android runs for that window: PineDrama's renamed base activity for onUserLeaveHint
- * (`LX/0ZPa` on 48.3.3, shared by both windows) and androidx's ComponentActivity for the window
+ * (`LX/0ckA` on 48.3.4, shared by both windows) and androidx's ComponentActivity for the window
  * change. Null when the walk leaves the app's own classes first.
  */
 internal fun firstDeclaration(
@@ -92,7 +92,7 @@ internal fun MutableMethod.handWindowChangeToPictureInPicture() = addInstruction
 
 /**
  * Lets both windows open a picture-in-picture window. The feed activity already declares it on
- * 48.3.3, and the detail pager doesn't. Both already take size changes themselves (configChanges
+ * 48.3.4, and the detail pager doesn't. Both already take size changes themselves (configChanges
  * covers screen size, smallest width and layout), so shrinking into the window doesn't rebuild either.
  */
 internal fun allowPictureInPicture(xml: Document) {

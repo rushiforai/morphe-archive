@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/Delroy09/appkiller-patches/compare/v1.2.0...v1.3.0) (2026-12-27)
+
+### ✨ New Features
+
+* add App Killer v1.0.66 support and offline anti-tracking patch ([37cafe9](https://github.com/Delroy09/appkiller-patches/commit/37cafe9bf409934792a98d54010c0268f94a94c3))
+
 ## [1.2.0](https://github.com/Delroy09/appkiller-patches/compare/v1.1.1...v1.2.0) (2026-12-06)
 
 ### ✨ New Features

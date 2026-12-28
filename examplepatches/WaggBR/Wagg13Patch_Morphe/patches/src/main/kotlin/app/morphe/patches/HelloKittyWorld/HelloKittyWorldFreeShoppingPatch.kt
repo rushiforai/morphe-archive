@@ -29,6 +29,7 @@ val helloKittyWorldFreeShoppingPatch = rawResourcePatch(
     description = "In-game currency never runs out and IAP packs show as owned, so the shop is free.",
     default = true,
 ) {
+    dependsOn(helloKittyWorldDisableLicenseCheckPatch)
     compatibleWith(HELLO_KITTY_WORLD_COMPATIBILITY)
 
     execute {

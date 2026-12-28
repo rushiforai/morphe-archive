@@ -12,11 +12,16 @@ Parts of this project are copied from, or follow the code of, Morphe Patches,
 which is licensed under the GPLv3 with the additional terms below. Those terms
 apply to this project as a derivative work.
 
-The editor's Glass design follows ideas from other open projects (docs/GLASS.md):
+The editor's Glass design draws its glass with the liquid glass shader of Morphe
+Patches (LiquidGlassEngine.java, Copyright 2026 Morphe,
+https://github.com/MorpheApp/morphe-patches/pull/6768), translated to WebGL and
+changed on December 27, 2026 (editor/web/js/morpheglass.js).
+
+The Glass design also follows ideas from other open projects (docs/GLASS.md):
 the edge lens of ntvien/liquid-glass (https://github.com/ntvien/liquid-glass, a
 port of Kyant0's AGSL lens), and the "Liquid glass when held" press of HushFeed
-(https://github.com/SysAdminDoc/HushFeed: GlassLens, SeeThroughBottomBar,
-GlassEdgeLight). Their code is not copied; the web versions are written anew.
+(https://github.com/SysAdminDoc/HushFeed: SeeThroughBottomBar, GlassEdgeLight).
+Their code is not copied; the web versions are written anew.
 
 
 Morphe NOTICE

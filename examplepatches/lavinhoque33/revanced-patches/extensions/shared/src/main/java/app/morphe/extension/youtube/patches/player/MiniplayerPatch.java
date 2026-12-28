@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-10, 2026-12-11
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.player;
@@ -52,6 +53,7 @@ import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.GlassPlayerControlsPatch;
 import app.morphe.extension.youtube.patches.general.GlassNavigationBar;
 import app.morphe.extension.youtube.patches.player.session.PlaybackSessionPatch;
 import app.morphe.extension.youtube.settings.Settings;
@@ -800,6 +802,7 @@ public final class MiniplayerPatch {
         }
 
         Utils.hideViewByRemovingFromParentUnderCondition(hide, view);
+        if (!hide) GlassPlayerControlsPatch.setLiquidGlass(view, true);
     }
 
     static boolean shouldHideDefaultOverlayButton(Context context) {

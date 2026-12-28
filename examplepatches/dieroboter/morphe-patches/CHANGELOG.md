@@ -1,3 +1,15 @@
+## [1.8.1](https://github.com/dieroboter/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-28)
+
+### Bug Fixes
+
+* widen iOS ground strip for clean scrolling in Flappy Bird ([f8883f5](https://github.com/dieroboter/morphe-patches/commit/f8883f5bccf5f59ede1e141426d8ba6ee0603b96))
+
+## [1.8.1-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.8.0...v1.8.1-dev.1) (2026-12-28)
+
+### Bug Fixes
+
+* widen iOS ground strip for clean scrolling in Flappy Bird ([f8883f5](https://github.com/dieroboter/morphe-patches/commit/f8883f5bccf5f59ede1e141426d8ba6ee0603b96))
+
 ## [1.8.0](https://github.com/dieroboter/morphe-patches/compare/v1.7.0...v1.8.0) (2026-12-26)
 
 ### Bug Fixes

@@ -1,0 +1,458 @@
+{
+  "version": "71.8.1",
+  "versionCode": 32257,
+  "abi": "arm64-v8a",
+  "minSdk": 32,
+  "targetSdk": 37,
+  "scope": "Stock requires ABI and density splits. Android 12 API 31 is below minSdk. API 32 and 33 require ART, lifecycle and installation tests. No new receiver, permission or background service. Check notification permission denial on 33. Local preview source.properties reports DEV, API 37.2, BetaVersion 2. No stable API 38 inferred.",
+  "candidates": [
+    {
+      "id": 19,
+      "title": "Booking Reduced Press Motion",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "classes.dex q match AnimationModifierKt.pressAnimation 4c1ce8791921089c2422. q callers 4. Lambda reads press state and returns ScaleKt.scale at 0045.",
+      "reason": "Static feasibility only. Single 4c1ce8791921089c2422. 4 direct callers, lambda applies scale only. Device semantics, tap and appearance pending.",
+      "feature": "motion"
+    },
+    {
+      "id": 17,
+      "title": "Booking Recent Search Limit",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "RecentSearchTwoRowCarouselContainer.buildCompose 00dd take(10)",
+      "reason": "Unique buildCompose descriptor and take(10) site in classes.dex. Does not mutate stored searches.",
+      "feature": "cards"
+    },
+    {
+      "id": 16,
+      "title": "Booking Stay Details Privacy",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "f2eae1e29bbf8849a845 and a102fe5cea1e8ba62c70",
+      "reason": "Two unique selectors in morphe-candidates.json, each produces exactly one property Uri before dispatch",
+      "feature": "dates"
+    },
+    {
+      "id": 12,
+      "title": "Booking Isolated Travel Profile",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "aapt dump xmltree AndroidManifest.xml 32257. q body PhotoUtils.createContentUriForFile 0006,0012 uses getPackageName plus .common.files. PrivacyDMAExportHelper and Klarna ShareDelegate use the same construction.",
+      "reason": "Khả thi tĩnh cho manifest 32257, đã kiểm tra các authority động và quyền cục bộ. Chưa kiểm chứng cài đặt, callback hay định tuyến thật.",
+      "feature": "clone"
+    },
+    {
+      "id": 18,
+      "title": "Flight Offer Link Without Intro",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "q match TEXT+TITLE (Object)Object ead466cd07073327d66a, q body ShareAFlight coroutine 0016 URL, 001d description, 0022 space, 0025 URL, 0040 extra.TEXT, 005a chooser. Manifest ShareAFlightBroadcastReceiver.",
+      "reason": "Static only. q match TEXT+TITLE (Object)Object ead466cd07073327d66a, q body ShareAFlight coroutine 0016 URL, 001d description, 0022 space, 0025 URL, 0040 extra.TEXT, 005a chooser. Manifest ShareAFlightBroadcastReceiver. Remove only boilerplate from explicitly shared flight offer. Preserve original URL, chooser callback, title and fallback. Exclude itinerary exports and currency changes.",
+      "feature": "flight"
+    },
+    {
+      "id": 30,
+      "title": "Confirmation Stay Details Warning",
+      "status": "REJECTED",
+      "evidence": "CheckInGuideActivity loadCacheFirst separate. q body PostBookingIntentHelperKt.shareLinkToProperty 0073 checkin, 0080 checkout, 00b2 rooms, 00c9 build, 00f7 dialog. q match booking_confirmation+/app_link/hotel/ V 1 a102fe5cea1e8ba62c70.",
+      "reason": "A separate warning requires blocking a worker or redesigning dispatch. The two builders instead support opt-in removal under dates.",
+      "feature": null
+    },
+    {
+      "id": 20,
+      "title": "Booking Loading Status Readability",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "q match EXTRA_LOADING_MESSAGE + EXTRA_CANCELABLE returns View a357171a5eeabd87865d. Verify text sizing and fallback on device.",
+      "reason": "Fallback for empty text only. Font size and layout remain stock.",
+      "feature": "loading"
+    },
+    {
+      "id": 21,
+      "title": "Booking Area Unit Companion",
+      "status": "REJECTED",
+      "evidence": "AreaMeasurementUnit.<clinit> contains SQUARE_METER, SQUARE_FEET and UNKNOWN__. Renderer not verified and historical Travel Studio includes a converter.",
+      "reason": "No verified unit renderer. Generated enums are not an appropriate hook and historical converter overlaps.",
+      "feature": null
+    },
+    {
+      "id": 13,
+      "title": "Booking Notification Channel Shortcut",
+      "status": "ALREADY_IMPLEMENTED",
+      "evidence": "q match android.settings.CHANNEL_NOTIFICATION_SETTINGS returns V one result cf6e9196f87ed790f5b7, openSystemNotificationChannelSettings uses current package.",
+      "reason": "Đã có sẵn luồng mở tùy chỉnh từng kênh theo package và channel id.",
+      "feature": null
+    },
+    {
+      "id": 27,
+      "title": "Stay Summary Readable Spacing",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "classes14.dex 7a74cf04e2e00f337ae0 Top at 00b8, Start at 00bf, column at 00c1",
+      "reason": "Scoped to the summary column. Shared RoomSummary and payment helpers are left intact.",
+      "feature": "spacing"
+    },
+    {
+      "id": 26,
+      "title": "Attraction Link Destination Preview",
+      "status": "BLOCKED",
+      "evidence": "AttractionsActivity. q match SEND+TEXT in AttractionDetailsShareWebIntentKt 1 ee5f5b652b9420cc7d61. q body 0006 URI, 000c callback, 001b text, 0025 chooser. No Activity parameter for dialog.",
+      "reason": "Both synthetic callers cast a ComponentActivity but must return the chooser Intent synchronously at 0013. An asynchronous preview needs a confirmed dispatch owner with cancellation support.",
+      "feature": null
+    },
+    {
+      "id": 22,
+      "title": "Booking Accessibility Preferences Shortcut",
+      "status": "REJECTED",
+      "evidence": "AccountAccessibilityKt.AccountAccessibility dfdc28ff0814950bc205 uses BuiSheetLayout; no safe standalone navigation route validated.",
+      "reason": "Unique composable but no independent navigation contract. Existing profile sheet should remain unchanged.",
+      "feature": null
+    },
+    {
+      "id": 15,
+      "title": "Booking Warm Start Diagnostics",
+      "status": "REJECTED",
+      "evidence": "q match booking_app_startup returns V unique c38000441823ab0a14d6. BookingApplication.onCreate skips full init at 001c, HomeActivity has consent and history exits.",
+      "reason": "Dùng phép đo thiết bị riêng, không cần chèn instrumentation vào đường khởi động.",
+      "feature": null
+    },
+    {
+      "id": 28,
+      "title": "Rental Summary Reading Mode",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "classes17.dex 1abcbc8c5de078398efb scroll 0085, Start 00a8, column 00aa, journey 021b, price breakdown 0258",
+      "reason": "Scoped to the summary column. Shared RoomSummary and payment helpers are left intact.",
+      "feature": "spacing"
+    },
+    {
+      "id": 29,
+      "title": "Ride Cost Bar Restyling",
+      "status": "REJECTED",
+      "evidence": "q match PriceBreakdownKt V 1 24a93a34dfa7cf626767, q body 005f text, 0071 button, 0098 BuiActionBarContainer. No isolated amount hook.",
+      "reason": "Static only. q match PriceBreakdownKt V 1 24a93a34dfa7cf626767, q body 005f text, 0071 button, 0098 BuiActionBarContainer. No isolated amount hook. Reject combined price and checkout action bar. Leave checkout, route and cached pickup details intact.",
+      "feature": null
+    },
+    {
+      "id": 31,
+      "title": "Global Share Payload Rewrite",
+      "status": "REJECTED",
+      "evidence": "q match EXTRA_PAYLOAD+TEXT V 1 edf47205184e369e09fb. q body OpenShareSheetFactory.openAndroidShareSheet 001f title, 0024 text, 002b payload, 0040 chooser. Product context not guaranteed.",
+      "reason": "Static only. q match EXTRA_PAYLOAD+TEXT V 1 edf47205184e369e09fb. q body OpenShareSheetFactory.openAndroidShareSheet 001f title, 0024 text, 002b payload, 0040 chooser. Product context not guaranteed. Reject generic edits. Keep clipboard actions and accessibility handlers intact.",
+      "feature": null
+    },
+    {
+      "id": 14,
+      "title": "Booking Universal Background Job Pause",
+      "status": "REJECTED",
+      "evidence": "Manifest PhotoUploadJobService, CloudSyncJobIntentService, HandlePushWhenNetworkAvailable. q method finds onStartJob, onHandleWork and execute respectively.",
+      "reason": "Dừng đồng loạt ảnh hưởng đồng bộ, tải ảnh và thông báo chuyến đi.",
+      "feature": null
+    },
+    {
+      "title": "hub",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "BookingApplication.onCreate after short initialization return, before ImagesModule.prewarm"
+    },
+    {
+      "title": "attraction",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "evidence": "AttractionDetailsShareWebIntentKt.attractionDetailsShareWebIntent"
+    },
+    {
+      "title": "Global screenshot override",
+      "status": "REJECTED",
+      "evidence": "BaseActivity.disableScreenShots and separate payment utility cover card data and payment WebView."
+    },
+    {
+      "title": "Universal property copy",
+      "status": "BLOCKED",
+      "evidence": "MinimalistSharePresenter$11.apply 0007–0022 adds com.booking.copy only for isChineseLocale. GetChannel$1.call 0078 constructs CopyChannel. DocsCopyChannel already passes link only. Verify a nonregional UI entry before offering this generally."
+    }
+  ],
+  "contracts": {
+    "clone": {
+      "patch": "Booking Isolated Travel Profile",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [],
+      "recommended": false,
+      "persistence": "manifest at patch time",
+      "location": "AndroidManifest.xml package, permissions, providers and taskAffinity",
+      "dependency": "9 authorities, 4 permissions, 5 alias targets",
+      "acceptance": "Compare stock and clone manifests, installation identities and routing without overwriting stock",
+      "on": "Gói com.booking.x0r cài cạnh com.booking không xung đột",
+      "off": "Giữ nguyên namespace com.booking",
+      "recovery": "Reject unexpected manifest before mutation"
+    },
+    "hub": {
+      "patch": "Booking Travel Controls",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask, default 0, intersect with selected bits",
+      "location": "BookingApplication.onCreate after short initialization return, before ImagesModule.prewarm",
+      "dependency": "SettingsActivity resume, shortcut consumption, optional pill",
+      "acceptance": "Search among selected rows only, clear search, toggle, recreate and relaunch",
+      "on": "Mở từ Settings và shortcut, tìm theo Anh/Việt, đổi công tắc rồi xóa tìm kiếm và mở lại sau restart để kiểm tra lưu. Pill mặc định ẩn.",
+      "off": "Không hiện tính năng không chọn kể cả khi tìm kiếm. Tắt pill có hiệu lực ngay và sau restart.",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    },
+    "dates": {
+      "patch": "Booking Stay Details Privacy",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [
+        "hub"
+      ],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask, default 0, intersect with selected bits",
+      "location": "PropertyContent.call and PostBookingIntentHelperKt.shareLinkToProperty",
+      "dependency": "Uri.Builder.build before optional shortening",
+      "acceptance": "Compare both full URLs with duplicate room, age, checkin fields and opaque short-link fallback",
+      "on": "Kiểm cả hai link phòng chưa rút gọn, không có ngày, khách, tuổi, phòng",
+      "off": "URL mẫu có ngày và thông tin khách gốc",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    },
+    "cards": {
+      "patch": "Booking Recent Search Limit",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [
+        "hub"
+      ],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask default 0. Independent card_limit integer 1–9, default 3. Preserve on disable.",
+      "location": "RecentSearchTwoRowCarouselContainer.buildCompose",
+      "dependency": "Both home renderers call take(10)",
+      "acceptance": "Try 0, 1, 3, 4, 10 and 11 items, both layouts, limits 1–9, restored ordering and persistence after restart.",
+      "on": "Mặc định ba thẻ khi bật. Đặt giới hạn 1–9, mở lại Home, kiểm thứ tự, khởi động lại và xác nhận giữ giới hạn. Đặt lại 3 để kiểm tra Osaka ở vị trí thứ tư bị ẩn.",
+      "off": "Thẻ Osaka vị trí thứ tư xuất hiện lại, không xóa lịch sử. Bật lại vẫn nhớ giới hạn.",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    },
+    "motion": {
+      "patch": "Booking Reduced Press Motion",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [
+        "hub"
+      ],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask, default 0, intersect with selected bits",
+      "location": "AnimationModifierKt.pressAnimation",
+      "dependency": "Existing input Modifier and original branch",
+      "acceptance": "Check button, chip, checkbox and radio tap, accessibility action and visual scale on a reopened screen",
+      "on": "Mở lại màn hình, kiểm tra không co nút và vẫn nhận nhấn bằng video và log nhánh thực thi",
+      "off": "Nhấn có chuyển động như gốc, không chạy nhánh bỏ co nút",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    },
+    "flight": {
+      "patch": "Booking Flight Link Only",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [
+        "hub"
+      ],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask, default 0, intersect with selected bits",
+      "location": "ShareAFlight coroutine",
+      "dependency": "StringBuilder.toString before chooser",
+      "acceptance": "Compare exact trailing HTTPS URL, malformed input, chooser title and callback",
+      "on": "Chỉ URL xuất hiện ở văn bản gửi, kiểm tra nguyên URL và tiêu đề",
+      "off": "Có lời giới thiệu gốc theo máy thử tiếng Anh",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    },
+    "loading": {
+      "patch": "Booking Readable Loading Status",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [
+        "hub"
+      ],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask, default 0, intersect with selected bits",
+      "location": "LoadingDialogFragment.onCreateView",
+      "dependency": "BuiIndicatorLoading.setDescription(CharSequence)",
+      "acceptance": "Empty, whitespace, rich text, cancellation and rotation with both cancel flags",
+      "on": "Trên máy tiếng Anh hiển thị Loading… khi trống, tiếng Việt hiển thị Đang tải…; kiểm tra hủy và nội dung có sẵn.",
+      "off": "Giữ message và trạng thái hủy gốc",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    },
+    "attraction": {
+      "patch": "Booking Attraction Schedule Privacy",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [
+        "hub"
+      ],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask, default 0, intersect with selected bits",
+      "location": "AttractionDetailsShareWebIntentKt.attractionDetailsShareWebIntent",
+      "dependency": "onShareUrl callback precedes Intent.putExtra",
+      "acceptance": "Compare date and timeslot on full URLs, encoded and repeated keys, retain language, city and original screen selection",
+      "on": "Kiểm URL điểm tham quan còn đường dẫn và lang, bỏ date và timeslot, giữ lịch đã chọn",
+      "off": "Cùng lựa chọn hiển thị date và timeslot trong URL gốc",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    },
+    "spacing": {
+      "patch": "Booking Summary Spacing",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "android": {
+        "8.0": "UNSUPPORTED",
+        "8.1": "UNSUPPORTED",
+        "9": "UNSUPPORTED",
+        "10": "UNSUPPORTED",
+        "11": "UNSUPPORTED",
+        "12 (31)": "UNSUPPORTED",
+        "12L (32)": "UNTESTED",
+        "13 (33)": "UNTESTED",
+        "14 (34)": "UNTESTED",
+        "15 (35)": "UNTESTED",
+        "16 (36)": "UNTESTED",
+        "17 (37)": "UNTESTED",
+        "DEV beta 2 (previewSdkInt 3802)": "UNTESTED"
+      },
+      "dependsOn": [
+        "hub"
+      ],
+      "recommended": true,
+      "persistence": "booking_x0r enabled bitmask, default 0, intersect with selected bits",
+      "location": "BpBS1BookingSummary 00c1 and BookingSummaryContent 00aa",
+      "dependency": "Host public static Arrangement.spacedBy(float), and Start alignment immediately before each columnMeasurePolicy. No shared component edit.",
+      "acceptance": "Compare the same sample stay and rental in both states, including large fonts and RTL. Confirm 8 dp and 24 dp gaps between sections, scroll reachability and unchanged prices, policies and controls. Never submit a booking. Branch markers alone are insufficient.",
+      "on": "Mở lại tóm tắt lưu trú bước đầu và thuê xe, đo khoảng cách dọc 8 dp và 24 dp. Kiểm tra chữ lớn, cuộn và các mục giá, chính sách, cảnh báo, nút vẫn đủ.",
+      "off": "Khôi phục khoảng cách gốc ở cả hai màn hình sau khi mở lại. Không đổi phần thanh toán và không ghi log nhánh giãn cách.",
+      "recovery": "Reject incompatible hook during patching. Compare disabled behavior on reopened screen and after relaunch."
+    }
+  },
+  "interaction": {
+    "shared": "Hub and selected registrations use the same prewarm anchor. Each registration ORs one unique bit. Pill is provided by hub. Clone is packaging only. No mutual exclusions established.",
+    "jvm": "BookingLinksTest.everySelectionIntersectsWithSavedSettings covers 128 selections with hub x 256 preferences. This does not execute injected code.",
+    "apkSelections": [
+      "each single control plus hub",
+      "hub only",
+      "recommended without clone for static validation",
+      "recommended plus clone",
+      "clone only for manifest comparison"
+    ],
+    "apkStatus": "UNTESTED"
+  },
+  "lifecycle": [
+    "fresh install",
+    "enable",
+    "execute",
+    "change settings",
+    "restart and repeat",
+    "disable",
+    "restart and verify stock output",
+    "handle malformed input or unavailable activity"
+  ],
+  "runtime": "UNTESTED",
+  "performance": "UNTESTED"
+}

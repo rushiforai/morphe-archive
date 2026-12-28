@@ -1,5 +1,6 @@
 package app.template.patches.opera.manifest
 
+import app.template.patches.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
@@ -72,7 +73,7 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
                         "Is this an unsupported Opera variant?",
                 )
             }
-            println(
+            patchLog.info(
                 "Opera permissions: removed ${removedNames.size} manifest entr(ies): " +
                     removedNames.joinToString(", "),
             )

@@ -307,15 +307,8 @@ function inkPrep(box, frames, f) {
   }
   return items;
 }
-// the dark copies run (also the lens copy's, the words seen while the glass lens bends them)
-function inkRun(box, items, copy, dur) {
-  const anims = [], cs = copy ? [...copy.querySelectorAll(".inkc")] : [];
-  items.forEach((it, i) => {
-    anims.push(it.c.animate(it.kf, { duration: dur, easing: "linear", fill: "forwards" }));
-    if (cs[i]) anims.push(cs[i].animate(it.kf, { duration: dur, easing: "linear", fill: "forwards" }));
-  });
-  return anims;
-}
+// the dark copies run
+function inkRun(items, dur) { return items.map(it => it.c.animate(it.kf, { duration: dur, easing: "linear", fill: "forwards" })); }
 function inkClear(box) {
   if (!box.matches(".tabs7")) return;
   box.querySelectorAll(":scope > .tab7 .inkc").forEach(c => c.remove());
@@ -459,7 +452,7 @@ function glideRun(box, f, t, o) {
   // at the tap, while the colour was still on its way); tabs have their own strip-by-strip ink (inkPrep)
   if (o.to && !ink) { let L = last; while (L > 0 && covers(frames[L - 1])) L--; const a = glideWords(o.to, o.from, L / last, Math.min(last, L + GLIDE_WORDS_FRAMES) / last, last * STEP); if (a) anims.push(a); }
   const g = box._glide = { layer, settle, anims, done: o.done, path, to: settle && o.to };
-  if (ink) anims.push(...inkRun(box, ink, null, last * STEP));
+  if (ink) anims.push(...inkRun(ink, last * STEP));
   // the control's own fill comes back without its transitions (done turns them off for a frame)
   // Nov 24 (the static part popped in at the end, and a glass thumb got its rim back at once): the
   // control's own fill, rim and label colour come back under the landed colour, which then fades out over

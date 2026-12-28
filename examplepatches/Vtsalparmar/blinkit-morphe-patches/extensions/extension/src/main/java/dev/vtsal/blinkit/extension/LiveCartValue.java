@@ -139,9 +139,9 @@ public final class LiveCartValue {
             items=active.getReturnType().getMethod("b");
             item=Class.forName(ITEM);db=Class.forName(DB);
             ui=item.getMethod("d");amount=item.getMethod("r");paid=item.getMethod("f");
-            quantity=item.getMethod("g");unavailable=item.getMethod("s");convert=db.getMethod("b");
+            quantity=item.getMethod("h");unavailable=item.getMethod("s");convert=db.getMethod("b");
             Class<?> t=ui.getReturnType();
-            fullPriceCount=t.getMethod("F");price=t.getMethod("U");mrp=t.getMethod("T");rawQuantity=t.getMethod("Y");
+            fullPriceCount=t.getMethod("F");price=t.getMethod("V");mrp=t.getMethod("U");rawQuantity=t.getMethod("Z");
         }
         Snapshot sum(Object rows,boolean local) throws ReflectiveOperationException {
             if(!(rows instanceof List))return Snapshot.EMPTY;
@@ -199,7 +199,7 @@ public final class LiveCartValue {
             Class<?> obs=Class.forName("androidx.lifecycle.k0");
             Object callback=Proxy.newProxyInstance(obs.getClassLoader(),new Class<?>[]{obs},(proxy,method,args)->{
                 switch(method.getName()){
-                    case "b": changed();return null;
+                    case "a": changed();return null;
                     case "hashCode": return System.identityHashCode(proxy);
                     case "equals": return args!=null&&args.length==1&&proxy==args[0];
                     case "toString": return "LiveCartValueObserver";

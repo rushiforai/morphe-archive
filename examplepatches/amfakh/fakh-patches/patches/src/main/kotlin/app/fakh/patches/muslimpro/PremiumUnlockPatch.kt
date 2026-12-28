@@ -232,7 +232,8 @@ val premiumUnlockPatch = patch(
             """
                 if-eqz p1, :skip
                 const/16 v0, 0x8
-                invoke-virtual { p1, v0 }, Landroid/view/View;->setVisibility(I)V
+                move-object/from16 v1, p1
+                invoke-virtual { v1, v0 }, Landroid/view/View;->setVisibility(I)V
                 :skip
                 nop
             """,

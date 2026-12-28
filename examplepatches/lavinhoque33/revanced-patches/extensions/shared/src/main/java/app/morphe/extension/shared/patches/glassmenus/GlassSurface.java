@@ -7,6 +7,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
@@ -120,6 +121,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     @Nullable private Drawable stock;
     @Nullable private GlassPanelDrawable tint;
     @Nullable private BlurRegion region;
+    @Nullable private GlassMenusPatch.PanelRenderer renderer;
     private boolean systemBlur;
     private boolean powerSaver;
     private boolean registeredPower;
@@ -335,6 +337,9 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 return;
             }
 
+            if (GlassMenusPatch.rendererFactory != null) {
+                renderer = GlassMenusPatch.rendererFactory.create(shape == Shape.SNACKBAR);
+            }
             powerSaver = powerManager.isPowerSaveMode();
             systemBlur = windowManager.isCrossWindowBlurEnabled();
             // A blur that the system turned off is not a reason to give up: a snapshot blurs the picture instead.
@@ -641,7 +646,11 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         int opacity = SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_OPACITY);
         int blurRadius = Dim.dp(SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_BLUR));
         boolean roundBottom = hasRoundBottom();
-        GlassBackend next = chooseBackend(canUseWindowBlur(roundBottom));
+        // The compositor can blur the window, but cannot supply pixels for refraction. Use the same bounded
+        // capture as the frosted fallback, including its video update rate and single-copy snackbar policy.
+        boolean refract = renderer != null && !powerSaver;
+        if (refract) blurRadius = renderer.blurRadius(blurRadius);
+        GlassBackend next = refract ? GlassBackend.SNAPSHOT : chooseBackend(canUseWindowBlur(roundBottom));
         switchBackend(next);
         // A snack bar takes one copy of the window and keeps it; a later copy would hold the snack bar itself. The
         // compositor's blur follows the screen by itself, so a video tint over it is sampled once, as the menu opens.
@@ -654,6 +663,11 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         // text on its own.
         if (shape != Shape.SNACKBAR && !backdropReady && !(region != null && region.awaitsSnapshot())) {
             traceOutcome("has no backdrop yet");
+            if (refract && (region == null || region.hasFailedCopy())) {
+                // A secure or unavailable source may still allow the regular compositor blur.
+                renderer = null;
+                view.invalidate();
+            }
             snapshotHold.giveUp();
             restore();
             if (windowDim != null && (region == null || region.hasFailedCopy())) windowDim.restore();
@@ -681,6 +695,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         if (next == GlassBackend.FLAT_TINT || (shape == Shape.SNACKBAR && backdrop == null)) {
             opacity = GlassVideoTone.unbackedOpacity(opacity);
         }
+        float dim = refract && windowDim != null && windowDim.ownsDim ? windowDim.appliedDim : 0;
+        tint.setRenderer(refract && backdrop != null ? renderer : null, dim);
         tint.setLiveBlur(next == GlassBackend.LIVE ? liveBlur : null, blurRadius);
         boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, backdrop, tintMode(),
                 videoRate);
@@ -1150,6 +1166,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         restore();
         if (windowDim != null) windowDim.restore();
         tint = null;
+        renderer = null;
         liveBlur = null;
         backend = null;
         dropBackdrop();

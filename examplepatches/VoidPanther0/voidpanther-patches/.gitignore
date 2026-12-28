@@ -20,3 +20,4 @@ workspace/
 morphe-signing.key
 node_modules/
 tools/__pycache__
+tools/.morphe/

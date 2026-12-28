@@ -47,11 +47,8 @@ final class Mp3StreamEncoder {
                     return;
                 }
             } catch (Throwable t) {
-                lastErr = t;
-                // jump3r occasionally throws on stream close after flushing the entire MP3 file.
-                if (mp3Output.isFile() && mp3Output.length() > 1024L) {
-                    return;
-                }
+                lastErr = t instanceof java.lang.reflect.InvocationTargetException && t.getCause()!=null ? t.getCause() : t;
+                break;
             }
         }
         throw new IOException("MP3 encoder (jump3r) failed"

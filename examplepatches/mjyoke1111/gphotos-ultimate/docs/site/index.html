@@ -662,7 +662,7 @@
 
       const REPO = 'https://github.com/mjyoke1111/gphotos-ultimate';
       async function hydrate() {
-        for (const u of [`https://raw.githubusercontent.com/mjyoke1111/gphotos-ultimate/main/patches-bundle.json`, './patches-bundle.json']) {
+        for (const u of ['./patches-bundle.json', `https://raw.githubusercontent.com/mjyoke1111/gphotos-ultimate/main/patches-bundle.json`]) {
           try {
             const res = await fetch(u); if (!res.ok) continue;
             const d = await res.json(); if (!d || !d.version || !d.download_url) continue;

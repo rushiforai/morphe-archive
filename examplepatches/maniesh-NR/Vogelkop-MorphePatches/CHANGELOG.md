@@ -5,6 +5,14 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.7.0 candidate (unreleased)
+
+- Check Manager exports for missing or altered Beta engines, wrong ABI flags, compression, alignment and device requirements. Read the result as text or JSON.
+- Compare standalone APKs with recorded stock snapshots and review default and optional patch selections separately.
+- Guard unsupported Beta startup rewrites even when Manager overrides compatibility. Scan live analytics string instructions to avoid the Android Manager lookup failure. Two Android 10 Manager exports completed 13 selections with all 88 endpoint rewrites.
+- Report patch progress at INFO level. Keep errors and the missing signature-call-site warning visible.
+- Preserve the 28 catalog entries, version targets and defaults from v1.6.1. See the [candidate test report](docs/v1.7.0-testing.md).
+
 ## v1.6.1 — Beta startup safety and Morphe Manager compatibility
 
 **Signing key change:** The v1.6.0 recovery passphrase was unavailable. This release uses a new Ed25519 signing key. Verify the following public key before trusting the update in Morphe:

@@ -148,9 +148,16 @@ call_recording_folder_refused	Impossibile usare quella cartella. Scegline una in
 call_recording_format	Salva le chiamate come
 call_recording_format_wav	WAV, la qualità migliore
 call_recording_format_ogg	OGG Opus, circa un decimo delle dimensioni
-call_recording_format_help	Un'ora di chiamata pesa circa 115 MB in WAV e più o meno 10 MB in Opus, e le voci suonano quasi uguali. WAV si apre con qualsiasi lettore, mentre alcuni lettori più vecchi non conoscono Opus.
+call_recording_format_m4a	M4A (AAC), si apre ovunque
+call_recording_format_help	Un'ora di chiamata pesa circa 115 MB in WAV, più o meno 10 MB in Opus e circa 30 MB in M4A, e le voci suonano quasi uguali. WAV e M4A si aprono con qualsiasi lettore, mentre alcuni lettori più vecchi non conoscono Opus.
 call_recording_format_picked	Salva le chiamate come: %1$s
-call_recording_format_unavailable	Questo telefono non ha un codificatore Opus, quindi le chiamate vengono salvate in WAV qualunque cosa scegli.
+call_recording_format_unavailable	Questo telefono non ha un codificatore Opus, quindi OGG Opus viene salvato in WAV.
+call_recording_bitrate	Qualità di Opus e M4A
+call_recording_bitrate_auto	Automatica
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s, circa %2$s MB al minuto
+call_recording_bitrate_help	Più alta suona un po' più chiara e fa file più grandi. Le chiamate arrivano come voce a 16 kHz, quindi oltre 64 kbps non si sente nessuna differenza. Automatica dà 24 kbps a Opus e 64 kbps a M4A. Con una traccia per lato, ogni lato ne riceve tanto. Il WAV non è compresso, quindi questo non lo cambia. Registra anche lo schermo la usa per l'audio del video, che con Automatica va a 32 kbps.
+call_recording_bitrate_picked	Qualità di Opus e M4A: %1$s
 call_recording_tracks	Le due parti
 call_recording_tracks_mixed	Insieme in una traccia
 call_recording_tracks_sides	Una ciascuno, tu a sinistra
@@ -165,9 +172,18 @@ call_recording_notify	Avvisa quando una chiamata viene salvata
 call_recording_notify_help	Una notifica quando la registrazione è scritta, con il nome del file. Toccala per ascoltare la registrazione, Invia in una chat per metterla in una tua chat, o Condividi per mandarla altrove.
 call_recording_hide_buttons	Nascondi Pausa e Ferma durante la registrazione
 call_recording_hide_buttons_help	Pausa e Ferma non compaiono sulla schermata della chiamata mentre viene registrata. Ferma la registrazione dalla sua notifica o riattaccando. Se Messenger non può mostrare notifiche, o scorri via quella notifica, i pulsanti tornano.
+call_recording_fold_buttons	Raccogli Pausa e Ferma
+call_recording_fold_buttons_help	Mentre una chiamata viene registrata, Pausa e Ferma si raccolgono in un piccolo pulsante con un punto e il tempo. Toccalo per Pausa e Ferma; si raccolgono di nuovo dopo 5 secondi. Se è attivo anche Nascondi Pausa e Ferma durante la registrazione, vale quello.
+call_recording_folded_open	Registrazione, %1$s. Tocca per Pausa e Ferma
 call_recording_video	Registra anche lo schermo
 call_recording_video_help	Quando inizia una registrazione, viene chiesto ad Android anche di registrare lo schermo. Se accetti, la chiamata viene salvata come un unico video con l'audio di entrambe le parti, in Movies/Messenger Calls o nella cartella che hai scelto, al posto del file audio. Android lo chiede ogni volta, e da Android 14 niente può saltare questa domanda. Se rifiuti, o se il video non si può creare, ottieni il file audio come sempre. Viene registrato tutto ciò che è sullo schermo, anche le notifiche. Una chiamata che si registra da sola con Messenger in background salva solo l'audio.
 call_recording_video_on	Registrazione dello schermo in corso
+call_recording_video_quality	Qualità del video dello schermo
+call_recording_video_quality_size	%1$dp, %2$d fotogrammi al secondo
+call_recording_video_quality_help	Per Registra anche lo schermo. Automatica tiene il lato lungo a 1280 e 30 fotogrammi al secondo. La dimensione è il lato corto dello schermo, mai più grande dello schermo stesso o di quanto accetta il codificatore del telefono. Più pixel e fotogrammi fanno file più grandi.
+call_recording_video_quality_picked	Video dello schermo: %1$s
+call_recording_video_hevc	Video dello schermo più piccoli (H.265)
+call_recording_video_hevc_help	Registra lo schermo in H.265, che tiene la stessa immagine in un file più piccolo. Alcuni telefoni, browser e computer più vecchi non riproducono H.265. Un telefono senza codificatore H.265 registra in H.264 come prima.
 call_recording_saved_channel	Registrazioni delle chiamate salvate
 call_recording_saved_title	Registrazione della chiamata salvata
 call_recording_share	Condividi
@@ -1037,7 +1053,7 @@ mark_read	Segna come letto
 mark_read_done	Segnato come letto
 mark_read_nothing	Niente di nuovo da segnare come letto
 save_view_once	Pulsante Salva sui contenuti visualizzabili una volta
-save_view_once_help	Mette un pulsante Salva su foto visualizzabili una volta e Quicksnap mentre Consenti gli screenshot è attivo. Un tocco conserva quello che c'è sullo schermo tra le tue immagini in Pictures/Messenger, così non lo perdi quando la foto si chiude o ne viene annullato l'invio. Su un video conserva il fotogramma che stai guardando.
+save_view_once_help	Mette un pulsante Salva su foto visualizzabili una volta e Quicksnap mentre Consenti gli screenshot è attivo. Un tocco conserva la foto stessa, senza i pulsanti e la casella del messaggio di Messenger, tra le tue immagini in Pictures/Messenger, così non la perdi quando la foto si chiude o ne viene annullato l'invio. Su un video conserva il fotogramma che stai guardando.
 save_view_once_button	Salva
 save_view_once_saved	Salvato in %1$s
 save_view_once_failed	Impossibile salvarlo.

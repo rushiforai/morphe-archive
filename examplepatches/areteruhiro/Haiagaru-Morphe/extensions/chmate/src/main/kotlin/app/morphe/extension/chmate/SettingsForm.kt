@@ -127,7 +127,7 @@ internal fun settingsHomeSearchActions(
         action("Haiagaru更新履歴", "Haiagaru update history", "バージョンごとの変更点・追加機能", "Changes by version") {
             UpdateHistory.show(host)
         },
-        action("プリセットを選び直す", "Choose a preset", "最低限構成、おすすめ構成、広告削除だけの構成", "Recommended or ads-only setup") {
+        action("プリセットを選び直す", "Choose a preset", "初期設定・おすすめ・広告削除のみ", "Defaults, recommended or ads-only setup") {
             MinimalSetup.choose(host)
         },
         action("設定を共有", "Share settings", "設定リンク・設定ファイルを作成", "Create a settings link or file") {

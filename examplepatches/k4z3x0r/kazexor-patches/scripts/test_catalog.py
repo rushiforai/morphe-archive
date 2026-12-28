@@ -1,4 +1,7 @@
 """Regression tests for the release catalog, issue forms and offline Markdown checks."""
+import base64
+import gzip
+import re
 import hashlib
 import importlib.util
 import json
@@ -51,9 +54,9 @@ class CatalogTests(unittest.TestCase):
         self.assert_candidate_catalog_and_baseline(data)
 
     def assert_candidate_catalog_and_baseline(self, data):
-        expected = {'com.locket.Locket': 60, 'com.google.android.apps.photos': 35,
-                    'com.netflix.mediaclient': 50, 'com.zing.zalo': 85, 'com.lemon.lvoverseas': 2,
-                    'com.facebook.orca': 60}
+        expected = {'com.locket.Locket': 150, 'com.google.android.apps.photos': 36,
+                    'com.netflix.mediaclient': 50, 'com.zing.zalo': 88,
+                    'com.facebook.orca': 62, 'com.booking': 9}
         names = set()
         counts = {}
         preview_contract = load_zalo_preview_verifier()
@@ -67,6 +70,14 @@ class CatalogTests(unittest.TestCase):
             names.add(name)
             package, = patch["compatiblePackages"]
             key = package["packageName"]
+            if key == "com.booking":
+                target, = package["targets"]
+                self.assertEqual((target["version"], target["versionCodes"], target["minSdk"], target["isExperimental"]),
+                                 ("71.8.1", {"ARM64_V8A": 32257}, 32, False))
+                self.assertEqual(package["apkFileType"], "APKS")
+                self.assertEqual(patch["default"], patch["name"] != "Booking Isolated Travel Profile")
+                inventory = json.loads((ROOT / "research/apps/booking/versions/71.8.1/inventory.json").read_bytes())
+                self.assertEqual(package["signatures"], [inventory["signerSha256"]])
             if key == "com.zing.zalo":
                 old, *extra = package["targets"]
                 self.assertEqual((old["version"], old["minSdk"], old["isExperimental"]),
@@ -87,25 +98,61 @@ class CatalogTests(unittest.TestCase):
                     preview_zalo.add(patch["name"])
             if patch["name"] in {"Locket Widget Image Styling", "Locket Camera Zoom Stops", "Locket Profile Contact Mask",
                                  "Locket Camera JPEG Size Limit", "Locket Pocket Shutter Protection", "Locket Video Upload Size", "Locket Photo Upload Size",
-                                 "Locket Hardware Button Zoom"}:
+                                 "Locket Hardware Button Zoom",
+                                 "Locket Camera Torch Hold",
+                                 "Locket Viewfinder Tools",
+                                 "Locket Square Video Import",
+                                 "Locket Motion Photo Still",
+                                 "Locket Double Tap Like",
+                                 "Locket History Search and Bookmarks",
+                                 "Locket Widget Double Tap Like",
+                                 "Locket Widget Friend Filter"}:
                 target, = package["targets"]
                 self.assertEqual(target["version"], "2.6.2")
                 self.assertEqual(target["versionCodes"], {"ARM64_V8A": 688})
                 self.assertEqual(target["minSdk"], 32)
             counts[key] = counts.get(key, 0) + 1
         self.assertEqual(counts, expected)
+        guard = (ROOT / "patches/src/test/kotlin/app/zaxor/patches/PatchNameOriginalityTest.kt").read_text(encoding="utf8")
+        self.assertIn(f'"booking" to {counts["com.booking"]}', guard)
         self.assertEqual(preview_zalo, preview_contract.PREVIEW_SELECTIONS)
         baseline = json.loads((ROOT / "docs/compatibility/app-baseline.json").read_bytes())
         self.assertEqual({a["packageName"]: a["patchRegistry"]["patchCount"]
                           for a in baseline["apps"]}, expected)
         zalo = next(a for a in baseline["apps"] if a["slug"] == "zalo")
         self.assertEqual(zalo["patchRegistry"]["declaredExperimentalVersions"],
-                         [preview_contract.PREVIEW_TARGET[0]])
-        capcut = next(a for a in baseline["apps"] if a["slug"] == "capcut")
-        self.assertEqual(capcut["activeBaseline"]["versionCode"], 20800100)
-        self.assertFalse(capcut["verification"]["deviceTested"])
+                         [preview_contract.PREVIEW_TARGET[0], preview_contract.R1_PREVIEW_TARGET[0]])
         registry = json.loads((ROOT / "docs/provenance-registry.json").read_bytes())
         self.assertEqual({a["packageName"]: a["patchCount"] for a in registry["applications"]}, expected)
+
+    def test_booking_offline_pack_and_evidence(self):
+        from build_all_apps_l10n import CORE_CODES, extract_app_strings
+        ext = ROOT / "extensions/booking"
+        keys = extract_app_strings(ext)
+        self.assertEqual(len(keys), 18)
+        generated = (ext / "src/main/java/app/zaxor/aurora/AuroraAppL10nGenerated.java").read_text(encoding="utf8")
+        key_block, packed = generated.split("PACKED_CHUNKS = new String[] {", 1)
+        self.assertEqual(re.findall(r'"([^"\n]+)"', key_block.split("KEYS = new String[] {")[1]), keys)
+        raw = gzip.decompress(base64.b64decode("".join(re.findall(r'"([A-Za-z0-9+/=]+)"', packed)))).decode()
+        rows = [line.split("\t") for line in raw.splitlines()]
+        self.assertEqual(len(rows), len({row[0] for row in rows}))
+        labels = json.loads((ROOT / "research/apps/booking/versions/71.8.1/labels.json").read_bytes())
+        self.assertTrue(CORE_CODES <= labels.keys())
+        table = {row[0]: row[1:] for row in rows}
+        for code, values in labels.items():
+            self.assertEqual(set(values), set(keys))
+            self.assertEqual(table[code], [values[key] for key in keys])
+            self.assertTrue(all(value.strip() for value in table[code]))
+        baseline = json.loads((ROOT / "docs/compatibility/app-baseline.json").read_bytes())
+        app, = (a for a in baseline["apps"] if a["slug"] == "booking")
+        stock = app["activeBaseline"]
+        inventory = json.loads((ROOT / "research/apps/booking/versions/71.8.1/inventory.json").read_bytes())
+        self.assertEqual({f["file"]: f["sha256"] for f in inventory["files"]},
+                         {"base.apk": stock["baseApkSha256"], **stock["splitSha256"]})
+        for path in (ROOT / "engineering/provenance-decisions").glob("booking-*.json"):
+            decision = json.loads(path.read_bytes())
+            self.assertEqual(decision["target"], {k: stock[k] for k in ("versionName", "versionCode", "baseApkSha256")})
+            self.assertTrue(all((ROOT / file).is_file() for file in decision["evidence"]))
 
     def test_zalo_bundle_preview_verifier(self):
         verifier = load_zalo_preview_verifier()
@@ -200,13 +247,86 @@ class CatalogTests(unittest.TestCase):
         research = {("com.zing.zalo", name) for name in additions}
         self.assertEqual(len(research), 14)
         self.assertFalse(research & (allowed | restored))
-        capcut = {("com.lemon.lvoverseas", name) for name in
-                  ("CapCut Creator Accessibility", "CapCut Isolated Workspace")}
         locket_additions = set()
         for slug in ("locket-widget-image-styling", "locket-camera-zoom-stops",
                      "locket-film-strip-poster", "locket-studio-share-sheet",
                      "locket-monthly-media-zip", "locket-profile-contact-mask",
-                     "locket-camera-jpeg-size-limit", "locket-offline-caption-phrases", "locket-pocket-shutter-protection", "locket-camera-model-for-jpeg-copies", "locket-video-upload-size", "locket-photo-upload-size", "locket-hardware-button-zoom"):
+                     "locket-camera-jpeg-size-limit", "locket-offline-caption-phrases", "locket-pocket-shutter-protection", "locket-camera-model-for-jpeg-copies", "locket-video-upload-size", "locket-photo-upload-size", "locket-hardware-button-zoom", "locket-full-photo-fit", "locket-extended-captions", "locket-auto-save-moments", "locket-chat-peek", "locket-friend-nicknames", "locket-history-video-sound", "locket-gallery-video-upload", "locket-private-upload", "locket-custom-accent-colour", "locket-local-streak-number", "locket-upload-failure-notice", "locket-default-back-camera", "locket-battery-time-caption", "locket-time-caption-offset", "locket-weather-location-override",
+                     "locket-camera-torch-hold",
+                     "locket-viewfinder-tools",
+                     "locket-square-video-import",
+                     "locket-motion-photo-still",
+                     "locket-double-tap-like",
+                     "locket-history-search-and-bookmarks",
+                     "locket-widget-double-tap-like",
+                     "locket-widget-friend-filter",
+                     "locket-fix-history-reactions",
+                     "locket-fix-history-swipe-stall",
+                     "locket-streak-silencer",
+                     "locket-camera-quality-setting",
+                     "locket-selfie-camera-setting",
+                     "locket-haptic-feedback-flag",
+                     "locket-history-friend-cards",
+                     "locket-qr-discovery-tooltips",
+                     "locket-seasonal-widget-frame",
+                     "locket-year-of-the-horse-icon",
+                     "locket-privacy-choices-setting",
+                     "locket-username-suggestions",
+                     "locket-username-tip-banner",
+                     "locket-history-ads-blocker",
+                     "locket-gold-subscribe-button-hider",
+                     "locket-promotional-popups-blocker",
+                     "locket-store-review-prompts-blocker",
+                     "locket-fresher-friend-cache",
+                     "locket-larger-history-pages",
+                     "locket-high-quality-jpeg-thumbnails",
+                     "locket-groups-heartbeat-data-saver",
+                     "locket-qr-code-scanner",
+                     "locket-all-history-share-destinations",
+                     "locket-full-screen-brightness",
+                     "locket-auto-save-sent-photos",
+                     "locket-birthday-prompt-hider",
+                     "locket-caption-tips-hider",
+                     "locket-gold-badge-display",
+                     "locket-gold-entitlements-unlock",
+                     "locket-upsell-features-blocker",
+                     "locket-paywall-v2-blocker",
+                     "locket-caption-overlays-unlock",
+                     "locket-rollcall-groups-unlock",
+                     "locket-longer-video-recording",
+                     "locket-raise-friend-limit",
+                     "locket-daily-reminders-blocker",
+                     "locket-early-history-ads-blocker",
+                     "locket-ad-reporting-blocker",
+                     "locket-referral-popups-blocker",
+                     "locket-high-refresh-rate-120hz",
+                     "locket-keep-screen-awake",
+                     "locket-mute-touch-haptics",
+                     "locket-screenshot-privacy",
+                     "locket-notification-privacy-shield",
+                     "locket-ghost-mode-moment-views",
+                     "locket-ghost-mode-chat-receipts",
+                     "locket-camera-grid-overlay",
+                     "locket-camera-level-line",
+                     "locket-appsflyer-analytics-blocker",
+                     "locket-sentry-crash-telemetry-blocker",
+                     "locket-ssl-pinning-bypass",
+                     "locket-recaptcha-gates-bypass",
+                     "locket-status-bar-pure-black",
+                     "locket-navigation-bar-pure-black",
+                     "locket-volume-up-self-timer",
+                     "locket-volume-down-self-timer",
+                     "locket-pocket-touch-lock",
+                     "locket-landscape-orientation-lock",
+                     "locket-widget-refresh-guard",
+                     "locket-widget-battery-guard",
+                     "locket-widget-rounded-corners",
+                     "locket-widget-night-dimmer",
+                     "locket-quick-settings-tile",
+                     "locket-launcher-settings-shortcut",
+                     "locket-profile-discovery-popups-blocker",
+                     "locket-history-cache-window",
+                     "locket-profile-cache-stale-limit"):
             addition = json.loads((ROOT / f"engineering/provenance-decisions/{slug}.json").read_bytes())
             self.assertEqual(addition["classification"], "ORIGINAL")
             locket_additions.add((addition["package"], addition["patch"]))
@@ -224,8 +344,18 @@ class CatalogTests(unittest.TestCase):
         registry = json.loads((ROOT / "docs/provenance-registry.json").read_bytes())
         messenger = {(p["packageName"], p["name"]) for p in registry["patches"]
                      if p["packageName"] == "com.facebook.orca" and p["classification"] == "ORIGINAL"}
-        self.assertEqual(len(messenger), 60)
-        self.assertEqual(allowed | restored | research | capcut | locket_additions | zalo_ui | messenger,
+        self.assertEqual(len(messenger), 62)
+        zalo_registered = {(p["packageName"], p["name"]) for p in registry["patches"] if p["name"] in {
+            "Custom Location Picker (Map, Search & Coordinates)", "Per-Conversation Notifications & Inbox Typing",
+            "Smartwatch Call Notice & Bluetooth Audio Guard"} and p["classification"] == "ORIGINAL"}
+        self.assertEqual(len(zalo_registered), 3)
+        photos = json.loads((ROOT / "engineering/provenance-decisions/photos-stability-fixes.json").read_bytes())
+        self.assertEqual((photos["package"], photos["classification"]), ("com.google.android.apps.photos", "ORIGINAL"))
+        photos_registered = {(photos["package"], photos["patch"])}
+        decisions = [json.loads(p.read_bytes()) for p in (ROOT / "engineering/provenance-decisions").glob("booking-*.json")]
+        booking = {(d["package"], d["patch"]) for d in decisions if d["classification"] == "ORIGINAL"}
+        self.assertEqual(len(booking), 9)
+        self.assertEqual(booking | allowed | restored | research | locket_additions | zalo_ui | zalo_registered | messenger | photos_registered,
                          {(p["compatiblePackages"][0]["packageName"], p["name"]) for p in catalog})
         for patch in catalog:
             package, = patch["compatiblePackages"]

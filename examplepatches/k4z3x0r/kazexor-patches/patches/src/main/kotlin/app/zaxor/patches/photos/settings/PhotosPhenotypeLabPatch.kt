@@ -7,20 +7,30 @@
 
 package app.zaxor.patches.photos.settings
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.zaxor.patches.photos.shared.PhotosConstants.CATEGORY_SETTINGS
 import app.zaxor.patches.photos.shared.PhotosConstants.COMPATIBILITY_PHOTOS
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_FILE
 import app.zaxor.patches.photos.shared.PhotosConstants.EXTENSION_PREFIX
 import app.zaxor.patches.photos.shared.PhotosFeatureId
 import app.zaxor.patches.photos.shared.markPhotosFeatureApplied
+import app.zaxor.patches.photos.shared.photosMethodRef
+import app.zaxor.patches.photos.shared.photosMethodsUsing
+import app.zaxor.patches.photos.shared.photosSingleMatch
+import app.zaxor.patches.photos.shared.photosStringRef
 import app.zaxor.patches.shared.StructuralFlagHookEngine
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val photosPhenotypeLabPatch = bytecodePatch(
     name = "Photos Phenotype & Dynamic Flag Lab",
-    description = "Adds a live privacy-guarded Phenotype / GServices / Mendel in-memory hook bridge, flag scanner, override studio, curated Pixel experiment presets, and structural internal Activity launcher inside Photos X0R Hub. [Off by default, toggle live in Aurora X0R]",
+    description = "Adds a live privacy-guarded Phenotype / GServices / Mendel in-memory hook bridge, flag scanner, override studio, presets for named Photos flags, flag snapshots with compare and restore, and structural internal Activity launcher inside Photos X0R Hub. [Off by default, toggle live in Aurora X0R]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -81,5 +91,45 @@ val photosPhenotypeLabPatch = bytecodePatch(
                 if (applied) hooked++
             }
         }
+        hookNamedFlagBuilder("${EXTENSION_PREFIX}PhotosNamedFlags;")
     }
 }
+
+/**
+ * Photos declares on/off flags with a two-step builder: step one takes "debug.photos.<name>" and returns a
+ * holder, step two takes the BooleanSupplier on that holder. Both steps are found from one known flag, so no
+ * shortened class name is needed and every declared flag is covered.
+ */
+private fun hookNamedFlagBuilder(flagsClass: String) {
+    val anchor = "debug.photos.disable_udon"
+    val site = photosSingleMatch(photosMethodsUsing(setOf(anchor))[anchor].orEmpty(), "named flag declaration")
+    val code = site.method.implementation!!.instructions.toList()
+    val key = code.indexOfFirst { it.photosStringRef() == anchor }
+    val calls = code.subList(key + 1, minOf(code.size, key + 13)).mapNotNull { it.photosMethodRef() }
+    val begin = calls.firstOrNull { it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") }
+    // Other patches may already have added their own supplier calls here, so the holder type decides.
+    val bind = calls.firstOrNull {
+        it.definingClass == begin?.returnType && it.parameterTypes.map(CharSequence::toString) == listOf(SUPPLIER)
+    }
+    if (begin == null || bind == null) {
+        throw PatchException("Photos: named flag builder changed.")
+    }
+    fun stepOf(ref: MethodReference) = mutableClassDefBy(ref.definingClass).methods.single {
+        it.name == ref.name && it.returnType == ref.returnType && it.parameterTypes == ref.parameterTypes
+    }
+    fun firstParameter(method: Method) = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0" else "p1"
+    val beginStep = stepOf(begin)
+    val name = firstParameter(beginStep)
+    beginStep.addInstruction(0, "invoke-static/range { $name .. $name }, $flagsClass->beginFlag(Ljava/lang/String;)V")
+    val bindStep = stepOf(bind)
+    val supplier = firstParameter(bindStep)
+    bindStep.addInstructions(
+        0,
+        """
+            invoke-static/range { $supplier .. $supplier }, $flagsClass->bindFlag($SUPPLIER)$SUPPLIER
+            move-result-object $supplier
+        """.trimIndent(),
+    )
+}
+
+private const val SUPPLIER = "Ljava/util/function/BooleanSupplier;"

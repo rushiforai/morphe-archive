@@ -4,12 +4,12 @@ Generated: 2026-12-17 15:44 UTC
 
 ## 1. Selective Full-Source Decompilation vs Complete Bytecode Indexing
 - All 19 apps have **100% complete DEX class, method, field, package dependency, and string pool indexing** stored in `rea/apps/<slug>/indexes/rea_index.sqlite`.
-- Full Java `.java` decompilation and `.smali` disassembly are prioritized for **Application/Entry-Point classes, core app-package classes, and KazeXor patch-referenced classes** (up to 120 Java + 60 Smali per app) so 35-DEX applications (Facebook, CapCut, Instagram) complete reliably within 16 GB RAM without OOM.
+- Full Java `.java` decompilation and `.smali` disassembly are prioritized for **Application/Entry-Point classes, core app-package classes, and KazeXor patch-referenced classes** (up to 120 Java + 60 Smali per app) so 35-DEX applications (Facebook, Instagram) complete reliably within 16 GB RAM without OOM.
 - Any additional class can be decompiled on demand using `tools/rea-engine/ReaExtractor.java --targets <fqcn>`.
 
 ## 2. Obfuscation & Dynamic Dispatch
 - Heavily obfuscated Meta/Google/ByteDance apps (`X.*`, `p.*`, `o.*`, R8/ProGuard minified names) require structural/behavioral fingerprint matching rather than class-name assumptions.
-- Dynamic frameworks (React Native / Hermes bytecode in Locket Widget, Flutter/AOT or C++ JNI engines in CapCut/Waze/Netflix/Spotify) carry logic inside native `.so` or JS/Hermes bundles beyond DEX bytecode.
+- Dynamic frameworks (React Native / Hermes bytecode in Locket Widget, Flutter/AOT or C++ JNI engines in Waze/Netflix/Spotify) carry logic inside native `.so` or JS/Hermes bundles beyond DEX bytecode.
 
 ## 3. Decompilation Error Counts Recorded Per App
 

@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate"><img src="https://img.shields.io/badge/Morphe%20Manager-Signed%20source-22D3EE?style=for-the-badge" alt="Morphe Manager signed source" /></a>
+  <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&name=GPhotos%20Ultimate"><img src="https://img.shields.io/badge/Morphe%20Manager-Signed%20source-22D3EE?style=for-the-badge" alt="Morphe Manager signed source" /></a>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://img.shields.io/badge/GitHub%20Releases-.mpp%20%2B%20SHA256-8B5CF6?style=for-the-badge" alt="GitHub Releases" /></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmjyoke1111%2Fgphotos-ultimate%22%2C%22author%22%3A%22mjyoke1111%22%2C%22name%22%3A%22GPhotos%20Ultimate%22%7D"><img src="https://img.shields.io/badge/Obtainium-APK%20tracking-34D399?style=for-the-badge" alt="Add to Obtainium" /></a>
   <a href="https://komistore.app/"><img src="https://img.shields.io/badge/Komi%20Store-GitHub%20releases-0EA5E9?style=for-the-badge" alt="Komi Store" /></a>
@@ -161,7 +161,7 @@ Captured automatically from patched Google Photos APKs running alongside MicroG-
 ## 🧩 All 22 Modular Patches
 
 <!-- PATCHES_START -->
-Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.3.1** (`main`)
+Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.3.2** (`main`)
 
 | # | App | Patches | Versions | Package |
 |---:|---|---:|---|---|

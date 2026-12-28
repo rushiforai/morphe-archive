@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
@@ -530,4 +531,29 @@ val WiFiKeyShareApUploadFingerprint = Fingerprint(
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     strings = listOf("pwd_share_start"),
+)
+
+/**
+ * WkApDbManager.d(WkWifiInfo, String) is the local persistence sink called
+ * after a successful connection with the resolved plaintext password. Pinned
+ * by its PwdValidator.a validation call. The injected extension hook offers
+ * the system saved-network flow before validation decides whether to keep
+ * the password in the app's Room database.
+ */
+val WiFiKeyLocalPasswordSaveFingerprint = Fingerprint(
+    definingClass = "Lcom/halo/wifikey/wkcon/manager/WkApDbManager;",
+    name = "d",
+    parameters = listOf(
+        "Lcom/halo/wifikey/wkcon/bean/WkWifiInfo;",
+        "Ljava/lang/String;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.definingClass == "Lcom/halo/wifikey/wkcon/utils/PwdValidator;" &&
+                reference.name == "a"
+        } == true
+    },
 )

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.1.50",
+  "version": "0.1.51",
   "patches": [
     {
       "name": "Visual settings editor",
@@ -21,28 +21,21 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "21.45.82",
+              "version": "21.50.524",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
               "description": null
             },
             {
-              "version": "21.44.528",
+              "version": "21.49.128",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
               "description": null
             },
             {
-              "version": "21.43.523",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
+              "version": "21.35.448",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -57,13 +50,6 @@
             },
             {
               "version": "21.23.492",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            },
-            {
-              "version": "20.51.39",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,

@@ -9,7 +9,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -181,6 +180,8 @@ public final class RamblerPostDictationByok {
         public final String trigger;
         public final List<String> packages;
         public final boolean enabled;
+        /** AI service for this prompt; empty for the usual one. */
+        public final String service;
 
         public CustomPrompt(
                 String id,
@@ -189,6 +190,18 @@ public final class RamblerPostDictationByok {
                 String trigger,
                 Collection<String> packages,
                 boolean enabled) {
+            this(id, name, prompt, trigger, packages, enabled, "");
+        }
+
+        public CustomPrompt(
+                String id,
+                String name,
+                String prompt,
+                String trigger,
+                Collection<String> packages,
+                boolean enabled,
+                String service) {
+            this.service = RamblerWritingToolsByokClient.normalizeServiceId(service);
             this.id = (id == null || id.trim().isEmpty())
                     ? "cp_" + System.currentTimeMillis()
                     : id.trim();
@@ -239,6 +252,13 @@ public final class RamblerPostDictationByok {
         final String label;
         final boolean includedAppRules;
         final String sourceId;
+        /** AI service the prompt asked for; empty for the usual one. */
+        String service = "";
+
+        Task withService(String id) {
+            service = id;
+            return this;
+        }
 
         Task(String kind, String systemPrompt, String userMessage, String label) {
             this(kind, systemPrompt, userMessage, label, false, null);
@@ -327,26 +347,7 @@ public final class RamblerPostDictationByok {
             (config, task) -> RamblerWritingToolsByokClient.callCustom(
                     config, task.systemPrompt, task.userMessage);
     private static final EditorBridge DEFAULT_EDITOR_BRIDGE = new ReflectiveEditorBridge();
-    private static WeakReference<Toast> activeToastRef;
-    private static final ToastNotifier DEFAULT_TOAST = (ctx, msg) -> {
-        if (ctx == null || msg == null || msg.isEmpty()) {
-            return;
-        }
-        Context app = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-        MAIN.post(() -> {
-            try {
-                Toast prev = activeToastRef != null ? activeToastRef.get() : null;
-                if (prev != null) {
-                    prev.cancel();
-                }
-                Toast toast = Toast.makeText(app, msg, Toast.LENGTH_SHORT);
-                activeToastRef = new WeakReference<Toast>(toast);
-                toast.show();
-            } catch (Throwable ignored) {
-                // Never crash on toast failure.
-            }
-        });
-    };
+    private static final ToastNotifier DEFAULT_TOAST = RamblerKeyboardMessage::show;
 
     private static final class DictationSession {
         final int gen;
@@ -562,7 +563,7 @@ public final class RamblerPostDictationByok {
         final RamblerWritingToolsByokClient.Config config =
                 RamblerWritingToolsByokClient.readConfig(appCtx);
         if (!config.isReady()) {
-            toast.show(appCtx, RamblerText.get(appCtx, R.string.rambler_pd_chips_toast_setup_byok));
+            toast.show(appCtx, RamblerAiServiceHint.notReadyMessage(appCtx, config));
             return false;
         }
         List<ActionChip> chips = resolveEffectiveActionChips(appCtx);
@@ -923,6 +924,14 @@ public final class RamblerPostDictationByok {
             logInfo("skip: BYOK not ready (enabled=" + config.enabled
                     + " hasCreds=" + config.hasCredentials()
                     + " provider=" + config.provider + ")");
+            String hint = RamblerAiServiceHint.takeSkippedHint(
+                    context, config, System.currentTimeMillis());
+            if (hint != null) {
+                ToastNotifier toast = toastOverrideForTesting != null
+                        ? toastOverrideForTesting
+                        : DEFAULT_TOAST;
+                toast.show(context, hint);
+            }
             return false;
         }
 
@@ -947,7 +956,8 @@ public final class RamblerPostDictationByok {
             Runner runner = runnerOverrideForTesting != null
                     ? runnerOverrideForTesting
                     : DEFAULT_RUNNER;
-            final RamblerWritingToolsByokClient.CallResult result = runner.run(config, task);
+            final RamblerWritingToolsByokClient.CallResult result = runner.run(
+                    RamblerWritingToolsByokClient.forService(appCtx, config, task.service), task);
             Runnable apply = () -> applyResultOnMain(
                     appCtx,
                     gen,
@@ -958,7 +968,8 @@ public final class RamblerPostDictationByok {
                     committedText,
                     task,
                     result,
-                    deferredImeAction);
+                    deferredImeAction,
+                    false);
             if (runInlineForTesting) {
                 apply.run();
             } else {
@@ -1100,6 +1111,7 @@ public final class RamblerPostDictationByok {
                 return true;
             }
             if (!swapSessionText(session, session.originalText)) {
+                toast.show(appCtx, RamblerText.get(appCtx, R.string.rambler_pd_toast_text_changed));
                 clearActiveSession();
                 return false;
             }
@@ -1108,7 +1120,6 @@ public final class RamblerPostDictationByok {
                 session.chipBaseText = session.originalText;
                 session.cache.clear();
             }
-            toast.show(appCtx, RamblerText.get(appCtx, R.string.rambler_pd_chips_toast_restored));
             showSessionBar(appCtx, session);
             return true;
         }
@@ -1129,19 +1140,12 @@ public final class RamblerPostDictationByok {
         if (session.cache.containsKey(chipId)) {
             String cached = session.cache.get(chipId);
             if (!swapSessionText(session, cached)) {
+                toast.show(appCtx, RamblerText.get(appCtx, R.string.rambler_pd_toast_text_changed));
                 clearActiveSession();
                 return false;
             }
             session.activeChipId = chipId;
             session.lastAppliedChipId = chipId;
-            ActionChip cachedChip = findChipById(session.chips, chipId);
-            String cachedLabel = cachedChip != null
-                    ? cachedChip.label
-                    : (session.autoLabel != null && !session.autoLabel.isEmpty()
-                            ? session.autoLabel
-                            : RamblerText.get(appCtx, R.string.rambler_pd_undo_chip_ai));
-            toast.show(appCtx, RamblerText.format(
-                    appCtx, R.string.rambler_pd_chips_toast_applied, cachedLabel));
             showSessionBar(appCtx, session);
             return true;
         }
@@ -1155,6 +1159,7 @@ public final class RamblerPostDictationByok {
         final RamblerWritingToolsByokClient.Config config =
                 RamblerWritingToolsByokClient.readConfig(appCtx);
         if (!config.isReady()) {
+            toast.show(appCtx, RamblerAiServiceHint.notReadyMessage(appCtx, config));
             return false;
         }
         String chipSource = (session.chipBaseText != null && !session.chipBaseText.trim().isEmpty())
@@ -1173,7 +1178,8 @@ public final class RamblerPostDictationByok {
             Runner runner = runnerOverrideForTesting != null
                     ? runnerOverrideForTesting
                     : DEFAULT_RUNNER;
-            final RamblerWritingToolsByokClient.CallResult result = runner.run(config, task);
+            final RamblerWritingToolsByokClient.CallResult result = runner.run(
+                    RamblerWritingToolsByokClient.forService(appCtx, config, task.service), task);
             Runnable apply = () -> applyActionChipResultOnMain(
                     appCtx, session, sessionGen, chipId, result);
             if (runInlineForTesting) {
@@ -1216,7 +1222,7 @@ public final class RamblerPostDictationByok {
         final RamblerWritingToolsByokClient.Config config =
                 RamblerWritingToolsByokClient.readConfig(appCtx);
         if (!config.isReady()) {
-            toast.show(appCtx, RamblerText.get(appCtx, R.string.rambler_pd_chips_toast_setup_byok));
+            toast.show(appCtx, RamblerAiServiceHint.notReadyMessage(appCtx, config));
             return false;
         }
         session.promptInputActive = true;
@@ -1280,7 +1286,7 @@ public final class RamblerPostDictationByok {
         final RamblerWritingToolsByokClient.Config config =
                 RamblerWritingToolsByokClient.readConfig(appCtx);
         if (!config.isReady()) {
-            toast.show(appCtx, RamblerText.get(appCtx, R.string.rambler_pd_chips_toast_setup_byok));
+            toast.show(appCtx, RamblerAiServiceHint.notReadyMessage(appCtx, config));
             showSessionBar(appCtx, session);
             if (session.manualSticky && !runInlineForTesting) {
                 scheduleStickyEmptyCheck(appCtx, session, STICKY_EMPTY_POLL_MS);
@@ -1327,7 +1333,8 @@ public final class RamblerPostDictationByok {
             Runner runner = runnerOverrideForTesting != null
                     ? runnerOverrideForTesting
                     : DEFAULT_RUNNER;
-            final RamblerWritingToolsByokClient.CallResult result = runner.run(config, task);
+            final RamblerWritingToolsByokClient.CallResult result = runner.run(
+                    RamblerWritingToolsByokClient.forService(appCtx, config, task.service), task);
             Runnable apply = () -> applyActionChipResultOnMain(
                     appCtx, session, sessionGen, CUSTOM_PROMPT_CHIP_ID, result);
             if (runInlineForTesting) {
@@ -1398,7 +1405,7 @@ public final class RamblerPostDictationByok {
             String selNow = bridge.readSelectedText(liveEditor);
             if (selNow == null || !selNow.equals(session.currentText)) {
                 logInfo("chip skip: selection changed");
-                toast.show(context, RamblerText.get(context, R.string.rambler_pd_byok_toast_skipped_moved));
+                toast.show(context, RamblerText.get(context, R.string.rambler_pd_toast_text_changed));
                 clearActiveSession();
                 return;
             }
@@ -1409,7 +1416,7 @@ public final class RamblerPostDictationByok {
                 int expectedLen = session.currentText == null ? -1 : session.currentText.length();
                 logInfo("chip skip: full box changed or cursor moved nowLen=" + nowLen
                         + " expectedLen=" + expectedLen);
-                toast.show(context, RamblerText.get(context, R.string.rambler_pd_byok_toast_skipped_moved));
+                toast.show(context, RamblerText.get(context, R.string.rambler_pd_toast_text_changed));
                 clearActiveSession();
                 return;
             }
@@ -1419,7 +1426,7 @@ public final class RamblerPostDictationByok {
             deleteLen = matchTailDeleteLength(before, session.currentText);
             if (deleteLen <= 0) {
                 logInfo("chip skip: cursor moved");
-                toast.show(context, RamblerText.get(context, R.string.rambler_pd_byok_toast_skipped_moved));
+                toast.show(context, RamblerText.get(context, R.string.rambler_pd_toast_text_changed));
                 clearActiveSession();
                 return;
             }
@@ -1454,7 +1461,7 @@ public final class RamblerPostDictationByok {
             if (!replaced) {
                 logInfo("chip fail: replace returned false selection=" + session.selectionMode
                         + " fullBox=" + session.fullBoxMode);
-                toast.show(context, RamblerText.get(context, R.string.rambler_pd_byok_toast_skipped_moved));
+                toast.show(context, RamblerText.get(context, R.string.rambler_pd_toast_not_replaced));
                 clearActiveSession();
                 return;
             }
@@ -1473,20 +1480,12 @@ public final class RamblerPostDictationByok {
         session.cache.put(chipId, finalText);
         session.activeChipId = chipId;
         session.lastAppliedChipId = chipId;
-        String appliedLabel;
-        if (CUSTOM_PROMPT_CHIP_ID.equals(chipId)) {
-            appliedLabel = RamblerText.get(context, R.string.rambler_pd_chips_custom_label);
-        } else {
-            ActionChip appliedChip = findChipById(session.chips, chipId);
-            appliedLabel = appliedChip != null ? appliedChip.label : chipId;
+        // The new text and the marked button already show that it worked.
+        if (!changed) {
+            toast.show(context, RamblerText.get(context, R.string.rambler_pd_chips_toast_unchanged));
+        } else if (result.viaBackup) {
+            toast.show(context, result.backupNotice(context));
         }
-        if (result.viaBackup) {
-            appliedLabel = RamblerText.format(
-                    context, R.string.rambler_byok_via_backup, appliedLabel);
-        }
-        toast.show(context, changed
-                ? RamblerText.format(context, R.string.rambler_pd_chips_toast_applied, appliedLabel)
-                : RamblerText.get(context, R.string.rambler_pd_chips_toast_unchanged));
         logInfo("chip ok: id=" + chipId + " changed=" + changed + " gen=" + session.gen
                 + " ms=" + result.elapsedMs);
         showSessionBar(context, session);
@@ -1739,6 +1738,11 @@ public final class RamblerPostDictationByok {
         }
     }
 
+    /**
+     * Puts the AI result in place of the dictated text. When the user typed on or sent it in the
+     * meantime, that is only said if they wait for this result: after a tap on Retry
+     * ({@code askedFor}) or when the text should be sent right after.
+     */
     private static void applyResultOnMain(
             Context context,
             int gen,
@@ -1749,7 +1753,8 @@ public final class RamblerPostDictationByok {
             String committedText,
             Task task,
             RamblerWritingToolsByokClient.CallResult result,
-            int deferredImeAction) {
+            int deferredImeAction,
+            boolean askedFor) {
         ToastNotifier toast = toastOverrideForTesting != null
                 ? toastOverrideForTesting
                 : DEFAULT_TOAST;
@@ -1757,12 +1762,26 @@ public final class RamblerPostDictationByok {
             logInfo("skip: stale gen=" + gen + " current=" + GENERATION.get());
             return;
         }
+        boolean userWaits = askedFor || deferredImeAction != 0;
+        EditorBridge bridge = editorBridgeOverrideForTesting != null
+                ? editorBridgeOverrideForTesting
+                : DEFAULT_EDITOR_BRIDGE;
+        String before = bridge.readTextBeforeCursor(
+                pcn, Math.min(4096, committedText.length() + 32));
+        int deleteLen = matchTailDeleteLength(before, committedText);
+        // Null means the app didn't let us read, which says nothing about the user.
+        boolean textChanged = before != null && deleteLen <= 0;
         if (result == null || !result.success || result.text == null || result.text.trim().isEmpty()) {
             RamblerByokError.Kind kind = RamblerByokError.classify(result);
-            logInfo("fail: gen=" + gen + " kind=" + kind + " err="
+            logInfo("fail: gen=" + gen + " kind=" + kind + " textChanged=" + textChanged + " err="
                     + RamblerLog.errorKind(result == null ? null : result.errorSummary));
+            if (textChanged && !userWaits && kind.canRetry) {
+                // A passing problem with text the user is done with. A bad key or model
+                // needs fixing, so those are still shown.
+                return;
+            }
             toast.show(context, failureMessage(context, result));
-            if (kind.canRetry) {
+            if (kind.canRetry && !textChanged) {
                 offerAutoRetry(context, gen, pcn, expectedPkg, expectedFieldId,
                         expectedInputType, committedText, task, deferredImeAction);
             }
@@ -1781,18 +1800,14 @@ public final class RamblerPostDictationByok {
             }
         }
 
-        EditorBridge bridge = editorBridgeOverrideForTesting != null
-                ? editorBridgeOverrideForTesting
-                : DEFAULT_EDITOR_BRIDGE;
-        int lookback = Math.min(4096, committedText.length() + 32);
-        String before = bridge.readTextBeforeCursor(pcn, lookback);
-        int deleteLen = matchTailDeleteLength(before, committedText);
         if (deleteLen <= 0) {
-            logInfo("skip: cursor moved or read failed before=" + (before == null ? "null" : ("len:" + before.length()))
+            logInfo("skip: text changed or read failed before=" + (before == null ? "null" : ("len:" + before.length()))
                     + " committedLen=" + committedText.length());
-            toast.show(
-                    context,
-                    RamblerText.get(context, R.string.rambler_pd_byok_toast_skipped_moved));
+            if (!textChanged) {
+                toast.show(context, RamblerText.get(context, R.string.rambler_pd_toast_not_replaced));
+            } else if (userWaits) {
+                toast.show(context, RamblerText.get(context, R.string.rambler_pd_toast_text_changed));
+            }
             return;
         }
 
@@ -1807,9 +1822,7 @@ public final class RamblerPostDictationByok {
                     : committedText;
             if (!bridge.replaceBeforeCursor(pcn, deleteLen, finalText)) {
                 logInfo("fail: replaceBeforeCursor returned false deleteLen=" + deleteLen);
-                toast.show(
-                        context,
-                        RamblerText.get(context, R.string.rambler_pd_byok_toast_skipped_moved));
+                toast.show(context, RamblerText.get(context, R.string.rambler_pd_toast_not_replaced));
                 return;
             }
             logInfo("ok: replaced gen=" + gen + " deleteLen=" + deleteLen
@@ -1836,6 +1849,9 @@ public final class RamblerPostDictationByok {
         } else {
             logInfo("ok: unchanged text gen=" + gen + " ms=" + result.elapsedMs);
         }
+        if (result.viaBackup) {
+            toast.show(context, result.backupNotice(context));
+        }
 
         if (deferredImeAction != 0) {
             bridge.dispatchAction(pcn, deferredImeAction);
@@ -1845,7 +1861,14 @@ public final class RamblerPostDictationByok {
     private static String failureMessage(
             Context context, RamblerWritingToolsByokClient.CallResult result) {
         return RamblerText.format(
-                context, R.string.rambler_err_kept, RamblerByokError.message(context, result));
+                context,
+                R.string.rambler_err_kept,
+                RamblerByokError.message(
+                        context,
+                        result,
+                        result != null && result.service != null
+                                ? result.service
+                                : RamblerWritingToolsByokClient.readConfig(context)));
     }
 
     /** Shows a Retry pill for a failed translation or prompt that ran right after dictation. */
@@ -1889,7 +1912,7 @@ public final class RamblerPostDictationByok {
             ToastNotifier toast = toastOverrideForTesting != null
                     ? toastOverrideForTesting
                     : DEFAULT_TOAST;
-            toast.show(context, RamblerText.get(context, R.string.rambler_pd_chips_toast_setup_byok));
+            toast.show(context, RamblerAiServiceHint.notReadyMessage(context, config));
             clearActiveSession();
             return;
         }
@@ -1899,7 +1922,8 @@ public final class RamblerPostDictationByok {
             Runner runner = runnerOverrideForTesting != null
                     ? runnerOverrideForTesting
                     : DEFAULT_RUNNER;
-            final RamblerWritingToolsByokClient.CallResult result = runner.run(config, task);
+            final RamblerWritingToolsByokClient.CallResult result = runner.run(
+                    RamblerWritingToolsByokClient.forService(context, config, task.service), task);
             Runnable apply = () -> {
                 if (activeSession != session || session.gen != GENERATION.get()) {
                     return;
@@ -1910,7 +1934,7 @@ public final class RamblerPostDictationByok {
                     applyResultOnMain(
                             context, session.gen, live, session.expectedPkg,
                             session.expectedFieldId, session.expectedInputType,
-                            committedText, task, result, deferredImeAction);
+                            committedText, task, result, deferredImeAction, true);
                 }
                 // Unchanged or skipped text leaves no new session to replace the spinner.
                 if (activeSession == null && !runInlineForTesting) {
@@ -1982,7 +2006,8 @@ public final class RamblerPostDictationByok {
                         matchedPrompt.spokenBody.trim(),
                         label,
                         hasAppRules,
-                        matchedPrompt.customPrompt.id);
+                        matchedPrompt.customPrompt.id)
+                        .withService(matchedPrompt.customPrompt.service);
             }
         }
 
@@ -2520,7 +2545,8 @@ public final class RamblerPostDictationByok {
                         promptText,
                         trigger,
                         pkgs,
-                        obj.optBoolean("enabled", true)));
+                        obj.optBoolean("enabled", true),
+                        obj.optString("service", "")));
             }
             return out;
         } catch (Throwable err) {
@@ -2548,6 +2574,9 @@ public final class RamblerPostDictationByok {
                     }
                     obj.put("packages", pkgArr);
                     obj.put("enabled", cp.enabled);
+                    if (!cp.service.isEmpty()) {
+                        obj.put("service", cp.service);
+                    }
                     array.put(obj);
                 } catch (Throwable ignored) {
                     // Skip malformed entry.
@@ -2813,7 +2842,8 @@ public final class RamblerPostDictationByok {
                 return null;
             }
             String sys = buildCustomPromptSystemPrompt(matched, null, appStyleRules);
-            return new Task(Task.KIND_CUSTOM_PROMPT, sys, cleanOriginal, matched.name, hasAppRules);
+            return new Task(Task.KIND_CUSTOM_PROMPT, sys, cleanOriginal, matched.name, hasAppRules)
+                    .withService(matched.service);
         }
         if (ActionChip.KIND_INLINE_PROMPT.equals(chip.kind)) {
             if (chip.value.isEmpty()) {

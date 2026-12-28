@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <resources>
     <string name="accessibility_settings_edu_opt_in_text">Увімкнути спеціальні можливості для відеоплеєра?</string>
     <string name="accessibility_settings_edu_opt_out_text">Керування змінено, оскільки служба спеціальних можливостей увімкнена</string>
@@ -297,7 +298,8 @@
     <string name="morphe_feed_card_layout_title">Макет карток стрічки</string>
     <string name="morphe_feed_long_press_menu_summary">Натискання та утримування будь-де на відео в стрічці відкриває його меню</string>
     <string name="morphe_feed_long_press_menu_title">Натисніть та утримуйте, щоб відкрити меню відео</string>
-    <string name="morphe_feed_view_count_summary">Кількість переглядів відео в стрічці показується в лівому нижньому куті прев\'ю замість місця під назвою. На деяких відео (наприклад, на полицях) перегляди можуть не відображатися</string>
+    <string name="morphe_feed_view_count_summary"
+        >Показувати перегляди в лівому нижньому куті мініатюр у стрічці. На деяких полицях їх може не бути.</string>
     <string name="morphe_feed_view_count_title">Показувати кількість переглядів на прев\'ю</string>
     <string name="morphe_feed_watch_later_button_summary">Кнопка \"Дивитися пізніше\" показується на мініатюрах відео в стрічці, із галочкою, якщо відео збережено. Натискання зберігає або видаляє відео, а натискання та утримування відкриває \"Зберегти в список відтворення\"</string>
     <string name="morphe_feed_watch_later_button_title">Показувати кнопку \"Дивитися пізніше\" на мініатюрах</string>

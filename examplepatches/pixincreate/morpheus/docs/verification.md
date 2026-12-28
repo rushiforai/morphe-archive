@@ -4,14 +4,14 @@ The changes were verified at three levels: the patch sources, the patched APK, a
 
 ## Patch sources
 
-Every Ather patch records the smali it produces, checked against the Ather 13.5.1 base APK (versionCode 324) and the Ather 13.6.0 base APK (versionCode 327).
+Every Ather patch records the smali it produces, checked against the Ather 13.5.1 base APK (versionCode 324), the Ather 13.6.0 base APK (versionCode 327), and the Ather 14.0.0 base APK (versionCode 335).
 Every fingerprint pins the defining class, the method name, the access flags, the return type and the parameter list.
 When a target changes, the patch fails with an error instead of writing a broken APK.
-The Nothing X fingerprints were checked against Nothing X 3.8.0 and Nothing X 3.10.3.
+The Nothing X fingerprints were checked against Nothing X 3.8.0, Nothing X 3.10.3, and Nothing X 3.10.7.
 
 ## CLI application
 
-`bash scripts/build.sh` applies the bundle with the Morphe CLI 1.16.0.
+`bash scripts/build.sh` applies the bundle with the Morphe CLI 2.8.0.
 The CLI reports an error when a fingerprint does not match, so a successful build means every patch applied.
 
 ## dexdump checks

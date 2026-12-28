@@ -103,29 +103,33 @@ final class RamblerByokError {
         return Kind.OTHER;
     }
 
-    static String message(Context context, RamblerWritingToolsByokClient.CallResult result) {
+    static String message(
+            Context context,
+            RamblerWritingToolsByokClient.CallResult result,
+            RamblerWritingToolsByokClient.Config config) {
+        String service = config.serviceName();
         int code = result == null ? 0 : result.httpCode;
         switch (classify(result)) {
             case OFFLINE:
-                return RamblerText.get(context, R.string.rambler_err_offline);
+                return RamblerText.format(context, R.string.rambler_err_offline, service);
             case TIMEOUT:
-                return RamblerText.get(context, R.string.rambler_err_timeout);
+                return RamblerText.format(context, R.string.rambler_err_timeout, service);
             case BAD_KEY:
-                return RamblerText.get(context, R.string.rambler_err_key);
+                return RamblerText.format(context, R.string.rambler_err_key, service);
             case RATE_LIMIT:
-                return RamblerText.get(context, R.string.rambler_err_rate);
+                return RamblerText.format(context, R.string.rambler_err_rate, service);
             case BAD_MODEL:
-                return RamblerText.get(context, R.string.rambler_err_model);
+                return RamblerText.format(context, R.string.rambler_err_model, service);
             case TOO_LONG:
-                return RamblerText.get(context, R.string.rambler_err_too_long);
+                return RamblerText.format(context, R.string.rambler_err_too_long, service);
             case SERVER:
-                return RamblerText.format(context, R.string.rambler_err_server, code);
+                return RamblerText.format(context, R.string.rambler_err_server, service, code);
             case EMPTY:
-                return RamblerText.get(context, R.string.rambler_err_empty);
+                return RamblerText.format(context, R.string.rambler_err_empty, service);
             default:
                 return code >= 300
-                        ? RamblerText.format(context, R.string.rambler_err_other_http, code)
-                        : RamblerText.get(context, R.string.rambler_err_other);
+                        ? RamblerText.format(context, R.string.rambler_err_other_http, service, code)
+                        : RamblerText.format(context, R.string.rambler_err_other, service);
         }
     }
 }

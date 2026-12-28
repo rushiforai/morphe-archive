@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.util.Log;
+import app.template.extension.extension.GmsCoreSupportPatch;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +16,6 @@ import java.util.HashMap;
 public class DeepSeekGoogleSignInActivity extends Activity {
     private static final String TAG = "MorpheDeepSeekAuth";
     private static final int REQUEST_SIGN_IN = 41021;
-    private static final String MICROG_PACKAGE = "app.revanced.android.gms";
     private static final String CLIENT_ID =
             "205977709770-d5tq15okhed1frem9bm162csm4ro5rl8.apps.googleusercontent.com";
     private static final String ID_TOKEN_TYPE =
@@ -54,8 +54,9 @@ public class DeepSeekGoogleSignInActivity extends Activity {
                 "com.google.android.gms.auth.api.signin.internal.SignInConfiguration")
                 .getConstructor(String.class, optionsClass)
                 .newInstance(getPackageName(), options);
-        return new Intent(MICROG_PACKAGE + ".auth.GOOGLE_SIGN_IN")
-                .setPackage(MICROG_PACKAGE)
+        String microgPackage = GmsCoreSupportPatch.getGmsCorePackageName();
+        return new Intent(microgPackage + ".auth.GOOGLE_SIGN_IN")
+                .setPackage(microgPackage)
                 .putExtra("config", (Parcelable) configuration);
     }
 

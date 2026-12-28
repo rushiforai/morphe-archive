@@ -329,7 +329,7 @@ class GrokTargetsTest {
         assertEquals("ANDROID_SHOW_DEBUG_MENU", GROK_DEBUG_MENU_FLAG)
         assertEquals("IMAGINE_WATERMARK_ENABLED", GROK_WATERMARK_FLAG)
         assertEquals("ANDROID_IMAGINE_SUPERGROK_REQUIRED", GROK_PROMOTION_FLAG)
-        assertEquals("app.revanced", GROK_GMS_VENDOR_GROUP)
+        assertEquals("app.morphe", GROK_GMS_VENDOR_GROUP)
     }
 
     @Test
@@ -674,15 +674,15 @@ class GrokTargetsTest {
             val element = metadata.item(index) as org.w3c.dom.Element
             element.getAttribute("android:name") to element.getAttribute("android:value")
         }
-        assertEquals("ai.x.grok", values["app.revanced.android.gms.SPOOFED_PACKAGE_NAME"])
-        assertEquals(GROK_ORIGINAL_CERT_SHA1, values["app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
-        assertEquals("app.revanced.android.gms", values["app.revanced.MICROG_PACKAGE_NAME"])
+        assertEquals("ai.x.grok", values["app.morphe.android.gms.SPOOFED_PACKAGE_NAME"])
+        assertEquals(GROK_ORIGINAL_CERT_SHA1, values["app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
+        assertEquals("app.morphe.android.gms", values["app.morphe.MICROG_PACKAGE_NAME"])
 
         val permissions = document.getElementsByTagName("uses-permission")
         val permissionNames = (0 until permissions.length).map { index ->
             (permissions.item(index) as org.w3c.dom.Element).getAttribute("android:name")
         }
-        assertTrue("app.revanced.gms.EXTENDED_ACCESS" in permissionNames)
+        assertTrue("app.morphe.gms.EXTENDED_ACCESS" in permissionNames)
         assertTrue("com.google.android.providers.gsf.permission.READ_GSERVICES" in permissionNames)
         assertTrue("android.permission.GET_ACCOUNTS" in permissionNames)
         val queries = document.getElementsByTagName("queries")
@@ -695,7 +695,7 @@ class GrokTargetsTest {
                 }
             }
         }
-        assertTrue("app.revanced.android.gms" in queryPackages)
+        assertTrue("app.morphe.android.gms" in queryPackages)
     }
 
     @Test
@@ -709,17 +709,29 @@ class GrokTargetsTest {
             .parse(ByteArrayInputStream(xml.toByteArray()))
 
         applyGmsCoreIdentityMetadata(document, "ai.x.grok", GROK_ORIGINAL_CERT_SHA1,
-            "app.revanced.android.gms")
+            "app.morphe.android.gms")
 
         val metadata = document.getElementsByTagName("meta-data")
         val values = (0 until metadata.length).associate { index ->
             val element = metadata.item(index) as org.w3c.dom.Element
             element.getAttribute("android:name") to element.getAttribute("android:value")
         }
-        assertEquals("ai.x.grok", values["app.revanced.android.gms.SPOOFED_PACKAGE_NAME"])
-        assertEquals("app.revanced.android.gms", values["app.revanced.MICROG_PACKAGE_NAME"])
+        assertEquals("ai.x.grok", values["app.morphe.android.gms.SPOOFED_PACKAGE_NAME"])
+        assertEquals("app.morphe.android.gms", values["app.morphe.MICROG_PACKAGE_NAME"])
         assertTrue(values.keys.none { it.contains("android.gms.android.gms") })
-        assertTrue(values.keys.none { it == "app.revanced.android.gms.MICROG_PACKAGE_NAME" })
+        assertTrue(values.keys.none { it == "app.morphe.android.gms.MICROG_PACKAGE_NAME" })
+
+        val legacyDoc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(ByteArrayInputStream(xml.toByteArray()))
+        applyGmsCoreIdentityMetadata(legacyDoc, "ai.x.grok", GROK_ORIGINAL_CERT_SHA1,
+            "app.revanced.android.gms")
+        val legacyMeta = legacyDoc.getElementsByTagName("meta-data")
+        val legacyValues = (0 until legacyMeta.length).associate { index ->
+            val element = legacyMeta.item(index) as org.w3c.dom.Element
+            element.getAttribute("android:name") to element.getAttribute("android:value")
+        }
+        assertEquals("ai.x.grok", legacyValues["app.revanced.android.gms.SPOOFED_PACKAGE_NAME"])
+        assertEquals("app.revanced.android.gms", legacyValues["app.revanced.MICROG_PACKAGE_NAME"])
     }
 
     @Test

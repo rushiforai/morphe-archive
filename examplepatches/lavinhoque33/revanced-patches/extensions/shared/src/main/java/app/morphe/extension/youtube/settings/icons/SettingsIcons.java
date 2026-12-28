@@ -151,7 +151,7 @@ public final class SettingsIcons {
             }
 
             if (iconRow != 0 && defaultLayouts.contains(row.getLayoutResource())) {
-                row.setLayoutResource(iconRow);
+                setIconLayout(row, iconRow);
             }
         }
     }
@@ -239,10 +239,21 @@ public final class SettingsIcons {
 
                 int layout = iconRowOfScreen ? iconRow : (hasIcons ? reservedRow : rowWithoutIcon);
                 if (layout != 0 && defaultLayouts.contains(row.getLayoutResource())) {
-                    row.setLayoutResource(layout);
+                    setIconLayout(row, layout);
                 }
             }
         }
+    }
+
+    static void setIconLayout(Preference row, int layout) {
+        if (row.getLayoutResource() == layout) return;
+
+        // setLayoutResource disables recycling. That replaces the pressed row on a preference change,
+        // losing both the highlight and the switch thumb animation. We choose the layout before the
+        // adapter records its view types, so keep the preference's original recycling policy.
+        boolean recyclable = row.isRecycleEnabled();
+        row.setLayoutResource(layout);
+        if (recyclable) row.setRecycleEnabled(true);
     }
 
     /**

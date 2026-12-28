@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "patches": [
     {
       "name": "Amazon sign-in",
@@ -367,6 +367,60 @@
               "versionCodes": {
                 "ARM64_V8A": 5127740
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show cues over every app",
+      "description": "Keeps the cues visible in apps that hide overlays, such as Files and Settings. Asks for the Accessibility permission when you open Motion Cues, until you grant it.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.motion.cues.sickness",
+          "name": "Motion Cues",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#141218",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Vehicle auto-start fix",
+      "description": "Makes Auto-Start open the overlay when a ride begins and close it when the ride ends, on phones where it never does. Also keeps detection working after updates and failed sign-ups.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.motion.cues.sickness",
+          "name": "Motion Cues",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#141218",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null

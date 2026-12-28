@@ -607,7 +607,7 @@ public class AuroraDesignSystemTest {
         assertFalse(history.get(0).excerpt.contains("secret_tok_24"));
 
         AuroraDiagnosticReport.SupportContext sCtx = new AuroraDiagnosticReport.SupportContext(
-            "CapCut X0R", "com.lemon.lvoverseas.x0r", "20.5.0", "1.67.0",
+            "Google Photos", "com.google.android.apps.photos", "8.4.0", "1.67.0",
             22, 44, "block_telemetry_trackers", "Android 15", 35,
             "Xiaomi 22081212G", "arm64-v8a", "en", "", "2026-12-08T18:00:00Z");
         AuroraDiagnosticReport.ReportDraft d = new AuroraDiagnosticReport.ReportDraft();
@@ -615,7 +615,7 @@ public class AuroraDesignSystemTest {
         d.includeCrashExcerpt = true;
         String json = AuroraDiagnosticReport.buildJsonReport(sCtx, d, history);
         assertTrue(json.contains("\"format\": \"kazexor-diagnostic-v3.5\""));
-        assertTrue(json.contains("com.lemon.lvoverseas.x0r"));
+        assertTrue(json.contains("com.google.android.apps.photos"));
         assertFalse(json.contains("secret_tok_24"));
 
         java.io.File tmpZip = java.io.File.createTempFile("aurora_diag_test_", ".zip");

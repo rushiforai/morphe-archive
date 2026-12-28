@@ -1,3 +1,14 @@
+## [0.8.0](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.6...v0.8.0) (2026-12-27)
+
+### ✨ New Features
+
+* split Joplin into font, theme and highlight patches
+
+### 🐛 Bug Fixes
+
+* remove Notesnook support
+
+
 ## [0.7.6](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.5...v0.7.6) (2026-12-26)
 
 ### 🔧 Improvements

@@ -108,7 +108,7 @@ public final class NativeHistorySync{
     }
     private static byte[] account(boolean observe){
         try{
-            Object pref=type("com.bumptech.glide.f").getMethod("M").invoke(null);
+            Object pref=type("okhttp3.internal.platform.android.g").getMethod("A").invoke(null);
             if(observe){
                 Object nativePrefs=field(pref,"a");
                 if(nativePrefs instanceof SharedPreferences&&watched!=nativePrefs){
@@ -193,7 +193,7 @@ public final class NativeHistorySync{
                         modelKind="Compose";run.repo=type("com.blinkit.commonwidgetized.compose.repository.helper.d").getConstructor().newInstance();
                     }else if(LEGACY.equals(name)){
                         modelKind="Legacy";run.legacy=true;
-                        Class<?> transformer=type("com.google.firebase.heartbeatinfo.e");
+                        Class<?> transformer=type("com.zomato.android.locationkit.fetcher.ssid.a");
                         Object t=transformer.getConstructor(byte.class).newInstance((byte)14);
                         run.repo=type("com.blinkit.commonwidgetized.ui.ui.repository.helper.b").getConstructor(Class.class,transformer)
                             .newInstance(type("com.blinkit.commonwidgetized.ui.repository.api.a"),t);
@@ -265,11 +265,11 @@ public final class NativeHistorySync{
             // Stock BaseApiVMImpl suspend operation calls repository interface i().
             // Its o.x implementation runs F()/z() to prepare native request body
             // before reaching y(). Alpha 9 skipped this entire preparation.
-            Method request=type("com.blinkit.commonwidgetized.core.repository.m").getMethod("i",type(PARAM),type("com.blinkit.commons.core.models.CacheParams"),boolean.class,type("kotlin.coroutines.e"));
-            Method runner=type("kotlinx.coroutines.a0").getMethod("C",function);
+            Method request=type("com.blinkit.commonwidgetized.core.repository.m").getMethod("i",type(PARAM),type("com.blinkit.commons.core.models.CacheParams"),boolean.class,type("kotlin.coroutines.d"));
+            Method runner=type("kotlinx.coroutines.a0").getMethod("D",function);
             Object operation=identityProxy(function,(p,m,args)->{
                 run.workerStage="Native coroutine invoked";
-                if(!"I".equals(m.getName())||args==null||args.length!=2||!impl.isInstance(args[1]))throw new IllegalStateException();
+                if(!"F".equals(m.getName())||args==null||args.length!=2||!impl.isInstance(args[1]))throw new IllegalStateException();
                 run.workerStage="Stock repository i";
                 // No cache parameters: perform the ordinary fresh history read.
                 try{return request.invoke(run.repo,nativeParams,null,false,args[1]);}

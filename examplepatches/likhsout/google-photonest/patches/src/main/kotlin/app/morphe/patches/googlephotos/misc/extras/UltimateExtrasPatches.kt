@@ -1,8 +1,10 @@
 package app.morphe.patches.googlephotos.misc.extras
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.googlephotos.misc.extension.sharedExtensionPatch
 import app.morphe.patches.googlephotos.misc.flags.settingsPatch
+import app.morphe.patches.googlephotos.misc.gms.HomeActivityOnCreateFingerprint
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.setExtensionIsPatchIncluded
 
@@ -45,6 +47,13 @@ val backupHealthPatch = bytecodePatch(
     execute {
         setExtensionIsPatchIncluded(
             "Lapp/morphe/extension/shared/patches/backup/health/BackupHealth;",
+        )
+        // Backup history: one read-only count while Photos is open. The hook returns at once
+        // while Backup Health is off, and reuses the home-screen fingerprint other patches bind.
+        HomeActivityOnCreateFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, " +
+                "Lapp/morphe/extension/shared/patches/backup/health/BackupHistoryStore;->onAppOpened(Landroid/app/Activity;)V",
         )
     }
 }

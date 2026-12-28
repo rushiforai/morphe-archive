@@ -1,1 +1,3 @@
-The "Start a round" and "Finish the round" messages are now centered on the screen.
+Fixed: if you removed a player or opened another round while the watch was disconnected, a score still waiting on the watch could go to the wrong player or round. Also update the UDisc patch to v1.2.0 for the full fix.
+
+Also: the menu icon now uses the format that the original Pebble needs.

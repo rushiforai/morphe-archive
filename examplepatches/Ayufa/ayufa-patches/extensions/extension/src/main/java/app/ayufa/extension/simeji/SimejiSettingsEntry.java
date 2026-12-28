@@ -20,13 +20,14 @@ import java.lang.reflect.Method;
  * from the patched {@code SettingHomeFragment.initSettingItems} with
  * the fragment's root view.
  *
- * <p>The primary strategy creates a genuine SimejiSettingItemView
- * (the app's own settings-row widget, loaded reflectively) and
- * inserts it right after the "about" item, so the entry is visually
- * indistinguishable from the stock rows: same icon slot, title,
- * arrow and dividers. Fallbacks, in order: repurpose the layout's
- * always-hidden test item, then append a plain row next to a known
- * item, then append to the scroll view's content.
+ * <p>Up to 23.8 the settings list is made of SimejiSettingItemView
+ * widgets with a hidden "test_page" row that can be repurposed. In
+ * 24.0.1 the list is plain card rows from XML; the hidden row is
+ * still {@code test_page} and its title is the
+ * {@code tv_test_page_title} TextView, so it is filled in directly
+ * and shown inside its rounded card, matching the stock rows. Older
+ * fallbacks remain: repurpose through setTitle, then append a plain
+ * row next to a known item, then append to the scroll view's content.
  *
  * <p>The work is posted to the view's message queue: attach() itself
  * is called at the start of initSettingItems, and the fragment goes
@@ -164,14 +165,12 @@ public final class SimejiSettingsEntry {
         if (item == null) {
             return false;
         }
-        try {
-            Method setTitle = findMethod(item.getClass(), "setTitle", String.class);
-            setTitle.invoke(item, "Ayufaパッチ設定");
-        } catch (Throwable ignored) {
+        if (!applyTitle(item, "Ayufaパッチ設定")) {
             // Without a title the row is useless; keep it hidden.
             return false;
         }
-        item.setVisibility(View.VISIBLE);
+        makeVisible(item);
+        item.setClickable(true);
         item.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -179,6 +178,64 @@ public final class SimejiSettingsEntry {
             }
         });
         return true;
+    }
+
+    /**
+     * Sets the row title. 23.8 and earlier expose setTitle(String) on
+     * SimejiSettingItemView; 24.0.1 rows are plain layouts whose title
+     * is the tv_test_page_title TextView.
+     */
+    private static boolean applyTitle(View item, String title) {
+        try {
+            findMethod(item.getClass(), "setTitle", String.class)
+                    .invoke(item, title);
+            return true;
+        } catch (Throwable ignored) {
+            // Not a SimejiSettingItemView (24.0.1+).
+        }
+        try {
+            Context ctx = item.getContext();
+            int id = ctx.getResources().getIdentifier(
+                    "tv_test_page_title", "id", ctx.getPackageName());
+            View titleView = id != 0 ? item.findViewById(id) : null;
+            if (!(titleView instanceof TextView) && item instanceof ViewGroup) {
+                titleView = findFirstTextView((ViewGroup) item);
+            }
+            if (titleView instanceof TextView) {
+                ((TextView) titleView).setText(title);
+                return true;
+            }
+        } catch (Throwable ignored) {
+            // Fall through: let the other strategies try.
+        }
+        return false;
+    }
+
+    private static TextView findFirstTextView(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof TextView) {
+                return (TextView) child;
+            }
+            if (child instanceof ViewGroup) {
+                TextView found = findFirstTextView((ViewGroup) child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Shows the row and, in 24.0.1, its card wrapper as well. */
+    private static void makeVisible(View item) {
+        item.setVisibility(View.VISIBLE);
+        if (item.getParent() instanceof View) {
+            View parent = (View) item.getParent();
+            if (parent.getVisibility() != View.VISIBLE) {
+                parent.setVisibility(View.VISIBLE);
+            }
+        }
     }
 
     private static boolean appendNearKnownItem(View root) {
@@ -226,13 +283,13 @@ public final class SimejiSettingsEntry {
         TextView title = new TextView(context);
         title.setText("Ayufaパッチ設定");
         title.setTextSize(16);
-        title.setTextColor(0xFF333333);
+        title.setTextColor(0xFF000000);
         row.addView(title);
 
         TextView summary = new TextView(context);
         summary.setText("広告・AIアシスタントなどの表示や、VIP偽装を切り替えます");
         summary.setTextSize(12);
-        summary.setTextColor(0xFF999999);
+        summary.setTextColor(0xFF676767);
         row.addView(summary);
 
         row.setOnClickListener(new View.OnClickListener() {

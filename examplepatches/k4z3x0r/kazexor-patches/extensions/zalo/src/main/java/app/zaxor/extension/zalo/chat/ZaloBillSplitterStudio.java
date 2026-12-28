@@ -4,6 +4,7 @@
  */
 package app.zaxor.extension.zalo.chat;
 
+import app.zaxor.aurora.AuroraI18n;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -148,23 +149,22 @@ public final class ZaloBillSplitterStudio {
         }
     }
 
-    /** Opens the Aurora v5.0 Spatial Glass Bill Splitter + VietQR Studio. */
+    /** Opens the Aurora Bill Splitter + VietQR Studio. */
     public static void openStudio(Activity activity, boolean darkMode) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         boolean vi = ZaloEnv.isVietnamese(Patch.CHAT_ENTITY_EXTRACTOR, activity);
         AuroraComponents.showGlassInputModal(activity, ZaloUi.brandSpec(activity),
-            vi ? "Chia Tiền Nhóm + VietQR Tự Động" : "Group Bill Splitter + VietQR",
-            vi ? "Cú pháp: <Tổng tiền> <Số người> [Ngân hàng] [STK] [Tên bữa]\nVí dụ: 600k 4 VCB 1012345678 An trua"
-                : "Format: <TotalVND> <People> [Bank] [Account] [Title]\nExample: 600k 4 VCB 1012345678 Lunch",
+            AuroraI18n.localize("Group Bill Splitter + VietQR", "Chia Tiền Nhóm + VietQR Tự Động"),
+            AuroraI18n.localize("Format: <TotalVND> <People> [Bank] [Account] [Title]\nExample: 600k 4 VCB 1012345678 Lunch", "Cú pháp: <Tổng tiền> <Số người> [Ngân hàng] [STK] [Tên bữa]\nVí dụ: 600k 4 VCB 1012345678 An trua"),
             "600k 4 VCB 1012345678 An trua", "",
             InputType.TYPE_CLASS_TEXT, 180,
-            vi ? "Tính & Tạo VietQR" : "Split & Build QR",
+            AuroraI18n.localize("Split & Build QR", "Tính & Tạo VietQR"),
             raw -> {
                 if (raw == null || raw.trim().isEmpty()) return;
                 String[] parts = raw.trim().split("\\s+");
                 if (parts.length < 2) {
                     Toast.makeText(activity,
-                        vi ? "Nhập ít nhất <Tổng tiền> <Số người> (vd: 600k 4)" : "Enter at least <Total> <People>",
+                        AuroraI18n.localize("Enter at least <Total> <People>", "Nhập ít nhất <Tổng tiền> <Số người> (vd: 600k 4)"),
                         Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -189,7 +189,7 @@ public final class ZaloBillSplitterStudio {
                 }
                 if (total <= 0L || people < 2) {
                     Toast.makeText(activity,
-                        vi ? "S\u1ed1 ti\u1ec1n > 0 v\u00e0 \u00edt nh\u1ea5t 2 ng\u01b0\u1eddi nh\u00e9!" : "Amount must be > 0 and >= 2 people",
+                        AuroraI18n.localize("Amount must be > 0 and >= 2 people", "S\u1ed1 ti\u1ec1n > 0 v\u00e0 \u00edt nh\u1ea5t 2 ng\u01b0\u1eddi nh\u00e9!"),
                         Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -201,43 +201,42 @@ public final class ZaloBillSplitterStudio {
                     vi ? ("Chia " + formatVnd(total) + " / " + people + " ng\u01b0\u1eddi")
                         : ("Split " + formatVnd(total) + " / " + people),
                     res.bankName.isEmpty()
-                        ? (vi ? "T\u00ednh ch\u00ednh x\u00e1c t\u1eebng \u0111\u1ed3ng \u2022 100% ngo\u1ea1i tuy\u1ebfn" : "Exact split \u2022 100% offline")
+                        ? (AuroraI18n.localize("Exact split \u2022 100% offline", "T\u00ednh ch\u00ednh x\u00e1c t\u1eebng \u0111\u1ed3ng \u2022 100% ngo\u1ea1i tuy\u1ebfn"))
                         : (vi ? ("K\u00e8m th\u1ebb \u1ea3nh VietQR chu\u1ea9n " + res.bankName) : ("Includes scannable " + res.bankName + " VietQR Card")),
                     res.groupText, false,
-                    hasQr ? (vi ? "\uD83D\uDCF7 M\u1edf th\u1ebb \u1ea3nh VietQR" : "\uD83D\uDCF7 Open VietQR Card")
-                          : (vi ? "Ch\u00e9p d\u00e1n v\u00e0o nh\u00f3m Zalo" : "Copy for Zalo Group"),
+                    hasQr ? (AuroraI18n.localize("\uD83D\uDCF7 Open VietQR Card", "\uD83D\uDCF7 M\u1edf th\u1ebb \u1ea3nh VietQR"))
+                          : (AuroraI18n.localize("Copy for Zalo Group", "Ch\u00e9p d\u00e1n v\u00e0o nh\u00f3m Zalo")),
                     () -> {
                         if (hasQr) {
                             SplitShare first = res.shares.get(0);
                             List<String> lines = new ArrayList<>();
-                            lines.add((vi ? "\u2022 T\u1ed5ng h\u00f3a \u0111\u01a1n: " : "\u2022 Total bill: ")
+                            lines.add((AuroraI18n.localize("\u2022 Total bill: ", "\u2022 T\u1ed5ng h\u00f3a \u0111\u01a1n: "))
                                 + ZaloInlineCalculator.formatVndDots(finalTotal) + " \u0111 \u00f7 " + finalPeople
-                                + (vi ? " ng\u01b0\u1eddi" : " people"));
-                            lines.add((vi ? "\u2022 M\u1ed7i ng\u01b0\u1eddi g\u00f3p: " : "\u2022 Per person: ")
+                                + (AuroraI18n.localize(" people", " ng\u01b0\u1eddi")));
+                            lines.add((AuroraI18n.localize("\u2022 Per person: ", "\u2022 M\u1ed7i ng\u01b0\u1eddi g\u00f3p: "))
                                 + ZaloInlineCalculator.formatVndDots(first.amountVnd) + " \u0111");
                             String binCode = ZaloVietQrStudio.resolveBinFromBankLabel(res.bankName);
                             ZaloVietQrCardRenderer.CardSpec spec = new ZaloVietQrCardRenderer.CardSpec(
                                 first.vietQrPayload, binCode, res.bankName, res.accountNumber,
                                 first.amountVnd, res.title,
-                                (vi ? "CHIA BILL \u2022 " : "BILL SPLIT \u2022 ") + res.title, lines);
+                                (AuroraI18n.localize("BILL SPLIT \u2022 ", "CHIA BILL \u2022 ")) + res.title, lines);
                             ZaloVietQrCardRenderer.showLiveQrCardSheet(activity, spec, vi);
                         } else {
                             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Zalo Bill Split", res.groupText));
                             Toast.makeText(activity,
-                                vi ? "\u0110\u00e3 ch\u00e9p b\u1ea3ng chia ti\u1ec1n! D\u00e1n th\u1eb3ng v\u00e0o nh\u00f3m Zalo th\u00f4i!"
-                                    : "Copied group split!", Toast.LENGTH_SHORT).show();
+                                AuroraI18n.localize("Copied group split!", "\u0110\u00e3 ch\u00e9p b\u1ea3ng chia ti\u1ec1n! D\u00e1n th\u1eb3ng v\u00e0o nh\u00f3m Zalo th\u00f4i!"), Toast.LENGTH_SHORT).show();
                         }
                     },
-                    hasQr ? (vi ? "Ch\u00e9p ch\u1eef d\u00e1n nh\u00f3m" : "Copy Text") : (vi ? "\u0110\u00f3ng" : "Close"),
+                    hasQr ? (AuroraI18n.localize("Copy Text", "Ch\u00e9p ch\u1eef d\u00e1n nh\u00f3m")) : (AuroraI18n.localize("Close", "\u0110\u00f3ng")),
                     hasQr ? () -> {
                         ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Zalo Bill Split", res.groupText));
                         Toast.makeText(activity,
-                            vi ? "\u0110\u00e3 ch\u00e9p b\u1ea3ng chia ti\u1ec1n + VietQR!" : "Copied group split + VietQR!",
+                            AuroraI18n.localize("Copied group split + VietQR!", "\u0110\u00e3 ch\u00e9p b\u1ea3ng chia ti\u1ec1n + VietQR!"),
                             Toast.LENGTH_SHORT).show();
                     } : null,
-                    hasQr ? (vi ? "\u0110\u00f3ng" : "Close") : null, null);
+                    hasQr ? (AuroraI18n.localize("Close", "\u0110\u00f3ng")) : null, null);
             });
     }
 }

@@ -27,7 +27,6 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 
 private const val SUPABASE_RPC_URL = "https://vfeihrxdwynivqcksxwl.supabase.co/rest/v1/rpc/"
-private const val SUPABASE_HMAC_SECRET = "286783789c42ce2d58436f6a42b7ea87f3eaa6ace75a188f"
 private const val SUPABASE_INTEGRITY_URL = "https://vfeihrxdwynivqcksxwl.supabase.co/functions/v1/rk-q7v3"
 private const val PLAY_INTEGRITY_PLUGIN_META = "org.godotengine.plugin.v2.GodotPlayIntegrity"
 private const val PLAY_INTEGRITY_CLASS = "Lcom/neopawstudio/playintegrity/GodotPlayIntegrity;"
@@ -123,7 +122,7 @@ private val playIntegrityManifestPatch = patch {
 private val telemetryScriptsPatch = rawResourcePatch {
     execute {
         clearScriptStrings(get("assets/scripts/analitik.gdc"), SUPABASE_RPC_URL)
-        clearScriptStrings(get("assets/scripts/papan_online.gdc"), SUPABASE_RPC_URL, SUPABASE_HMAC_SECRET)
+        clearScriptStrings(get("assets/scripts/papan_online.gdc"), SUPABASE_RPC_URL)
         val integrity = get("assets/scripts/cek_integritas.gdc")
         if (integrity.exists()) {
             clearScriptStrings(integrity, SUPABASE_INTEGRITY_URL)

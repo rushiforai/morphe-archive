@@ -57,6 +57,11 @@ public final class IntroSkipPrefs {
     public static final String MATCH_ALWAYS = "always";
     public static final String MATCH_OFF = "off";
     public static final String KEY_BIG_BUFFER = "playertune_big_buffer";
+    /** Player clock overlay on Stremio 1.6.12 ("with_controls" / "always" / "off"). */
+    public static final String KEY_PLAYER_CLOCK = "player_clock_mode";
+    public static final String CLOCK_CONTROLS = "with_controls";
+    public static final String CLOCK_ALWAYS = "always";
+    public static final String CLOCK_OFF = "off";
 
     private IntroSkipPrefs() {
     }
@@ -180,6 +185,20 @@ public final class IntroSkipPrefs {
     }
 
     /** Coloured skip marks on the progress bar; default on. */
+    public static String normalizeClockMode(String raw) {
+        if (CLOCK_ALWAYS.equals(raw)) return CLOCK_ALWAYS;
+        if (CLOCK_OFF.equals(raw)) return CLOCK_OFF;
+        return CLOCK_CONTROLS;
+    }
+
+    public static String playerClockMode(Context context) {
+        try {
+            return normalizeClockMode(prefs(context).getString(KEY_PLAYER_CLOCK, CLOCK_CONTROLS));
+        } catch (Throwable ignored) {
+            return CLOCK_CONTROLS;
+        }
+    }
+
     public static boolean isSeekMarksEnabled(Context context) {
         try {
             return prefs(context).getBoolean(KEY_SEEKMARKS, true);

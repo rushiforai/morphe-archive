@@ -12,9 +12,9 @@ private val uiTarget = Compatibility(
     packageName = "ginlemon.flowerfree",
     targets = listOf(
         AppTarget(
-            "6.6 build 033",
-            versionCode = 660330,
-            description = "Universal APK, version code 660330."
+            "6.6 build 034",
+            versionCode = 660340,
+            description = "Universal APK, version code 660340."
         )
     )
 )

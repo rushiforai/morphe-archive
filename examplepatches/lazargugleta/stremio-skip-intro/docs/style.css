@@ -1,0 +1,234 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url(plus-jakarta-sans.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+/* Colors, radius and spacing follow the Stremio app. */
+:root {
+  --text: #ffffffe6;
+  --muted: #cac4d0;
+  --surface: #ffffff0d;
+  --hover: #ffffff1a;
+  --edge: #ffffff1f;
+  --accent: #7b5bf5;
+  --green: #22b365;
+  --radius: .75rem;
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: 28px;
+  background: #0c0b11;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  background: linear-gradient(41deg,#0c0b11 0,#1a173e 100%) fixed;
+  color: var(--text);
+  font: 400 1rem/1.6 "Plus Jakarta Sans", "Segoe UI", sans-serif;
+}
+a { color: inherit; text-underline-offset: .22em; text-decoration-color: #ffffff66 }
+a:hover { color: #fff; text-decoration-color: currentColor }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px }
+button { cursor: pointer; padding: 0; background: none; border: 0; font: inherit; color: inherit }
+a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+h1, h2, h3, p, figure, ol { margin: 0 }
+h1, h2, h3 { font-weight: 600; line-height: 1.25; color: #fff }
+h1 { font-size: clamp(2.1rem,3.6vw,2.9rem) }
+h2 { font-size: 1.75rem }
+h3 { font-size: 1.15rem }
+p { color: var(--muted); text-wrap: pretty }
+strong { font-weight: 600; color: var(--text) }
+code { font: .9em/1.6 ui-monospace, Consolas, monospace; overflow-wrap: anywhere }
+.symbols { position: absolute; width: 0; height: 0; overflow: hidden }
+.icon { width: 1.25em; height: 1.25em; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; flex: none }
+.wrap { width: min(1200px,100% - 4rem); margin-inline: auto }
+.skip-link { position: fixed; top: .75rem; left: .75rem; z-index: 2; padding: .5rem 1rem; background: #fff; color: #0c0b11; transform: translateY(-200%) }
+.skip-link:focus { transform: none; color: #0c0b11 }
+nav, .brand, .repo, .link, .primary, .cta, .seek, .controls, .cap, .minor, .minor a, .copy, .cap a, .os a, footer a { display: flex; align-items: center }
+nav a, .primary, .os a, .brand { text-decoration: none }
+.repo .icon, .link .icon, .minor .icon, .cap a .icon, footer .icon { width: 1em; height: 1em }
+
+nav { min-height: 80px; gap: 2.25rem; font-size: .94rem; font-weight: 500 }
+nav a { color: var(--muted) }
+.brand { gap: .7rem; font-size: 1.15rem; font-weight: 600; color: #fff; margin-right: auto }
+.repo { gap: .4em }
+
+.hero { padding-block: 2.25rem 5rem }
+.intro { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .75rem 3rem; margin-bottom: 2.25rem }
+.intro p { max-width: 38em; font-size: 1.06rem }
+.cta { grid-area: 1/2/3/3; gap: .85rem }
+.primary, #other {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6em;
+  min-height: 3rem;
+  padding: .6em 1.6em;
+  border-radius: 3rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.primary, .primary:hover { background: var(--green); color: #04140b }
+.primary:hover { background: #35c97a }
+#other { border: 1px solid #ffffff80; text-decoration: none }
+#other:hover { background: var(--hover); border-color: #fff }
+.link { display: inline-flex; gap: .4em; font-size: .92rem }
+
+.screen { position: relative; overflow: hidden; isolation: isolate; aspect-ratio: 2.2; background: #000; color: #fff; border-radius: var(--radius) }
+.screen:fullscreen { border-radius: 0 }
+.art, .screen::after { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2 }
+/* The film frame has thin black bars. The scale moves them out of view. */
+.story { opacity: 0; transform: scale(1.045); transition: opacity .3s }
+.jumped .story { opacity: 1 }
+.screen::after { content: ""; z-index: -1; background: linear-gradient(#0009,transparent 22%,transparent 62%,#000c) }
+.episode { position: absolute; top: 1.4rem; left: 1.75rem; display: flex; align-items: baseline; gap: .75em; font-size: 1.1rem; font-weight: 500 }
+.episode small { font-size: .85em; color: #ffffffcc }
+.actions { position: absolute; bottom: 8.25rem; right: 1.75rem; display: flex; gap: .75rem }
+.skip {
+  position: relative;
+  overflow: hidden;
+  min-height: 3.25rem;
+  padding: .7em 1.6em;
+  border-radius: var(--radius);
+  background: #0f0d20e6;
+  font-weight: 600;
+  transition: background-color .15s;
+}
+.skip:hover { background: #2a2843 }
+#skip { background: #fff; color: #0c0b11 }
+#skip:hover { background: #e4e1ee }
+#skip::after { content: ""; position: absolute; bottom: 0; left: 0; width: var(--fill,25%); height: 4px; background: var(--accent) }
+.transport { position: absolute; bottom: .75rem; left: 1.75rem; right: 1.75rem }
+.seek { gap: 1rem; font-size: .9rem; font-weight: 500; font-variant-numeric: tabular-nums }
+#timeline {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  background: linear-gradient(to right,var(--accent) var(--progress,2.08%),#ffffff4d 0) center / 100% .4rem no-repeat;
+  height: 1.75rem;
+  margin: 0;
+  cursor: pointer;
+}
+#timeline::-webkit-slider-thumb { appearance: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--accent); border: 2px solid #b7a5ff; transition: transform .15s }
+#timeline::-moz-range-thumb { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--accent); border: 2px solid #b7a5ff }
+#timeline:hover::-webkit-slider-thumb { transform: scale(1.2) }
+.controls { gap: .25rem; margin-inline: -.75rem }
+.controls button { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: var(--radius); font-size: 1.35rem }
+.controls button:hover { background: var(--hover) }
+#expand { margin-left: auto }
+figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 2rem; margin-top: .9rem; font-size: .9rem; color: var(--muted) }
+figcaption small { font-size: .78rem; line-height: 1.85 }
+
+/* Laid out like the Stremio settings screen: menu on the left, panel on the right. */
+.setup { padding-block: 3.5rem }
+.setup .wrap { display: grid; grid-template-columns: 14rem minmax(0,1fr); gap: 0 2rem }
+.setup h2, .subhead { grid-column: 1/-1 }
+.subhead { margin: .4rem 0 1.75rem }
+.os { display: flex; flex-direction: column; gap: .25rem }
+.os a { gap: .9em; min-height: 3.25rem; padding: .5rem 1.1rem; border-radius: var(--radius); font-weight: 500; color: var(--muted) }
+.os a:hover { background: var(--surface); color: #fff }
+.os a[aria-selected="true"] { background: var(--hover); color: #fff; font-weight: 600 }
+.panels > section { display: grid; gap: 1.75rem; background: var(--surface); border-radius: var(--radius); padding: 2rem }
+.panels section + section:not([role]) { margin-top: 1rem }
+.panels h3 { margin-bottom: 1.25rem; font-size: 1.3rem }
+.panels h3 small { margin-left: .5em; font-size: .9rem; font-weight: 400; color: var(--muted) }
+ol { list-style: none; counter-reset: step; padding: 0 }
+li { counter-increment: step; padding-left: 2rem; position: relative; max-width: 46em }
+li + li { margin-top: .8rem }
+li::before { content: counter(step); position: absolute; left: 0; font-weight: 600; color: var(--muted) }
+.command { background: #0c0b11; border-radius: var(--radius); padding: 0 1.25rem 1.15rem }
+.cap, .minor { justify-content: space-between; flex-wrap: wrap; gap: .4rem 1.25rem; font-size: .88rem; color: var(--muted) }
+.cap { min-height: 3.5rem }
+.cap a, .minor a, .copy { gap: .45em }
+.copy { font-size: .88rem; font-weight: 500; min-height: 2.25rem; padding: .3em 1em; border-radius: 2rem; background: var(--hover); color: #fff }
+.copy:hover { background: #ffffff33 }
+.cap .copy { margin-right: -.4rem }
+.cmd { display: block; user-select: all; color: #fff }
+.minor { justify-content: start; margin-top: 1rem }
+.note, .phone p { font-size: .9rem; margin-top: 1rem; max-width: 50em }
+#android { grid-template-columns: minmax(0,1fr) 16rem; gap: 2.5rem }
+.phone, .enhanced { display: flex; flex-flow: column; align-items: start; gap: .8rem }
+.phone img { border-radius: var(--radius); background: #fff }
+.phone .primary { padding-inline: 1.3em }
+.phone p, .enhanced .note { margin: 0 }
+.phone code { font-size: .82rem; user-select: all }
+.versions { grid-column: 2; margin-top: 1.1rem; font-size: .88rem; display: flex; flex-wrap: wrap; gap: .25rem .75rem }
+
+.how, .questions { padding-block: 3.5rem }
+.methods { margin-top: 1.25rem }
+.methods > div { display: grid; grid-template-columns: 14rem minmax(0,1fr) 13rem; gap: .5rem 2rem; padding-block: 1.5rem; border-top: 1px solid var(--edge) }
+.methods .link { justify-self: end; align-self: start }
+.questions { padding-bottom: 5rem }
+.questions > div { margin-top: 1.25rem; display: grid; gap: .5rem }
+details { background: var(--surface); border-radius: var(--radius) }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; padding: .9rem 1.5rem; border-radius: var(--radius); font-weight: 500; line-height: 1.45; cursor: pointer; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::after { content: ""; width: .55em; height: .55em; margin: -.3em .2em 0 0; flex: none; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg) }
+details[open] > summary::after { margin-top: .3em; transform: rotate(225deg) }
+summary:hover { background: var(--surface) }
+details p { max-width: 54em; padding: 0 1.5rem 1.15rem }
+details .command { margin: 0 1.5rem 1rem }
+
+footer { border-top: 1px solid var(--edge) }
+footer .wrap { display: flex; gap: .75rem 2rem; align-items: center; flex-wrap: wrap; padding-block: 1.75rem; font-size: .9rem }
+footer .brand { font-size: 1rem; margin: 0 }
+footer a { gap: .35em; text-decoration: none }
+footer a:hover { text-decoration: underline }
+footer p { margin-right: auto }
+footer p a { display: inline; text-decoration: underline }
+
+@media (max-width: 960px) {
+  .intro { grid-template-columns: 1fr }
+  .cta { grid-area: auto; margin-top: .75rem }
+  .screen { aspect-ratio: 3/2 }
+  /* Keep the title above the skip button. */
+  .art:not(.story) { object-fit: contain; object-position: 50% 15% }
+  .setup .wrap { grid-template-columns: minmax(0,1fr) }
+  .os { flex-flow: row wrap; margin-bottom: 1rem }
+  .os a { min-height: 2.75rem; padding-inline: 1rem; gap: .6em }
+  .versions { grid-column: 1 }
+  .methods > div { grid-template-columns: 1fr }
+  .methods .link { justify-self: start }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 2.5rem) }
+  nav { min-height: 64px }
+  .nav-link { display: none }
+  .hero { padding-block: 1.25rem 2.5rem }
+  .intro { margin-bottom: 1.75rem }
+  .intro p { font-size: 1rem }
+  .cta { flex-wrap: wrap }
+  .cta { gap: .6rem }
+  .primary, #other { padding-inline: 1.05em; font-size: .95rem }
+  .screen { margin-inline: -1.25rem; border-radius: 0; aspect-ratio: 5/4 }
+  .story { object-position: 25% }
+  .episode { top: .8rem; left: 1.25rem; font-size: .95rem }
+  .actions { bottom: 5.4rem; right: 1.25rem; gap: .5rem }
+  .skip { min-height: 2.75rem; font-size: .9rem; padding-inline: 1.2em }
+  .transport { left: 1.25rem; right: 1.25rem; bottom: .25rem }
+  .seek { gap: .7rem; font-size: .78rem }
+  .controls button { width: 2.75rem; height: 2.75rem; font-size: 1.15rem }
+  .setup, .how, .questions { padding-block: 2.25rem }
+  h2 { font-size: 1.5rem }
+  .os a { font-size: .92rem; padding-inline: .85rem }
+  .panels > section { padding: 1.35rem 1.15rem }
+  #android { grid-template-columns: minmax(0,1fr) }
+  .phone img { display: none }
+  .command { padding-inline: 1rem }
+  .cmd { font-size: .82rem }
+  summary { padding-inline: 1.15rem }
+  details p { padding-inline: 1.15rem }
+  details .command { margin-inline: 1.15rem }
+  footer p { order: 1; width: 100% }
+  footer .brand { margin-right: auto }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto }
+  *, *::before, *::after { transition: none !important; animation: none !important }
+}
+@media (forced-colors: active) {
+  .os a[aria-selected="true"], button, .primary { outline: 1px solid ButtonText }
+  .os a[aria-selected="true"] { text-decoration: underline }
+  #timeline { appearance: auto }
+}

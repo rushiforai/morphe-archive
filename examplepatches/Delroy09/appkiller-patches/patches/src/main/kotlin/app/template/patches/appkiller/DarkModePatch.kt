@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.resource.ResourceType
 import app.template.patches.shared.Constants.COMPATIBILITY_APP_KILLER
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -189,7 +190,15 @@ private fun ResourcePatchContext.updateAppTheme(path: String) {
             }
         }
 
-        appTheme.setAttribute("parent", "@style/Theme.AppCompat")
+        appTheme.setAttribute(
+            "parent",
+            when {
+                resourceIds.has(ResourceType.STYLE, "Theme.AppCompat") -> "@style/Theme.AppCompat"
+                resourceIds.has(ResourceType.STYLE, "Theme.AppCompat.Light.DarkActionBar") ->
+                    "@style/Theme.AppCompat.Light.DarkActionBar"
+                else -> appTheme.getAttribute("parent").ifEmpty { "@android:style/Theme.Material.NoActionBar" }
+            },
+        )
         mapOf(
             "android:windowBackground" to "@color/dark_surface",
             "android:colorBackground" to "@color/dark_surface",

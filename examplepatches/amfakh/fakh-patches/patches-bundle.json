@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-24T06:18:22",
-  "description": "## [2.35.1](https://github.com/amfakh/fakh-patches/compare/v2.35.0...v2.35.1) (2026-12-24)\n\n### Bug Fixes\n\n* **LinkedIn:** fix `Add to Google Wallet` on your business card ([dfe2846](https://github.com/amfakh/fakh-patches/commit/dfe2846))\n* **APKPure:** fix `Hide Games and Tools tabs` failing on some `3.20.8606` downloads ([b2737f1](https://github.com/amfakh/fakh-patches/commit/b2737f1))",
-  "download_url": "https://github.com/amfakh/fakh-patches/releases/download/v2.35.1/patches-2.35.1.mpp",
+  "created_at": "2026-12-28T03:50:27",
+  "description": "## [2.36.1](https://github.com/amfakh/fakh-patches/compare/v2.36.0...v2.36.1) (2026-12-28)\n\n### Bug Fixes\n\n* **APKPure:** fix splash ad skipping with large register counts ([6191da9](https://github.com/amfakh/fakh-patches/commit/6191da9))\n* **GitHub:** add spacing around commit tag labels ([3a070ed](https://github.com/amfakh/fakh-patches/commit/3a070ed))\n* **GitHub:** align Liquid Glass navigation icons ([0005198](https://github.com/amfakh/fakh-patches/commit/0005198)), Closes #67\n\n### Updated App Support\n\n* **Warung Life Simulator:** add support for `2.0` ([7335422](https://github.com/amfakh/fakh-patches/commit/7335422)), Closes #64",
+  "download_url": "https://github.com/amfakh/fakh-patches/releases/download/v2.36.1/patches-2.36.1.mpp",
   "signature_download_url": "",
-  "version": "2.35.1",
+  "version": "2.36.1",
   "public_key": "nc1YwEs3krD1RUOqS0yPCgPBbEghEwaSuL+204GzCV4="
 }

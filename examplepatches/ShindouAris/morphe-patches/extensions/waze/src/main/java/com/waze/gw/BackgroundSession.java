@@ -41,6 +41,7 @@ public final class BackgroundSession {
     private static boolean unsafeCarLifecycle;
 
     private static boolean muteRequested;
+    private static long headlessAudioGeneration = 1;
     private static int activeClientUid = -1;
     private static volatile String lastEngineState = "stopped";
     private static volatile boolean engineStarting;
@@ -107,7 +108,10 @@ public final class BackgroundSession {
         Gateway.clearBackgroundSessionShutdown();
         activeClientUid = uid;
         until = SystemClock.elapsedRealtime() + LEASE_MS;
-        muteRequested = mute;
+        if (muteRequested != mute) {
+            muteRequested = mute;
+            invalidateHeadlessAudioLocked();
+        }
         scheduleExpireLocked();
         BackgroundAudioGate.sync(app);
         if (running) return status("running");
@@ -151,6 +155,7 @@ public final class BackgroundSession {
         activeClientUid = -1;
         until = 0;
         muteRequested = false;
+        invalidateHeadlessAudioLocked();
         MAIN.removeCallbacks(EXPIRE);
         if (appContext != null) BackgroundAudioGate.sync(appContext);
     }
@@ -241,6 +246,24 @@ public final class BackgroundSession {
         return ownerToken != 0;
     }
 
+    static synchronized long headlessAudioGeneration() {
+        return HeadlessAlertAudio.isSessionEligible(
+                ownerToken, remainingLeaseMs(), pendingShutdown, muteRequested, userPresent())
+                ? headlessAudioGeneration : 0;
+    }
+
+    static synchronized void runHeadlessAudio(long generation, HeadlessAlertAudio.Callback callback)
+            throws ReflectiveOperationException {
+        if (generation != 0 && generation == headlessAudioGeneration()) {
+            callback.run();
+        }
+    }
+
+    private static void invalidateHeadlessAudioLocked() {
+        headlessAudioGeneration++;
+        HeadlessAlertAudio.clear();
+    }
+
     static void setEngineStarting(boolean starting) {
         engineStarting = starting;
     }
@@ -312,6 +335,7 @@ public final class BackgroundSession {
 
     private static void adoptLocked() {
         if (activeClientUid != -1) clearLease();
+        else invalidateHeadlessAudioLocked();
         ownerToken = 0;
         engineStarting = false;
         lastEngineState = "stopped";

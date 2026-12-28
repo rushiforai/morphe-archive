@@ -36,7 +36,6 @@ import org.w3c.dom.Element
 
 private const val MICROG_GMS_PKG = "app.revanced.android.gms"
 private const val MORPHE_GMS_PKG = "app.morphe.android.gms"
-private const val MICROG_ACCOUNT_TYPE = "app.revanced"
 private const val EXPECTED_ACCOUNT_TYPE_REWRITES = 9
 
 private const val SYNC_ACCOUNT_VIEW = "Lcom/zing/zalo/ui/backuprestore/drive/SyncGoogleAccountBaseView;"
@@ -137,6 +136,8 @@ internal val driveMicroGManifest = patch {
                 }
             }
             val spoofEntries = linkedMapOf(
+                "$MORPHE_GMS_PKG.SPOOFED_PACKAGE_NAME" to "com.zing.zalo",
+                "$MORPHE_GMS_PKG.SPOOFED_PACKAGE_SIGNATURE" to STOCK_ZALO_CERT_HEX,
                 "$MICROG_GMS_PKG.SPOOFED_PACKAGE_NAME" to "com.zing.zalo",
                 "$MICROG_GMS_PKG.SPOOFED_PACKAGE_SIGNATURE" to STOCK_ZALO_CERT_HEX,
             )
@@ -268,7 +269,8 @@ internal val driveBackupMicroGPatch = patch {
                     touchedMethods += mut
                     continue
                 }
-                origImpl.instructions.forEachIndexed { idx, insn ->
+                // Process from the end so inserting move-result-object cannot shift a pending site.
+                for ((idx, insn) in origImpl.instructions.withIndex().toList().asReversed()) {
                     val ref = (insn as? ReferenceInstruction)?.reference
                     val str = (ref as? StringReference)?.string
                     val reg = (insn as? OneRegisterInstruction)?.registerA
@@ -283,12 +285,14 @@ internal val driveBackupMicroGPatch = patch {
                                 touchedMethods += mut
                             }
                             str == "com.google.android.gms" && cls.type in authOwnerTypes -> {
-                                mut.replaceInstruction(idx, "const-string v$reg, \"$MICROG_GMS_PKG\"")
+                                mut.replaceInstruction(idx, "invoke-static {}, $MICROG_SUPPORT->providerPackage()Ljava/lang/String;")
+                                mut.addInstructions(idx + 1, "move-result-object v$reg")
                                 bindingRewrites++
                                 touchedMethods += mut
                             }
                             str == "com.google" && cls.type in targetOwnerTypes -> {
-                                mut.replaceInstruction(idx, "const-string v$reg, \"$MICROG_ACCOUNT_TYPE\"")
+                                mut.replaceInstruction(idx, "invoke-static {}, $MICROG_SUPPORT->providerAccountType()Ljava/lang/String;")
+                                mut.addInstructions(idx + 1, "move-result-object v$reg")
                                 typeRewrites++
                                 touchedMethods += mut
                             }

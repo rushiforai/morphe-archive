@@ -40,6 +40,8 @@ public final class SettingsReset {
     /** Removes all user-configurable Zaxor preferences and returns the number of removed keys. */
     public static int resetAll(Context context) {
         if (context == null) return 0;
+        app.zaxor.extension.zalo.messages.AiChat.clear(context);
+        app.zaxor.extension.zalo.messages.AutoMute.clear(context);
         SharedPreferences prefs = ZaxorPrefs.of(context);
         boolean wasHidingOnline = ZaxorPrefs.rawBool(context, ZaxorPrefs.HIDE_ONLINE_STATUS, false);
         boolean hasSavedSharing = prefs.contains(ZaxorPrefs.SAVED_ONLINE_SHARING);

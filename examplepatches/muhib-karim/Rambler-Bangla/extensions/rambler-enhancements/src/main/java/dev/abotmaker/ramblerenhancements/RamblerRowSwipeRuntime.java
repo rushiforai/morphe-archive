@@ -48,6 +48,7 @@ public final class RamblerRowSwipeRuntime {
     private static volatile String cachedMode = DEFAULT_ROW_SWIPE_UNDO_MODE;
     private static volatile String cachedRows = DEFAULT_ROW_SWIPE_UNDO_ROWS;
     private static volatile String cachedSpacebarSwipeLangDirection = DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION;
+    private static volatile String cachedSpacebarSwipeLangStyle = DEFAULT_SPACEBAR_SWIPE_LANGUAGE_STYLE;
 
     private static long inputSessionGeneration = 0L;
     private static WeakReference<InputConnection> activeInputConnectionRef = new WeakReference<>(null);
@@ -133,6 +134,7 @@ public final class RamblerRowSwipeRuntime {
         cachedMode = DEFAULT_ROW_SWIPE_UNDO_MODE;
         cachedRows = DEFAULT_ROW_SWIPE_UNDO_ROWS;
         cachedSpacebarSwipeLangDirection = DEFAULT_SPACEBAR_SWIPE_LANGUAGE_DIRECTION;
+        cachedSpacebarSwipeLangStyle = DEFAULT_SPACEBAR_SWIPE_LANGUAGE_STYLE;
         RamblerReflect.clearCache();
     }
 
@@ -174,7 +176,8 @@ public final class RamblerRowSwipeRuntime {
                 GESTURES.put(keyboardView, gesture);
             }
             if (classifyKeyView(hitKey) == ROW_SPACEBAR) {
-                gesture.beginSpacebar(event.getPointerId(0), event.getX(0), event.getY(0), event.getDownTime(), hitKey.getWidth(), hitKey.getHeight());
+                gesture.beginSpacebar(event.getPointerId(0), event.getX(0), event.getY(0), event.getDownTime(),
+                        hitKey.getWidth(), hitKey.getHeight(), SPACEBAR_SWIPE_STYLE_RIDMIK.equals(cachedSpacebarSwipeLangStyle));
             } else {
                 gesture.begin(event.getPointerId(0), event.getX(0), event.getY(0), event.getDownTime(), hitKey.getWidth(), hitKey.getHeight());
             }
@@ -553,6 +556,7 @@ public final class RamblerRowSwipeRuntime {
         cachedRows = readRowSwipeUndoRows(context);
         cachedSpacebarSwipeLangEnabled = readSpacebarSwipeLanguageEnabled(context);
         cachedSpacebarSwipeLangDirection = readSpacebarSwipeLanguageDirection(context);
+        cachedSpacebarSwipeLangStyle = readSpacebarSwipeLanguageStyle(context);
         if (cachedTouchConfigDensity >= 0f) try { cachedLongPressTimeout = ViewConfiguration.getLongPressTimeout(); } catch (Throwable ignored) {}
     }
 

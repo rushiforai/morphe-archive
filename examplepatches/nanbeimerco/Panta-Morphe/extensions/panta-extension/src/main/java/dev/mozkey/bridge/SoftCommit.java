@@ -35,6 +35,11 @@ public final class SoftCommit extends InputConnectionWrapper {
      */
     private String closedText = "";
     private long closedAt;
+    /** Package-private test hook: overrides Settings.ENTER when non-null. */
+    static String testEnterMode;
+    /** Pending Enter down-swipe (Settings.ENTER_SWIPE): uptimeMillis, or -1 if none. */
+    private long swipeEnterAt = -1;
+    private static final long SWIPE_ENTER_MS = 1500L;
     /** The text before the open sentence, for WordOffer (null: not asked). */
     private String beforeSentence, afterSentence = "";
     /** Gboard set a composing region itself (reconversion): pass everything through. */
@@ -68,6 +73,12 @@ public final class SoftCommit extends InputConnectionWrapper {
      * typing inside (Discord: 画像を| then a tap at the end went back inside).
      */
     private static final int END_BETWEEN_MS = 150;
+    /**
+     * Recovery entry added after an in-between report of a rewrite that kept the cursor
+     * (e[8] == 2, e[9] == 1): covers keepCursorAt (150 ms) plus editor reply jitter without
+     * lingering for EXPECT_MS (3 s).
+     */
+    private static final int RECOVERY_EXPECT_MS = 300;
 
     private static int now() {
         return (int) android.os.SystemClock.uptimeMillis();
@@ -193,6 +204,8 @@ public final class SoftCommit extends InputConnectionWrapper {
             while (!expected.isEmpty() && t - expected.peekFirst()[3] > EXPECT_MS) expected.pollFirst();
             expected.removeIf(e -> e[5] == 1
                 && t - e[3] > (e.length > 8 && e[8] == 1 ? END_BETWEEN_MS : BETWEEN_MS));
+            expected.removeIf(e -> e[5] == 0 && e.length > 9 && e[9] == 1 && e[8] == 2
+                && t - e[3] > RECOVERY_EXPECT_MS);
             int[] hit = null;
             for (int[] e : expected) {
                 // Reports arrive in order, so the oldest edit that leads there is this one; a
@@ -204,8 +217,15 @@ public final class SoftCommit extends InputConnectionWrapper {
                 // An older edit's in-between cursor, where the latest edit also ends: the
                 // editor has caught up with the latest edit. Taking the older one would leave
                 // the latest edit's entry waiting, and the user's taps look stale for 3 s.
+                // A follow-up cursorStays rewrite advances editSeq without adding a b=0 entry,
+                // so check the latest non-recovery b=0 entry while placed == ss.
+                int[] lastFinal = null;
                 for (int[] e : expected) {
-                    if (e[0] == ss && e[5] == 0 && e[4] == editSeq) { hit = e; break; }
+                    if (e[5] == 0 && !(e.length > 9 && e[9] == 1 && e[8] == 2)) lastFinal = e;
+                }
+                if (lastFinal != null && lastFinal[0] == ss && lastFinal[4] > hit[4]
+                        && placed == ss) {
+                    hit = lastFinal;
                 }
             }
             if (hit == null && start >= 0 && ss == start + written.length()) {
@@ -244,6 +264,19 @@ public final class SoftCommit extends InputConnectionWrapper {
                     // In between: to Gboard the sentence ends at this cursor, as it did at that
                     // moment of the rewrite; else it sees the cursor inside and moves the engine's.
                     fixedCandEnd = ss;
+                    if (edit == editSeq && hit[6] != ss) {
+                        boolean hasFinal = false;
+                        for (int[] e : expected) {
+                            if (e[4] == edit && e[5] == 0) { hasFinal = true; break; }
+                        }
+                        if (!hasFinal) {
+                            // e[8] == 2 marks this recovery entry (short TTL, dropped on tap);
+                            // e[9] == 1 excludes it from pending and merges into keepCursorAt's dupOwn.
+                            expected.addLast(new int[] {
+                                hit[6], hit[1], hit[2], now(), edit, 0, hit[6], 1, 2, 1
+                            });
+                        }
+                    }
                     keepCursorAt(ss, hit[6], edit);
                 }
                 return hit[1];
@@ -281,6 +314,9 @@ public final class SoftCommit extends InputConnectionWrapper {
         // typing inserts at that point and the whole sentence stays rewritable.
         if (ss == se && start >= 0 && ss >= start && ss <= start + written.length()
                 && stillInEditor(ss)) {
+            // Drop only between-triggered recovery entries (e[8] == 2); keep normal ownSelection
+            // snaps (e[8] == 0) so an in-flight cursor move racing a tap is not misread as a tap.
+            expected.removeIf(e -> e.length > 9 && e[9] == 1 && e[8] == 2);
             fixedCandEnd = start + written.length();
             placed = ss;
             MozkeyBridge.tapCursor(ss - start);
@@ -532,6 +568,9 @@ public final class SoftCommit extends InputConnectionWrapper {
             boolean space = MozkeyBridge.takeSpaceCommit();
             int commitCursor = MozkeyBridge.takeCommitCursor();
             boolean meltypeEn = MozkeyBridge.takeMeltypeEnglishCommit();
+            boolean swipeEnter = consumeSwipeEnter() && !space;
+            boolean sendNewline = swipeEnter
+                || (enter && Settings.ENTER_NEWLINE.equals(enterMode()));
             // Taken by every commit: left over, it would move the cursor (or delete) at a later one.
             int edge = MozkeyBridge.takeEdgeMove();
             boolean ok;
@@ -555,14 +594,15 @@ public final class SoftCommit extends InputConnectionWrapper {
                 // （|）): the line break or the space goes there, not at its end.
                 String committed = text == null ? "" : text.toString();
                 int cursor = cursorNow();
-                int enterAt = (enter || space) && cursor >= start
+                int enterAt = (enter || space || swipeEnter) && cursor >= start
                     && cursor < start + written.length() && committed.equals(written) ? cursor : -1;
                 still = committed.equals(written) && !waiting();
                 sentenceLeft();
                 replace(committed, newCursorPosition, false);
                 int spaceIdx = committed.length();
                 if (enterAt >= 0) {
-                    d((enter ? "enter" : "space") + " inside the sentence at " + enterAt);
+                    d((space ? "space" : swipeEnter ? "enter swipe" : "enter")
+                        + " inside the sentence at " + enterAt);
                     super.setSelection(enterAt, enterAt);
                     selStart = selEnd = enterAt;
                     spaceIdx = enterAt - sentenceStart;
@@ -587,13 +627,16 @@ public final class SoftCommit extends InputConnectionWrapper {
                 ok = true;
                 if (beforeSentence != null) {
                     WordOffer.sentenceFixed(beforeSentence, afterSentence, committed, MozkeyBridge.takeCommitSegments(),
-                        enter ? "\n" : space ? (meltypeEn ? " " : spaceAfter(spacePrev)) : "");
+                        sendNewline ? "\n" : space ? (meltypeEn ? " " : spaceAfter(spacePrev)) : "");
                 }
                 SegmentStrip.onSentenceClosed();
                 // An arrow key at the sentence's edge: step out of it, as in any text.
-                if (edge == 0 && !enter && !space && isBracketPair(text) && bracketCursorOn()) {
+                if (edge == 0 && !enter && !swipeEnter && !space && enterAt < 0 && commitCursor < 0
+                        && isBracketPair(text) && bracketCursorOn()) {
                     // A bare （） picked from the suggestions: type inside it.
-                    super.setSelection(selStart - 1, selStart - 1);
+                    int to = selStart - 1;
+                    super.setSelection(to, to);
+                    selStart = selEnd = to;
                 } else if (edge == BACKSPACE_OUT) {
                     // Backspace at the sentence's head: the character before it goes. The editor
                     // deletes it, and knows best what one character is there (an emoji).
@@ -615,10 +658,10 @@ public final class SoftCommit extends InputConnectionWrapper {
                 left = selStart < 0 ? UNKNOWN : selStart;
                 still &= left == cursor;
             }
-            String after = space ? (meltypeEn ? " " : spaceAfter(spacePrev)) : enter ? "\n" : "";
+            String after = space ? (meltypeEn ? " " : spaceAfter(spacePrev)) : sendNewline ? "\n" : "";
             if (!still || !after.isEmpty()) edited(left == UNKNOWN ? UNKNOWN : left + after.length());
-            // The text was already in place: this Enter is the user's Enter, not a commit.
-            if (enter) sendEnter();
+            // The text was already in place: send Enter only when the Enter mode (or a down-swipe) asks for it.
+            if (sendNewline) sendEnter();
             // Space fixed the sentence (the engine made it SUBMIT); now the space itself.
             if (space) super.commitText(after, 1);
             refreshMeltypeContext();
@@ -1130,6 +1173,7 @@ public final class SoftCommit extends InputConnectionWrapper {
                 WordOffer.captureCommit("", false, false);
                 return true;
             }
+            swipeEnterAt = -1;
             if (native_) {
                 native_ = false;
                 return super.finishComposingText();
@@ -1284,6 +1328,9 @@ public final class SoftCommit extends InputConnectionWrapper {
                 return;
             }
             d("poke given up" + (same ? "" : ", the sentence changed"));
+            synchronized (LOCK) {
+                if (current == sc) sc.swipeEnterAt = -1;
+            }
             MozkeyBridge.dropPokeRequests();
         }, POKE_CHECK_MS);
     }
@@ -1386,6 +1433,87 @@ public final class SoftCommit extends InputConnectionWrapper {
         return ims == null || Settings.bool(ims, Settings.BRACKET_CURSOR, true);
     }
 
+    private static String enterMode() {
+        if (testEnterMode != null) return testEnterMode;
+        android.inputmethodservice.InputMethodService ims = SegmentStrip.service();
+        return ims == null ? Settings.ENTER_NEWLINE
+            : Settings.string(ims, Settings.ENTER, Settings.ENTER_NEWLINE);
+    }
+
+    private boolean consumeSwipeEnter() {
+        long at = swipeEnterAt;
+        swipeEnterAt = -1;
+        return at >= 0 && android.os.SystemClock.uptimeMillis() - at < SWIPE_ENTER_MS;
+    }
+
+    /** Package-private test hook: arms a pending Enter down-swipe on this SoftCommit. */
+    void markSwipeEnterForTest() {
+        synchronized (LOCK) {
+            swipeEnterAt = android.os.SystemClock.uptimeMillis();
+        }
+    }
+
+    /** Whether EnterSwipe may intercept a down-swipe on Gboard's Enter / action key. */
+    static boolean canEnterSwipe() {
+        synchronized (LOCK) {
+            return current != null && !current.passThroughInline()
+                && !WordOffer.capturing() && !inPasswordField();
+        }
+    }
+
+    /**
+     * Down-swipe on the Enter key (Settings.ENTER_SWIPE): commits any open sentence and sends
+     * Enter / editor action; when no sentence is open, sends Enter / editor action directly.
+     */
+    static void enterDownSwipe() {
+        final SoftCommit sc;
+        final boolean open;
+        synchronized (LOCK) {
+            sc = current;
+            if (sc == null || sc.passThroughInline() || WordOffer.capturing() || inPasswordField()) return;
+            open = !sc.native_ && sc.start >= 0;
+            if (open) sc.swipeEnterAt = android.os.SystemClock.uptimeMillis();
+        }
+        if (open) {
+            android.inputmethodservice.InputMethodService ims = SegmentStrip.service();
+            if (ims != null) {
+                d("enter swipe down: submit open sentence");
+                MozkeyBridge.requestSubmit(true);
+                if (pokeCursor(ims, 0)) return;
+                MozkeyBridge.requestSubmit(false);
+            }
+            synchronized (LOCK) {
+                sc.swipeEnterAt = -1;
+                if (current != sc) return;
+                if (sc.start >= 0 && !sc.native_) {
+                    // Fallback if pokeCursor could not trigger the engine.
+                    sc.start = -1;
+                    sc.written = "";
+                    SegmentStrip.onSentenceClosed();
+                }
+                sc.sendEnterDirect();
+            }
+            return;
+        }
+        synchronized (LOCK) {
+            if (current != sc) return;
+            if (sc.native_) sc.finishNativeForEnter();
+            sc.sendEnterDirect();
+        }
+    }
+
+    private void finishNativeForEnter() {
+        super.finishComposingText();
+        native_ = false;
+    }
+
+    private void sendEnterDirect() {
+        d("enter swipe down: direct enter");
+        edited(UNKNOWN);
+        sendEnter();
+        refreshMeltypeContext();
+    }
+
     /**
      * Drops what the engine marked for the next commit (it came by Enter or Space, where the
      * cursor goes, Meltype's English): for a commit that is not the engine's.
@@ -1396,6 +1524,9 @@ public final class SoftCommit extends InputConnectionWrapper {
         MozkeyBridge.takeCommitCursor();
         MozkeyBridge.takeMeltypeEnglishCommit();
         MozkeyBridge.takeEdgeMove();
+        synchronized (LOCK) {
+            if (current != null) current.swipeEnterAt = -1;
+        }
     }
 
     /** Lets the editor handle Enter: a new line, or its action (search, send...) when single-line. */

@@ -17,6 +17,7 @@ module.exports = [
         const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
         const NOTE = k => isNote(k);
         for (const id of tabs) {
+          CAT.newSince.keys = []; newOf = null; // (each in its own place, not under New settings)
           setPicker(false); quickSection(id); await w(500);
           const L = document.getElementById("list"), heads = [...L.querySelectorAll(".subhead, .gtitle, .sechead")];
           const rows = [...L.querySelectorAll(".row[data-row]")];
@@ -67,7 +68,7 @@ module.exports = [
       const pc = head("behaviour", "Picture-in-picture buttons"), pip = ["left", "center", "right"].map(x => idx("behaviour", "pip_action_" + x));
       ok(pc >= 0 && pip[0] === pc + 1 && pip[1] === pc + 2 && pip[2] === pc + 3, `Behaviour: "Picture-in-picture buttons" caption, then Left, Center, Right: ${pc} ${pip}`);
       // Miniplayer tab opens with the miniplayer
-      ok(idx("miniplayer", "miniplayer_type") === 0 && idx("miniplayer", "hide_notification_media_prev_next") > head("miniplayer", "Notification and lock screen controls"), `Miniplayer: Miniplayer type first, the notification controls under their caption`);
+      ok(idx("miniplayer", "miniplayer_type") === 0 && idx("miniplayer", "notification_media_prev_next") > head("miniplayer", "Notification and lock screen controls"), `Miniplayer: Miniplayer type first, the notification controls under their caption`);
       // debug switches in Debugging
       const dg = head("misc", "Debugging");
       for (const k of ["debug_litho", "debug_save_push_notifications", "debug_saved_push_notifications"]) ok(dg >= 0 && idx("misc", k) > dg, `Miscellaneous: ${k} in the Debugging group`);
@@ -121,7 +122,7 @@ module.exports = [
         await go("fullscreen"); const zp = row("morphe_swipe_zone_preview");
         out.zone = zp ? [getComputedStyle(zp).writingMode, !!zp.closest(".zgrid"), zp.querySelector(".ttl").textContent.trim()] : null;
         // Miniplayer: no sub-settings pill over the toggle
-        await go("miniplayer"); const pn = row("morphe_hide_notification_media_prev_next");
+        delete MERGED.morphe_hide_notification_media_prev_next; buildMembers(); await go("miniplayer"); const pn = row("morphe_hide_notification_media_prev_next");
         out.pill = pn ? pn.querySelector(".ttl").classList.contains("tpill") : null;
         // Miscellaneous: no "Information"; Litho logging's pills on one line
         await go("misc"); out.info = [...document.querySelectorAll("#list .row .sum")].filter(e => e.textContent.trim() === "Information").length;

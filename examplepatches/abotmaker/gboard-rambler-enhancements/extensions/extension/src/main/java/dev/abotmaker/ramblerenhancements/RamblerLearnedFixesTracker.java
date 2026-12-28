@@ -6,7 +6,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
-import android.widget.Toast;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -73,32 +72,7 @@ public final class RamblerLearnedFixesTracker {
         }
     };
 
-    private static final ToastNotifier SYSTEM_TOAST = new ToastNotifier() {
-        @Override
-        public void showToast(Context context, String message) {
-            if (context == null || message == null || message.isEmpty()) {
-                return;
-            }
-            final Context app = context.getApplicationContext() != null
-                    ? context.getApplicationContext()
-                    : context;
-            Runnable show = new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        Toast.makeText(app, message, Toast.LENGTH_SHORT).show();
-                    } catch (Throwable err) {
-                        logWarningSafely("Failed to show auto-learned fix toast", err);
-                    }
-                }
-            };
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                show.run();
-            } else {
-                new Handler(Looper.getMainLooper()).post(show);
-            }
-        }
-    };
+    private static final ToastNotifier SYSTEM_TOAST = RamblerKeyboardMessage::show;
 
     /**
      * Pure, unit-testable state machine matching Hex Android's {@code DictationTracker}.
@@ -604,6 +578,7 @@ public final class RamblerLearnedFixesTracker {
      * hides or leaves the field.
      */
     public static void onExtensionDeactivate() {
+        RamblerPauseResumeRuntime.onFieldLeft();
         if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             return;
         }

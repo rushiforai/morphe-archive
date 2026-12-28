@@ -50,6 +50,9 @@ env:
 
 jobs:
   release:
+    outputs:
+      published: ${{ steps.release.outputs.new_release_published }}
+      tag: ${{ steps.release.outputs.new_release_git_tag }}
     name: Semantic release
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -218,3 +221,12 @@ jobs:
             echo "| version | \`${VERSION:-none}\` |"
             echo "| tag | \`${TAG:-none}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  release-preflight:
+    needs: release
+    if: ${{ github.ref == 'refs/heads/main' && needs.release.outputs.published == 'true' && !contains(needs.release.outputs.tag, '-') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-preflight.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}

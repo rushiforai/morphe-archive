@@ -1,3 +1,27 @@
+## [1.6.2](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.6.1...v1.6.2) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* fix Next Episode Dub/Sub label visibility by relaxing clearance guards ([10ca914](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/10ca914d62afaa3e7ae23fd1115d763c97a9c2f4))
+
+## [1.6.1](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.6.0...v1.6.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* position Next Episode Dub/Sub label directly below episode title via ViewOverlay ([58658f2](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/58658f285b6de3a245efe93109f2361cc15da8f8))
+
+## [1.6.0](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.5.0...v1.6.0) (2026-12-27)
+
+### ✨ New Features
+
+* add Dub/Sub availability label in Next Episode card ([b7d1e82](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/b7d1e828a28238f8d4cff3c11afe57224b531e6f))
+
+## [1.5.0](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.4.4...v1.5.0) (2026-12-27)
+
+### ✨ New Features
+
+* add episode Dub/Sub availability indicators on thumbnail overlay ([33ee330](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/33ee330c068ead66777dfe199e2b25db5840d17e))
+
 ## [1.4.4](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.4.3...v1.4.4) (2026-12-25)
 
 ### 🐛 Bug Fixes

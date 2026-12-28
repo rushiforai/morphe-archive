@@ -17,11 +17,15 @@ import app.morphe.patcher.patch.bytecodePatch
 
 @Suppress("unused")
 val lightroomEnablePremiumPatch1202 = bytecodePatch(
-    name = "Unlock premium (Samsung Store 12.1.02)",
-    description = "Samsung Galaxy Store build ONLY (12.1.02, Adobe-signed, no PairIP). Unlocks premium features so paid tools and filters are available for free.",
+    name = "Unlock premium (Samsung Store 12.1.03)",
+    description = "Samsung Galaxy Store build ONLY (12.1.03, Adobe-signed, no PairIP). Unlocks premium features so paid tools and filters are available for free.\n\nTIP: log in with your Adobe account in the app for the premium features to show.",
     default = true,
 ) {
-    dependsOn(lightroom1202PairipStripPatch)
+    dependsOn(
+        lightroom1202PairipStripPatch,
+        lightroom1202SamsungPrivacyManifestPatch,
+        lightroom1202SamsungNativePrivacyPatch,
+    )
     compatibleWith(LightroomCompatibility.LIGHTROOM_12_1_02_SAMSUNG)
 
     execute {

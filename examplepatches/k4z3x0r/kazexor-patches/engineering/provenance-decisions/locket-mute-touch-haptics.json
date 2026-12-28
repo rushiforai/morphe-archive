@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Mute Touch Haptics",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Granular split of existing KazeXor Locket control (DISPLAY_MUTE_HAPTICS)."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Independent control wiring via LocketHooks.resolveSplitFlag(LocketPatchFeature.DISPLAY_MUTE_HAPTICS).",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Registered Locket Mute Touch Haptics (DISPLAY_MUTE_HAPTICS) with live Hub control.",
+    "not_checked": "Individual standalone toggle isolation test on device."
+  }
+}

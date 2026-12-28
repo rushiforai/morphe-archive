@@ -26,8 +26,8 @@ Morphe build; the editor only adds preview hints.
 ## Working rules in one place
 - Every reported bug gets a regression check that fails on the old code and passes on the fix (`editor/CLAUDE.md`).
 - A story draws YouTube's bars and buttons through the kit (`part7`, `barNow`, `pb7`, `sb7`), so they follow the
-  settings already changed; the engine's `follow.js` stops a story that does not (ARCHITECTURE.md "Parts that follow
-  the settings").
+  settings already changed; a part and its settings are named once in `editor/web/js/parts.js` (`PARTS`); the engine's
+  `follow.js` stops a story that does not (ARCHITECTURE.md "Parts that follow the settings").
 - Fix the whole class through shared code; never change what wasn't asked for.
 - Read the setting's Morphe patch and extension code before drawing or fixing its story.
 - After editing ES modules: `node tools/esm/convert.js`; CI runs `convert.js --check`, `waits.js --check`, `xref.js --check`.

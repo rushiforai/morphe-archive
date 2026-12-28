@@ -10,7 +10,7 @@
 - It has its own file and its own on/off switch, and works with or without Skip Intro.
 
 ## Not in this version
-macOS, Linux, Android, other subtitle sites, accounts. Online search needs an IMDb or Kitsu id.
+Linux, Android, other subtitle sites, accounts. Online search needs an IMDb or Kitsu id.
 
 ## Approaches
 1. **Page plugin (picked).** Reuses the Skip Intro watcher.

@@ -243,6 +243,13 @@ internal object PlayServicesGetCredentialRoutingFingerprint : Fingerprint(
     ),
 )
 
+internal fun zeroConstInstruction(register: Int): BuilderInstruction =
+    if (register < 16) {
+        BuilderInstruction11n(Opcode.CONST_4, register, 0)
+    } else {
+        BuilderInstruction21s(Opcode.CONST_16, register, 0)
+    }
+
 /**
  * Applies [PlayServicesGetCredentialRoutingFingerprint] and
  * [patchPendingIntentBalOptIn] when present.
@@ -253,7 +260,10 @@ internal fun patchPlayServicesCredentialRouting() {
     PlayServicesGetCredentialRoutingFingerprint.matchOrNull()?.let { match ->
         val (_, _, availabilityResult) = match.instructionMatches
         val register = (availabilityResult.instruction as OneRegisterInstruction).registerA
-        match.method.addInstruction(availabilityResult.index + 1, "const/4 v$register, 0x0")
+        match.method.implementation?.addInstruction(
+            availabilityResult.index + 1,
+            zeroConstInstruction(register),
+        )
     }
     patchPendingIntentBalOptIn()
 }
@@ -361,12 +371,7 @@ internal fun patchPendingIntentBalCallsites(method: MutableMethod, definingClass
         }
 
         if (shouldRestoreZeroAfterCall(insns, callIndex, optionsReg)) {
-            val restoreInsn = if (optionsReg < 16) {
-                BuilderInstruction11n(Opcode.CONST_4, optionsReg, 0)
-            } else {
-                BuilderInstruction21s(Opcode.CONST_16, optionsReg, 0)
-            }
-            impl.addInstruction(callIndex + 1, restoreInsn)
+            impl.addInstruction(callIndex + 1, zeroConstInstruction(optionsReg))
         }
 
         impl.addInstruction(callIndex, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, optionsReg, 1, helperRef))

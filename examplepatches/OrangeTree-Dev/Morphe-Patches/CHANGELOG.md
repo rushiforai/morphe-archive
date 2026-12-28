@@ -1,3 +1,7 @@
+## [2.26.12.27.1725](https://github.com/OrangeTree-Dev/Morphe-Patches/releases/tag/v2.26.12.27.1725) (2026-12-27)
+
+* Stable release of the latest beta
+
 ## [1.26.11.05.1752](https://github.com/OrangeTree-Dev/Morphe-Patches/releases/tag/v1.26.11.05.1752) (2026-11-05)
 
 * Stable release of the latest beta

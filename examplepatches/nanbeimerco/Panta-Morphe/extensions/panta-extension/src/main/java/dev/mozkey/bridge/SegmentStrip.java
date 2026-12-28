@@ -212,6 +212,7 @@ public final class SegmentStrip {
                 : new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             wrapper.addView(band, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, stripHeight, Gravity.TOP));
             wrapper.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, stripHeight, Gravity.TOP));
+            render();
             Glide.attach((Glide.Frame) wrapper, gboardView);
             FitKeyboard.attach((Glide.Frame) wrapper, gboardView);
             GlassLayer.attach((Glide.Frame) wrapper, gboardView);
@@ -238,15 +239,18 @@ public final class SegmentStrip {
                     GlassLayer.changed();
                 }
             }
-            if (updateInlineEditorOnMain()) {
-                strip.setVisibility(View.INVISIBLE);
-                if (band != null) band.setVisibility(View.GONE);
-                return;
-            }
             int[] loc = new int[2];
             wrapper.getLocationInWindow(loc);
             int keyboardTop = insets.contentTopInsets;
-            if (strip.getParent() != wrapper && keyboardTop < loc[1] + wrapper.getHeight() - 2) restoreStrip();
+            boolean docked = isDockedInsets(keyboardTop, loc[1], wrapper.getHeight());
+            lastDocked = docked;
+            if (updateInlineEditorOnMain()) {
+                strip.setVisibility(View.INVISIBLE);
+                if (band != null) band.setVisibility(View.GONE);
+                if (docked) clearFloatingDocked();
+                return;
+            }
+            if (strip.getParent() != wrapper && docked) restoreStrip();
             if (placeFloating(insets, loc, keyboardTop)) return;
             boolean page = pageOpen;
             int header = hideCandidates ? findHeaderHeight(keyboardTop) : 0;
@@ -415,6 +419,7 @@ public final class SegmentStrip {
     private static final java.util.Map<View, android.view.ViewTreeObserver.OnPreDrawListener> watched =
         new java.util.HashMap<>();
     private static View floatHost;  // the window the strip was moved into, or null
+    private static boolean lastDocked;  // true when the latest fixInsets saw a docked keyboard
     private static final Rect floatSeen = new Rect();
     private static final java.util.Map<View, String> lastRows = new java.util.HashMap<>();
     private static String lastWindowsTrace = "";
@@ -496,8 +501,10 @@ public final class SegmentStrip {
                 MozkeyBridge.trace("strip float rows " + root.getClass().getSimpleName()
                     + (root == wrapper.getRootView() ? "(own)" : "") + " k=" + kt);
             }
-            // Full width: still the docked layout (before Gboard moves the keys), not floating.
-            if (k == null || k.width() >= wrapper.getWidth() - 2) return;
+            // Full width, or the IME's own window is docked (e.g. one-handed mode is narrower
+            // than the screen): not a floating keyboard.
+            if (!isFloatingRootCandidate(root == wrapper.getRootView(), lastDocked,
+                    k != null ? k.width() : 0, wrapper.getWidth())) return;
             // Placed again when the keys move, or when the strip's height changes (lines).
             if (root == floatHost && k.equals(floatSeen) && stripHeight == placedHeight) return;
             floatSeen.set(k);
@@ -582,6 +589,47 @@ public final class SegmentStrip {
     private static final float CARD_ELEVATION_DP = 4;
     private static int sampleX0 = -1, sampleX1 = -1;
     private static int placedHeight = -1;  // the strip's height when last placed over floating keys     // the floating keyboard's columns in the view
+
+    /** Pure decision: whether insets place the keyboard docked at the bottom of the IME window. */
+    static boolean isDockedInsets(int keyboardTop, int wrapperTop, int wrapperHeight) {
+        return wrapperHeight > 0 && keyboardTop < wrapperTop + wrapperHeight - 2;
+    }
+
+    /**
+     * Pure decision: whether a keyboard rect found inside [root] by onRootDraw is a floating
+     * keyboard. When the IME's own window is docked (e.g. one-handed mode is narrower than the
+     * screen), never mistake it for floating.
+     */
+    static boolean isFloatingRootCandidate(boolean isOwnRoot, boolean docked,
+            int kbWidth, int wrapperWidth) {
+        if (isOwnRoot && docked) return false;
+        return kbWidth > 0 && kbWidth < wrapperWidth - 2;
+    }
+
+    /** Clears any floating-keyboard watcher and state once the IME is docked again. */
+    private static void clearFloatingDocked() {
+        boolean wasFloating = floating();
+        lastStripArea = null;
+        if (!watched.isEmpty() || floatHost != null || (strip != null && strip.getParent() != wrapper)) {
+            watchRoots(false);
+        }
+        if (floatingWidth != 0 && strip != null) {
+            floatingWidth = 0;
+            ViewGroup.LayoutParams rawLp = strip.getLayoutParams();
+            if (rawLp instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                strip.setLayoutParams(lp);
+            }
+            strip.setTranslationX(0);
+            main.post(SegmentStrip::render);
+        }
+        if (wasFloating && !floating()) {
+            MozkeyBridge.trace("strip floating cleared (docked)");
+            if (wrapper != null) wrapper.invalidate();
+            if (GlassLayer.active()) GlassLayer.changed();
+        }
+    }
 
     /** Back into the IME window (docked again). */
     private static void restoreStrip() {
@@ -925,9 +973,12 @@ public final class SegmentStrip {
         int gen = ++generation;
         List<String[]> now = parseSegments(MozkeyBridge.segments());
         tempAscii = MozkeyBridge.temporaryAscii();
+        boolean fromThreeZenz = MozkeyBridge.takeThreeZenzApplied();
         if (readingsOf(now).equals(readingsOf(segments))) {
-            for (int i = 0; i < now.size(); i++) {
-                if (!now.get(i)[0].equals(segments.get(i)[0])) chosen.add(i);
+            if (!fromThreeZenz) {
+                for (int i = 0; i < now.size(); i++) {
+                    if (!now.get(i)[0].equals(segments.get(i)[0])) chosen.add(i);
+                }
             }
         } else {
             chosen.clear();
@@ -991,6 +1042,10 @@ public final class SegmentStrip {
      */
     private static void scheduleThreeZenz() {
         int delay = MozkeyBridge.takeThreeZenzDelay();
+        if (delay == -2) {
+            main.removeCallbacksAndMessages(THREE_ZENZ_TOKEN);
+            return;
+        }
         if (delay < 0) return;
         long due = SystemClock.uptimeMillis() + Math.max(0, delay);
         main.removeCallbacksAndMessages(THREE_ZENZ_TOKEN);
@@ -1000,7 +1055,7 @@ public final class SegmentStrip {
                 if (!MozkeyBridge.runThreeZenz()) return;
                 main.post(() -> {
                     if (service == null) return;
-                    MozkeyBridge.requestCallback(true);
+                    if (!MozkeyBridge.armThreeZenzCallback()) return;
                     if (!SoftCommit.pokeEnd(service)) {
                         MozkeyBridge.requestCallback(false);
                     }
@@ -1773,8 +1828,10 @@ public final class SegmentStrip {
     // ------------------------------------------------------------------ build
 
     private static void build(Context ctx) {
-        stripHeight = dp(ctx, 56);  // room for ruby above the segments
         chipHeight = dp(ctx, 48);
+        stripHeight = chipHeight + dp(ctx, 8);  // room for ruby above the segments
+        lines = 1;
+        coverHeight = 0;
         loadSettings(ctx);
         raised = !hideCandidates;
         raise = raised ? 1f : 0f;
@@ -1869,7 +1926,6 @@ public final class SegmentStrip {
         noticeView = new TutorialNotice(ctx);
         noticeView.setVisibility(View.GONE);
         strip.addView(noticeView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        render();
     }
 
     /** Reads the strip's settings (see {@link Settings}). */
@@ -1975,8 +2031,11 @@ public final class SegmentStrip {
         if (want != lines || height != stripHeight) {
             lines = want;
             stripHeight = height;
-            strip.getLayoutParams().height = height;
-            strip.requestLayout();
+            ViewGroup.LayoutParams lp = strip.getLayoutParams();
+            if (lp != null) {
+                lp.height = height;
+                strip.requestLayout();
+            }
             if (wrapper != null) wrapper.requestLayout();  // insets follow the new height
         }
         if (multi && !segBand.dragging()) {

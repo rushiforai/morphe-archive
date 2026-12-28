@@ -92,6 +92,24 @@ module.exports = [
         ok(!errors.length, errors.join("; "));
       } finally { await ctx.close(); }
     } },
+  { name: "dec27-a-setting-under-a-list-unlocks-with-the-lists-other-choices",
+    report: "Max, Dec 27 (pull request 56, \"yes, fix\"): Morphe 2.9 made lists of switches, and its rule \"any choice but Never\" was read as \"the list is off\": Avoid the display cutout and four more settings stayed locked for good (the DeepL key did already)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", WEB);
+      try {
+        const r = await p.evaluate(() => {
+          setPicker(false);
+          const onList = Object.keys(PREF).flatMap(k => PREF[k].parents.filter(x => PREF[x.key] && PREF[x.key].type !== "boolean").map(x => k + " on " + x.key));
+          const open = (k, list) => entriesFor(list).filter(e => { setPref(list, e.value); return parentsOk(k); }).map(e => e.value);
+          setPref("morphe_ryd_enabled", true);
+          return { onList, locks: [["morphe_translate_deepl_api_key", "morphe_translate_provider", "GOOGLE"], ["morphe_hide_status_bar_avoid_cutout", "morphe_hide_status_bar_mode", "NEVER"],
+            ["morphe_ryd_feed_counts_position", "morphe_ryd_feed_likes", "OFF"]].map(([k, list, off]) => ({ k, off, open: open(k, list), all: entriesFor(list).map(e => e.value) })) };
+        });
+        ok(!r.onList.length, `read as a list being on or off: ${r.onList.join(", ")}`);
+        for (const x of r.locks) ok(x.all.includes(x.off) && JSON.stringify(x.open) === JSON.stringify(x.all.filter(v => v !== x.off)), `open with every choice but ${x.off}: ${JSON.stringify(x)}`);
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+    } },
   { name: "glass-light-toast-reads-on-every-glass-level",
     report: "Max, Dec 18 (the toast that spawns): on a light YouTube with the Glass design, the toast was dark words on a dark pill (about 1.4:1) wherever the full glass is off",
     async run() {

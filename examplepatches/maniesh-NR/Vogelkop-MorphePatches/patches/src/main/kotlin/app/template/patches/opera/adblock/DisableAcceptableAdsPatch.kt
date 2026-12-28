@@ -1,5 +1,6 @@
 package app.template.patches.opera.adblock
 
+import app.template.patches.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.opera.SNAPSHOT_BETA
@@ -95,7 +96,7 @@ val operaDisableAcceptableAdsPatch = resourcePatch(
             )
         }
 
-        println(
+        patchLog.info(
             "Opera Acceptable Ads: neutralized $neutralized whitelist list(s): " +
                 neutralizedNames.joinToString(", "),
         )

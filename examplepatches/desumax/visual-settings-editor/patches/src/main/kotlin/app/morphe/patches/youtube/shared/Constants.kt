@@ -1,6 +1,6 @@
 /*
  * Copied from MorpheApp/morphe-patches (patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt)
- * at release v2.3.0. https://github.com/MorpheApp/morphe-patches
+ * at release v2.8.0. https://github.com/MorpheApp/morphe-patches
  *
  * The editor declares exactly the YouTube versions the official patches support, so it never
  * claims more (or less) than the bundle it runs on. Update it with scripts/sync_compatibility.py
@@ -29,22 +29,17 @@ internal object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "21.45.82",
+                version = "21.50.524",
                 minSdk = 29,
                 isExperimental = true
             ),
             AppTarget(
-                version = "21.44.528",
+                version = "21.49.128",
                 minSdk = 29,
                 isExperimental = true
             ),
             AppTarget(
-                version = "21.43.523",
-                minSdk = 29,
-                isExperimental = true
-            ),
-            AppTarget(
-                version = "21.30.216",
+                version = "21.35.448",
                 minSdk = 29
             ),
             AppTarget(
@@ -53,10 +48,6 @@ internal object Constants {
             ),
             AppTarget(
                 version = "21.23.492", // Last version for Android 9.0
-                minSdk = 28
-            ),
-            AppTarget(
-                version = "20.51.39",
                 minSdk = 28
             ),
             AppTarget(

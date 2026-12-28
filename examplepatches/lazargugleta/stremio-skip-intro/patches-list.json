@@ -1,0 +1,118 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "0.4.1",
+  "patches": [
+    {
+      "name": "Skip Intro",
+      "description": "Skip openings, recaps and credits using chapters, online times or local audio. For Auto and Undo skip, use Stremio Mobile 2.3.2 and open this patch’s settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.stremio.one",
+          "name": "Stremio",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8A5AAB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android Mobile with Auto, Undo skip and audio matching for intros and credits."
+            },
+            {
+              "version": "2.6.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Uses Stremio’s own controls. Choose 2.3.2 for Auto and Undo skip."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "compareAudio",
+          "title": "Compare episode audio",
+          "description": "Find repeated openings and endings on the phone. Audio scans read up to 48 MiB per scan on unmetered networks.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "quietEnd",
+          "title": "Land on a quiet pause",
+          "description": "Check nearby audio on unmetered networks. Land up to two seconds earlier to preserve speech.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "actionIntro",
+          "title": "Intro action (2.3.2)",
+          "description": "Button waits for a tap. Auto skips once during playback, including the first audio match if five seconds remain to undo. Off hides this segment.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Button",
+          "values": {
+            "Button": "Button",
+            "Auto": "Auto",
+            "Off": "Off"
+          }
+        },
+        {
+          "key": "actionRecap",
+          "title": "Recap action (2.3.2)",
+          "description": "Button waits for a tap. Auto skips once during playback, including the first audio match if five seconds remain to undo. Off hides this segment.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Button",
+          "values": {
+            "Button": "Button",
+            "Auto": "Auto",
+            "Off": "Off"
+          }
+        },
+        {
+          "key": "actionCredits",
+          "title": "Credits action (2.3.2)",
+          "description": "Button waits for a tap. Auto skips once during playback, including the first audio match if five seconds remain to undo. Off hides this segment.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Button",
+          "values": {
+            "Button": "Button",
+            "Auto": "Auto",
+            "Off": "Off"
+          }
+        },
+        {
+          "key": "actionPreview",
+          "title": "Preview action (2.3.2)",
+          "description": "Button waits for a tap. Auto skips once during playback, including the first audio match if five seconds remain to undo. Off hides this segment.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Button",
+          "values": {
+            "Button": "Button",
+            "Auto": "Auto",
+            "Off": "Off"
+          }
+        }
+      ]
+    }
+  ]
+}

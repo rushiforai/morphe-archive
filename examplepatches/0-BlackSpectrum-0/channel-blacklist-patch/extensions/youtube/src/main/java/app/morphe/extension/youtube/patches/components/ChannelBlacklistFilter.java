@@ -25,6 +25,7 @@ import app.morphe.extension.shared.patches.components.BufferPhraseFilter;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.settings.LongSetting;
+import app.morphe.extension.youtube.patches.HiddenCardRows;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
@@ -206,6 +207,8 @@ public final class ChannelBlacklistFilter extends BufferPhraseFilter {
         MutableReference<String> matchRef = new MutableReference<>();
         if (!search.matches(buffer, matchRef)) return null;
         recordHide(matchedGroup, buffer, contextInterface);
+        // In search the card can stay in the list, covered by a "Hidden" panel.
+        if (HiddenCardRows.deferToRow(path, buffer, matchRef.value)) return null;
         return matchRef.value;
     }
 

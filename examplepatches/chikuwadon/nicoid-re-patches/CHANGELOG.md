@@ -1,3 +1,61 @@
+## v2.6.5 (2026-12-28)
+
+### ✨ New Features
+- nicoid: Add a unified playback queue for normal, continuous, and shuffled playback
+- nicoid: Allow the active playback queue to be reordered, edited, and used to start playback from a selected item regardless of the playback mode
+- nicoid: Add direct access to the playback queue from the playlist overflow menu
+- nicoid: Show the current queue position, video thumbnails, individual durations, and the known total playback duration in the playback queue
+- nicoid: Add playback indicators to video lists and distinguish the current occurrence when the same video appears more than once in a queue
+- nicoid: Redesign the playlist and mylist registration dialogs with a shared destination selector and search across folders
+- nicoid: Add Material 3 Expressive motion to playback menu icons and video playback controls
+- nicoid: Add confirmation-aware feedback to likes, follows, registrations, comment posting, copying, and saving
+- nicoid: Add subtle shape animations to video tags when tapped
+- nicoid: Remember the last selected NicoRepo category and restore it on startup
+- nicoid: Add navigation-aware, privacy-preserving WebView connection diagnostics
+- nicoid: Add confirmation-aware feedback when a cache operation finishes successfully
+- nicoid: Add a transition when the confirmed video quality label changes
+
+### 🐛 Bug Fixes
+- nicoid: Fix temporary playback-speed changes not working when a video is opened in an inline tab
+- nicoid: Fix invalid settings-row lookups during pending layouts
+- nicoid: Fix NicoRepo-only overflow actions appearing on unrelated list screens
+- nicoid: Fix playback queue state losing synchronization across playback modes and player owners
+- nicoid: Fix duplicate videos, stale playback callbacks, and source-list updates incorrectly affecting the active queue
+- nicoid: Fix available thumbnail and duration metadata being lost when videos are transferred from playlists or restored playback tabs to the queue
+- nicoid: Fix queue totals treating missing video duration information incorrectly
+- nicoid: Fix stale registration results being applied after an account or view changes
+- nicoid: Fix registration dialogs displaying incorrect folder icons and opaque list backgrounds in Glass mode
+- nicoid: Fix rectangular press highlights extending outside the rounded playlist creation button
+- nicoid: Fix oversized registration dialog rows and unnecessary blank space beneath short destination lists
+- nicoid: Fix the search field touching the first registration destination row
+- nicoid: Fix Glass effects sampling stale, hidden, or unrelated window content during view changes
+- nicoid: Fix WebView resource requests incorrectly rejected by overly restrictive application-level method and header rules
+- nicoid: Fix site scripting and navigation handling for supported My Page WebView pages while preserving certificate validation and authentication boundaries
+- nicoid: Fix old WebView navigation errors affecting the status of a subsequent page
+- nicoid: Fix stale like and follow results, duplicate actions, and incorrect like count updates across video views
+- nicoid: Fix the central play/pause icon animation jumping directly to its final shape under nested video backgrounds or repeated state bindings
+- nicoid: Fix player ripple color bookkeeping without restoring the old whole-view fade
+
+### 🔧 Improvements
+- nicoid: Improve long-term compatibility with new Morphe Patcher versions through public class removal and extension APIs while retaining verified older-runtime support
+- nicoid: Optimize Cast SDK migration and bytecode reference checks while preserving patch integrity validation
+- nicoid: Optimize patch application by separating unchanged helper and Material code from frequently updated application code
+- nicoid: Reduce overhead from repeated preference-change notifications
+- nicoid: Reduce transient allocations in Glass blur probes, bitmap drawing, playlist glyphs, video controls, and other frequently drawn icons
+- nicoid: Improve Glass ownership checks for detached views, cached content, and overlapping windows
+- nicoid: Improve split-button shape animation and keyboard focus visibility without changing touch targets
+- nicoid: Apply grouped Material 3 Expressive shapes to playlist creation and video information action menus
+- nicoid: Adopt shared expressive checkbox styling for creator and series playback controls
+- nicoid: Improve neutral selection and press highlights across playlist and mylist registration, playback queues, and video menus
+- nicoid: Remove persistent background highlights from ambient, comment, and loop toggles while retaining their actual state indicators and press feedback
+- nicoid: Position compact playback indicators in the top-left of thumbnails without reducing the number of visible list rows
+- nicoid: Improve the playback queue layout, current-position navigation, and drag feedback while retaining the existing row density
+- nicoid: Improve NicoRepo date-header spacing and preserve the selected filter across restarts
+- nicoid: Improve player glyph animations with action-specific motion, stronger shape changes, and smooth interruption and reversal
+- nicoid: Improve play/pause icon readability over videos using a soft shadow while retaining the existing morph and straight seek bar with a round thumb
+- nicoid: Respect system animation, accessibility, power-saving, and visibility settings throughout the new feedback animations
+- nicoid: Improve patch reproducibility and package efficiency while preserving existing application features and compatibility
+
 ## v2.6.4 (2026-12-26)
 
 ### ✨ New Features

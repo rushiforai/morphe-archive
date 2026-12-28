@@ -20,6 +20,7 @@ jobs:
           python3 tests/niagara-weather/run_tests.py
           sh tests/transit-core/test.sh
           python3 tests/transit-onboard/test.py
+          python3 tests/motion-cues/run_tests.py
       - name: Build Android-compatible bundle and source metadata
         env:
           GITHUB_ACTOR: ${{ github.actor }}

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T18:58:48",
-  "description": "## [2.15.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.14.0...v2.15.0) (2026-12-26)\n\n### ✨ New Features\n\n* Sync upstream v2.9.0-dev.1 and port the fifth feed layout and the watched marker ([4c9afa9](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/4c9afa9573bd8afe56f5a679ba90ad91a2895695))",
-  "download_url": "https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/download/v2.15.0/patches-2.15.0.mpp",
+  "created_at": "2026-12-27T12:41:55",
+  "description": "## [2.16.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.15.0...v2.16.0) (2026-12-27)\n\n### ✨ New Features\n\n* Add hide video and date search, and keep blocked videos covered in search ([37fec44](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/37fec44a2c1de1d6654ea03ce4c3f5d315781267))",
+  "download_url": "https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/download/v2.16.0/patches-2.16.0.mpp",
   "signature_download_url": "",
-  "version": "2.15.0"
+  "version": "2.16.0"
 }

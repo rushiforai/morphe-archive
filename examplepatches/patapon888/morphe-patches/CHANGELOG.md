@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.1](https://github.com/patapon888/morphe-patches/releases/tag/v1.9.1) (2026-12-27)
+
+### DuskDream
+* Needs MicroG RE 8.0.0 or newer: its package name changed to `app.morphe.android.gms`. Patch all four Daydream apps again with this version. Keep MicroG 7 installed next to it while other apps still use it
+* Fixed: the Cardboard app could not save a new headset, because the patched VR Services refused every app that isn't part of the system
+
 ## [1.9.0](https://github.com/patapon888/morphe-patches/releases/tag/v1.9.0) (2026-12-25)
 
 * Needs Morphe Manager 2.11.0 or Morphe Desktop 2.7.0, or newer

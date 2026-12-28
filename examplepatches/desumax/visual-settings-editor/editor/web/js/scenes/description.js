@@ -3,6 +3,7 @@
 import "./sections.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, C } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCENES, videoFrame } from "./shared.js";
 
 const DESC = [
@@ -11,7 +12,7 @@ const DESC = [
   ["hide_ask_section", "Ask", "Ask questions about this video"],
   ["hide_hype_points", "Hype", "2,410 points this week"],
   ["hide_key_concepts_section", "Key concepts", "Timber framing · Wood stove · Insulation"],
-  ["hide_chapters_section", "Chapters", "0:00 Intro · 2:14 Foundation · 7:40 Walls · 12:04 Stove"],
+  [PARTS.description.chapters, "Chapters", "0:00 Intro · 2:14 Foundation · 7:40 Walls · 12:04 Stove"],
   ["hide_search_inside_this_video_section", "Search inside this video", "Find moments by keyword"],
   ["hide_transcript_section", "Transcript", "Follow along using the transcript"],
   ["hide_how_this_was_made_section", "How this was made", "Altered or synthetic content: No"],
@@ -50,7 +51,7 @@ SCENES.description = () => {
     hide_ask_section: () => `<div style="padding:10px 14px 0"><span class="chip" style="height:32px;background:rgba(255,255,255,.1)">${I("spark")} Ask about this video</span></div>`,
     hide_hype_points: () => `<div style="display:flex;gap:10px;align-items:center;margin:10px 14px 0;padding:8px 12px;border-radius:12px;background:#2c2c2c">${I("fire", "ico", 'style="fill:#ff8a3d"')}<div><b style="font-size:13px">2,410 hype points</b><div class="t2">#4 in Woodworking this week</div></div></div>`,
     hide_key_concepts_section: () => H("Key concepts") + `<div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 14px">${["Timber framing", "Wood stove", "Insulation", "Off-grid"].map(t => `<span class="chip" style="height:28px">${t}</span>`).join("")}</div>`,
-    hide_chapters_section: () => H("Chapters", `<span class="t2">View all</span>`) + strip([["0:00", "Intro", 0], ["2:14", "Foundation", 3], ["7:40", "Walls", 4], ["12:04", "Stove", 6]].map(([t, n, i]) => `<div style="width:118px;flex:none">${thumb(i, "border-radius:8px")}<div style="font-size:12px;margin-top:4px">${n}</div><div class="t2" style="color:#3ea6ff">${t}</div></div>`).join("")),
+    [PARTS.description.chapters]: () => H("Chapters", `<span class="t2">View all</span>`) + strip([["0:00", "Intro", 0], ["2:14", "Foundation", 3], ["7:40", "Walls", 4], ["12:04", "Stove", 6]].map(([t, n, i]) => `<div style="width:118px;flex:none">${thumb(i, "border-radius:8px")}<div style="font-size:12px;margin-top:4px">${n}</div><div class="t2" style="color:#3ea6ff">${t}</div></div>`).join("")),
     hide_search_inside_this_video_section: () => `<div style="margin:12px 14px 0;display:flex;align-items:center;gap:8px;height:36px;border-radius:18px;background:#2c2c2c;padding:0 12px;color:#aaa;font-size:13px">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search inside this video</div>`,
     hide_transcript_section: () => H("Transcript") + `<div class="t2" style="padding:0 14px">Follow along using the transcript.</div>` + btn("Show transcript"),
     hide_how_this_was_made_section: () => H("How this was made") + `<div style="display:flex;gap:10px;padding:0 14px;align-items:flex-start">${I("info", "ico", 'style="fill:#aaa;flex:none"')}<div style="font-size:12.5px">Altered or synthetic content<div class="t2">Sound or visuals were not significantly edited or digitally generated.</div></div></div>`,

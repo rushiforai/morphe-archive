@@ -230,6 +230,19 @@ public final class RamblerWritingToolsTest {
         MY_STYLE
     }
 
+    /** Stands in for Gboard's own immutable list, which has a static copyOf. */
+    public static final class FakeImmutableList extends java.util.ArrayList<Object> {
+        static FakeImmutableList of(Object... items) {
+            return copyOf(java.util.Arrays.asList(items));
+        }
+
+        public static FakeImmutableList copyOf(java.util.Collection<?> items) {
+            FakeImmutableList list = new FakeImmutableList();
+            list.addAll(items);
+            return list;
+        }
+    }
+
     private static final class FakePanelController {
         @SuppressWarnings("unused")
         Object H;
@@ -249,13 +262,13 @@ public final class RamblerWritingToolsTest {
         RamblerWritingToolsPrompts.upsertPrompt(context, null, "Short", "Make it short");
 
         Object adapter = new Object();
-        java.util.List<FakeBuiltInStyle> original = java.util.List.of(
+        java.util.List<Object> original = FakeImmutableList.of(
                 FakeBuiltInStyle.PROOFREAD,
                 FakeBuiltInStyle.SUGGEST,
                 FakeBuiltInStyle.REPHRASE);
         Object customized = RamblerWritingToolsRuntime.customizeMainPanelStyles(
                 adapter, context, original);
-        assertTrue(customized instanceof java.util.List<?>);
+        assertEquals(5, ((java.util.List<?>) customized).size());
 
         // Slots under AFTER_FIRST: [0]=PROOFREAD, [1]=Short(saved), [2]=SUGGEST(built-in), [3]=REPHRASE, [4]=Manage
         FakePanelController panel = new FakePanelController();
@@ -273,6 +286,87 @@ public final class RamblerWritingToolsTest {
                         adapter, FakeBuiltInStyle.SUGGEST));
         assertFalse(RamblerWritingToolsRuntime.onMainPanelRequestStyle(
                 panel, FakeBuiltInStyle.SUGGEST));
+    }
+
+    @Test
+    public void olderPanelSendsTheTappedSavedPromptInsteadOfGboardsOwnInstruction() {
+        Context context = RuntimeEnvironment.getApplication();
+        String builtIn = "Rewrite the original draft to make it more polished";
+        RamblerDynamicConfig.FEATURE_WRITING_TOOLS = true;
+        RamblerDynamicConfig.WRITING_TOOLS_IMMUTABLE_LIST_COPY_METHOD = "copyOf";
+        RamblerEnhancementsSettings.writeWritingToolsSavedPromptsBarEnabled(context, true);
+        RamblerWritingToolsPrompts.writePrompts(context, java.util.Collections.emptyList());
+        RamblerWritingToolsPrompts.resetBuiltInStyles(context);
+        RamblerWritingToolsPrompts.writeMainPanelPlacement(
+                context, RamblerWritingToolsPrompts.PLACEMENT_AFTER_FIRST);
+        RamblerWritingToolsPrompts.upsertPrompt(context, null, "Ukrainian", "Translate to Ukrainian");
+        RamblerWritingToolsPrompts.upsertPrompt(context, null, "French", "Translate to French");
+        java.util.List<Object> original = FakeImmutableList.of(
+                FakeBuiltInStyle.PROOFREAD,
+                FakeBuiltInStyle.SUGGEST,
+                FakeBuiltInStyle.REPHRASE);
+
+        // [0]=PROOFREAD, [1]=Ukrainian, [2]=French, [3]=SUGGEST(built-in), [4]=REPHRASE
+        Object adapter = new Object();
+        RamblerWritingToolsRuntime.customizeMainPanelStyles(adapter, context, original);
+        assertEquals(builtIn, RamblerWritingToolsRuntime.resolveSuggestInstruction(builtIn));
+
+        // The older panel never calls onMainPanelRequestStyle, it only reads the instruction.
+        RamblerWritingToolsRuntime.onMainPanelBeforeChipSelect(adapter, 1, true);
+        assertEquals("Translate to Ukrainian",
+                RamblerWritingToolsRuntime.resolveSuggestInstruction(builtIn));
+        assertEquals(1, RamblerWritingToolsRuntime.getMainPanelSelectedPosition(adapter));
+        // Asking again for the same button keeps the same prompt.
+        assertEquals("Translate to Ukrainian",
+                RamblerWritingToolsRuntime.resolveSuggestInstruction(builtIn));
+
+        RamblerWritingToolsRuntime.onMainPanelBeforeChipSelect(adapter, 2, true);
+        assertEquals("Translate to French",
+                RamblerWritingToolsRuntime.resolveSuggestInstruction(builtIn));
+        assertEquals(2, RamblerWritingToolsRuntime.getMainPanelSelectedPosition(adapter));
+
+        // Gboard's own button keeps Gboard's own instruction.
+        RamblerWritingToolsRuntime.onMainPanelBeforeChipSelect(adapter, 3, true);
+        assertEquals(builtIn, RamblerWritingToolsRuntime.resolveSuggestInstruction(builtIn));
+
+        // Opening the panel again starts clean.
+        RamblerWritingToolsRuntime.onMainPanelBeforeChipSelect(adapter, 1, true);
+        RamblerWritingToolsRuntime.customizeMainPanelStyles(new Object(), context, original);
+        assertEquals(builtIn, RamblerWritingToolsRuntime.resolveSuggestInstruction(builtIn));
+
+        // With saved prompts first, the older panel runs the first one when it opens.
+        RamblerWritingToolsPrompts.writeMainPanelPlacement(
+                context, RamblerWritingToolsPrompts.PLACEMENT_FIRST);
+        Object first = new Object();
+        RamblerWritingToolsRuntime.customizeMainPanelStyles(first, context, original);
+        assertEquals(FakeBuiltInStyle.SUGGEST,
+                RamblerWritingToolsRuntime.normalizeMainPanelDefaultStyle(
+                        first, FakeBuiltInStyle.PROOFREAD));
+        assertEquals("Translate to Ukrainian",
+                RamblerWritingToolsRuntime.resolveSuggestInstruction(builtIn));
+    }
+
+    @Test
+    public void savedPromptsInTheOlderPanelDoNotBuildOnEachOther() {
+        String prompt = "Rules\n<EXAMPLE><PREVIOUS_INSTRUCTIONS>keep</PREVIOUS_INSTRUCTIONS></EXAMPLE>\n"
+                + "\n---\n## User's Current Request: Context Information\n"
+                + "<CURRENT_DRAFT>hi</CURRENT_DRAFT>\n"
+                + "<PREVIOUS_INSTRUCTIONS>\n<INSTRUCTION>Translate to French</INSTRUCTION>\n"
+                + "</PREVIOUS_INSTRUCTIONS>\n"
+                + "<PREVIOUS_AI_DRAFTS><DRAFT>salut</DRAFT></PREVIOUS_AI_DRAFTS>\n"
+                + "<INSTRUCTION>Translate to Ukrainian</INSTRUCTION>";
+        String cleaned = RamblerWritingToolsPrompts.withoutEarlierInstructions(
+                prompt, "Translate to Ukrainian");
+        assertFalse(cleaned.contains("French"));
+        assertFalse(cleaned.contains("salut"));
+        assertTrue(cleaned.contains("<PREVIOUS_INSTRUCTIONS>keep</PREVIOUS_INSTRUCTIONS>"));
+        assertTrue(cleaned.contains("<CURRENT_DRAFT>hi</CURRENT_DRAFT>"));
+        assertTrue(cleaned.endsWith("<INSTRUCTION>Translate to Ukrainian</INSTRUCTION>"));
+
+        // Typed follow-up edits still build on what came before.
+        assertEquals(prompt, RamblerWritingToolsPrompts.withoutEarlierInstructions(prompt, null));
+        assertEquals(prompt, RamblerWritingToolsPrompts.withoutEarlierInstructions(
+                prompt, "Make it short"));
     }
 
     @Test
@@ -585,8 +679,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_GEMINI,
                 "AIza-test-key",
                 RamblerWritingToolsByokClient.DEFAULT_GEMINI_BASE_URL,
-                "gemini-2.5-flash",
-                true);
+                "gemini-2.5-flash");
         RamblerWritingToolsByokClient.CallResult geminiRes =
                 RamblerWritingToolsByokClient.executePrompt(geminiCfg, v10);
         assertTrue(geminiRes.success);
@@ -610,8 +703,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "sk-test-key",
                 RamblerWritingToolsByokClient.OPENROUTER_BASE_URL,
-                RamblerWritingToolsByokClient.OPENROUTER_DEFAULT_MODEL,
-                false);
+                RamblerWritingToolsByokClient.OPENROUTER_DEFAULT_MODEL);
         RamblerWritingToolsByokClient.CallResult openAiRes =
                 RamblerWritingToolsByokClient.executePrompt(openAiCfg, v10);
         assertTrue(openAiRes.success);
@@ -628,8 +720,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "sk-openai-secret",
                 RamblerWritingToolsByokClient.DEFAULT_OPENAI_BASE_URL,
-                RamblerWritingToolsByokClient.DEFAULT_OPENAI_MODEL,
-                true);
+                RamblerWritingToolsByokClient.DEFAULT_OPENAI_MODEL);
         RamblerWritingToolsByokClient.CallResult gpt6Res =
                 RamblerWritingToolsByokClient.executePrompt(gpt6Cfg, v10);
         assertTrue(gpt6Res.success);
@@ -653,8 +744,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "",
                 "http://127.0.0.1:11434/v1",
-                "qwen2.5:7b",
-                true);
+                "qwen2.5:7b");
         assertTrue(localCfg.isReady());
 
         assertTrue(RamblerWritingToolsByokClient.writeConfig(context, openAiCfg));
@@ -700,7 +790,7 @@ public final class RamblerWritingToolsTest {
 
     private static RamblerWritingToolsByokClient.Config ownServer(String url) {
         return new RamblerWritingToolsByokClient.Config(
-                true, RamblerWritingToolsByokClient.PROVIDER_OPENAI, "sk-secret", url, "qwen2.5:7b", true);
+                true, RamblerWritingToolsByokClient.PROVIDER_OPENAI, "sk-secret", url, "qwen2.5:7b");
     }
 
     @Test
@@ -741,8 +831,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "gsk_groq_secret_1234",
                 RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                true);
+                RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL);
         assertTrue(RamblerWritingToolsByokClient.writeConfig(context, groq));
 
         RamblerWritingToolsByokClient.Config gemini = new RamblerWritingToolsByokClient.Config(
@@ -750,8 +839,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_GEMINI,
                 "AIza_gemini_secret_5678",
                 RamblerWritingToolsByokClient.DEFAULT_GEMINI_BASE_URL,
-                RamblerWritingToolsByokClient.DEFAULT_GEMINI_MODEL,
-                true);
+                RamblerWritingToolsByokClient.DEFAULT_GEMINI_MODEL);
         assertTrue(RamblerWritingToolsByokClient.writeConfig(context, gemini));
 
         assertEquals(
@@ -788,8 +876,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "gsk_live_super_secret_key_999",
                 RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                true);
+                RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL);
         assertTrue(RamblerWritingToolsByokClient.writeConfig(context, groq));
 
         RamblerWritingToolsByokClient.Config openRouter = new RamblerWritingToolsByokClient.Config(
@@ -797,8 +884,7 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "sk-or-v1-another-secret-888",
                 RamblerWritingToolsByokClient.OPENROUTER_BASE_URL,
-                RamblerWritingToolsByokClient.OPENROUTER_DEFAULT_MODEL,
-                true);
+                RamblerWritingToolsByokClient.OPENROUTER_DEFAULT_MODEL);
         assertTrue(RamblerWritingToolsByokClient.writeConfig(context, openRouter));
 
         // Raw SharedPreferences values must be AES-GCM ciphertext, never plaintext
@@ -931,14 +1017,14 @@ public final class RamblerWritingToolsTest {
         // Disabled BYOK returns null so Gboard Server runs untouched
         RamblerWritingToolsByokClient.setConfigOverrideForTesting(
                 new RamblerWritingToolsByokClient.Config(
-                        false, RamblerWritingToolsByokClient.PROVIDER_GEMINI, "k", "", "", true));
+                        false, RamblerWritingToolsByokClient.PROVIDER_GEMINI, "k", "", ""));
         assertNull(RamblerWritingToolsRuntime.maybeExecuteCustomLlmPrompt(
                 grpcClient, context, messages, null, null));
 
         // Enabled BYOK returns an async Future resolving to ImmutableList<FakeOvv>
         RamblerWritingToolsByokClient.setConfigOverrideForTesting(
                 new RamblerWritingToolsByokClient.Config(
-                        true, RamblerWritingToolsByokClient.PROVIDER_GEMINI, "k", "", "gemini-2.5-flash-lite", false));
+                        true, RamblerWritingToolsByokClient.PROVIDER_GEMINI, "k", "", "gemini-2.5-flash-lite"));
         RamblerWritingToolsByokClient.setTransportForTesting((url, apiKey, provider, jsonBody) ->
                 new RamblerWritingToolsByokClient.HttpResponse(
                         200,
@@ -958,6 +1044,65 @@ public final class RamblerWritingToolsTest {
                 "<INSTRUCTION_CLASS>MODIFICATION</INSTRUCTION_CLASS>\n<DRAFT>Bonjour le monde</DRAFT>",
                 ovv.b);
         grpcClient.e.shutdownNow();
+    }
+
+    /** A Gboard client without the executor the patch needs, as after a Gboard update. */
+    public static final class UnknownGrpcClient {
+    }
+
+    private static String latestToast() {
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        String text = org.robolectric.shadows.ShadowToast.getTextOfLatestToast();
+        org.robolectric.shadows.ShadowToast.reset();
+        return text;
+    }
+
+    @Test
+    public void rewriteSaysWhenTheTextDidNotReachTheUsersService() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerDynamicConfig.FEATURE_WRITING_TOOLS = true;
+        RamblerDynamicConfig.WRITING_TOOLS_BYOK_RESPONSE_CLASS = FakeOvv.class.getName();
+        RamblerDynamicConfig.WRITING_TOOLS_BYOK_LIST_CLASS = FakeWyx.class.getName();
+        java.util.List<Object> messages = java.util.Collections.singletonList(
+                new FakePromptMessage(
+                        "<CONTEXT><CURRENT_DRAFT>Hello world</CURRENT_DRAFT></CONTEXT>\n"
+                                + "<INSTRUCTION>Translate to French</INSTRUCTION>\n---"));
+        FakeGrpcClient client = new FakeGrpcClient();
+        latestToast();
+
+        // No key: Google does it, said once and not on the next edit.
+        RamblerWritingToolsByokClient.setConfigOverrideForTesting(
+                new RamblerWritingToolsByokClient.Config(
+                        false, RamblerWritingToolsByokClient.PROVIDER_GEMINI, "", "", ""));
+        assertNull(RamblerWritingToolsRuntime.maybeExecuteCustomLlmPrompt(
+                client, context, messages, null, null));
+        assertEquals("Google's AI is doing this edit. Add an AI service for better translations.",
+                latestToast());
+        assertNull(RamblerWritingToolsRuntime.maybeExecuteCustomLlmPrompt(
+                client, context, messages, null, null));
+        assertNull(latestToast());
+
+        // The service is on, but the text can't be handed over.
+        RamblerWritingToolsByokClient.setConfigOverrideForTesting(
+                new RamblerWritingToolsByokClient.Config(
+                        true, RamblerWritingToolsByokClient.PROVIDER_GEMINI, "k", "", ""));
+        assertNull(RamblerWritingToolsRuntime.maybeExecuteCustomLlmPrompt(
+                new UnknownGrpcClient(), context, messages, null, null));
+        assertEquals("Couldn't send this to Gemini. Google's AI is used instead.", latestToast());
+
+        // The service can't be reached: fail cleanly and never fall back to Google.
+        RamblerWritingToolsByokClient.setConfigOverrideForTesting(
+                new RamblerWritingToolsByokClient.Config(
+                        true, RamblerWritingToolsByokClient.PROVIDER_GEMINI, "k", "", ""));
+        RamblerWritingToolsByokClient.setTransportForTesting((url, apiKey, provider, jsonBody) -> {
+            throw new java.net.UnknownHostException("no internet");
+        });
+        Object failed = ((java.util.concurrent.Future<?>) RamblerWritingToolsRuntime
+                .maybeExecuteCustomLlmPrompt(client, context, messages, null, null))
+                .get(5, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals("Couldn't reach Gemini. Check your internet. Text unchanged.", latestToast());
+        assertEquals(FakeOvwError.OTHER, ((FakeOvv) ((java.util.List<?>) failed).get(0)).h);
+        client.e.shutdownNow();
     }
 
     @Test

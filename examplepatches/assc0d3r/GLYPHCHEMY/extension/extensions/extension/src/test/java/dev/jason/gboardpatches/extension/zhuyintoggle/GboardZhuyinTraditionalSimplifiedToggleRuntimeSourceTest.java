@@ -16,10 +16,10 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeSourceTest {
 
         assertTrue(source.contains(
                 "\"com.google.android.libraries.inputmethod.metadata.SoftKeyDef\""));
-        assertTrue(source.contains("private static final String ACTION_TYPE_CLASS = \"qae\";"));
+        assertTrue(source.contains("private static final String ACTION_TYPE_CLASS = \"qdz\";"));
         assertTrue(source.contains(
                 "\"com.google.android.libraries.inputmethod.metadata.ActionDef\""));
-        assertTrue(source.contains("private static final String ACTION_ENTRY_CLASS = \"qbc\";"));
+        assertTrue(source.contains("private static final String ACTION_ENTRY_CLASS = \"qey\";"));
         assertTrue(source.contains("private static final String ACTION_BUILDER_CLASS = \"qaf\";"));
         assertTrue(source.contains("private static final String METADATA_BUILDER_CLASS = \"qcv\";"));
         assertTrue(source.contains("private static final String INTENTION_CLASS = \"qbb\";"));
@@ -30,7 +30,10 @@ public final class GboardZhuyinTraditionalSimplifiedToggleRuntimeSourceTest {
         assertTrue(source.contains("getDeclaredMethod(\"s\", actionSetClass, long.class)"));
         assertTrue(source.contains("getDeclaredField(\"e\")"));
         assertTrue(source.contains("getDeclaredField(\"f\")"));
-        assertTrue(source.contains("actionSetClass.getDeclaredField(\"f\")"));
+        assertTrue(source.contains("actionSetClass.getDeclaredField(\"e\")"));
+        assertTrue(source.contains("actionDefClass.getDeclaredField(\"c\")"));
+        assertTrue(source.contains("actionDefClass.getDeclaredField(\"d\")"));
+        assertTrue(source.contains("actionSetClass.getDeclaredMethod(\"a\", actionTypeClass)"));
         assertTrue(source.contains("gestureDispatcherClass.getDeclaredField(\"b\")"));
         assertTrue(source.contains("gestureDispatcherClass.getDeclaredField(\"c\")"));
         assertTrue(source.contains("preferenceClass.getDeclaredMethod(\"I\", Context.class)"));

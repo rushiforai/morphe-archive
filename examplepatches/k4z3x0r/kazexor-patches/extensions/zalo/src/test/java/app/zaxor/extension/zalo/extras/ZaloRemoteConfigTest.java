@@ -360,19 +360,22 @@ public class ZaloRemoteConfigTest {
     @Test
     public void shortcutsOnlyMatchResolvedAccountKeys() {
         int chat = ZaloRemoteConfig.FLAG_HIDDEN_SHORTCUTS;
+        int gif = ZaloRemoteConfig.FLAG_SEARCH_GIF_IN_PANEL;
         int profile = ZaloRemoteConfig.FLAG_HIDDEN_PROFILE_TOOLS;
-        for (String key : new String[]{"ENABLE_EDIT_AFTER_PIN", "ENABLE_SEARCH_GIF_IN_PANEL_123",
-                "ENABLE_TOOL_STORAGE_RIGHT_MENU_456"}) {
+        for (String key : new String[]{"ENABLE_EDIT_AFTER_PIN", "ENABLE_TOOL_STORAGE_RIGHT_MENU_456"}) {
             assertTrue(ZaloRemoteConfig.evaluateLegacyBool(key, false, chat));
             assertFalse(ZaloRemoteConfig.evaluateLegacyBool(key, false, profile));
             assertFalse(ZaloRemoteConfig.evaluateLegacyBool(key, false, 0));
         }
+        assertTrue(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_SEARCH_GIF_IN_PANEL_123", false, gif));
+        assertFalse(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_SEARCH_GIF_IN_PANEL_123", false, chat));
+        assertFalse(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_SEARCH_GIF_IN_PANEL_123", false, 0));
         for (String key : new String[]{"ENABLE_STORY_MUSIC_123", "ENABLE_PRIVACY_QUICK_SETTING_PROFILE_456"}) {
             assertTrue(ZaloRemoteConfig.evaluateLegacyBool(key, false, profile));
             assertFalse(ZaloRemoteConfig.evaluateLegacyBool(key, false, chat));
         }
         for (String suffix : new String[]{"", "-3", "123_extra", "${UserID}", "１２３"}) {
-            assertFalse(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_SEARCH_GIF_IN_PANEL_" + suffix, false, chat));
+            assertFalse(ZaloRemoteConfig.evaluateLegacyBool("ENABLE_SEARCH_GIF_IN_PANEL_" + suffix, false, gif));
         }
         assertEquals(1, ZaloRemoteConfig.evaluateLegacyInt("KEEP_SUGGEST_STICKER_AFTER_SEND_MSG", 0, chat));
         assertEquals(0, ZaloRemoteConfig.evaluateLegacyInt("KEEP_SUGGEST_STICKER_AFTER_SEND_MSG", 0, profile));

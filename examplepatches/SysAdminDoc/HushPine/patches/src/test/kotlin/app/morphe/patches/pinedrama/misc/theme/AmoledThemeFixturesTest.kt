@@ -158,7 +158,7 @@ class AmoledThemeFixturesTest {
             """,
         )
 
-        val changed = rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.3"), "#000000")
+        val changed = rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.4"), "#000000")
 
         assertEquals(setOf("afq", "ay", "ahg", "ahm", "aho", "as", "aft"), changed)
         assertEquals(
@@ -184,7 +184,7 @@ class AmoledThemeFixturesTest {
             """,
         )
 
-        val changed = rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.3"), "#181825")
+        val changed = rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.4"), "#181825")
 
         assertEquals(setOf("afl", "afm", "afn", "afr", "afs"), changed)
         assertEquals(
@@ -216,7 +216,7 @@ class AmoledThemeFixturesTest {
             """,
         )
 
-        val changed = rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.3"), "#000000", RAISED_STYLE_ITEMS.getValue("48.3.3"))
+        val changed = rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.4"), "#000000", RAISED_STYLE_ITEMS.getValue("48.3.4"))
 
         assertEquals(setOf("ahk"), changed)
         assertEquals(
@@ -230,7 +230,7 @@ class AmoledThemeFixturesTest {
     @Test
     fun `nothing dark to rewrite is reported as nothing changed`() {
         val styles = parse("""<resources><style name="zb"><item name="ay">#ffffffff</item></style></resources>""")
-        assertTrue(rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.3"), "#000000").isEmpty())
+        assertTrue(rewriteDarkStyleItems(styles, surfaceStyleItems("48.3.4"), "#000000").isEmpty())
     }
 
     /**
@@ -240,7 +240,7 @@ class AmoledThemeFixturesTest {
      */
     @Test
     fun `the palette is read for exactly the declared builds`() {
-        assertEquals(setOf("48.3.3"), declaredVersions())
+        assertEquals(setOf("48.3.4"), declaredVersions())
         assertEquals(declaredVersions(), DARK_BACKGROUND_COLORS.keys)
         assertEquals(declaredVersions(), SURFACE_STYLE_ITEMS.keys)
         assertEquals(declaredVersions(), RAISED_STYLE_ITEMS.keys)
@@ -252,7 +252,7 @@ class AmoledThemeFixturesTest {
     /** Each build moves the grays to new names, and an older build's names can be an accent or an overlay. */
     @Test
     fun `the palette is each build's own and a build never read is refused`() {
-        assertEquals(setOf("yz", "z1", "z2", "z4", "zb"), darkBackgroundColors("48.3.3"))
+        assertEquals(setOf("yz", "z1", "z2", "z4", "zb"), darkBackgroundColors("48.3.4"))
         listOf("47.1.4", "48.1.5", "48.2.3", "48.2.4").forEach { version ->
             assertRefused { darkBackgroundColors(version) }
             assertRefused { surfaceStyleItems(version) }
@@ -261,7 +261,7 @@ class AmoledThemeFixturesTest {
         assertRefused { surfaceStyleItems(null) }
         val refusal = unreadPaletteRefusal("47.1.4")
         assertTrue(refusal, refusal.contains("PineDrama 47.1.4") && refusal.contains("nothing was changed"))
-        assertTrue(refusal, refusal.endsWith("The palette is known for PineDrama 48.3.3."))
+        assertTrue(refusal, refusal.endsWith("The palette is known for PineDrama 48.3.4."))
         assertTrue(unreadPaletteRefusal(null).contains("this PineDrama build"))
     }
 
@@ -800,7 +800,7 @@ class AmoledThemeFixturesTest {
         val OPENING_RUN = listOf("#14ffffff", "#ff252525", "#ff121212", "#ff252525", "#ff2e2e2e", "#1fffffff", "#0affffff")
         const val BLACK = "#ff000000"
 
-        /** Each TUX surface token and the dark literal its dark themes send it to on 48.3.3. */
+        /** Each TUX surface token and the dark literal its dark themes send it to on 48.3.4. */
         val SURFACE_TOKENS = linkedMapOf(
             "UISheetFlat1" to "ahg",
             "UISheetFlat2" to "ahi",
@@ -816,13 +816,13 @@ class AmoledThemeFixturesTest {
             "UIPageGrouped2" to "aft",
         )
 
-        /** The older themes' page literals on 48.3.3, and a named page that loads each by id. */
+        /** The older themes' page literals on 48.3.4, and a named page that loads each by id. */
         val PAGE_LITERALS = linkedMapOf(
             "as" to ("Lcom/ss/android/ugc/aweme/notification/SocialAvatarLikeListFragment;" to "onViewCreated"),
             "ay" to ("Lcom/ss/android/ugc/aweme/mix/choose/PlaylistChoosePanelNavbarAssem;" to "onViewCreated"),
         )
 
-        /** The dark token block's items that name the repainted grays on 48.3.3. */
+        /** The dark token block's items that name the repainted grays on 48.3.4. */
         val PALETTE_ITEMS = setOf("fzf", "fzg", "fzh", "fzi", "g04")
     }
 }

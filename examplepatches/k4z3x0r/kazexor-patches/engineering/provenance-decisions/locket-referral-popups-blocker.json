@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Referral Popups Blocker",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "Granular split of existing KazeXor Locket control (AD_REFERRAL_POPUP)."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Independent control wiring via LocketHooks.resolveSplitFlag(LocketPatchFeature.AD_REFERRAL_POPUP).",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Registered Locket Referral Popups Blocker (AD_REFERRAL_POPUP) with live Hub control.",
+    "not_checked": "Individual standalone toggle isolation test on device."
+  }
+}

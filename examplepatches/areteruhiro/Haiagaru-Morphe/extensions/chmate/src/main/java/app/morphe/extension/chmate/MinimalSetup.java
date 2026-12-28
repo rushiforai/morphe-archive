@@ -13,8 +13,10 @@ final class MinimalSetup {
     static void offer(Activity a){if(!SettingsProfiles.prefs(a).getBoolean(PROMPT,false))show(a);}
     static boolean toolbarDefault(int id){return id==0x7e000001&&FeatureSwitches.enabled(ACTIVE,false);}
     static void choose(Activity a){
-        new HaiagaruDialog.Builder(a).setTitle("プリセットを選択")
-            .setItems(new String[]{"おすすめプリセット","広告削除だけのプリセット"},(d,which)->show(a,which==1))
+        new HaiagaruDialog.Builder(a).setTitle("プリセットを選択（現在："+SettingsProfiles.currentPresetLabel(a)+"）")
+            .setItems(new String[]{"初期設定","おすすめプリセット","広告削除のみ"},(d,which)->{
+                if(which==0)SettingsProfiles.confirmReset(a);else show(a,which==2);
+            })
             .setNegativeButton("キャンセル",null).show();
     }
     static void show(Activity a){show(a,false);}
@@ -35,31 +37,36 @@ final class MinimalSetup {
             .setPositiveButton("決定",(d,w)->{
                 if(!on.isChecked()){SettingsProfiles.prefs(a).edit().putBoolean(PROMPT,true).apply();return;}
                 try{
-                    SettingsProfiles.catalog(a);
-                    if(adsOnly){
-                        LightweightSetup.apply(a);
-                    }else{
-                        if(!SettingsProfiles.apply(a,SettingsProfiles.presetChanges(false)))throw new IllegalStateException("設定の保存に失敗しました");
-                        for(String name:new String[]{PosterHighlight.PREFS,ProgrammableNgController.PREFS,
-                                "haiagaru.hidden-id-ng",StringReplacement.PREFS,RegisteredImageNg.PREFS}){
-                            if(!a.getSharedPreferences(name,0).edit().putBoolean("enabled",false).commit())
-                                throw new IllegalStateException("追加機能の設定を保存できません");
-                        }
-                        if(!a.getSharedPreferences("haiagaru.mega-sync.options",0).edit().putBoolean("automatic",false).commit()
-                                ||!a.getSharedPreferences("haiagaru_imgur_web",0).edit().putBoolean("enabled",false).commit()
-                                ||!a.getSharedPreferences("haiagaru_upload_hosts",0).edit().putString("imageHost","native").putString("videoHost","native").commit())
-                            throw new IllegalStateException("同期・アップロード設定を保存できません");
-                        applyAuxiliaryOffState(a);
-                        updateToolbars(a);
-                    }
-                    SettingsProfiles.setBaselineProfile(a,adsOnly?"adsOnly":"recommended");
-                    if(!SettingsProfiles.prefs(a).edit().putBoolean(ACTIVE,!adsOnly).putBoolean(PROMPT,true).commit())throw new IllegalStateException("初期設定を保存できません");
-                    for(WacchoiBackgroundJob job:WacchoiSearchService.jobs().values())if(job.running)job.cancel();
-                    Haiagaru.refreshBoardListAfterReadSortChange();
+                    applyPreset(a,adsOnly);
                     SettingsRestart.confirm(a);
                 }catch(Exception e){new HaiagaruDialog.Builder(a).setTitle("設定を完了できませんでした")
                     .setMessage("一部は保存されている可能性があります。\n"+e.getMessage()).setPositiveButton("閉じる",null).show();}
             }).show();
+    }
+    static void applyPreset(Activity a,boolean adsOnly)throws Exception {
+        SettingsProfiles.catalog(a);
+        if(adsOnly){
+            LightweightSetup.apply(a);
+        }else{
+            Map<String,Map<String,Object>> groups=SettingsProfiles.factoryChanges(a);
+            groups.get(WacchoiSearchOptions.PREFS).putAll(SettingsProfiles.presetChanges(false));
+            if(!SettingsProfiles.applyGroups(a,groups))throw new IllegalStateException("設定の保存に失敗しました");
+            for(String name:new String[]{PosterHighlight.PREFS,ProgrammableNgController.PREFS,
+                    "haiagaru.hidden-id-ng",StringReplacement.PREFS,RegisteredImageNg.PREFS}){
+                if(!a.getSharedPreferences(name,0).edit().putBoolean("enabled",false).commit())
+                    throw new IllegalStateException("追加機能の設定を保存できません");
+            }
+            if(!a.getSharedPreferences("haiagaru.mega-sync.options",0).edit().putBoolean("automatic",false).commit()
+                    ||!a.getSharedPreferences("haiagaru_imgur_web",0).edit().putBoolean("enabled",false).putBoolean(ImgurWebUpload.SHOW_UPLOADS_MENU,false).commit()
+                    ||!a.getSharedPreferences("haiagaru_upload_hosts",0).edit().putString("imageHost","native").putString("videoHost","native").commit())
+                throw new IllegalStateException("同期・アップロード設定を保存できません");
+            applyAuxiliaryOffState(a);
+            updateToolbars(a);
+        }
+        if(!SettingsProfiles.prefs(a).edit().putBoolean(ACTIVE,!adsOnly).putBoolean(PROMPT,true).commit())throw new IllegalStateException("初期設定を保存できません");
+        if(!adsOnly)SettingsProfiles.finishPreset(a,"recommended");
+        for(WacchoiBackgroundJob job:WacchoiSearchService.jobs().values())if(job.running)job.cancel();
+        Haiagaru.refreshBoardListAfterReadSortChange();
     }
     private static void applyAuxiliaryOffState(Context context){
         android.content.SharedPreferences.Editor actions=context.getSharedPreferences("haiagaru_response_actions",0).edit();

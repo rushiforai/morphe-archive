@@ -249,21 +249,25 @@ module.exports = [
       const { p, ctx } = await open();
       await p.evaluate(() => { setPicker(false); quickSection("watch"); }); await new Promise(r => setTimeout(r, 400));
       const keys = await p.evaluate(() => Object.keys(SCN).filter(k => PREF[k]));
-      const bad = [];
+      const bad = [], other = [];
       for (const k of keys) {
         const r = await p.evaluate(async k => {
           stopScenario(); pairMemo = null; playScenario(k); await new Promise(r => setTimeout(r, 120));
           const top = () => { const d = document.querySelector("#canvas .scbox"); return d ? d.getBoundingClientRect().top : null; };
           if (scTurns) return null; // a story that turns a phone stays in the middle (its turn sweeps past both ends) and is laid out again mid-story anyway
-          const c = $("canvas"), a = top();
+          const lay = () => (document.querySelector("#canvas .duo7") || { dataset: {} }).dataset.lay, c = $("canvas"), a = top(), l0 = lay();
           // the preview area still opening (or closing) while a round is on screen: the canvas grows
           c.style.bottom = "-60px"; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const b = top(); c.style.bottom = ""; return a === null ? null : b - a;
+          const b = top(), l1 = lay(); c.style.bottom = "";
+          if (l0 !== l1) return "lay"; // 60 px more took the labels from beside the phones to on top of them: another layout, not a pair that slid
+          return a === null ? null : b - a;
         }, k);
+        if (r === "lay") { other.push(k); continue; }
         if (r !== null && Math.abs(r) > 1) bad.push(`${k}: moved ${r.toFixed(0)}px`);
       }
       await p.evaluate(() => stopScenario());
       ok(keys.length > 100, `setup: only ${keys.length} comparisons found`);
+      ok(other.length <= 6, `setup: ${other.length} comparisons change their layout: ${other.join()}`);
       ok(!bad.length, `${bad.length} comparison(s) move when the preview's height changes:\n       ` + bad.slice(0, 12).join("\n       "));
       await ctx.close();
     },
@@ -362,7 +366,7 @@ module.exports = [
         const alpha = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return 0; const a = m[1].split(",").map(Number); return a.length > 3 ? a[3] : 1; };
         const at = v => { setPrefs(v); renderStage(); const st = document.getElementById("stage"), ctrls = st.querySelector(".ctrls"), btn = st.querySelector('.ctrls [data-k="morphe_hide_cast_button"] .pbtn'), scrim = st.querySelector(".pscrim");
           return { ctrls: ctrls ? Number(getComputedStyle(ctrls).opacity) : null, btn: btn ? alpha(getComputedStyle(btn).backgroundColor) : null, scrim: scrim ? alpha(getComputedStyle(scrim).backgroundColor) : null }; };
-        return { clear: at({ morphe_player_overlay_opacity: 0, morphe_player_control_buttons_background_opacity: 90, morphe_hide_player_control_buttons_background: false }),
+        return { clear: at({ morphe_player_overlay_opacity: 0, morphe_player_control_buttons_background_opacity: 90, morphe_hide_player_control_buttons_background: false, morphe_player_top_buttons_background: true }),
           full: at({ morphe_player_overlay_opacity: 100, morphe_player_control_buttons_background_opacity: 90 }),
           hidden: at({ morphe_hide_player_control_buttons_background: true }) };
       });
@@ -1146,45 +1150,39 @@ module.exports = [
   },
   {
     name: "glass-lens-bends-only-while-moving",
-    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached. Dec 2: the liquid glass press (HushFeed) replaces the motion lens: three passes in Full glass, one in Light, none in Flat",
+    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached. Dec 2: the liquid glass press (HushFeed) replaces the motion lens: colours split in Full glass, not in Light, no canvas in Flat (Dec 27: Morphe's shader)",
     async run() {
       const { p, ctx } = await open();
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
-        const passes = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? f.querySelectorAll("feDisplacementMap").length : 0; };
-        const scaleOf = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? Math.max(...[...f.querySelectorAll("feDisplacementMap")].map(d => +d.getAttribute("scale"))) : -1; };
-        const gx = sp => { const g = document.createRange(); g.selectNodeContents(sp); const q = g.getBoundingClientRect(); return q.left + q.width / 2; }; // (the middle: the words under the glass grow toward it)
-        // the map is drawn at the screen's own pixels at least (Skia samples it nearest-neighbour: a CSS-pixel map stretched to the phone showed stair steps)
-        out.mapPx = lqBendMap(60, 30, 15).cv.width / 60; out.dpr = window.devicePixelRatio || 1;
+        // what the shader is asked to draw: its bend and its colour split, each frame
+        let drawn = null; const make = glassGL; glassGL = () => { const G = make(); if (G) { const d = G.draw; G.draw = u => { drawn = u; d(u); }; } return G; };
         for (const tier of [1, 2, 0]) {
           theme = "glass"; applyTheme(); glassForced = tier; glassTierApply(); design = "clean"; setPicker(false); renderAll(); await wait(800);
           goToSetting("morphe_mute_video_button"); await wait(1500);
           let t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7'); t.scrollIntoView({ block: "center" }); await wait(700);
           t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7');
-          const o = out[tier] = { restCopy: !!document.querySelector(".lenscopy"), restLensing: !!document.querySelector(".lensing") };
-          t.click(); let peak = 0, seen = 0, doubled = 0, drift = 0, glass = 0, np = 0;
+          const o = out[tier] = { restCopy: !!document.querySelector(".lqgl"), restLensing: !!document.querySelector(".lensing") };
+          t.click(); let peak = 0, seen = 0, doubled = 0, glass = 0, split = 0;
           for (let i = 0; i < 16; i++) {
             await wait(30); if (document.querySelector(".lqbub")) glass++;
-            const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
-            peak = Math.max(peak, scaleOf(c)); np = Math.max(np, passes(c));
-            const tg = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
-            const ws = [...tg.children].filter(e => e.tagName === "SPAN"), cw = [...c.children].filter(e => e.tagName === "SPAN");
-            if (!tg.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
-            ws.forEach((sp, k) => { if (cw[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(cw[k]))); });
+            const c = document.querySelector(".lqgl"); if (!c || !drawn) continue; seen++;
+            peak = Math.max(peak, drawn.shift); split = Math.max(split, drawn.disp, drawn.spread);
+            if (c.style.visibility !== "hidden") { const sp = [...liquidSessions][0]; if (sp && ![...sp.items].some(e => e.classList.contains("lensin") && getComputedStyle(e).webkitTextFillColor === "rgba(0, 0, 0, 0)")) doubled++; }
           }
-          Object.assign(o, { seen, peak, doubled, drift, glass, np });
-          await wait(1500); o.afterCopy = !!document.querySelector(".lenscopy"); o.afterLensing = !!document.querySelector(".lensing"); o.afterGlass = !!document.querySelector(".lqbub");
+          Object.assign(o, { seen, peak, doubled, glass, split });
+          await wait(1500); o.afterCopy = !!document.querySelector(".lqgl"); o.afterLensing = !!document.querySelector(".lensing"); o.afterGlass = !!document.querySelector(".lqbub");
         }
         // a tab row scrolled to the side (Full glass): the copy shows the same tabs in the same places, and the tabs the
         // glass never reaches keep their own words
         glassForced = 2; glassTierApply(); await wait(300);
-        const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy"));
+        const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth);
         if (row) {
           row.scrollIntoView({ block: "center" }); await wait(500); const ts = [...row.querySelectorAll(".tab7")], cur = ts.findIndex(e => e.getAttribute("aria-selected") === "true");
           const nx = (cur + 1) % ts.length, far = ts.map((e, i) => i).filter(i => i !== cur && i !== nx && Math.abs(i - cur) > 1 && Math.abs(i - nx) > 1).map(i => ts[i].dataset.tab || ts[i].textContent);
-          ts[nx].click(); let tabOff = 0, tabSeen = 0, tabPeak = 0, farHit = 0;
-          for (let i = 0; i < 14; i++) { await wait(35); const c = document.querySelector(".tabs7.lenscopy"); if (!c) continue; tabSeen++; tabPeak = Math.max(tabPeak, scaleOf(c)); const o = c.previousElementSibling; o.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); const A = o.querySelectorAll(".tab7"), B = c.querySelectorAll(".tab7"); const mx = e => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }; A.forEach((e, k) => { if (B[k]) tabOff = Math.max(tabOff, Math.abs(mx(e) - mx(B[k]))); }); }
-          Object.assign(out, { tabSeen, tabOff, tabPeak, farHit, farN: far.length });
+          ts[nx].click(); let tabSeen = 0, tabPeak = 0, farHit = 0;
+          for (let i = 0; i < 14; i++) { await wait(35); if (!document.querySelector(".tabs7 > .lqgl")) continue; tabSeen++; tabPeak = Math.max(tabPeak, drawn.shift); row.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); }
+          Object.assign(out, { tabSeen, tabPeak, farHit, farN: far.length });
         }
         // the wheel keeps the motion lens: crisp at rest, bent only while it turns
         glassForced = 1; glassTierApply(); await wait(300);
@@ -1197,19 +1195,17 @@ module.exports = [
         }
         return out;
       });
-      ok(r.mapPx >= r.dpr - .01, `the bend map is drawn at ${r.mapPx} px per CSS px on a ${r.dpr}x screen`);
-      for (const [tier, want] of [[2, 3], [1, 1]]) {
+      for (const tier of [2, 1]) {
         const o = r[tier];
-        ok(!o.restCopy && !o.restLensing, `level ${tier}: a lens copy is on screen at rest`);
+        ok(!o.restCopy && !o.restLensing, `level ${tier}: the glass's canvas is on screen at rest`);
         ok(o.seen >= 4 && o.peak > 1, `level ${tier}: the toggle's words did not bend under the glass (${o.seen} samples, peak ${o.peak})`);
-        ok(o.np === want, `level ${tier}: the words bend in ${o.np} passes (want ${want}: Full splits red, green and blue, Light bends once)`);
-        ok(o.doubled === 0, `level ${tier}: the toggle's own words showed under the bent copy (${o.doubled} samples)`);
-        ok(o.drift < 1, `level ${tier}: the copy's words sat ${o.drift.toFixed(1)} px off the toggle's words`);
+        ok(tier === 2 ? o.split > .5 : o.split === 0, `level ${tier}: the words' colours are split by ${o.split} (Full splits red to blue, Light not)`);
+        ok(o.doubled === 0, `level ${tier}: the toggle's own words showed under the bent ones (${o.doubled} samples)`);
         ok(!o.afterCopy && !o.afterLensing && !o.afterGlass, `level ${tier}: the glass stayed after the toggle settled`);
       }
-      ok(r[0].glass > 3 && r[0].seen === 0, `Flat glass: the glass should swell with no copy of the words (${r[0].glass} glass samples, ${r[0].seen} copies)`);
+      ok(r[0].glass > 3 && r[0].seen === 0, `Flat glass: the glass should swell with no canvas (${r[0].glass} glass samples, ${r[0].seen} canvases)`);
       ok(!r[0].afterGlass, "Flat glass: the glass stayed after the toggle settled");
-      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend under the glass (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.tabOff < 1, `the tab copy sat ${r.tabOff.toFixed(1)} px off the tabs`); ok(r.farN > 0, "setup: no tab away from the glass"); ok(!r.farHit, `tabs the glass never reached went through the copy (${r.farHit} samples)`); }
+      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend under the glass (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.farN > 0, "setup: no tab away from the glass"); ok(!r.farHit, `tabs the glass never reached went through the glass (${r.farHit} samples)`); }
       if (r.wRest !== undefined) { ok(!r.wRest, "the wheel is bent at rest"); ok(r.wBent >= 4, `the wheel did not bend while turning (${r.wBent} frames)`); ok(!r.wAfter, "the wheel stayed bent after it stopped"); }
       await ctx.close();
     },

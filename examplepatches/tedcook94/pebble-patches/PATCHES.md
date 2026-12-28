@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0** (`main`) · **3 patches** across **2 apps** · back to [README](README.md)
+
+---
+
+## PDGA Live (com.pdga.mobile)
+
+**Supported versions:** `1.10.1`
+
+| Patch | Details |
+|---|---|
+| **Pebble support** | Adds scoring on Pebble smartwatches. Requires the PDGA Live Pebble watchapp and the Pebble phone app.<br><sub>Options: Open watchapp when a round starts</sub> |
 
 ---
 

@@ -1378,4 +1378,15 @@
     <string name="gboard_patches_keypress_haptics_test_title">Uji getar</string>
     <string name="gboard_patches_shift_case_selection_only_summary">Ubah huruf besar/kecil hanya saat teks disorot agar Shift bekerja normal saat mengetik</string>
     <string name="gboard_patches_shift_case_selection_only_title">Hanya untuk teks yang dipilih</string>
+    <string name="gboard_patches_custom_gemini_title">Gemini</string>
+    <string name="gboard_patches_custom_gemini_summary">Atur kunci API dan prompt untuk pintasan tekan lama Gemini</string>
+    <string name="gboard_patches_custom_gemini_section">Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_title">Kunci API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_summary">Ketuk untuk mengatur atau mengubah kunci API Gemini</string>
+    <string name="gboard_patches_custom_gemini_api_key_set">Tersimpan · ketuk untuk mengubah</string>
+    <string name="gboard_patches_custom_gemini_api_key_hint">Tempel kunci API Gemini</string>
+    <string name="gboard_patches_custom_gemini_action_1_title">Prompt tindakan 1 (G)</string>
+    <string name="gboard_patches_custom_gemini_action_1_summary">Prompt untuk teks yang dipilih atau diedit. Gunakan --- untuk memisahkan teks dari instruksi.</string>
+    <string name="gboard_patches_custom_gemini_action_2_title">Prompt tindakan 2 (Q)</string>
+    <string name="gboard_patches_custom_gemini_action_2_summary">Prompt untuk balasan dari papan klip atau teks yang diedit.</string>
 </resources>

@@ -1,0 +1,334 @@
+{
+  "baseSha256": "dedad017d76f47c8087e615c0dfa755640e9a3d2ef887cb1b5f5b0781f463203",
+  "scope": "Static KZX index queries. Each args array returns one method. Omitted params leave parameter types unrestricted. CLI patch validation is separate.",
+  "candidates": [
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "booking_app_startup"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/BookingApplication;->onCreate()V",
+      "instructions": 625,
+      "fingerprint": "c38000441823ab0a14d6"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "NEXT_INTENT",
+        "--params",
+        "Landroid/os/Bundle;"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/startup/HomeActivity;->onCreate(Landroid/os/Bundle;)V",
+      "instructions": 53,
+      "fingerprint": "ca6a2d2f40110f120f75"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--class",
+        "Lcom/booking/settings/presentation/SettingsActivity;",
+        "--params",
+        "Landroid/os/Bundle;Landroidx/compose/runtime/Composer;I"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/settings/presentation/SettingsActivity;->content(Landroid/os/Bundle;Landroidx/compose/runtime/Composer;I)V",
+      "instructions": 47,
+      "fingerprint": "b06da8da6939ba83d9e2"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "share.hotel.content.data",
+        "--params",
+        "Landroid/os/Bundle;"
+      ],
+      "dex": "classes5.dex",
+      "method": "Lcom/booking/sharing/MinimalistShareActivity;->onCreate(Landroid/os/Bundle;)V",
+      "instructions": 149,
+      "fingerprint": "69863bb30d08823cf3a3"
+    },
+    {
+      "args": [
+        "--returns",
+        "Ljava/lang/Object;",
+        "--string",
+        "/app_link/hotel/",
+        "--string",
+        "checkin",
+        "--string",
+        "checkout"
+      ],
+      "dex": "classes4.dex",
+      "method": "Lcom/booking/sharing/ShareUtils$PropertyContent$$ExternalSyntheticLambda1;->call()Ljava/lang/Object;",
+      "instructions": 177,
+      "fingerprint": "f2eae1e29bbf8849a845"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "/app_link/hotel/",
+        "--string",
+        "booking_confirmation"
+      ],
+      "dex": "classes4.dex",
+      "method": "Lcom/booking/postbooking/confirmation/activities/PostBookingIntentHelperKt;->shareLinkToProperty(Landroid/content/Context;Lcom/booking/postbooking/confirmation/components/whatsnext/WhatsNextUiData;Lcom/booking/sharing/SharingDialog$DialogFragmentDisplayer;)V",
+      "instructions": 139,
+      "fingerprint": "a102fe5cea1e8ba62c70"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "mobile_share_dialog_succeed",
+        "--string",
+        "android.intent.extra.TEXT"
+      ],
+      "dex": "classes5.dex",
+      "method": "Lcom/booking/sharing/SharingDialog;->share(Lcom/booking/sharing/App;Ljava/lang/String;Ljava/lang/String;)V",
+      "instructions": 94,
+      "fingerprint": "531259e631345226d1ca"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "com.facebook.work",
+        "--string",
+        "android.intent.extra.TEXT",
+        "--params",
+        ""
+      ],
+      "dex": "classes5.dex",
+      "method": "Lcom/booking/sharing/GetChannel$ExternalChannel;->open()V",
+      "instructions": 39,
+      "fingerprint": "527d7d4e049d38230f78"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "mailto:",
+        "--string",
+        "no mail client installed"
+      ],
+      "dex": "classes5.dex",
+      "method": "Lcom/booking/sharing/GetChannel$MailChannel;->open()V",
+      "instructions": 29,
+      "fingerprint": "2752b41a0702c9eb79d6"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--class",
+        "Lcom/booking/sharing/GetChannel$CopyChannel;",
+        "--params",
+        ""
+      ],
+      "dex": "classes5.dex",
+      "method": "Lcom/booking/sharing/GetChannel$CopyChannel;->open()V",
+      "instructions": 14,
+      "fingerprint": "5e14a41e5ae2ea3c0ce5"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--class",
+        "Lcom/booking/sharing/GetChannel$DocsCopyChannel;",
+        "--string",
+        "android.intent.extra.TEXT"
+      ],
+      "dex": "classes5.dex",
+      "method": "Lcom/booking/sharing/GetChannel$DocsCopyChannel;->open()V",
+      "instructions": 19,
+      "fingerprint": "03f9561b8226517cacdb"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--string",
+        "EXTRA_PAYLOAD",
+        "--string",
+        "android.intent.extra.TEXT"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/saba/marken/components/core/actions/OpenShareSheetFactory;->openAndroidShareSheet(Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V",
+      "instructions": 33,
+      "fingerprint": "edf47205184e369e09fb"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--class",
+        "Lcom/booking/appindexcomponents/recentsearches/RecentSearchTwoRowCarouselContainer;",
+        "--params",
+        "Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Ljava/util/List;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/booking/appindexcomponents/recentsearches/CompactRecentSearches;Landroidx/compose/runtime/Composer;I"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/appindexcomponents/recentsearches/RecentSearchTwoRowCarouselContainer;->buildCompose(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Ljava/util/List;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lcom/booking/appindexcomponents/recentsearches/CompactRecentSearches;Landroidx/compose/runtime/Composer;I)V",
+      "instructions": 283,
+      "fingerprint": "c5b3e9200265f00664a0"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--class",
+        "Lcom/booking/appindex/presentation/saba/components/RecentSearchesBlockKt;",
+        "--params",
+        "Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Ljava/util/List;Lcom/booking/appindex/productsheader/ProductsHeaderReactor$Product;Landroidx/compose/runtime/Composer;I"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/appindex/presentation/saba/components/RecentSearchesBlockKt;->RecentSearchesBlock(Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/util/Map;Ljava/util/List;Lcom/booking/appindex/productsheader/ProductsHeaderReactor$Product;Landroidx/compose/runtime/Composer;I)V",
+      "instructions": 235,
+      "fingerprint": "b95b86a8c0666cba4eae"
+    },
+    {
+      "args": [
+        "--returns",
+        "V",
+        "--class",
+        "Lcom/booking/appindex/presentation/saba/components/RecentSearchesBlockKt;",
+        "--params",
+        "Landroidx/compose/ui/Modifier;Lcom/booking/marken/Store;Ljava/util/Map;Ljava/util/List;Lcom/booking/appindex/productsheader/ProductsHeaderReactor$Product;Landroidx/compose/runtime/Composer;I"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/appindex/presentation/saba/components/RecentSearchesBlockKt;->LegacyRecentSearchesBlock(Landroidx/compose/ui/Modifier;Lcom/booking/marken/Store;Ljava/util/Map;Ljava/util/List;Lcom/booking/appindex/productsheader/ProductsHeaderReactor$Product;Landroidx/compose/runtime/Composer;I)V",
+      "instructions": 227,
+      "fingerprint": "beddfe30d53170caaf57"
+    },
+    {
+      "args": [
+        "--returns",
+        "Ljava/lang/Object;",
+        "--params",
+        "Ljava/lang/Object;",
+        "--string",
+        "android.intent.extra.TEXT",
+        "--string",
+        "android.intent.extra.TITLE"
+      ],
+      "dex": "classes2.dex",
+      "method": "Lcom/booking/flights/share/ShareAFlight$shareFlight$1$1$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "instructions": 48,
+      "fingerprint": "ead466cd07073327d66a"
+    },
+    {
+      "args": [
+        "--class",
+        "Lcom/booking/bui/compose/core/ui/AnimationModifierKt;",
+        "--returns",
+        "Landroidx/compose/ui/Modifier;",
+        "--params",
+        "Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSource;Lcom/booking/bui/compose/core/ui/PressAnimationScale;",
+        "--access",
+        "25"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/bui/compose/core/ui/AnimationModifierKt;->pressAnimation(Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/interaction/MutableInteractionSource;Lcom/booking/bui/compose/core/ui/PressAnimationScale;)Landroidx/compose/ui/Modifier;",
+      "instructions": 8,
+      "fingerprint": "4c1ce8791921089c2422"
+    },
+    {
+      "args": [
+        "--class",
+        "Lcom/booking/attractions/deeplink/intent/AttractionDetailsShareWebIntentKt;",
+        "--returns",
+        "Landroid/content/Intent;",
+        "--params",
+        "Lcom/booking/attractions/deeplink/contract/AttractionDetailsWebContract;",
+        "--string",
+        "android.intent.action.SEND",
+        "--string",
+        "android.intent.extra.TEXT",
+        "--string",
+        "text/plain"
+      ],
+      "dex": "classes16.dex",
+      "method": "Lcom/booking/attractions/deeplink/intent/AttractionDetailsShareWebIntentKt;->attractionDetailsShareWebIntent(Lcom/booking/attractions/deeplink/contract/AttractionDetailsWebContract;)Landroid/content/Intent;",
+      "instructions": 19,
+      "fingerprint": "ee5f5b652b9420cc7d61"
+    },
+    {
+      "args": [
+        "--class",
+        "Lcom/booking/android/ui/widget/LoadingDialogFragment;",
+        "--returns",
+        "Landroid/view/View;",
+        "--params",
+        "Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;",
+        "--string",
+        "EXTRA_LOADING_MESSAGE",
+        "--string",
+        "EXTRA_CANCELABLE"
+      ],
+      "dex": "classes.dex",
+      "method": "Lcom/booking/android/ui/widget/LoadingDialogFragment;->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
+      "instructions": 22,
+      "fingerprint": "a357171a5eeabd87865d"
+    },
+    {
+      "args": [
+        "--class",
+        "Lcom/booking/bookingprocess/compose/components/BpBS1BookingSummaryKt;",
+        "--string",
+        "BpBS1BookingSummary",
+        "--returns",
+        "V"
+      ],
+      "dex": "classes14.dex",
+      "method": "Lcom/booking/bookingprocess/compose/components/BpBS1BookingSummaryKt;->BpBS1BookingSummary(Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Landroidx/compose/runtime/Composer;I)V",
+      "instructions": 168,
+      "fingerprint": "7a74cf04e2e00f337ae0"
+    },
+    {
+      "args": [
+        "--class",
+        "Lcom/booking/cars/bookingsummary/presentation/compose/BookingSummaryPageKt;",
+        "--string",
+        "bookingSummaryContent",
+        "--string",
+        "carCard",
+        "--returns",
+        "V"
+      ],
+      "dex": "classes17.dex",
+      "method": "Lcom/booking/cars/bookingsummary/presentation/compose/BookingSummaryPageKt;->BookingSummaryContent(Landroidx/compose/ui/Modifier;Lcom/booking/cars/bookingsummary/presentation/BookingSummaryView$UiState$Success;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V",
+      "instructions": 417,
+      "fingerprint": "1abcbc8c5de078398efb"
+    },
+    {
+      "args": [
+        "--class",
+        "Landroidx/compose/foundation/layout/Arrangement;",
+        "--params",
+        "F",
+        "--returns",
+        "Landroidx/compose/foundation/layout/Arrangement$SpacedAligned;",
+        "--access",
+        "9"
+      ],
+      "dex": "classes10.dex",
+      "method": "Landroidx/compose/foundation/layout/Arrangement;->spacedBy-0680j_4(F)Landroidx/compose/foundation/layout/Arrangement$SpacedAligned;",
+      "instructions": 6,
+      "fingerprint": "0186d215689a504fada9"
+    }
+  ]
+}

@@ -22,9 +22,9 @@ All changes in `Delroy09/appkiller-patches` must follow these rules without exce
 ## 3. Mandatory Verification Before Every Commit
 - **Compilation alone is insufficient:** `./gradlew :patches:buildAndroid` only validates Kotlin syntax—it does not execute `Fingerprint.match()` or `Patch.execute()`.
 - **Run headless `Patcher` tests:** Every patch edit must pass `./gradlew :patches:test :patches:buildAndroid`, executing `app.morphe.patcher.Patcher` end-to-end against `base.apk` from `App_Killer_v1.0.63_bundle.apks` (guarded with `Assumptions.assumeTrue` so CI skips cleanly when the local `.apks` is absent).
-- **Clean temporary files and protect `.gitignore`:** Delete any `/tmp/*` extraction directories after testing, and never stage `.apks`, `.apk`, `.keystore`, or `.local/` files.
+- **Clean temporary files and protect `.gitignore`:** Delete any `/tmp/*` extraction directories after testing, and never stage `.apks`, `.apk`, `.zip`, `morphe-signing.key`, `*.keystore`, `.local/`, or `App Killer-*-split-apks/` files. (`.gitignore` covers `*.apk`, `*.apks`, `*.zip`, `morphe-signing.key`, `*.keystore`, `.local/`, and `App Killer-*-split-apks/`.)
 
 ## 4. Git & Release Workflow Rules
 - **Conventional Commits:** Use `fix:` for fingerprint or bug fixes (`v1.0.x`) and `feat:` for new patch features or UI improvements (`v1.x.0`).
 - **Rebase before pushing:** Always run `git pull --rebase origin main` before `git push origin main` so `semantic-release` bot commits never cause push rejections.
-- **Sync `dev` after every release:** Once GitHub Actions publishes a release, align `dev` to `main` (`git fetch origin dev && git reset --hard main && git push --force-with-lease origin dev:dev`) so future backmerges never conflict.
+- **Sync `dev` after every release:** Once GitHub Actions publishes a release, align `dev` to `main` (`git fetch origin main dev && git push --force-with-lease origin origin/main:dev`) so future backmerges never conflict. If a release workflow failed, run `git diff origin/main..origin/dev --stat` first to confirm no unmerged changes exist on `origin/dev` before force-updating.

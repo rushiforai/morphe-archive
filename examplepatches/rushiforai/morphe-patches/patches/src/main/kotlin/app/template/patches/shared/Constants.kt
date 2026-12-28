@@ -219,7 +219,7 @@ val BATTERYGURU_COMMUNITY_COMPATIBILITY = Compatibility(
         packageName = "com.paget96.batteryguru",
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x1B7080,
-        targets = listOf(AppTarget(version = "2.5.0.9", versionCode = 741))
+        targets = listOf(AppTarget(version = "2.5.1.5", versionCode = 750))
     )
 
 val BATTERYGURU_COMPATIBILITY = Compatibility(
@@ -227,7 +227,7 @@ val BATTERYGURU_COMPATIBILITY = Compatibility(
         packageName = "com.paget96.batteryguru",
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x1B7080,
-        targets = listOf(AppTarget(version = "2.5.0.9", versionCode = 741))
+        targets = listOf(AppTarget(version = "2.5.1.5", versionCode = 750))
     )
 
 val BATTERYPODS_COMPATIBILITY = Compatibility(
@@ -824,7 +824,7 @@ val LIFE360_COMPATIBILITY = Compatibility(
         packageName = "com.life360.android.safetymapd",
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0x5D2DE6,
-        targets = listOf(AppTarget(version = "26.45.0", versionCode = 2945440))
+        targets = listOf(AppTarget(version = "26.48.0", versionCode = 2966390))
     )
 
 val LIVESCORE_COMPATIBILITY = Compatibility(

@@ -15,20 +15,18 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import app.aqua.extension.zalo.settings.AquaPrefs;
 import app.aqua.extension.zalo.shared.ZaloEnv;
 
 /**
- * Manages Zalo alternate launcher icons (Default, Nature, Glitch, Pixel, Custom),
+ * Manages Zalo alternate launcher icons,
  * keeps splash & notification icon resources in sync, and guards against unwanted alias resets.
  */
 public final class ZaloAppIconSwitcher {
@@ -46,11 +44,19 @@ public final class ZaloAppIconSwitcher {
     public static final String ALIAS_PIXEL = "com.zing.zalo.ui.SplashPixel";
     public static final String ALIAS_CUSTOM = "com.zing.zalo.ui.SplashCustom";
 
-    private static final String[] ALL_KEYS = {
-        KEY_DEFAULT, KEY_NATURE, KEY_GLITCH, KEY_PIXEL, KEY_CUSTOM
-    };
-    private static final String[] ALL_ALIASES = {
-        ALIAS_DEFAULT, ALIAS_NATURE, ALIAS_GLITCH, ALIAS_PIXEL, ALIAS_CUSTOM
+    private static final IconChoice DEFAULT_ICON =
+        new IconChoice(KEY_DEFAULT, ALIAS_DEFAULT, "Mặc định", "Default", 0xFF0068FF);
+    private static final IconChoice[] CHOICES = {
+        DEFAULT_ICON,
+        new IconChoice(KEY_NATURE, ALIAS_NATURE, "Thiên nhiên", "Nature", 0xFF2E7D32),
+        new IconChoice(KEY_GLITCH, ALIAS_GLITCH, "Glitch", "Glitch", 0xFFE91E63),
+        new IconChoice(KEY_PIXEL, ALIAS_PIXEL, "Pixel", "Pixel", 0xFF673AB7),
+        new IconChoice("ocean", "com.zing.zalo.ui.SplashOcean", "Đại dương", "Ocean", 0xFF008CD9),
+        new IconChoice("sunset", "com.zing.zalo.ui.SplashSunset", "Hoàng hôn", "Sunset", 0xFFFD664F),
+        new IconChoice("midnight", "com.zing.zalo.ui.SplashMidnight", "Đêm khuya", "Midnight", 0xFF1F2460),
+        new IconChoice("sakura", "com.zing.zalo.ui.SplashSakura", "Hoa anh đào", "Sakura", 0xFFFFAACF),
+        new IconChoice("monochrome", "com.zing.zalo.ui.SplashMonochrome", "Đơn sắc", "Monochrome", 0xFF121214),
+        new IconChoice(KEY_CUSTOM, ALIAS_CUSTOM, "Ảnh cá nhân", "Custom", 0xFF455A64)
     };
 
     private ZaloAppIconSwitcher() { }
@@ -71,19 +77,25 @@ public final class ZaloAppIconSwitcher {
         }
     }
 
+    private static IconChoice choiceForKey(String key) {
+        for (IconChoice choice : CHOICES) {
+            if (choice.key.equals(key)) return choice;
+        }
+        return DEFAULT_ICON;
+    }
+
+    private static IconChoice activeChoice(Context context) {
+        if (context == null) return DEFAULT_ICON;
+        return choiceForKey(AquaPrefs.of(context).getString(AquaPrefs.ZALO_APP_ICON, KEY_DEFAULT));
+    }
+
     public static String getActiveKey(Context context) {
-        if (context == null) return KEY_DEFAULT;
-        String stored = AquaPrefs.of(context).getString(AquaPrefs.ZALO_APP_ICON, KEY_DEFAULT);
-        return stored == null || stored.isEmpty() ? KEY_DEFAULT : stored;
+        return activeChoice(context).key;
     }
 
     public static String getActiveLabel(Context context, boolean vi) {
-        String key = getActiveKey(context);
-        if (KEY_NATURE.equals(key)) return vi ? "Thiên nhiên" : "Nature";
-        if (KEY_GLITCH.equals(key)) return "Glitch";
-        if (KEY_PIXEL.equals(key)) return "Pixel";
-        if (KEY_CUSTOM.equals(key)) return vi ? "Ảnh cá nhân" : "Custom";
-        return vi ? "Mặc định" : "Default";
+        IconChoice choice = activeChoice(context);
+        return vi ? choice.labelVi : choice.labelEn;
     }
 
     /** Returns the notification small icon resource ID synced with the selected app icon. */
@@ -112,7 +124,7 @@ public final class ZaloAppIconSwitcher {
         if (isManagedAlias(cls)) {
             Context ctx = ZaloEnv.appContext();
             if (ctx != null) {
-                String activeAlias = aliasForKey(getActiveKey(ctx));
+                String activeAlias = activeChoice(ctx).alias;
                 int expected = cls.equals(activeAlias)
                     ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
@@ -126,8 +138,7 @@ public final class ZaloAppIconSwitcher {
 
     public static void showPickerDialog(Activity activity, boolean dark, boolean vi, Runnable onChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        List<IconChoice> choices = availableChoices(activity);
-        String activeKey = getActiveKey(activity);
+        IconChoice active = activeChoice(activity);
 
         try {
             Dialog dialog = new Dialog(activity);
@@ -159,8 +170,8 @@ public final class ZaloAppIconSwitcher {
 
             TextView subtitle = new TextView(activity);
             subtitle.setText(vi
-                ? "Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn."
-                : "Syncs splash screen and notification icon with your selection.");
+                ? "Màn hình chính có thể mất vài giây để cập nhật."
+                : "Your home screen may take a few seconds to update.");
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             subtitle.setTextColor(subColor);
             LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
@@ -170,23 +181,29 @@ public final class ZaloAppIconSwitcher {
             subLp.bottomMargin = ZaloUi.dp(activity, 12);
             card.addView(subtitle, subLp);
 
+            int width = Math.min(activity.getResources().getDisplayMetrics().widthPixels - ZaloUi.dp(activity, 40),
+                ZaloUi.dp(activity, 380));
+            float fontScale = activity.getResources().getConfiguration().fontScale;
             ScrollView scroll = new ScrollView(activity);
-            LinearLayout rows = new LinearLayout(activity);
-            rows.setOrientation(LinearLayout.VERTICAL);
+            GridLayout grid = new GridLayout(activity);
+            grid.setColumnCount(width - pad * 2 >= ZaloUi.dp(activity, 276) * fontScale ? 3 : 2);
 
-            for (IconChoice choice : choices) {
-                boolean selected = choice.key.equals(activeKey);
-                LinearLayout row = new LinearLayout(activity);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(ZaloUi.dp(activity, 12), ZaloUi.dp(activity, 10), ZaloUi.dp(activity, 12), ZaloUi.dp(activity, 10));
-                GradientDrawable rowBg = new GradientDrawable();
-                rowBg.setCornerRadius(ZaloUi.dp(activity, 14));
-                rowBg.setColor(selected ? (dark ? 0xFF2C3E50 : 0xFFEAF3FF) : Color.TRANSPARENT);
+            for (IconChoice choice : CHOICES) {
+                if (choice != DEFAULT_ICON && !aliasExists(activity.getPackageManager(),
+                    new ComponentName(activity.getPackageName(), choice.alias))) continue;
+                boolean selected = choice == active;
+                LinearLayout tile = new LinearLayout(activity);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setGravity(Gravity.CENTER_HORIZONTAL);
+                tile.setSelected(selected);
+                tile.setPadding(0, ZaloUi.dp(activity, 10), 0, ZaloUi.dp(activity, 10));
+                GradientDrawable tileBg = new GradientDrawable();
+                tileBg.setCornerRadius(ZaloUi.dp(activity, 14));
+                tileBg.setColor(selected ? (dark ? 0xFF2C3E50 : 0xFFEAF3FF) : Color.TRANSPARENT);
                 if (selected) {
-                    rowBg.setStroke(ZaloUi.dp(activity, 1), accent);
+                    tileBg.setStroke(ZaloUi.dp(activity, 2), accent);
                 }
-                row.setBackground(rowBg);
+                tile.setBackground(tileBg);
 
                 ImageView iconView = new ImageView(activity);
                 Drawable d = loadIconDrawable(activity, choice);
@@ -200,35 +217,26 @@ public final class ZaloAppIconSwitcher {
                     iconView.setBackground(badge);
                 }
                 LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                    ZaloUi.dp(activity, 44), ZaloUi.dp(activity, 44)
+                    ZaloUi.dp(activity, 52), ZaloUi.dp(activity, 52)
                 );
-                iconLp.rightMargin = ZaloUi.dp(activity, 12);
-                row.addView(iconView, iconLp);
+                iconLp.bottomMargin = ZaloUi.dp(activity, 6);
+                tile.addView(iconView, iconLp);
 
                 TextView label = new TextView(activity);
                 label.setText(vi ? choice.labelVi : choice.labelEn);
-                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                label.setGravity(Gravity.CENTER);
                 label.setTextColor(titleColor);
                 label.setTypeface(label.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
-                row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                tile.addView(label);
 
-                if (selected) {
-                    TextView check = new TextView(activity);
-                    check.setText("✓");
-                    check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-                    check.setTextColor(accent);
-                    check.setTypeface(check.getTypeface(), Typeface.BOLD);
-                    row.addView(check);
-                }
-
-                row.setOnClickListener(v -> {
+                tile.setOnClickListener(v -> {
                     boolean ok = applyIcon(activity, choice.key);
                     dialog.dismiss();
                     if (ok) {
                         Toast.makeText(
                             activity,
-                            vi ? "Đã đổi biểu tượng sang " + choice.labelVi + " (có thể mất vài giây để launcher cập nhật)"
-                                : "Switched icon to " + choice.labelEn + " (launcher may take a few seconds)",
+                            vi ? "Đã đổi biểu tượng sang " + choice.labelVi : "Switched icon to " + choice.labelEn,
                             Toast.LENGTH_SHORT
                         ).show();
                         if (onChanged != null) onChanged.run();
@@ -241,16 +249,17 @@ public final class ZaloAppIconSwitcher {
                     }
                 });
 
-                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-                rowLp.bottomMargin = ZaloUi.dp(activity, 6);
-                rows.addView(row, rowLp);
+                GridLayout.LayoutParams cell = new GridLayout.LayoutParams();
+                cell.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, GridLayout.FILL, 1f);
+                cell.width = 0;
+                cell.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                cell.bottomMargin = ZaloUi.dp(activity, 6);
+                grid.addView(tile, cell);
             }
 
-            scroll.addView(rows);
+            scroll.addView(grid);
             card.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1
             ));
 
             TextView close = new TextView(activity);
@@ -266,10 +275,7 @@ public final class ZaloAppIconSwitcher {
             Window window = dialog.getWindow();
             if (window != null) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-                window.setLayout(
-                    Math.min(activity.getResources().getDisplayMetrics().widthPixels - ZaloUi.dp(activity, 40), ZaloUi.dp(activity, 380)),
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                );
+                window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
             }
             dialog.show();
         } catch (Throwable t) {
@@ -280,45 +286,29 @@ public final class ZaloAppIconSwitcher {
     public static boolean applyIcon(Context context, String key) {
         if (context == null) return false;
         try {
-            String targetAlias = aliasForKey(key);
+            IconChoice target = choiceForKey(key);
+            if (!target.key.equals(key)) return false;
             PackageManager pm = context.getPackageManager();
             String pkg = context.getPackageName();
+            ComponentName targetComponent = new ComponentName(pkg, target.alias);
+            if (!aliasExists(pm, targetComponent)) return false;
 
-            AquaPrefs.of(context).edit().putString(AquaPrefs.ZALO_APP_ICON, key).apply();
-
-            for (String alias : ALL_ALIASES) {
-                ComponentName cn = new ComponentName(pkg, alias);
+            // Keep a working launcher entry throughout the switch.
+            pm.setComponentEnabledSetting(targetComponent, PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP);
+            for (IconChoice choice : CHOICES) {
+                if (choice == target) continue;
+                ComponentName cn = new ComponentName(pkg, choice.alias);
                 if (!aliasExists(pm, cn)) continue;
-                int state = alias.equals(targetAlias)
-                    ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                    : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-                pm.setComponentEnabledSetting(cn, state, PackageManager.DONT_KILL_APP);
+                pm.setComponentEnabledSetting(cn, PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP);
             }
+            AquaPrefs.of(context).edit().putString(AquaPrefs.ZALO_APP_ICON, key).apply();
             return true;
         } catch (Throwable t) {
             Log.e(TAG, "Failed to apply icon " + key, t);
             return false;
         }
-    }
-
-    private static List<IconChoice> availableChoices(Context context) {
-        PackageManager pm = context.getPackageManager();
-        String pkg = context.getPackageName();
-        List<IconChoice> list = new ArrayList<>();
-        list.add(new IconChoice(KEY_DEFAULT, ALIAS_DEFAULT, "Mặc định", "Default", 0xFF0068FF));
-        if (aliasExists(pm, new ComponentName(pkg, ALIAS_NATURE))) {
-            list.add(new IconChoice(KEY_NATURE, ALIAS_NATURE, "Thiên nhiên", "Nature", 0xFF2E7D32));
-        }
-        if (aliasExists(pm, new ComponentName(pkg, ALIAS_GLITCH))) {
-            list.add(new IconChoice(KEY_GLITCH, ALIAS_GLITCH, "Glitch", "Glitch", 0xFFE91E63));
-        }
-        if (aliasExists(pm, new ComponentName(pkg, ALIAS_PIXEL))) {
-            list.add(new IconChoice(KEY_PIXEL, ALIAS_PIXEL, "Pixel", "Pixel", 0xFF673AB7));
-        }
-        if (aliasExists(pm, new ComponentName(pkg, ALIAS_CUSTOM))) {
-            list.add(new IconChoice(KEY_CUSTOM, ALIAS_CUSTOM, "Ảnh cá nhân", "Custom", 0xFF455A64));
-        }
-        return list;
     }
 
     private static Drawable loadIconDrawable(Context context, IconChoice choice) {
@@ -350,16 +340,9 @@ public final class ZaloAppIconSwitcher {
     }
 
     private static boolean isManagedAlias(String className) {
-        for (String alias : ALL_ALIASES) {
-            if (alias.equals(className)) return true;
+        for (IconChoice choice : CHOICES) {
+            if (choice.alias.equals(className)) return true;
         }
         return false;
-    }
-
-    private static String aliasForKey(String key) {
-        for (int i = 0; i < ALL_KEYS.length; i++) {
-            if (ALL_KEYS[i].equals(key)) return ALL_ALIASES[i];
-        }
-        return ALIAS_DEFAULT;
     }
 }

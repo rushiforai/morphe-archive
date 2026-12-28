@@ -131,6 +131,36 @@ public final class RamblerDebugReportTest {
         assertTrue(file.length() > 0);
     }
 
+    private enum VoiceError {
+        RECOGNITION_NETWORK_ERROR
+    }
+
+    @Test
+    public void voiceErrorsSayWhy() {
+        RamblerDictationStats.onVoiceStart();
+        RamblerDictationStats.onVoiceErrorBegin(VoiceError.RECOGNITION_NETWORK_ERROR);
+        RamblerDictationStats.onVoiceErrorPendingRetry();
+        RamblerDictationStats.onVoiceErrorFinished();
+        assertTrue(lastLogLine().endsWith(
+                "error: waiting for auto retry, reason=RECOGNITION_NETWORK_ERROR"));
+
+        RamblerDictationStats.onVoiceErrorBegin(VoiceError.RECOGNITION_NETWORK_ERROR);
+        RamblerDictationStats.onVoiceErrorFinished();
+        assertTrue(lastLogLine().endsWith(
+                "session ended with an error, reason=RECOGNITION_NETWORK_ERROR"));
+
+        // Anything but a fixed constant could hold the user's words, so it stays out of the log.
+        RamblerDictationStats.onVoiceStart();
+        RamblerDictationStats.onVoiceErrorBegin("my private words");
+        RamblerDictationStats.onVoiceErrorFinished();
+        assertTrue(lastLogLine().endsWith("session ended with an error, reason=unknown"));
+    }
+
+    private String lastLogLine() {
+        List<String> entries = RamblerLog.snapshot(context);
+        return entries.get(entries.size() - 1);
+    }
+
     /** New code must log through RamblerLog, or it is missing from user reports. */
     @Test
     public void nothingLogsAroundRamblerLog() throws IOException {

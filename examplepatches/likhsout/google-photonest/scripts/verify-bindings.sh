@@ -16,7 +16,7 @@ REQUIRED_BINDINGS=(
   "Bound GmsCoreSystemCompat" "Bound BackupNotificationManager" "Bound UploadStatusModelViewModel"
   "Bound LocalCreationDownloader status symbols" "Bound LocalCreationDownloader MFY & URI symbols"
   "Bound InCameraFolderFeature" "Guarded CreateItemButtonText" "Bound StoryFontResolver"
-  "Bound Toolkit symbols dynamically" "Bound Settings menu item" "Applied: GmsCore support"
+  "Bound Toolkit symbols dynamically" "Bound Settings menu item" "Applied: MicroG support"
 )
 TMP_DIR="$(mktemp -d /tmp/morphe_verify.XXXXXX)"; trap 'rm -rf "$TMP_DIR"' EXIT
 echo -e "Verifying MPP: $MPP_PATH\nTarget APKs: ${#APKS[@]}\n"

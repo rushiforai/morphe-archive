@@ -52,8 +52,7 @@ public final class RideStats {
             if (rides.isEmpty()) {
                 return groups;
             }
-            Constructor<?> pair = Class.forName("kotlin.k")
-                    .getConstructor(Object.class, Object.class);
+            Constructor<?> pair = pairClass().getConstructor(Object.class, Object.class);
             groups.add(pair.newInstance(GROUP_TITLE, rides));
         } catch (Throwable t) {
             // Fall through with whatever was collected.
@@ -115,8 +114,12 @@ public final class RideStats {
      */
     public static boolean handleRideClick(Object event) {
         try {
-            if (event == null || !"com.ather.ridestories.ui.previousRides.c"
-                    .equals(event.getClass().getName())) {
+            if (event == null) {
+                return false;
+            }
+            String className = event.getClass().getName();
+            if (!"com.ather.ridestories.ui.previousRides.c".equals(className)
+                    && !"com.ather.ridestories.ui.previousRides.c$c".equals(className)) {
                 return false;
             }
             Object value = event.getClass().getField("a").get(event);
@@ -138,6 +141,40 @@ public final class RideStats {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * Finds the obfuscated Kotlin Pair class. 13.x calls it `kotlin.k` and 14.x calls it
+     * `kotlin.m`, so probe both for the two-field constructor shape.
+     */
+    private static Class<?> pairClass() throws ClassNotFoundException {
+        for (String name : new String[]{"kotlin.m", "kotlin.k"}) {
+            try {
+                Class<?> type = Class.forName(name);
+                type.getConstructor(Object.class, Object.class);
+                type.getField("a");
+                type.getField("b");
+                return type;
+            } catch (Throwable ignored) {
+                // Try the next obfuscated name.
+            }
+        }
+        throw new ClassNotFoundException("Kotlin Pair");
+    }
+
+    /** Finds the MonthlyDistanceData class, whose package moved in 14.0.0. */
+    private static Class<?> monthlyDistanceClass() throws ClassNotFoundException {
+        for (String name : new String[]{
+                "com.ather.core.cuppa.dataModels.responseModels.MonthlyDistanceData",
+                "com.ather.connectedplatformlib.dataModels.responseModels.MonthlyDistanceData",
+        }) {
+            try {
+                return Class.forName(name);
+            } catch (Throwable ignored) {
+                // Try the previous package.
+            }
+        }
+        throw new ClassNotFoundException("MonthlyDistanceData");
     }
 
     private static String odo(String value) {
@@ -256,18 +293,17 @@ public final class RideStats {
             if (byDay.isEmpty()) {
                 return entries;
             }
-            Class<?> pairClass = Class.forName("kotlin.k");
-            java.lang.reflect.Field keyField = pairClass.getField("a");
-            java.lang.reflect.Field valueField = pairClass.getField("b");
-            Constructor<?> pair = pairClass.getConstructor(Object.class, Object.class);
-            Class<?> dataClass = Class.forName(
-                    "com.ather.connectedplatformlib.dataModels.responseModels.MonthlyDistanceData");
+            Class<?> pairType = pairClass();
+            java.lang.reflect.Field keyField = pairType.getField("a");
+            java.lang.reflect.Field valueField = pairType.getField("b");
+            Constructor<?> pair = pairType.getConstructor(Object.class, Object.class);
+            Class<?> dataClass = monthlyDistanceClass();
             Constructor<?> data = dataClass.getConstructor(double.class, String.class);
             java.lang.reflect.Field meters = dataClass.getField("a");
             List<Object> result = new ArrayList<>();
             boolean changed = false;
             for (Object entry : entries) {
-                if (entry == null || !pairClass.isInstance(entry)) {
+                if (entry == null || !pairType.isInstance(entry)) {
                     result.add(entry);
                     continue;
                 }

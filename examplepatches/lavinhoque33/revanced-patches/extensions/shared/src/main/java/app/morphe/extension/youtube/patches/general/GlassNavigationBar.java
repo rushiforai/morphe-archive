@@ -4,21 +4,26 @@
  * Modified by lavinhoque33, 2026-11-18.
  * Modified by lavin33, 2026-12-04.
  * https://github.com/MorpheApp/morphe-patches/pull/4338
+ * https://github.com/MorpheApp/morphe-patches/pull/6768
+ * https://github.com/MorpheApp/morphe-patches/commit/929bc5a
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.extension.youtube.patches.general;
 
+import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.Window;
 import android.widget.TextView;
 
 import androidx.annotation.ColorInt;
@@ -46,6 +51,7 @@ import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleGeometry;
 import app.morphe.extension.youtube.patches.general.NavigationButtonsPatch.NavigationBarStyle;
+import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassNavBar;
 import app.morphe.extension.youtube.patches.shorts.ShortsAmbientEdges;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
@@ -167,12 +173,16 @@ public final class GlassNavigationBar {
         return pivotBar;
     }
 
-    /** The actual capsule edges in this window, or false when only a rail or no bar is drawn. */
+    /**
+     * The actual edges in this window of the capsule and the search button next to it, or false when only a rail or
+     * no bar is drawn.
+     */
     public static boolean getCapsuleSpanInWindow(View root, int[] out) {
         View pivotBar = getBar(root);
         if (pivotBar == null) return false;
 
         getCapsuleHorizontalBounds(pivotBar, pivotBar.getWidth(), capsuleSpan);
+        LiquidGlassNavBar.includeSearch(pivotBar, capsuleSpan);
         if (capsuleSpan.right <= capsuleSpan.left) return false;
 
         pivotBar.getLocationInWindow(capsuleLocation);
@@ -589,6 +599,26 @@ public final class GlassNavigationBar {
         }
     }
 
+    /**
+     * The settings of what the liquid glass does when it is touched.
+     */
+    public static final class LiquidGlassTouchAvailability implements Setting.Availability {
+        @Override
+        public boolean isVisible() {
+            return LiquidGlassNavBar.isTouchSupported();
+        }
+
+        @Override
+        public boolean isAvailable() {
+            return isVisible() && Settings.LIQUID_GLASS.get() && Settings.LIQUID_GLASS_NAVIGATION_BAR.get();
+        }
+
+        @Override
+        public List<Setting<?>> getParentSettings() {
+            return List.of(Settings.LIQUID_GLASS, Settings.LIQUID_GLASS_NAVIGATION_BAR);
+        }
+    }
+
     static void navigationTabCreated(NavigationButton button, View tabView) {
         synchronized (tabViews) {
             WeakReference<View> reference = new WeakReference<>(tabView);
@@ -676,6 +706,7 @@ public final class GlassNavigationBar {
                         }
                     }
                     glass.updateStyle();
+                    clearSystemNavigationBarColor(pivotBar);
 
                     // Without system navigation buttons, the app never sets the room below the buttons,
                     // so it is set here, for the capsule to float above the bottom of the screen.
@@ -833,6 +864,41 @@ public final class GlassNavigationBar {
     }
 
     /**
+     * In the Shorts player, the app gives the system navigation buttons an opaque background, which until
+     * Android 15 is drawn over the bar covering them and cuts the bottom of the capsule off. The bar fills
+     * the room behind the buttons itself, so the background is cleared, as it is in the other pages.
+     * The app sets the color of the page again when another page is opened.
+     */
+    @SuppressWarnings("deprecation")
+    private static void clearSystemNavigationBarColor(View pivotBar) {
+        if (!ShortsPlayerState.getCurrent().isOpen() || isSystemNavigationBarOpaque()) return;
+
+        Activity activity = Utils.getActivity();
+        if (activity == null) return;
+
+        Window window = activity.getWindow();
+        View root = pivotBar.getRootView();
+        if (Color.alpha(window.getNavigationBarColor()) == 0 || window.peekDecorView() != root) return;
+
+        // The bar can also end above the buttons, and then does not fill the room behind them.
+        pivotBar.getLocationInWindow(capsuleLocation);
+        if (capsuleLocation[1] + pivotBar.getHeight() < root.getHeight()) return;
+
+        window.setNavigationBarColor(Color.TRANSPARENT);
+    }
+
+    /**
+     * @return If the area behind the system navigation buttons is set to be solid, see
+     *         {@link SystemNavigationBarAppearance}.
+     */
+    private static boolean isSystemNavigationBarOpaque() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && (BaseThemeUtils.isDarkModeEnabled()
+                        ? Settings.OPAQUE_SYSTEM_NAVIGATION_BAR_DARK
+                        : Settings.OPAQUE_SYSTEM_NAVIGATION_BAR_LIGHT).get();
+    }
+
+    /**
      * The buttons that fit in the capsule and their width. Also used by the preview in the settings.
      *
      * @param barWidth     The width of the navigation bar.
@@ -943,6 +1009,11 @@ public final class GlassNavigationBar {
         @Override
         public boolean isOverDarkPlayer() {
             return ShortsPlayerState.getCurrent().isOpen();
+        }
+
+        @Override
+        public boolean drawCapsule(GlassCapsuleDrawable drawable, Canvas canvas, RectF capsule) {
+            return LiquidGlassNavBar.draw(drawable, this, canvas, capsule);
         }
 
         @Override

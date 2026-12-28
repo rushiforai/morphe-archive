@@ -62,3 +62,14 @@ rea-1883-release/
 extensions/
 !/extension/extensions/
 *.zip
+
+# Voice extension module and its prebuilt runtime dex are tracked despite the broad extensions/
+# rule above (which keeps local upstream clones out of the tree).
+!extension/extensions/
+!extension/extensions/voice/
+!extension/extensions/voice/build.gradle.kts
+!extension/extensions/voice/src/
+!extension/extensions/voice/src/**
+!src/main/extensions/
+!src/main/extensions/gboard-voice.rve
+!src/main/extensions/gboard-voice.rve.fingerprint

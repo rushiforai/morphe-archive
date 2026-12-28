@@ -1,6 +1,7 @@
 package dev.abotmaker.ramblerenhancements;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -27,17 +28,22 @@ import org.robolectric.shadows.ShadowAlertDialog;
 @Config(sdk = 34)
 public class RamblerAdvancedFoldTest {
     private boolean cursorFeature;
+    private boolean writingTools;
     private Context context;
 
     @Before
     public void setUp() {
         context = RuntimeEnvironment.getApplication();
         cursorFeature = RamblerDynamicConfig.FEATURE_CURSOR_EDITING;
-        RamblerDynamicConfig.FEATURE_CURSOR_EDITING = true;
+        writingTools = RamblerDynamicConfig.FEATURE_WRITING_TOOLS;
+        RamblerEnhancementsTest.setAllFeatureFlagsForUiTest(true);
+        RamblerDynamicConfig.FEATURE_WRITING_TOOLS = true;
     }
 
     @After
     public void tearDown() {
+        RamblerEnhancementsTest.setAllFeatureFlagsForUiTest(false);
+        RamblerDynamicConfig.FEATURE_WRITING_TOOLS = writingTools;
         RamblerDynamicConfig.FEATURE_CURSOR_EDITING = cursorFeature;
     }
 
@@ -105,8 +111,7 @@ public class RamblerAdvancedFoldTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "key",
                 RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                "some-other-model",
-                true));
+                "some-other-model"));
 
         View window = openServiceWindow();
 
@@ -115,6 +120,196 @@ public class RamblerAdvancedFoldTest {
         assertTrue(toggle.getText().toString().endsWith("changed"));
         toggle.performClick();
         assertEquals(View.VISIBLE, window.findViewWithTag("byok_advanced").getVisibility());
+    }
+
+    private static void type(View window, String tag, String text) {
+        ((TextView) window.findViewWithTag(tag)).setText(text);
+    }
+
+    @Test
+    public void serviceWindowSavesMoreKeysAndBackupsInTheTappedOrder() {
+        saveGroq(true);
+        View window = openServiceWindow();
+        assertEquals("Backup services: Off",
+                ((TextView) window.findViewWithTag("byok_backup_toggle")).getText().toString());
+        assertEquals(View.GONE, window.findViewWithTag("byok_backups").getVisibility());
+
+        window.findViewWithTag("byok_add_key").performClick();
+        type(window, "byok_extra_key_0", "key-2");
+        window.findViewWithTag("byok_backup_toggle").performClick();
+        assertEquals(View.GONE, window.findViewWithTag("byok_backup_groq").getVisibility());
+        assertTrue(((TextView) window.findViewWithTag("byok_main_is_no_backup")).getText()
+                .toString().startsWith("Groq is your main service."));
+        window.findViewWithTag("byok_backup_openrouter").performClick();
+        type(window, "byok_backup_key_openrouter", "router");
+        window.findViewWithTag("byok_backup_gemini").performClick();
+        assertEquals("Backup services: OpenRouter, Gemini",
+                ((TextView) window.findViewWithTag("byok_backup_toggle")).getText().toString());
+
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertTrue("Gemini still needs a key", dialog.isShowing());
+        type(window, "byok_backup_key_gemini", "gem");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertFalse(dialog.isShowing());
+
+        RamblerWritingToolsByokClient.Config saved =
+                RamblerWritingToolsByokClient.readConfig(context);
+        assertEquals("key", saved.apiKey);
+        assertEquals(java.util.Collections.singletonList("key-2"), saved.extraKeys);
+        assertEquals("OpenRouter", saved.backup.serviceName());
+        assertEquals("gem", saved.backup.backup.apiKey);
+    }
+
+    @Test
+    public void promptEditorStartsOnTheUsualServiceAndAsksForAMissingKey() {
+        saveGroq(true);
+        RamblerWritingToolsDialogs.showPromptEditorDialog(
+                Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup().get(),
+                new RamblerWritingToolsPrompts.SavedPrompt("p1", "Long", "Make it long"),
+                null, null);
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        View window = Shadows.shadowOf(dialog).getView();
+        assertEquals("Usual (Groq)",
+                ((TextView) window.findViewWithTag("prompt_service_")).getText().toString());
+        assertEquals(View.GONE, window.findViewWithTag("prompt_service_key").getVisibility());
+
+        window.findViewWithTag("prompt_service_gemini").performClick();
+        assertEquals(View.VISIBLE, window.findViewWithTag("prompt_service_key").getVisibility());
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertTrue(dialog.isShowing());
+        type(window, "prompt_service_key", "gem");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertFalse(dialog.isShowing());
+
+        assertEquals("gemini",
+                RamblerWritingToolsPrompts.serviceForInstruction(context, "Make it long"));
+        assertEquals("gem", RamblerWritingToolsByokClient.readProviderApiKey(context, "gemini"));
+        assertEquals("The usual service stays", "key",
+                RamblerWritingToolsByokClient.readConfig(context).apiKey);
+    }
+
+    private RamblerEnhancementsActivity openSection(String section) {
+        return Robolectric.buildActivity(
+                RamblerEnhancementsActivity.class,
+                new Intent(context, RamblerEnhancementsActivity.class)
+                        .putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, section))
+                .setup()
+                .get();
+    }
+
+    private void saveGroq(boolean enabled) {
+        RamblerWritingToolsByokClient.writeConfig(context, new RamblerWritingToolsByokClient.Config(
+                enabled,
+                RamblerWritingToolsByokClient.PROVIDER_OPENAI,
+                "key",
+                RamblerWritingToolsByokClient.GROQ_BASE_URL,
+                RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
+    }
+
+    @Test
+    public void rewritePageSaysWhoDoesTheEditsAndTurnsAPausedServiceOn() {
+        RamblerEnhancementsActivity page =
+                openSection(RamblerEnhancementsActivity.SECTION_WRITING_TOOLS);
+        View row = page.findRegisteredRowForTesting("writing_tools_byok_config");
+        assertTrue(hasText(row, "Edits use: Google's AI"));
+
+        saveGroq(false);
+        page = openSection(RamblerEnhancementsActivity.SECTION_WRITING_TOOLS);
+        row = page.findRegisteredRowForTesting("writing_tools_byok_config");
+        assertTrue(hasText(row, "Edits use: Google's AI"));
+        row.performClick();
+
+        assertTrue(RamblerWritingToolsByokClient.readConfig(context).isReady());
+        assertTrue(hasText(
+                page.findRegisteredRowForTesting("writing_tools_byok_config"), "Edits use: Groq"));
+    }
+
+    @Test
+    public void translationAsksBeforeTurningThePausedServiceOn() {
+        saveGroq(false);
+        RamblerEnhancementsActivity page = openSection(RamblerEnhancementsActivity.SECTION_POST_AI);
+
+        page.findRegisteredRowForTesting("voice_translate").performClick();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(dialog);
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertFalse(RamblerEnhancementsSettings.readVoiceTranslateEnabled(context));
+        assertFalse(RamblerWritingToolsByokClient.readConfig(context).enabled);
+
+        page.findRegisteredRowForTesting("voice_translate").performClick();
+        ShadowAlertDialog.getLatestAlertDialog()
+                .getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertTrue(RamblerEnhancementsSettings.readVoiceTranslateEnabled(context));
+        assertTrue(RamblerWritingToolsByokClient.readConfig(context).isReady());
+    }
+
+    /** Types a key into the open service window and saves it. */
+    private AlertDialog saveKeyInOpenWindow(String key) {
+        AlertDialog window = ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        ((TextView) Shadows.shadowOf(window).getView().findViewWithTag("byok_api_key")).setText(key);
+        window.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        AlertDialog latest = ShadowAlertDialog.getLatestAlertDialog();
+        return latest == window ? null : latest;
+    }
+
+    private void forgetQuickActionsChoice() {
+        RamblerEnhancementsSettings.preferencesOrNull(context).edit()
+                .remove(RamblerEnhancementsSettings.PREF_KEY_POST_ACTION_CHIPS_ENABLED).commit();
+    }
+
+    @Test
+    public void firstKeyTurnsOnQuickActionsAndOnlyOffersTheAutomaticOnes() {
+        forgetQuickActionsChoice();
+        openServiceWindow();
+        AlertDialog ready = saveKeyInOpenWindow("key");
+
+        assertNotNull(ready);
+        View options = Shadows.shadowOf(ready).getView();
+        assertNotNull(options.findViewWithTag("ai_ready_voice_translate"));
+        assertNotNull(options.findViewWithTag("ai_ready_custom_post_prompts"));
+        assertTrue(RamblerEnhancementsSettings.readPostActionChipsEnabled(context));
+        assertFalse(RamblerEnhancementsSettings.readVoiceTranslateEnabled(context));
+        assertFalse(RamblerEnhancementsSettings.readCustomPostPromptsEnabled(context));
+
+        // Changing the key later is not a first time.
+        RamblerEnhancementsSettings.writePostActionChipsEnabled(context, false);
+        openServiceWindow();
+        assertTrue(saveKeyInOpenWindow("key2") == null);
+        assertFalse(RamblerEnhancementsSettings.readPostActionChipsEnabled(context));
+    }
+
+    @Test
+    public void firstKeyLeavesQuickActionsOffIfTheUserTurnedThemOff() {
+        RamblerEnhancementsSettings.writePostActionChipsEnabled(context, false);
+        openServiceWindow();
+        assertNotNull(saveKeyInOpenWindow("key"));
+        assertFalse(RamblerEnhancementsSettings.readPostActionChipsEnabled(context));
+    }
+
+    @Test
+    public void translationTurnsOnOnceTheMissingKeyIsSaved() {
+        RamblerEnhancementsActivity page = openSection(RamblerEnhancementsActivity.SECTION_POST_AI);
+        page.findRegisteredRowForTesting("voice_translate").performClick();
+        ShadowAlertDialog.getLatestAlertDialog()
+                .getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertFalse(RamblerEnhancementsSettings.readVoiceTranslateEnabled(context));
+
+        page.findRegisteredRowForTesting("voice_translate").performClick();
+        assertTrue("No extra window on the way", saveKeyInOpenWindow("key") == null);
+        assertTrue(RamblerEnhancementsSettings.readVoiceTranslateEnabled(context));
+        assertFalse(RamblerEnhancementsSettings.readCustomPostPromptsEnabled(context));
     }
 
     private static boolean hasText(View view, String text) {

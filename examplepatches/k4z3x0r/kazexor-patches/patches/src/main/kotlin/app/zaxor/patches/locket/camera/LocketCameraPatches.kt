@@ -7,7 +7,7 @@
 
 package app.zaxor.patches.locket.camera
 
-import app.zaxor.patches.locket.shared.installVolumeZoomHooks
+import app.zaxor.patches.locket.shared.cameraBinding
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
@@ -19,7 +19,9 @@ import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketConstants.PACKAGE_LOCKET
 import app.zaxor.patches.locket.shared.LocketFeatureId
 import app.zaxor.patches.locket.shared.jpegEncodingPolicy
+import app.zaxor.patches.locket.shared.installCaptionLimitHook
 import app.zaxor.patches.locket.shared.installMainActivityInputHook
+import app.zaxor.patches.locket.shared.installPhotoFitHook
 import app.zaxor.patches.locket.shared.installSilentShutterMediaSoundHook
 import app.zaxor.patches.locket.shared.markLocketFeatureApplied
 
@@ -272,9 +274,38 @@ val locketVolumeZoomPatch = bytecodePatch(
         )),
     ))
     category(CATEGORY_CAMERA)
-    dependsOn(locketAuroraHubPatch, locketVolumeKeyInputPatch)
+    dependsOn(cameraBinding, locketVolumeKeyInputPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.VOLUME_ZOOM)
-        installVolumeZoomHooks()
+    }
+}
+
+@Suppress("unused")
+val locketFullPhotoFitPatch = bytecodePatch(
+    name = "Locket Full Photo Fit",
+    description = "Place a gallery photo on a blurred square instead of cropping it.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_CAMERA)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.PHOTO_FIT)
+        installPhotoFitHook()
+    }
+}
+
+@Suppress("unused")
+val locketExtendedCaptionsPatch = bytecodePatch(
+    name = "Locket Extended Captions",
+    description = "Raise the caption limit to 1000 characters and 100 lines. The server may still reject it.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_CAMERA)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.LONG_CAPTIONS)
+        installCaptionLimitHook()
     }
 }

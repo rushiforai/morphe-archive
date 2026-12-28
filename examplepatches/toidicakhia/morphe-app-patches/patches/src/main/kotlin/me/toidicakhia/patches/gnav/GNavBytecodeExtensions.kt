@@ -8,11 +8,16 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.TryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val GNAV_MAIN_ACTIVITY_DESCRIPTOR = "Lcom/gnavigation/mobile/MainActivity;"
@@ -80,4 +85,193 @@ internal fun requireMinMatches(groupName: String, matched: Int, minRequired: Int
             "Bytecode group '$groupName' matched $matched fingerprint(s) (expected at least $minRequired).",
         )
     }
+}
+
+internal data class MethodLiveness(val liveIn: Array<Set<Int>>, val liveOut: Array<Set<Int>>)
+
+internal fun computeLiveness(insns: List<Instruction>, tryBlocks: List<TryBlock<*>> = emptyList()): MethodLiveness {
+    val count = insns.size
+    if (count == 0) return MethodLiveness(emptyArray(), emptyArray())
+
+    val codeOffsets = IntArray(count + 1)
+    val offsetToIdx = HashMap<Int, Int>(count * 2)
+    for (i in 0 until count) {
+        offsetToIdx[codeOffsets[i]] = i
+        codeOffsets[i + 1] = codeOffsets[i] + insns[i].codeUnits
+    }
+
+    val readRegs = Array(count) { i -> instructionReadRegisters(insns[i]) }
+    val writtenRegs = Array(count) { i -> instructionWrittenRegisters(insns[i]) }
+
+    val tryHandlersByAddr = tryBlocks.map { tb ->
+        val start = tb.startCodeAddress
+        val end = start + tb.codeUnitCount
+        val handlers = tb.exceptionHandlers.mapNotNull { h -> offsetToIdx[h.handlerCodeAddress] }
+        Triple(start, end, handlers)
+    }
+
+    val succs = Array(count) { i ->
+        val insn = insns[i]
+        val op = insn.opcode
+        if (op == Opcode.PACKED_SWITCH_PAYLOAD || op == Opcode.SPARSE_SWITCH_PAYLOAD || op == Opcode.ARRAY_PAYLOAD) {
+            return@Array emptyList<Int>()
+        }
+        buildList {
+            when (op) {
+                Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32 -> {
+                    val target = offsetToIdx[codeOffsets[i] + (insn as OffsetInstruction).codeOffset]
+                    if (target != null && target in 0 until count) add(target)
+                }
+                Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+                Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+                -> {
+                    if (i + 1 < count) add(i + 1)
+                    val target = offsetToIdx[codeOffsets[i] + (insn as OffsetInstruction).codeOffset]
+                    if (target != null && target in 0 until count) add(target)
+                }
+                Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH -> {
+                    if (i + 1 < count) add(i + 1)
+                    val payloadIdx = offsetToIdx[codeOffsets[i] + (insn as OffsetInstruction).codeOffset]
+                    val payload = payloadIdx?.let { insns[it] as? SwitchPayload }
+                    if (payload != null) {
+                        for (element in payload.switchElements) {
+                            val target = offsetToIdx[codeOffsets[i] + element.offset]
+                            if (target != null && target in 0 until count) add(target)
+                        }
+                    }
+                }
+                else -> {
+                    if (op.canContinue() && i + 1 < count) add(i + 1)
+                }
+            }
+            if (op.canThrow()) {
+                val addr = codeOffsets[i]
+                for ((start, end, handlers) in tryHandlersByAddr) {
+                    if (addr in start until end) {
+                        addAll(handlers)
+                    }
+                }
+            }
+        }
+    }
+
+    val liveIn = Array(count) { mutableSetOf<Int>() }
+    val liveOut = Array(count) { mutableSetOf<Int>() }
+    var changed = true
+    while (changed) {
+        changed = false
+        for (i in count - 1 downTo 0) {
+            val newOut = HashSet<Int>()
+            for (s in succs[i]) {
+                newOut.addAll(liveIn[s])
+            }
+            val newIn = HashSet<Int>(newOut)
+            newIn.removeAll(writtenRegs[i])
+            newIn.addAll(readRegs[i])
+            if (newOut != liveOut[i]) {
+                liveOut[i].clear()
+                liveOut[i].addAll(newOut)
+                changed = true
+            }
+            if (newIn != liveIn[i]) {
+                liveIn[i].clear()
+                liveIn[i].addAll(newIn)
+                changed = true
+            }
+        }
+    }
+
+    return MethodLiveness(
+        liveIn = Array(count) { i -> liveIn[i] },
+        liveOut = Array(count) { i -> liveOut[i] },
+    )
+}
+
+internal fun instructionReadRegisters(insn: Instruction): Set<Int> {
+    val op = insn.opcode
+    extractInvokeRegisters(insn)?.let { return it.toSet() }
+    return when (insn) {
+        is ThreeRegisterInstruction -> buildSet {
+            val wide = isWideSourceOpcode(op)
+            if (!op.setsRegister()) {
+                add(insn.registerA)
+                if (op == Opcode.APUT_WIDE) add(insn.registerA + 1)
+                add(insn.registerB)
+                add(insn.registerC)
+            } else {
+                add(insn.registerB)
+                if (wide) add(insn.registerB + 1)
+                add(insn.registerC)
+                if (wide && !isLongShiftOpcode(op)) add(insn.registerC + 1)
+            }
+        }
+        is TwoRegisterInstruction -> buildSet {
+            val wide = isWideSourceOpcode(op)
+            if (!op.setsRegister()) {
+                add(insn.registerA)
+                if (op == Opcode.IPUT_WIDE) add(insn.registerA + 1)
+                add(insn.registerB)
+            } else if (isTwoAddrOpcode(op)) {
+                add(insn.registerA)
+                if (wide) add(insn.registerA + 1)
+                add(insn.registerB)
+                if (wide && !isLongShiftOpcode(op)) add(insn.registerB + 1)
+            } else {
+                add(insn.registerB)
+                if (wide) add(insn.registerB + 1)
+            }
+        }
+        is OneRegisterInstruction -> when {
+            op == Opcode.CHECK_CAST -> setOf(insn.registerA)
+            op.setsRegister() -> emptySet()
+            op == Opcode.RETURN_WIDE || op == Opcode.SPUT_WIDE -> setOf(insn.registerA, insn.registerA + 1)
+            else -> setOf(insn.registerA)
+        }
+        else -> emptySet()
+    }
+}
+
+internal fun instructionWrittenRegisters(insn: Instruction): Set<Int> {
+    val op = insn.opcode
+    if (op == Opcode.CHECK_CAST) return emptySet()
+    if (!op.setsRegister() || insn !is OneRegisterInstruction) return emptySet()
+    return if (op.setsWideRegister()) setOf(insn.registerA, insn.registerA + 1) else setOf(insn.registerA)
+}
+
+private fun isTwoAddrOpcode(op: Opcode): Boolean = when (op) {
+    Opcode.ADD_INT_2ADDR, Opcode.SUB_INT_2ADDR, Opcode.MUL_INT_2ADDR, Opcode.DIV_INT_2ADDR, Opcode.REM_INT_2ADDR,
+    Opcode.AND_INT_2ADDR, Opcode.OR_INT_2ADDR, Opcode.XOR_INT_2ADDR,
+    Opcode.SHL_INT_2ADDR, Opcode.SHR_INT_2ADDR, Opcode.USHR_INT_2ADDR,
+    Opcode.ADD_LONG_2ADDR, Opcode.SUB_LONG_2ADDR, Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR,
+    Opcode.AND_LONG_2ADDR, Opcode.OR_LONG_2ADDR, Opcode.XOR_LONG_2ADDR,
+    Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR,
+    Opcode.ADD_FLOAT_2ADDR, Opcode.SUB_FLOAT_2ADDR, Opcode.MUL_FLOAT_2ADDR, Opcode.DIV_FLOAT_2ADDR, Opcode.REM_FLOAT_2ADDR,
+    Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR, Opcode.MUL_DOUBLE_2ADDR, Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR,
+    -> true
+    else -> false
+}
+
+private fun isLongShiftOpcode(op: Opcode): Boolean = when (op) {
+    Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG,
+    Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR,
+    -> true
+    else -> false
+}
+
+private fun isWideSourceOpcode(op: Opcode): Boolean = when (op) {
+    Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16,
+    Opcode.CMPL_DOUBLE, Opcode.CMPG_DOUBLE, Opcode.CMP_LONG,
+    Opcode.ADD_LONG, Opcode.SUB_LONG, Opcode.MUL_LONG, Opcode.DIV_LONG, Opcode.REM_LONG,
+    Opcode.AND_LONG, Opcode.OR_LONG, Opcode.XOR_LONG,
+    Opcode.SHL_LONG, Opcode.SHR_LONG, Opcode.USHR_LONG,
+    Opcode.ADD_DOUBLE, Opcode.SUB_DOUBLE, Opcode.MUL_DOUBLE, Opcode.DIV_DOUBLE, Opcode.REM_DOUBLE,
+    Opcode.ADD_LONG_2ADDR, Opcode.SUB_LONG_2ADDR, Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR, Opcode.REM_LONG_2ADDR,
+    Opcode.AND_LONG_2ADDR, Opcode.OR_LONG_2ADDR, Opcode.XOR_LONG_2ADDR,
+    Opcode.SHL_LONG_2ADDR, Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR,
+    Opcode.ADD_DOUBLE_2ADDR, Opcode.SUB_DOUBLE_2ADDR, Opcode.MUL_DOUBLE_2ADDR, Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR,
+    Opcode.NEG_LONG, Opcode.NOT_LONG, Opcode.NEG_DOUBLE,
+    Opcode.LONG_TO_INT, Opcode.LONG_TO_FLOAT, Opcode.LONG_TO_DOUBLE,
+    Opcode.DOUBLE_TO_INT, Opcode.DOUBLE_TO_LONG, Opcode.DOUBLE_TO_FLOAT,
+    -> true
+    else -> false
 }

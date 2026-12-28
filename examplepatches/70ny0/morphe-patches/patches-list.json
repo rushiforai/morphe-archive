@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Allow emulator registration",
@@ -388,6 +388,38 @@
     },
     {
       "name": "Local access",
+      "description": "Makes every article open in full, with no reading overlay.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.observador.mobile.android",
+          "name": "Observador",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12.3",
+              "versionCodes": {
+                "ARM64_V8A": 4120300,
+                "ARMEABI_V7A": 4120300,
+                "X86_64": 4120300,
+                "X86": 4120300
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local access",
       "description": "Makes every article open in full, with no sign-in prompt.",
       "default": true,
       "category": null,
@@ -516,6 +548,38 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 25,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local profile",
+      "description": "Runs the app with a local profile on the device, with an active subscription and saved articles kept locally, so articles open in full, comments are available and account actions work without a login.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.observador.mobile.android",
+          "name": "Observador",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12.3",
+              "versionCodes": {
+                "ARM64_V8A": 4120300,
+                "ARMEABI_V7A": 4120300,
+                "X86_64": 4120300,
+                "X86": 4120300
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1047,6 +1111,38 @@
     },
     {
       "name": "Remove Firebase and analytics",
+      "description": "Neutralises Firebase Analytics, Crashlytics, Sessions, Measurement and DataTransport, so no analytics or crash reports are collected or sent. Messaging stays so push keeps working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.observador.mobile.android",
+          "name": "Observador",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12.3",
+              "versionCodes": {
+                "ARM64_V8A": 4120300,
+                "ARMEABI_V7A": 4120300,
+                "X86_64": 4120300,
+                "X86": 4120300
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Firebase and analytics",
       "description": "Stops Firebase from starting and neutralises Analytics, Crashlytics, Sessions, Installations, Remote Config and Messaging, so no analytics, crash reports or push tokens are collected or sent.",
       "default": true,
       "category": null,
@@ -1338,6 +1434,38 @@
     },
     {
       "name": "Remove ads",
+      "description": "Stops Google Mobile Ads from starting and removes its components, the advertising ID permissions and the ad configuration from the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.observador.mobile.android",
+          "name": "Observador",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12.3",
+              "versionCodes": {
+                "ARM64_V8A": 4120300,
+                "ARMEABI_V7A": 4120300,
+                "X86_64": 4120300,
+                "X86": 4120300
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Turns off the IMA preroll and the ad tag, the Android TV inactivity ads, and stops the Google Mobile Ads SDK from starting.",
       "default": true,
       "category": null,
@@ -1613,6 +1741,38 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 25,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove consent prompt",
+      "description": "Stops the Google User Messaging Platform consent form from being requested or shown, so the notice never appears and no consent state is collected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.observador.mobile.android",
+          "name": "Observador",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12.3",
+              "versionCodes": {
+                "ARM64_V8A": 4120300,
+                "ARMEABI_V7A": 4120300,
+                "X86_64": 4120300,
+                "X86": 4120300
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1934,6 +2094,38 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 25,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove tracking",
+      "description": "Stops Sentry, Chartbeat audience measurement, Gemius audience measurement and ACRA crash reporting from starting, and drops the app's analytics beacons before they leave the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pt.observador.mobile.android",
+          "name": "Observador",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.12.3",
+              "versionCodes": {
+                "ARM64_V8A": 4120300,
+                "ARMEABI_V7A": 4120300,
+                "X86_64": 4120300,
+                "X86": 4120300
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]

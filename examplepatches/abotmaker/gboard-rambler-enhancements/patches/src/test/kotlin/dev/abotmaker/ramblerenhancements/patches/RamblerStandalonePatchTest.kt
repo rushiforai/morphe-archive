@@ -77,6 +77,40 @@ class RamblerStandalonePatchTest {
     }
 
     @Test
+    fun setsNameAndIdOnlyWhenNobodyElseDoes() {
+        val stock = parse(MANIFEST)
+        assertTrue(setsAppIdentity(RamblerBasePack.STANDALONE, stock, DEFAULT_APP_ID))
+        assertTrue(setsAppIdentity(RamblerBasePack.GBOARDWU, stock, DEFAULT_APP_ID))
+        assertTrue(setsAppIdentity(RamblerBasePack.GBOARDWU, stock, newId))
+        // Google's ID typed on purpose, or another pack that is meant to keep it.
+        assertFalse(setsAppIdentity(RamblerBasePack.GBOARDWU, stock, GBOARD_PACKAGE))
+        assertFalse(setsAppIdentity(RamblerBasePack.OTHER, stock, DEFAULT_APP_ID))
+        assertFalse(setsAppIdentity(RamblerBasePack.NONE, stock, DEFAULT_APP_ID))
+
+        val renamed = parse(MANIFEST).also { renameApp(it, newId) }
+        assertFalse(setsAppIdentity(RamblerBasePack.GBOARDWU, renamed, DEFAULT_APP_ID))
+
+        // GboardWu's Package Rename told to keep Google's ID still changes the name.
+        val kept = parse(MANIFEST)
+        kept.only("application").setAndroidAttr("label", "@string/gboard_patches_app_display_name")
+        assertFalse(setsAppIdentity(RamblerBasePack.GBOARDWU, kept, DEFAULT_APP_ID))
+    }
+
+    @Test
+    fun gboardWusSettingsRowFollowsTheNewId() {
+        val screen = parse(
+            """<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+                <intent android:targetPackage="$GBOARD_PACKAGE" android:targetClass="a.B"/>
+                <intent android:targetPackage="com.other.app"/><intent/></PreferenceScreen>""",
+        )
+        retargetOwnIntents(screen, newId)
+        assertEquals(
+            listOf(newId, "com.other.app", null),
+            screen.all("intent").map { it.androidAttr("targetPackage")?.ifEmpty { null } },
+        )
+    }
+
+    @Test
     fun aTypedIdIsNeverSilentlyIgnored() {
         requireSameAppId(currentId = "com.custom.gboardwu", requestedId = DEFAULT_APP_ID)
         requireSameAppId(currentId = "com.custom.gboardwu", requestedId = "com.custom.gboardwu")

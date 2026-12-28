@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.util.Log;
+import app.template.extension.extension.GmsCoreSupportPatch;
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,7 +15,6 @@ import java.util.HashMap;
 public class MiniMaxGoogleSignInActivity extends Activity {
     private static final String TAG = "MorpheMiniMaxAuth";
     private static final int REQUEST_SIGN_IN = 41024;
-    private static final String MICROG_PACKAGE = "app.revanced.android.gms";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -64,8 +64,9 @@ public class MiniMaxGoogleSignInActivity extends Activity {
                 "com.google.android.gms.auth.api.signin.internal.SignInConfiguration")
                 .getConstructor(String.class, optionsClass)
                 .newInstance(getPackageName(), options);
-        Intent intent = new Intent(MICROG_PACKAGE + ".auth.GOOGLE_SIGN_IN")
-                .setPackage(MICROG_PACKAGE)
+        String microgPackage = GmsCoreSupportPatch.getGmsCorePackageName();
+        Intent intent = new Intent(microgPackage + ".auth.GOOGLE_SIGN_IN")
+                .setPackage(microgPackage)
                 .putExtra("config", (Parcelable) configuration);
         // MicroG's AuthSignInActivity reads the nonce from this extra and embeds its
         // hash in the returned ID token; the app's server validates it.

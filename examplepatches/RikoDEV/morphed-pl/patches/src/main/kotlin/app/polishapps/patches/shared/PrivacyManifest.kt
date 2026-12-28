@@ -25,11 +25,15 @@ private val advertisingPermissions = setOf(
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
     "android.permission.ACCESS_ADSERVICES_TOPICS",
+    "android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE",
     "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
 )
 
 /** Switches off Firebase collection and the datatransport upload, and removes the advertising permissions. */
-internal fun privacyManifestPatch(compatibility: Compatibility) = resourcePatch {
+internal fun privacyManifestPatch(
+    compatibility: Compatibility,
+    extraFlags: Map<String, String> = emptyMap(),
+) = resourcePatch {
     compatibleWith(compatibility)
 
     execute {
@@ -42,7 +46,7 @@ internal fun privacyManifestPatch(compatibility: Compatibility) = resourcePatch 
             }
 
             val metaData = elements("meta-data")
-            manifestFlags.forEach { (name, value) ->
+            (manifestFlags + extraFlags).forEach { (name, value) ->
                 val element = metaData.firstOrNull { it.getAttribute("android:name") == name && it.parentNode == application }
                     ?: manifest.createElement("meta-data").also { created ->
                         created.setAttribute("android:name", name)

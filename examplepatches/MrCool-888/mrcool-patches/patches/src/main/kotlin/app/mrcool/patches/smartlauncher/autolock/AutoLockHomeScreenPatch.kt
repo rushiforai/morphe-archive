@@ -69,5 +69,6 @@ val autoLockHomeScreenPatch = smartLauncherUiPatch(
             method.replaceInstructions(installIndex - 2, defaults)
         }
         addAutoLockSettingsRow()
+        addLockedAppMenus()
     }
 }

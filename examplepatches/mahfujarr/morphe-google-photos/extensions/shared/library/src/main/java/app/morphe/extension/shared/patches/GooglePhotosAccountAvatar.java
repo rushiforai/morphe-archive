@@ -278,12 +278,22 @@ public final class GooglePhotosAccountAvatar {
         }
     }
 
+    // Only the disc model sees this value. Preserve existing special rings.
+    public static int resolveRingStyle(int style) {
+        return (style == 0 || style == 1) && isRingEnabled(Utils.getContext(), false) ? 2 : style;
+    }
+
     public static boolean isBlueRingEnabled(Context context) {
+        return isRingEnabled(context, true);
+    }
+
+    private static boolean isRingEnabled(Context context, boolean blueOnly) {
         if (context == null) return true;
         try {
             SharedPreferences prefs = context.getSharedPreferences(
                     "com.google.android.apps.photos.phenotype", Context.MODE_PRIVATE);
-            return prefs.getBoolean("45781251", true);
+            return prefs.getBoolean("45781251", true)
+                    && (!blueOnly || !prefs.getBoolean("morphe_classic_avatar_ring", false));
         } catch (Throwable t) {
             return true;
         }

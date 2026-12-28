@@ -641,6 +641,7 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
     private void choiceDialog(Settings.Item item) {
         int checked = indexOf(item.values, Settings.get(prefs, item));
         Sheet d = new Sheet(item.title);
+        if (item.summary != null && !item.summary.isEmpty()) d.note(item.summary);
         List<M3Mark> marks = new ArrayList<>();
         for (int i = 0; i < item.values.length; i++) {
             final int which = i;

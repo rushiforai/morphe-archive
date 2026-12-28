@@ -68,6 +68,11 @@ internal object AppCompatibilities {
             signatures = setOf(INSTAGRAM_SIGNER_SHA256, META_ROTATED_SIGNER_SHA256),
             targets = listOf(
                 AppTarget(
+                    version = "460.0.0.45.74",
+                    versionCodes = mapOf(SupportedAbi.ARM64_V8A to 386614099),
+                    minSdk = INSTAGRAM_TARGET_MIN_SDK,
+                ),
+                AppTarget(
                     version = "458.0.0.58.163",
                     versionCodes = mapOf(SupportedAbi.ARM64_V8A to 386421780),
                     minSdk = INSTAGRAM_TARGET_MIN_SDK,

@@ -34,6 +34,7 @@ public final class ThreadCommands {
         throw new IllegalStateException("Unknown posting model wrapper");
     }
     public static void attach(Object fragment, View root) {
+        GestureGuide.markPostEditor(root);
         PostMailInput.apply(root);
         root.post(() -> attachReady(fragment, root));
     }

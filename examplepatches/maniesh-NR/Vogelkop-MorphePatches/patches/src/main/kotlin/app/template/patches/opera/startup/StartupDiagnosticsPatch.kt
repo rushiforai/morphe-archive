@@ -1,5 +1,6 @@
 package app.template.patches.opera.startup
 
+import app.template.patches.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
@@ -206,7 +207,7 @@ val operaStartupDiagnosticsPatch = bytecodePatch(
             append("), launcher activities x")
             append(activitiesInjected)
         }
-        println(summary)
+        patchLog.info(summary)
     }
 }
 

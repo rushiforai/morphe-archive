@@ -75,19 +75,23 @@ public final class RamblerWidgetThemeHelper {
 
     /**
      * Hooked right after {@code WidgetSoftKeyboardView.onLayout(boolean, int, int, int, int)}.
-     * No-ops when Minimize Keyboard Button is disabled or for subclasses such as
-     * {@code RamblerAlWidgetSoftKeyboardView}.
+     * Leaves the colors alone for subclasses such as {@code RamblerAlWidgetSoftKeyboardView}.
      */
     public static void ensureCollapsedWidgetTheme(View widgetView) {
         try {
-            if (widgetView == null || !RamblerFlagRuntime.isMinimizeKeyboardButtonEnabled()) {
+            if (widgetView == null) {
                 return;
             }
+            // Subclasses count here too: Gboard has its own one for the bar next to the cursor.
+            RamblerLivePreviewOverlay.rememberMinimizedBar(widgetView);
             if (!WIDGET_SOFT_KEYBOARD_VIEW_CLASS.equals(widgetView.getClass().getName())) {
                 return;
             }
+            // Gboard can still show this bar when our minimize button is off.
             applyCollapsedWidgetTheme(widgetView);
-            RamblerPauseButton.onCollapsedWidgetLayout(widgetView);
+            if (RamblerFlagRuntime.isMinimizeKeyboardButtonEnabled()) {
+                RamblerPauseButton.onCollapsedWidgetLayout(widgetView);
+            }
         } catch (Throwable throwable) {
             try {
                 RamblerLog.w(TAG, "Failed to verify collapsed Rambler widget theme", throwable);

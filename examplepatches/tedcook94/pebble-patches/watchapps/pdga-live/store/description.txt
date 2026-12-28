@@ -1,0 +1,18 @@
+Keep score for your PDGA Live tournament and league rounds from your wrist.
+
+Open your scorecard in PDGA Live and this app opens on your Pebble with the current hole, par and distance, and everyone on your card. Scores sync both ways, so you can switch between watch and phone at any time.
+
+• Hole rules: an icon shows when a hole has notes about OB, mandatories and drop zones, which you can read on the watch
+• Tournament director messages: your watch vibrates and shows alerts as they arrive
+• Score conflicts: your watch vibrates when another scorekeeper has a different score, and shows both scores
+• Up sets par and Down one under par, then +1/−1
+• Select: next player; after the last player, the next hole
+• Hold Up/Down: previous/next hole
+• Hold Select: hole rules, messages, score conflicts, go to hole, round summary, finish on phone
+• Hold Back: exit
+
+You review and submit the scorecard on your phone.
+
+Requirements: this app talks to a patched PDGA Live app on your Android phone, made with the "Pebble support" patch from the source link above and Morphe Manager. It doesn't work with the standard PDGA Live app, and isn't available on iPhone.
+
+Unofficial: this app is not made by, affiliated with, or endorsed by the PDGA. PDGA and PDGA Live are trademarks of their owner.

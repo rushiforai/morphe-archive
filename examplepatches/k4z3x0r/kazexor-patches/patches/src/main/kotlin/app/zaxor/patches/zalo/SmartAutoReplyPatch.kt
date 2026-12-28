@@ -11,13 +11,14 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private object AutoReplyNotifPosterFingerprint : Fingerprint(
+internal object AutoReplyNotifPosterFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = listOf("I", "Landroid/app/Notification;", "L"),
@@ -30,10 +31,26 @@ private object AutoReplyNotifPosterFingerprint : Fingerprint(
     ),
 )
 
+// Structurally resolve Lmyu;->Q()Ljava/lang/String; (unique highest-frequency String getter on myu in Lpzu.f).
+internal fun conversationIdGetter(post: Method): String {
+    val myuType = post.parameterTypes[2].toString()
+    val cidCounts = post.implementation!!.instructions.mapNotNull { ins ->
+        if (ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
+        ((ins as ReferenceInstruction).reference as? MethodReference)?.takeIf {
+            it.definingClass == myuType && it.parameterTypes.isEmpty() &&
+                it.returnType == "Ljava/lang/String;" && it.name != "toString"
+        }?.name
+    }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
+    check(cidCounts.isNotEmpty() && (cidCounts.size == 1 || cidCounts[0].value > cidCounts[1].value)) {
+        "Ambiguous conversation id getter on $myuType: $cidCounts"
+    }
+    return cidCounts[0].key
+}
+
 internal val smartAutoReplyPatch = patch {
     compatibleWith(ZALO_COMPATIBILITY)
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch)
     extendWith(ZALO_EXTENSION_FILE)
 
     execute {
@@ -45,17 +62,7 @@ internal val smartAutoReplyPatch = patch {
 
         // Structurally resolve Lmyu;->Q()Ljava/lang/String; (unique highest-frequency String getter on myu in Lpzu.f).
         val postCode = post.implementation!!.instructions.toList()
-        val cidCounts = postCode.mapNotNull { ins ->
-            if (ins.opcode != Opcode.INVOKE_VIRTUAL && ins.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
-            ((ins as ReferenceInstruction).reference as? MethodReference)?.takeIf {
-                it.definingClass == myuType && it.parameterTypes.isEmpty() &&
-                    it.returnType == "Ljava/lang/String;" && it.name != "toString"
-            }?.name
-        }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
-        check(cidCounts.isNotEmpty() && (cidCounts.size == 1 || cidCounts[0].value > cidCounts[1].value)) {
-            "SmartAutoReply: ambiguous CID getter on $myuType: $cidCounts"
-        }
-        bakeStringStub(SMART_AUTO_REPLY, "bakedCidGetter", cidCounts[0].key)
+        bakeStringStub(SMART_AUTO_REPLY, "bakedCidGetter", conversationIdGetter(post))
 
         // Hook right before NotificationPrivacyShield.apply (if already patched) or NotificationManager dispatch
         // (Le7i.d) so SmartAutoReply runs AFTER Zalo's notify_skipped / uid_changed / NotificationRules guards
@@ -117,5 +124,6 @@ internal val smartAutoReplyPatch = patch {
         }
         registerHooks(PatchId.SMART_AUTO_REPLY, post)
         attachZaxorSettings("attachSmartAutoReply")
+        registerChatInfoRowFeature(PatchId.SMART_AUTO_REPLY, AI_CHAT)
     }
 }

@@ -1983,4 +1983,136 @@ Uygulamayı yeniden başlatın, davranışın mevcut olup olmadığına bakın, 
     <string name="morphe_music_yandex_music_video_shot_title">Yandex Music videoları</string>
     <string name="morphe_settings_export_file">Dosyaya dışa aktar</string>
     <string name="morphe_settings_import_file">Dosyadan içe aktar</string>
+    <string name="morphe_music_apple_music_player_summary">Dikey modda şarkı kapak resmini ekran kenarına kadar<!--
+    --> gösterir.</string>
+    <string name="morphe_music_apple_music_player_title">Apple Music oynatıcı</string>
+    <string name="morphe_music_lyrics_auto_fetch_downloads_summary">Akış indirmesiyle indirdiğiniz şarkıların<!--
+    --> sözlerini kaydeder; böylece bağlantı olmadan da görünürler. Saklı sözler temizlense de kalırlar, indirme<!--
+    --> kaldırılırsa giderler.</string>
+    <string name="morphe_music_lyrics_auto_fetch_downloads_title">İndirmeler için şarkı sözlerini kaydet</string>
+    <string name="morphe_music_lyrics_auto_translate_downloads_summary">Ayrıca çeviri dilinizde bir çeviri kaydeder.<!--
+    --> Google veya DeepL kullanır; asla bir yapay zeka modeli kullanmaz.</string>
+    <string name="morphe_music_lyrics_auto_translate_downloads_title">İndirmeler için çevirileri kaydet</string>
+    <string name="morphe_music_lyrics_clear_downloaded_confirm">İndirilen %2$s şarkı için kaydedilen %1$s MB şarkı<!--
+    --> sözü silinsin mi? İndirmeleriniz kaldırılmaz.</string>
+    <string name="morphe_music_lyrics_clear_downloaded_summary">İndirilen %2$s şarkı için %1$s MB şarkı sözü<!--
+    --> kaydedildi</string>
+    <string name="morphe_music_lyrics_clear_downloaded_title">İndirilen şarkı sözlerini temizle</string>
+    <string name="morphe_music_lyrics_download_notif_done">%2$s indirmenin %1$s tanesi için şarkı sözleri<!--
+    --> kaydedildi</string>
+    <string name="morphe_music_lyrics_download_notif_progress">İndirmeler için şarkı sözleri kaydediliyor (%1$s /<!--
+    --> %2$s)</string>
+    <string name="morphe_music_lyrics_download_notif_title">Çevrimdışı şarkı sözleri</string>
+    <string name="morphe_music_lyrics_download_translation_source_follow">Çeviri sırasına uy</string>
+    <string name="morphe_music_lyrics_download_translation_source_title">İndirmeler için çeviri kaynağı</string>
+    <string name="morphe_music_mixes_albums">Albüm karışımı</string>
+    <string name="morphe_music_mixes_albums_count">Albümler: %d</string>
+    <string name="morphe_music_mixes_albums_summary">Rastgele sırayla tam albümler; parçaları kendi sırasıyla</string>
+    <string name="morphe_music_mixes_artist">Bir sanatçıyı yeniden keşfet</string>
+    <string name="morphe_music_mixes_artist_summary">Bir sanatçı seçin. En az çalınan parçaları önce gelir.</string>
+    <string name="morphe_music_mixes_create">Akıllı karışım oluştur</string>
+    <string name="morphe_music_mixes_create_summary">Sanatçıları, oynatma listelerini, şarkı süresini, çalmaları ve<!--
+    --> indirme tarihini birleştirin</string>
+    <string name="morphe_music_mixes_custom">Akıllı karışımların</string>
+    <string name="morphe_music_mixes_delete">Bu akıllı karışımı sil</string>
+    <string name="morphe_music_mixes_edit">Düzenle</string>
+    <string name="morphe_music_mixes_edit_title">Akıllı karışımı düzenle</string>
+    <string name="morphe_music_mixes_empty">Bu karışıma uyan indirilmiş şarkı yok</string>
+    <string name="morphe_music_mixes_forgotten">Unutulan favoriler</string>
+    <string name="morphe_music_mixes_forgotten_summary">Sıkça çalınmış ama son 60 gündür çalınmamış</string>
+    <string name="morphe_music_mixes_fresh">Taze sıralama</string>
+    <string name="morphe_music_mixes_fresh_summary">Son 7 gündür çalınmamış parçalar; sanatçılar dağıtılmış</string>
+    <string name="morphe_music_mixes_fresh_summary_all">Tüm indirmeler karıştırılmış; sanatçılar dağıtılmış</string>
+    <string name="morphe_music_mixes_history">Dinleme geçmişi</string>
+    <string name="morphe_music_mixes_history_ask">İndirdiğiniz şarkıların ne sıklıkla ve ne zaman çalınması sayılsın<!--
+    --> mı?\n\nBu sayımlar bu uygulamada, bu cihazda kalır ve hiçbir yere gönderilmez. Gizli modda hiçbir şey<!--
+    --> sayılmaz. Bunu buradan istediğiniz zaman kapatabilir veya temizleyebilirsiniz.</string>
+    <string name="morphe_music_mixes_history_clear">Dinleme geçmişini temizle</string>
+    <string name="morphe_music_mixes_history_clear_ask">Sayılan her çalma silinsin mi? Dinlemenize dayalı karışımlar<!--
+    --> baştan başlar.</string>
+    <string name="morphe_music_mixes_history_off">Bazı karışımlar buna ihtiyaç duyar. İndirilen şarkıların çalmaları<!--
+    --> yalnızca bu cihazda sayılır.</string>
+    <string name="morphe_music_mixes_history_on">İndirilen şarkıların çalmaları bu cihazda sayılıyor. Çalınan şarkı<!--
+    --> sayısı: %d</string>
+    <string name="morphe_music_mixes_history_turn_on">Aç</string>
+    <string name="morphe_music_mixes_history_unavailable">Bu uygulama sürümünde kullanılamıyor</string>
+    <string name="morphe_music_mixes_hours">%d saat</string>
+    <string name="morphe_music_mixes_hours_minutes">%1$d saat %2$d dakika</string>
+    <string name="morphe_music_mixes_matches">Eşleşme: %s</string>
+    <string name="morphe_music_mixes_minutes">%d dakika</string>
+    <string name="morphe_music_mixes_name">Ad</string>
+    <string name="morphe_music_mixes_name_missing">Karışım için bir ad girin</string>
+    <string name="morphe_music_mixes_needs_history">Dinleme geçmişi gerekir</string>
+    <string name="morphe_music_mixes_never">Hiç çalınmamış</string>
+    <string name="morphe_music_mixes_never_summary">Henüz dinlemediğiniz indirmeler</string>
+    <string name="morphe_music_mixes_off">Kapalı</string>
+    <string name="morphe_music_mixes_on">Açık</string>
+    <string name="morphe_music_mixes_radio">Çevrimdışı radyo</string>
+    <string name="morphe_music_mixes_radio_current">Geçerli şarkının radyosu</string>
+    <string name="morphe_music_mixes_radio_of">Radyo: %s</string>
+    <string name="morphe_music_mixes_radio_pick">Başlangıç şarkısı seçin</string>
+    <string name="morphe_music_mixes_radio_summary">Bir şarkı seçin. Aynı sanatçıyı, albümünü veya oynatma<!--
+    --> listelerini paylaşan indirmeler buna katılır.</string>
+    <string name="morphe_music_mixes_row_summary">İndirmelerinizden radyo ve akıllı karışımlar</string>
+    <string name="morphe_music_mixes_rule_added">İndirilen</string>
+    <string name="morphe_music_mixes_rule_added_days">Son %d gün içinde</string>
+    <string name="morphe_music_mixes_rule_any">Herhangi biri</string>
+    <string name="morphe_music_mixes_rule_artists">Sanatçılar</string>
+    <string name="morphe_music_mixes_rule_chosen">%d seçildi</string>
+    <string name="morphe_music_mixes_rule_length">Şarkı süresi</string>
+    <string name="morphe_music_mixes_rule_length_0">Herhangi biri</string>
+    <string name="morphe_music_mixes_rule_length_1">3 dakikanın altında</string>
+    <string name="morphe_music_mixes_rule_length_2">3 ila 5 dakika</string>
+    <string name="morphe_music_mixes_rule_length_3">5 dakikadan uzun</string>
+    <string name="morphe_music_mixes_rule_lists">Oynatma listeleri ve albümler</string>
+    <string name="morphe_music_mixes_rule_order">Sıralama</string>
+    <string name="morphe_music_mixes_rule_order_0">Karışık, sanatçılar dağıtılmış</string>
+    <string name="morphe_music_mixes_rule_order_1">En yeni indirmeler önce</string>
+    <string name="morphe_music_mixes_rule_order_2">En çok çalınanlar önce</string>
+    <string name="morphe_music_mixes_rule_order_3">En az çalınanlar önce</string>
+    <string name="morphe_music_mixes_rule_plays">Çalmalar</string>
+    <string name="morphe_music_mixes_rule_plays_min">En az %d</string>
+    <string name="morphe_music_mixes_rule_plays_never">Hiç çalınmamış</string>
+    <string name="morphe_music_mixes_rule_rested">Son çalınma</string>
+    <string name="morphe_music_mixes_rule_rested_days">Son %d gün içinde değil</string>
+    <string name="morphe_music_mixes_rule_size">Boyut</string>
+    <string name="morphe_music_mixes_save">Kaydet</string>
+    <string name="morphe_music_mixes_search">Ara</string>
+    <string name="morphe_music_mixes_start_radio">Çevrimdışı radyoyu başlat</string>
+    <string name="morphe_music_mixes_title">Çevrimdışı karışımlar</string>
+    <string name="morphe_music_mixes_trip">Yolculuk</string>
+    <string name="morphe_music_mixes_trip_pick">Yolculuk ne kadar sürüyor?</string>
+    <string name="morphe_music_mixes_trip_summary">Yolculuğunuz kadar süren bir karışım</string>
+    <string name="morphe_music_offline_mixes_summary">Kitaplığın İndirmeler görünümünün en üstünde Çevrimdışı<!--
+    --> karışımları gösterir: akış indirmelerinizden oluşturulan çevrimdışı radyo ve akıllı karışımlar. Hiçbir şey<!--
+    --> otomatik olarak indirilmez.</string>
+    <string name="morphe_music_offline_mixes_title">Çevrimdışı karışımlar</string>
+    <string name="morphe_music_player_view_count_summary">Şarkının veya videonun kaç kez oynatıldığını, oynatıcının<!--
+    --> beğenme düğmesinin önünde gösterir</string>
+    <string name="morphe_music_player_view_count_title">İzlenme sayısını göster</string>
+    <string name="morphe_music_save_start_time_summary">Şarkılar kayıtlı bir konumdan başlasın diye oynatıcı<!--
+    --> menüsüne Başlangıç zamanını ayarla öğesini ekler</string>
+    <string name="morphe_music_save_start_time_title">Başlangıç zamanını kaydet</string>
+    <string name="morphe_music_set_start_time_title">Başlangıç zamanını ayarla</string>
+    <string name="morphe_music_share_music_service_link_copied">%s bağlantısı kopyalandı</string>
+    <string name="morphe_music_share_music_service_link_not_found">Bu şarkı için %s bağlantısı bulunamadı</string>
+    <string name="morphe_music_share_music_service_link_share_button">Harici oynatıcı</string>
+    <string name="morphe_music_share_music_service_link_title">Bağlantıyı kopyala</string>
+    <string name="morphe_music_start_time_clear">Temizle</string>
+    <string name="morphe_music_start_time_cleared">Başlangıç zamanı temizlendi</string>
+    <string name="morphe_music_start_time_dialog_hint">1:23</string>
+    <string name="morphe_music_start_time_dialog_message">m:ss veya h:mm:ss biçiminde bir zaman damgası girin,<!--
+    --> örneğin 1:23</string>
+    <string name="morphe_music_start_time_save">Kaydet</string>
+    <string name="morphe_music_start_time_saved">Başlangıç zamanı %s olarak ayarlandı</string>
+    <string name="morphe_music_lastfm_love_unavailable_toast">Last.fm sevilen parçaları güncelleyemiyor. Scrobbling<!--
+    --> yine de çalışır.</string>
+    <string name="morphe_music_playlist_paused">Duraklatıldı</string>
+    <string name="morphe_music_playlist_saved_tracks">%1$d/%2$d parça</string>
+    <string name="morphe_music_playlist_saved_with_unavailable">%1$d/%2$d kaydedildi · %3$d kullanılamıyor</string>
+    <string name="gms_core_dialog_not_installed_message">%1$s (%2$s) yüklü değil. Bu uygulama onsuz<!--
+    --> çalışamaz.\n\nYükleyin, ardından bu uygulamayı tekrar açın.</string>
+    <string name="gms_core_dialog_other_installed_message">%1$s (%2$s) yüklü ancak bu uygulama farklı bir GmsCore<!--
+    --> için yamalandı. Yukarıda belirtilen GmsCore\'u yükleyin veya uygulamayı yeniden yamalayıp \"GmsCore vendor<!--
+    --> group ID\" seçeneğinden yüklü olanı seçin.</string>
 </resources>

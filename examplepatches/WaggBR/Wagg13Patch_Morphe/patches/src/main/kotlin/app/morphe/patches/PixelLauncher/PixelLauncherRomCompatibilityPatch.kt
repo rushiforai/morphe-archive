@@ -695,7 +695,7 @@ private fun BytecodePatchContext.rewriteAll(fingerprint: Fingerprint, rewrites: 
 @Suppress("unused")
 val pixelLauncherRomCompatibilityPatch = bytecodePatch(
     name = "ROM compatibility layer",
-    description = "Lets Pixel Launcher run on non-Pixel Android 16 ROMs, -tested in HyperOS",
+    description = "Lets Pixel Launcher run on non-Pixel Android 16 ROMs (tested on HyperOS)",
     default = true,
 ) {
     compatibleWith(PixelLauncherCompatibility.PIXEL_LAUNCHER)

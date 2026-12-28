@@ -509,6 +509,10 @@ the log can come from another app, such as the Play Store.
 
 ## Verification
 
+`tools/device_test.py` (2026-12-27, physical Pixel 9, Android 17, 4.10.40 default set, updated in place over 4.10.38
+with a signed-in session): every check passes. It covers the patch settings row, the missing Membership row, a running
+`libstockfish.so` process on the analysis board, Analytics and the ad permissions. The unpatched app was not run, because replacing the installed app would erase its data.
+
 **4.10.40, `Pixel_9` emulator** (Android 16, x86_64), 2026-12-27, Morphe Desktop 2.8.0. The default set
 applied with `--validate` (21 of 21, 89 of 92,785 classes mutable), and so did *GmsCore support* and *Clone
 Chess.com* on top of it. Updated in place over 4.10.38 with a signed-in session:

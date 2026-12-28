@@ -1,3 +1,59 @@
+## [1.1.1](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.0...v1.1.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* bypass Samsung-only widget setup on non-One UI launchers ([7f6ca65](https://github.com/happymanv-1/samsung-music-custom-patches/commit/7f6ca65c5fc48d4f0ef53d2a43fbfb5772f60c17))
+* make widget configuration launcher-result compatible ([5d9fb98](https://github.com/happymanv-1/samsung-music-custom-patches/commit/5d9fb9828fab805df827c57fc2341ec314db8492))
+* make widget metadata validation null-safe ([ce8af7c](https://github.com/happymanv-1/samsung-music-custom-patches/commit/ce8af7c21b559d29e497e9f56efa06422c6b3560))
+* read widget configure attribute from Android namespace ([7697626](https://github.com/happymanv-1/samsung-music-custom-patches/commit/7697626ed30f7640eb78dd3388dc6f9d63c5da24))
+
+## [1.1.1-dev.3](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.1-dev.2...v1.1.1-dev.3) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* read widget configure attribute from Android namespace ([7697626](https://github.com/happymanv-1/samsung-music-custom-patches/commit/7697626ed30f7640eb78dd3388dc6f9d63c5da24))
+
+## [1.1.1-dev.2](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.1-dev.1...v1.1.1-dev.2) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* bypass Samsung-only widget setup on non-One UI launchers ([7f6ca65](https://github.com/happymanv-1/samsung-music-custom-patches/commit/7f6ca65c5fc48d4f0ef53d2a43fbfb5772f60c17))
+* make widget metadata validation null-safe ([ce8af7c](https://github.com/happymanv-1/samsung-music-custom-patches/commit/ce8af7c21b559d29e497e9f56efa06422c6b3560))
+
+## [1.1.1-dev.1](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.0...v1.1.1-dev.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* make widget configuration launcher-result compatible ([5d9fb98](https://github.com/happymanv-1/samsung-music-custom-patches/commit/5d9fb9828fab805df827c57fc2341ec314db8492))
+
+## Unreleased
+
+### Fixed
+
+* Make Samsung Music 16.2.46.0 widgets place reliably from non-One UI launchers by bypassing the optional Samsung-only configure Activity. The opt-in compatibility patch removes the configure association from all three widget-provider XML variants and both Samsung-specific provider metadata entries.
+* Widget providers, exported receivers, RemoteViews, and playback/update behavior are left unchanged. Third-party launchers use the default widget appearance because the Samsung configuration screen is skipped.
+
+## [1.1.0](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.0.0...v1.1.0) (2026-12-27)
+
+### ✨ New Features
+
+* add Samsung Music 16.2.46.0 non-One UI compatibility ([0ada707](https://github.com/happymanv-1/samsung-music-custom-patches/commit/0ada70709ec04bd1fd68e4657ae16e9a42b9c760))
+* add Samsung Music 16.2.46.0 non-One UI compatibility layer ([8916e97](https://github.com/happymanv-1/samsung-music-custom-patches/commit/8916e97646b4643f480e85306878655d38c1af59))
+* expose non-One UI compatibility as a selectable patch ([a231f0b](https://github.com/happymanv-1/samsung-music-custom-patches/commit/a231f0bffad05b778d33ac38bd8b75b420c7ec67))
+
+## [1.1.0-dev.2](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-27)
+
+### ✨ New Features
+
+* expose non-One UI compatibility as a selectable patch ([a231f0b](https://github.com/happymanv-1/samsung-music-custom-patches/commit/a231f0bffad05b778d33ac38bd8b75b420c7ec67))
+
+## [1.1.0-dev.1](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.0.0...v1.1.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* add Samsung Music 16.2.46.0 non-One UI compatibility ([0ada707](https://github.com/happymanv-1/samsung-music-custom-patches/commit/0ada70709ec04bd1fd68e4657ae16e9a42b9c760))
+* add Samsung Music 16.2.46.0 non-One UI compatibility layer ([8916e97](https://github.com/happymanv-1/samsung-music-custom-patches/commit/8916e97646b4643f480e85306878655d38c1af59))
+
 ## 1.0.0 (2026-12-24)
 
 ### ✨ New Features

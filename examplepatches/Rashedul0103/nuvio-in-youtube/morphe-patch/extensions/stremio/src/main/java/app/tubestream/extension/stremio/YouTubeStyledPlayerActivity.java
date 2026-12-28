@@ -32,6 +32,11 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.SurfaceView;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.media.audiofx.LoudnessEnhancer;
+import android.view.KeyEvent;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -61,6 +66,7 @@ import androidx.media3.common.text.CueGroup;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 
@@ -127,6 +133,12 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     private TextView subtitleText;
     private AudioManager audioManager;
     private DefaultHttpDataSource.Factory httpFactory;
+    // Set when a link's address doesn't reveal that it is an HLS or DASH playlist
+    private String forcedMime;
+    private String forcedMimeUrl;
+    private String cappedUrl;
+    static final String BROWSER_AGENT = "Mozilla/5.0 (Linux; Android 10; K) "
+        + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
     private LibraryStore libraryStore;
     private AddonStore addonStore;
 
@@ -234,7 +246,12 @@ public final class YouTubeStyledPlayerActivity extends Activity {
 
     private float gestureStartY = 0f;
     private float gestureStartBrightness = 0.5f;
-    private int gestureStartVolume = 0;
+    private float gestureStartVolume = 0f;
+    // Boost above 100%, kept only while this player is open
+    private float volumeBoost = 0f;      // 0..1  ->  +0..+10 dB
+    private float brightnessBoost = 0f;  // 0..0.5  ->  picture up to 150%
+    private LoudnessEnhancer loudness;
+    private TextureView boostSurface;    // used only while the picture is brightened
     private boolean gestureRightSide = false;
 
     private LinearLayout topBar;
@@ -244,7 +261,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     private TextView timeEnd;
     private FrameLayout centerControls;
     private FrameLayout centerPlaySlot;
-    private ProgressBar bufferingSpinner;
+    private View bufferingSpinner;
     private View dockSubDot;
     private Button unlockBtn;
     private TextView gestureHud;
@@ -341,7 +358,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         applyImmersiveMode();
 
-        libraryStore = new LibraryStore(this);
+        libraryStore = LibraryStore.getInstance(this);
         addonStore = AddonStore.getInstance(this);
         client = new StremioClient(this);
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
@@ -369,6 +386,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
             finish();
             return;
         }
+        HostUiBridge.setActiveSession(videoId, streamUrl, null);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -445,10 +463,10 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         ));
 
         // Subtle buffering spinner shown during STATE_BUFFERING
-        bufferingSpinner = new ProgressBar(this);
-        bufferingSpinner.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
+        bufferingSpinner = new LoadingRingView(this);
+        bufferingSpinner.setContentDescription("Loading");
         bufferingSpinner.setVisibility(View.GONE);
-        root.addView(bufferingSpinner, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
+        root.addView(bufferingSpinner, new FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER));
 
         // Transient HUD for brightness / volume / seek swipes & double-tap seeks
         gestureHud = new TextView(this);
@@ -569,7 +587,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         registerPipButton();
 
         httpFactory = new DefaultHttpDataSource.Factory()
-            .setUserAgent("TubeStream-Player/1.0")
+            .setUserAgent(BROWSER_AGENT)
             .setAllowCrossProtocolRedirects(true);
         applyProxyHeaders(proxyHeadersJson);
 
@@ -608,7 +626,9 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
 
-            ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(this)
+            // Fall back to another decoder when the device's first choice can't handle the video
+            ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(this,
+                    new DefaultRenderersFactory(this).setEnableDecoderFallback(true))
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(new ResolvingDataSource.Factory(httpFactory,
                     // The stream's private headers must not reach the subtitle host
@@ -716,6 +736,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
             public void onPlayerError(PlaybackException error) {
                 if (isFinishing() || isDestroyed()) return;
                 hideBuffering();
+                if (retryAsPlaylist(error) || retryAtLowerResolution(error)) return;
                 if (libraryStore.getAutoExternalOnError()) {
                     Toast.makeText(YouTubeStyledPlayerActivity.this, "Playback failed — opening in external player...", Toast.LENGTH_SHORT).show();
                     if (openInExternalPlayer()) return;
@@ -727,12 +748,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
 
             @Override
             public void onPlaybackStateChanged(int state) {
-                if (bufferingSpinner != null) {
-                    boolean buffering = state == Player.STATE_BUFFERING;
-                    int nextVis = buffering ? View.VISIBLE : View.GONE;
-                    if (bufferingSpinner.getVisibility() != nextVis) bufferingSpinner.setVisibility(nextVis);
-                    if (centerPlaySlot != null) centerPlaySlot.setAlpha(buffering ? 0.25f : 1f);
-                }
+                setBuffering(state == Player.STATE_BUFFERING);
                 updatePlayPauseButton();
                 updateProgressUi();
                 updatePipParams();
@@ -750,6 +766,9 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                 }
             }
         });
+
+        // Loading began before the listener was attached, so show the ring for it now
+        setBuffering(player.getPlaybackState() == Player.STATE_BUFFERING);
 
         GestureDetector detector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -860,8 +879,13 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                 gestureRightSide = ev.getX() > (v.getWidth() / 2f);
                 gestureStartPos = player != null ? player.getCurrentPosition() : 0L;
                 float b = getWindow().getAttributes().screenBrightness;
-                gestureStartBrightness = b < 0f ? 0.5f : b;
-                gestureStartVolume = audioManager != null ? audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) : 0;
+                gestureStartBrightness = brightnessBoost > 0f ? 1f + brightnessBoost : (b < 0f ? 0.5f : b);
+                gestureStartVolume = 0f;
+                if (audioManager != null) {
+                    int max = Math.max(1, audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                    int now = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+                    gestureStartVolume = now >= max ? 1f + volumeBoost : now / (float) max;
+                }
             } else if (action == MotionEvent.ACTION_MOVE && !speedBoost) {
                 float dx = ev.getX() - gestureStartX;
                 float dy = gestureStartY - ev.getY();
@@ -872,15 +896,19 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                     float delta = dy / (v.getHeight() * 0.7f);
                     if (gestureRightSide && audioManager != null) {
                         int maxVol = Math.max(1, audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-                        int target = Math.max(0, Math.min(maxVol, gestureStartVolume + Math.round(delta * maxVol)));
+                        float level = Math.max(0f, Math.min(2f, gestureStartVolume + delta));
+                        int target = Math.round(Math.min(1f, level) * maxVol);
                         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0);
-                        showHud("Volume " + Math.round((target * 100f) / maxVol) + "%");
+                        setVolumeBoost(level - 1f);
+                        showHud("Volume " + Math.round(volumeBoost > 0f
+                            ? 100f + volumeBoost * 100f : (target * 100f) / maxVol) + "%");
                     } else {
-                        float nextB = Math.max(0.05f, Math.min(1.0f, gestureStartBrightness + delta));
+                        float level = Math.max(0.05f, Math.min(1.5f, gestureStartBrightness + delta));
                         WindowManager.LayoutParams lp = getWindow().getAttributes();
-                        lp.screenBrightness = nextB;
+                        lp.screenBrightness = Math.min(1f, level);
                         getWindow().setAttributes(lp);
-                        showHud("Brightness " + Math.round(nextB * 100f) + "%");
+                        setBrightnessBoost(level - 1f);
+                        showHud("Brightness " + Math.round(level * 100f) + "%");
                     }
                 } else if (dragMode == DRAG_SEEK && player != null && v.getWidth() > 0 && player.getDuration() > 0) {
                     // A full-width swipe moves two minutes
@@ -920,9 +948,14 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         } catch (Throwable ignored) {}
     }
 
+    /** The ring takes the play button's place; the button stays tappable underneath. */
+    private void setBuffering(boolean buffering) {
+        if (bufferingSpinner != null) bufferingSpinner.setVisibility(buffering ? View.VISIBLE : View.GONE);
+        if (centerPlaySlot != null) centerPlaySlot.setAlpha(buffering ? 0f : 1f);
+    }
+
     private void hideBuffering() {
-        if (bufferingSpinner != null) bufferingSpinner.setVisibility(View.GONE);
-        if (centerPlaySlot != null) centerPlaySlot.setAlpha(1f);
+        setBuffering(false);
     }
 
     private void buildSideDrawer(FrameLayout root) {
@@ -1288,6 +1321,8 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         subAction.addView(dockSubDot, dotLp);
         dock.addView(subAction, dockItemLp());
 
+        dock.addView(createDockAction(makeQualityDrawable(Color.WHITE), "Quality", v -> openQualityMenu(null)), dockItemLp());
+
         if (episodeIds != null && episodeIds.length > 0) {
             dock.addView(createDockAction(makeEpisodesDrawable(Color.WHITE), "Episodes", v -> openEpisodesMenu()), dockItemLp());
         }
@@ -1307,7 +1342,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
         item.setMinimumHeight(dp(44));
-        item.setPadding(dp(6), dp(5), dp(6), dp(4));
+        item.setPadding(dp(4), dp(5), dp(4), dp(4));
         HostUiBridge.applyBoundedRipple(item);
         item.setOnClickListener(listener);
 
@@ -1534,6 +1569,62 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         }
     }
 
+    /** Past full system volume, Android's loudness effect adds gain to this player's audio only. */
+    private void setVolumeBoost(float boost) {
+        boost = Math.max(0f, Math.min(1f, boost));
+        if (boost == volumeBoost) return;
+        try {
+            if (loudness == null && player != null) loudness = new LoudnessEnhancer(player.getAudioSessionId());
+            if (loudness == null) return;
+            loudness.setTargetGain(Math.round(boost * 1000f));
+            loudness.setEnabled(boost > 0f);
+            volumeBoost = boost;
+        } catch (Throwable t) {
+            volumeBoost = 0f;
+            android.util.Log.w("TubeStream", "Volume boost unavailable", t);
+        }
+    }
+
+    /**
+     * A screen cannot exceed its own maximum, so the picture itself is brightened. That needs a
+     * TextureView; the lighter SurfaceView comes back as soon as the level is 100% or less.
+     */
+    private void setBrightnessBoost(float boost) {
+        boost = Math.max(0f, Math.min(0.5f, boost));
+        if (boost == brightnessBoost || player == null || videoStage == null) return;
+        brightnessBoost = boost;
+        if (boost > 0f) {
+            boolean attach = boostSurface == null;
+            if (attach) {
+                boostSurface = new TextureView(this);
+                videoStage.addView(boostSurface, new FrameLayout.LayoutParams(videoSurface.getLayoutParams()));
+            }
+            ColorMatrix gain = new ColorMatrix();
+            gain.setScale(1f + boost, 1f + boost, 1f + boost, 1f);
+            Paint paint = new Paint();
+            paint.setColorFilter(new ColorMatrixColorFilter(gain));
+            boostSurface.setLayerPaint(paint);
+            if (!attach) return;
+            updateSurfaceAspect();
+            player.setVideoTextureView(boostSurface);
+            videoSurface.setVisibility(View.GONE);
+        } else if (boostSurface != null) {
+            videoSurface.setVisibility(View.VISIBLE);
+            player.setVideoSurfaceView(videoSurface);
+            videoStage.removeView(boostSurface);
+            boostSurface = null;
+        }
+        // A paused video draws nothing on a new surface until it is asked for a frame again
+        if (!player.isPlaying()) player.seekTo(player.getCurrentPosition());
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // Turning the volume down with the side keys also ends the boost
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) setVolumeBoost(0f);
+        return super.onKeyDown(keyCode, event);
+    }
+
     private void updateSurfaceAspect() {
         if (videoSurface == null || videoStage == null) return;
         int containerW = videoStage.getWidth();
@@ -1554,6 +1645,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
             Math.max(1, targetW), Math.max(1, targetH), Gravity.CENTER
         );
         videoSurface.setLayoutParams(lp);
+        if (boostSurface != null) boostSurface.setLayoutParams(new FrameLayout.LayoutParams(lp));
     }
 
     private void setAspectMode(int mode) {
@@ -1722,7 +1814,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
             } catch (Throwable ignored) {}
         }
         // A User-Agent set on the factory would override one sent as a plain header
-        String userAgent = "TubeStream-Player/1.0";
+        String userAgent = BROWSER_AGENT;
         for (Iterator<Map.Entry<String, String>> it = headers.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<String, String> header = it.next();
             if ("user-agent".equalsIgnoreCase(header.getKey())) {
@@ -1868,6 +1960,20 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         });
     }
 
+    private Drawable makeQualityDrawable(final int color) {
+        return makeLucideDrawable(color, (canvas, stroke, fill) -> {
+            canvas.drawLine(3f, 6f, 10f, 6f, stroke);
+            canvas.drawLine(14f, 6f, 21f, 6f, stroke);
+            canvas.drawCircle(12f, 6f, 2f, stroke);
+            canvas.drawLine(3f, 12f, 7f, 12f, stroke);
+            canvas.drawLine(11f, 12f, 21f, 12f, stroke);
+            canvas.drawCircle(9f, 12f, 2f, stroke);
+            canvas.drawLine(3f, 18f, 14f, 18f, stroke);
+            canvas.drawLine(18f, 18f, 21f, 18f, stroke);
+            canvas.drawCircle(16f, 18f, 2f, stroke);
+        });
+    }
+
     private Drawable makeEpisodesDrawable(final int color) {
         return makeLucideDrawable(color, (canvas, stroke, fill) -> {
             canvas.drawLine(3f, 6f, 16f, 6f, stroke);
@@ -1998,6 +2104,39 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         };
     }
 
+    /** A decoder that gives up on a large picture often copes with 720p, if the stream has it. */
+    private boolean retryAtLowerResolution(PlaybackException error) {
+        if (player == null || streamUrl == null || streamUrl.equals(cappedUrl)) return false;
+        int code = error.errorCode;
+        if (code != PlaybackException.ERROR_CODE_DECODING_FAILED
+                && code != PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
+                && code != PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES) return false;
+        cappedUrl = streamUrl;
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters()
+            .buildUpon().setMaxVideoSize(1280, 720).build());
+        long at = Math.max(Math.max(0L, player.getCurrentPosition()), savedPositionMs());
+        loadMediaItem(streamUrl, currentSubUrl, at);
+        return true;
+    }
+
+    /** An unreadable file is often a playlist behind a plain-looking link: try HLS, then DASH. */
+    private boolean retryAsPlaylist(PlaybackException error) {
+        if (player == null || streamUrl == null) return false;
+        int code = error.errorCode;
+        if (code != PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+                && code != PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED
+                && code != PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED) return false;
+        boolean sameLink = streamUrl.equals(forcedMimeUrl);
+        String next = !sameLink || forcedMime == null ? MimeTypes.APPLICATION_M3U8
+            : MimeTypes.APPLICATION_M3U8.equals(forcedMime) ? MimeTypes.APPLICATION_MPD : null;
+        if (next == null) return false;
+        forcedMime = next;
+        forcedMimeUrl = streamUrl;
+        long at = Math.max(Math.max(0L, player.getCurrentPosition()), savedPositionMs());
+        loadMediaItem(streamUrl, currentSubUrl, at);
+        return true;
+    }
+
     private void loadMediaItem(String url, String subUrl, long startMs) {
         loadMediaItemInternal(url, subUrl, null, startMs);
     }
@@ -2007,6 +2146,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         hideErrorOverlay();
         clearPendingCues();
         MediaItem.Builder builder = new MediaItem.Builder().setUri(Uri.parse(url));
+        if (forcedMime != null && url.equals(forcedMimeUrl)) builder.setMimeType(forcedMime);
         pendingAddonSub = false;
         currentSubUrl = null;
         currentSubUsesShiftedFile = false;
@@ -2118,7 +2258,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
 
     private void openSettingsMenu() {
         List<Choice> menu = new ArrayList<>();
-        menu.add(new Choice("Video quality", null, "›", false, false, this::openQualityMenu));
+        menu.add(new Choice("Video quality", null, "›", false, false, () -> openQualityMenu(this::openSettingsMenu)));
         menu.add(new Choice("Playback speed", null, formatSpeed(speed), false, false, this::openSpeedMenu));
         menu.add(new Choice("Aspect ratio", null, ASPECT_NAMES[aspectMode], false, false, this::openAspectMenu));
         menu.add(new Choice("Open in external player", "VLC, MX Player, mpv", "↗", false, true, this::openInExternalPlayer));
@@ -2146,7 +2286,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         openDrawer("Playback speed", menu, this::openSettingsMenu);
     }
 
-    private void openQualityMenu() {
+    private void openQualityMenu(Runnable back) {
         if (player == null) return;
         List<Choice> menu = new ArrayList<>();
         boolean overridden = false;
@@ -2170,7 +2310,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         }
         menu.add(0, new Choice("Auto", "Adaptive quality", null, !overridden, true, () -> player.setTrackSelectionParameters(
             player.getTrackSelectionParameters().buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build())));
-        openDrawer("Video quality", menu, this::openSettingsMenu);
+        openDrawer("Video quality", menu, back);
     }
 
     private void openAudioMenu() {
@@ -2223,7 +2363,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         safeExec(() -> {
             List<StremioClient.StreamCandidate> candidates;
             try {
-                candidates = fetchStreams("series", targetId);
+                candidates = fetchStreams("series", targetId, targetLabel);
             } catch (Throwable t) {
                 candidates = Collections.emptyList();
             }
@@ -2255,11 +2395,13 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                     subtitleText.setVisibility(View.GONE);
                 }
                 setCaptionsActive(false);
+                fallback.reset();
                 lastPosSec = -1L;
                 lastDurSec = -2L;
                 lastSeekProgress = -1;
                 lastBufferedProgress = -1;
                 useStream(closestStream(result));
+                HostUiBridge.setActiveSession(videoId, streamUrl, null);
                 long resumeMs = savedPositionMs();
                 loadMediaItem(streamUrl, null, resumeMs);
                 offerStartOver(resumeMs);
@@ -2269,28 +2411,65 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         });
     }
 
-    /** Blocking: call only from the executor. */
-    private List<StremioClient.StreamCandidate> fetchStreams(String type, String id) {
+    /** Blocking: call only from the executor. Waits a short while for stragglers once it can play. */
+    private List<StremioClient.StreamCandidate> fetchStreams(String type, String id, String label) {
+        return fetchStreams(type, id, label, 15_000L, null);
+    }
+
+    private interface SourceListener {
+        void onSources(List<StremioClient.StreamCandidate> streams, List<StremioClient.StreamCandidate> web);
+    }
+
+    private List<StremioClient.StreamCandidate> fetchStreams(
+            String type, String id, String label, long graceMs, SourceListener listener) {
         List<StremioClient.StreamCandidate> out = new ArrayList<>();
+        List<StremioClient.StreamCandidate> web = new ArrayList<>();
+        final String imdbVideo = StremioClient.imdbVideoId(imdbId, type, id, label);
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newCachedThreadPool();
-        List<java.util.concurrent.Future<List<StremioClient.StreamCandidate>>> pending = new ArrayList<>();
+        java.util.concurrent.CompletionService<StremioClient.StreamBatch> done =
+            new java.util.concurrent.ExecutorCompletionService<>(pool);
+        int asked = 0;
         try {
             for (String url : addonStore.getManifestUrls()) {
                 if (!addonStore.isEnabled(url)) continue;
-                pending.add(pool.submit(() -> {
+                asked++;
+                done.submit(() -> {
+                    StremioClient.StreamBatch none = new StremioClient.StreamBatch();
                     StremioClient.Result<JSONObject> mRes = client.fetchManifest(url);
-                    if (mRes.data == null || !StremioClient.supportsResource(mRes.data, "stream", type, id)) {
-                        return Collections.<StremioClient.StreamCandidate>emptyList();
-                    }
+                    if (mRes.data == null) return none;
+                    boolean takesId = StremioClient.supportsResource(mRes.data, "stream", type, id);
+                    boolean takesImdb = imdbVideo != null
+                        && StremioClient.supportsResource(mRes.data, "stream", type, imdbVideo);
+                    if (!takesId && !takesImdb) return none;
+                    String name = mRes.data.optString("name", "Addon");
                     StremioClient.Result<StremioClient.StreamBatch> res =
-                        client.fetchHttpStreams(url, mRes.data.optString("name", "Addon"), type, id);
-                    return res.data != null ? res.data.httpStreams
-                        : Collections.<StremioClient.StreamCandidate>emptyList();
-                }));
+                        client.fetchHttpStreamsWithRetry(url, name, type, takesId ? id : imdbVideo);
+                    if (takesId && takesImdb && res.data != null && res.data.httpStreams.isEmpty()) {
+                        StremioClient.Result<StremioClient.StreamBatch> again =
+                            client.fetchHttpStreams(url, name, type, imdbVideo);
+                        if (again.data != null && !again.data.httpStreams.isEmpty()) res = again;
+                    }
+                    return res.data != null ? res.data : none;
+                });
             }
-            for (java.util.concurrent.Future<List<StremioClient.StreamCandidate>> f : pending) {
+            long deadline = System.currentTimeMillis() + 75_000L;
+            boolean shortened = false;
+            for (int i = 0; i < asked; i++) {
+                java.util.concurrent.Future<StremioClient.StreamBatch> f = done.poll(
+                    Math.max(0L, deadline - System.currentTimeMillis()), java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (f == null) break;
                 try {
-                    out.addAll(f.get());
+                    StremioClient.StreamBatch batch = f.get();
+                    out.addAll(batch.httpStreams);
+                    web.addAll(batch.externalStreams);
+                    if (!shortened && graceMs > 0L && !out.isEmpty()) {
+                        shortened = true;
+                        deadline = Math.min(deadline, System.currentTimeMillis() + graceMs);
+                    }
+                    if (listener != null && !(batch.httpStreams.isEmpty() && batch.externalStreams.isEmpty())) {
+                        out.sort((a, b) -> qualityRank(b.quality) - qualityRank(a.quality));
+                        listener.onSources(new ArrayList<>(out), new ArrayList<>(web));
+                    }
                 } catch (java.util.concurrent.ExecutionException ignored) {
                     // one broken addon must not hide the others
                 }
@@ -2305,10 +2484,11 @@ public final class YouTubeStyledPlayerActivity extends Activity {
     }
 
     private static int qualityRank(String q) {
-        if ("4K".equals(q)) return 4;
-        if ("1080p".equals(q)) return 3;
-        if ("720p".equals(q)) return 2;
-        if ("480p".equals(q)) return 1;
+        if ("4K".equals(q)) return 5;
+        if ("1080p".equals(q)) return 4;
+        if ("720p".equals(q)) return 3;
+        if ("576p".equals(q) || "480p".equals(q)) return 2;
+        if ("360p".equals(q)) return 1;
         return 0;
     }
 
@@ -2333,7 +2513,7 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         safeExec(() -> {
             List<StremioClient.StreamCandidate> found;
             try {
-                found = fetchStreams(type, id);
+                found = fetchStreams(type, id, episodeLabel);
             } catch (Throwable t) {
                 found = Collections.emptyList();
             }
@@ -2343,6 +2523,11 @@ public final class YouTubeStyledPlayerActivity extends Activity {
                 if (isFinishing() || isDestroyed() || player == null
                         || !id.equals(videoId) || !failedUrl.equals(streamUrl)) return;
                 result.removeIf(sc -> fallback.hasFailed(sc.url));
+                // An automatic switch after Instant Play must still respect its filters
+                if (getIntent().getBooleanExtra("instant_play", false)) {
+                    InstantPlayRules rules = new InstantPlayRules(LibraryStore.getInstance(this));
+                    result.removeIf(sc -> !rules.accepts(sc));
+                }
                 if (result.isEmpty()) {
                     showErrorOverlay(giveUpMessage);
                     return;
@@ -2373,39 +2558,50 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         sheetLoading = true;
         final String id = videoId;
         final String type = mediaType != null ? mediaType : "movie";
+        final String label = episodeLabel;
+        final boolean[] shown = {false};
         showHud("Finding sources...");
         safeExec(() -> {
-            List<StremioClient.StreamCandidate> streams;
             try {
-                streams = fetchStreams(type, id);
-            } catch (Throwable t) {
-                streams = Collections.emptyList();
-            }
-            final List<StremioClient.StreamCandidate> result = streams;
+                // No grace limit here: the list simply grows while slower addons answer
+                fetchStreams(type, id, label, 0L, (streams, web) -> main.post(() -> {
+                    if (isFinishing() || isDestroyed() || player == null || !id.equals(videoId)) return;
+                    // Once the user has closed the list or opened another menu, leave the screen alone
+                    if (shown[0] && !(drawerScrim != null && drawerScrim.getVisibility() == View.VISIBLE
+                            && "Sources".contentEquals(drawerTitle.getText()))) return;
+                    shown[0] = true;
+                    showSourceMenu(streams, web);
+                }));
+            } catch (Throwable ignored) {}
             main.post(() -> {
                 sheetLoading = false;
-                if (isFinishing() || isDestroyed() || player == null || !id.equals(videoId)) return;
-                if (result.isEmpty()) {
-                    Toast.makeText(this, "No other HTTP streams found.", Toast.LENGTH_SHORT).show();
-                    return;
+                if (!shown[0] && !isFinishing() && !isDestroyed() && id.equals(videoId)) {
+                    Toast.makeText(this, "No other streams found.", Toast.LENGTH_SHORT).show();
                 }
-                List<Choice> menu = new ArrayList<>();
-                for (StremioClient.StreamCandidate sc : result) {
-                    String size = sc.formattedSize();
-                    String heading = sc.quality + " · " + sc.addonName + (size.isEmpty() ? "" : " · " + size);
-                    menu.add(new Choice(heading, sc.title, null, sc.url.equals(streamUrl), true, () -> {
-                        if (player == null) return;
-                        long pos = Math.max(0L, player.getCurrentPosition());
-                        String sub = currentSubUrl;
-                        fallback.reset();
-                        useStream(sc);
-                        rebuildOverlayBar();
-                        loadMediaItem(streamUrl, sub, pos);
-                    }));
-                }
-                openDrawer("Sources", menu);
             });
         });
+    }
+
+    private void showSourceMenu(List<StremioClient.StreamCandidate> streams, List<StremioClient.StreamCandidate> web) {
+        List<Choice> menu = new ArrayList<>();
+        for (StremioClient.StreamCandidate sc : streams) {
+            String size = sc.formattedSize();
+            String heading = sc.quality + " · " + sc.addonName + (size.isEmpty() ? "" : " · " + size);
+            menu.add(new Choice(heading, sc.title, null, sc.url.equals(streamUrl), true, () -> {
+                if (player == null) return;
+                long pos = Math.max(0L, player.getCurrentPosition());
+                String sub = currentSubUrl;
+                fallback.reset();
+                useStream(sc);
+                rebuildOverlayBar();
+                loadMediaItem(streamUrl, sub, pos);
+            }));
+        }
+        for (StremioClient.StreamCandidate sc : web) {
+            menu.add(new Choice(sc.addonName + " · Web link", sc.title, "↗", false, true,
+                () -> ExternalLinks.open(this, sc.url)));
+        }
+        openDrawer("Sources", menu);
     }
 
     private void openSubtitleMenu() {
@@ -3092,6 +3288,11 @@ public final class YouTubeStyledPlayerActivity extends Activity {
         main.removeCallbacks(skipTick);
         skipExecutor.shutdownNow();
         executor.shutdownNow();
+        if (loudness != null) { loudness.release(); loudness = null; }
+        if (current != null && current.get() == this) {
+            HostUiBridge.clearActiveSession();
+            current = null;
+        }
         if (player != null) { player.release(); player = null; }
     }
 }

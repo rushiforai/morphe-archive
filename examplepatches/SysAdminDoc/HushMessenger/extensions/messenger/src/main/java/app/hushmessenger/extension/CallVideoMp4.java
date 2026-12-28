@@ -32,8 +32,6 @@ import java.util.ArrayDeque;
 @TargetApi(29)
 final class CallVideoMp4 implements CallVideo.Pipeline {
     private static final String SOUND = MediaFormat.MIMETYPE_AUDIO_AAC;
-    private static final String PICTURE = MediaFormat.MIMETYPE_VIDEO_AVC;
-    private static final int FRAMES_PER_SECOND = 30;
     /** Ten milliseconds, for every wait on an encoder. */
     private static final long WAIT_US = 10_000;
     /** How long the sound encoder may take to give back a buffer before it counts as stuck. */
@@ -73,12 +71,16 @@ final class CallVideoMp4 implements CallVideo.Pipeline {
 
     CallVideoMp4(int channels) throws IOException {
         this.channels = channels;
-        MediaFormat format = MediaFormat.createAudioFormat(SOUND, CallMix.RATE, channels);
-        format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
-        format.setInteger(MediaFormat.KEY_BIT_RATE, 32_000 * channels);
-        format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, CallMix.RATE / 5 * 2 * channels);
         sound = MediaCodec.createEncoderByType(SOUND);
         try {
+            // The quality picked under Record calls, or 32 kbps a channel when that's Automatic (#432).
+            int bits = CallRecordings.bitsPerSecond(32_000) * channels;
+            MediaCodecInfo.AudioCapabilities can = sound.getCodecInfo().getCapabilitiesForType(SOUND).getAudioCapabilities();
+            if (can != null) bits = can.getBitrateRange().clamp(bits);
+            MediaFormat format = MediaFormat.createAudioFormat(SOUND, CallMix.RATE, channels);
+            format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+            format.setInteger(MediaFormat.KEY_BIT_RATE, bits);
+            format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, CallMix.RATE / 5 * 2 * channels);
             sound.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             sound.start();
         } catch (RuntimeException unusable) {
@@ -161,18 +163,26 @@ final class CallVideoMp4 implements CallVideo.Pipeline {
         Display screen = displays.getDisplay(Display.DEFAULT_DISPLAY);
         if (screen == null) throw new IOException("no screen to record");
         realMetrics(screen, metrics);
-        MediaCodec encoder = MediaCodec.createEncoderByType(PICTURE);
+        String mime = CallVideo.codec();
+        MediaCodec encoder = MediaCodec.createEncoderByType(mime);
         picture = encoder;
-        MediaCodecInfo.VideoCapabilities can = encoder.getCodecInfo().getCapabilitiesForType(PICTURE).getVideoCapabilities();
-        int[] size = CallVideo.size(metrics.widthPixels, metrics.heightPixels);
-        for (int smaller = 0; smaller < 4 && can != null && !can.isSizeSupported(size[0], size[1]); smaller++)
-            size = CallVideo.size(size[0] * 4 / 5, size[1] * 4 / 5);
-        int bitRate = CallVideo.bitRate(size[0], size[1]);
+        MediaCodecInfo.VideoCapabilities can = encoder.getCodecInfo().getCapabilitiesForType(mime).getVideoCapabilities();
+        // A picked quality (#432) is a short side and frames a second; Automatic is the long side at 1280 and 30.
+        boolean picked = CallRecordings.videoShortSide() > 0;
+        int frames = CallRecordings.videoFramesPerSecond();
+        int[] size = CallVideo.size(metrics.widthPixels, metrics.heightPixels, CallRecordings.videoShortSide());
+        for (int smaller = 0; smaller < 4 && can != null && !(can.isSizeSupported(size[0], size[1])
+                && (!picked || can.areSizeAndRateSupported(size[0], size[1], frames))); smaller++)
+            size = CallVideo.size(size[0] * 4 / 5, size[1] * 4 / 5, Integer.MAX_VALUE);
+        if (picked && can != null && !can.areSizeAndRateSupported(size[0], size[1], frames)) frames = 30;
+        int bitRate = CallVideo.bitRate(size[0], size[1], frames, MediaFormat.MIMETYPE_VIDEO_HEVC.equals(mime));
         if (can != null) bitRate = can.getBitrateRange().clamp(bitRate);
-        MediaFormat format = MediaFormat.createVideoFormat(PICTURE, size[0], size[1]);
+        MediaFormat format = MediaFormat.createVideoFormat(mime, size[0], size[1]);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, bitRate);
-        format.setInteger(MediaFormat.KEY_FRAME_RATE, FRAMES_PER_SECOND);
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, frames);
+        // The screen draws as often as it likes; a picked rate drops the frames past it rather than encoding them all.
+        if (picked) format.setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, frames);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
         // A still screen still gets a frame now and then, so the picture never stalls behind the sound.
         format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000);

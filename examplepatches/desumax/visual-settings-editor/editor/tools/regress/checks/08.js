@@ -1219,17 +1219,20 @@ module.exports = [
     name: "glass-held-has-no-seam-and-tabs-swell-less",
     report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
     async run() {
-      // The seam: a part narrower than its two rim bands (RIM_BAND each side, a toggle's half, an icon button) had its
+      // The seam (of the bend maps used until Dec 27): a part narrower than its two rim bands (a rim band each side, a toggle's half, an icon button) had its
       // sideways bend start at a third of its strength right at the middle, pushing left on one side and right on the
       // other. Every width a glass can have: the bend's two columns either side of the middle stay together.
       const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
-      const seams = await p.evaluate(() => { const out = [];
+      const seams = await p.evaluate(() => { const out = [], G = glassGL(), gl = G.cv.getContext("webgl2"), P = 1;
+        // (the shader over a soft ramp from left to right: what it shows must not jump at the middle)
+        G.pic.width = 240; G.pic.height = 64; const rp = G.ink.createLinearGradient(0, 0, 240, 0); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, 240, 64); G.words(); G.fit(240, 64);
         for (const h of [28, 32, 36, 40, 48]) for (let w = 20; w <= 200; w += 3) {
-          const cv = lqBendMap(w, h, h / 2, 0).cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, m = Math.floor(W / 2);
-          const jump = Math.abs(d[(m - 2) * 4] - d[(m + 1) * 4]); if (jump > 8) out.push(`${w}x${h}: ${jump}`); }
-        return out; });
+          G.draw({ page: [0, 0, 1], origin: [10, 8], size: [w, h], radius: Math.min(w, h) / 2, shift: LENS_SHIFT * h * BTN_BEND, band: LENS_BAND * h, disp: LENS_DISP * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: .13, spread: 1.6, split: [0, 0, 0] });
+          const d = new Uint8Array(240 * 4); gl.readPixels(0, G.cv.height - 8 - h / 2, 240, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); const m = 10 + Math.floor(w / 2);
+          const jump = Math.abs(d[(m - 2) * 4 + 3] - d[(m + 1) * 4 + 3]); if (jump > 12) out.push(`${w}x${h}: ${jump}`); }
+        G.release(); return out; });
       ok(!seams.length, `the glass's bend jumps at its middle (a seam down a held glass) at ${seams.length} sizes: ${seams.slice(0, 8).join(", ")}`);
-      // and the glass held on a toggle and on the search button really uses such a map, with no jump at its middle
+      // and how far the glass held on a toggle and on the search button bends for its height and press
       await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
       const hold = async (sel, fx, read) => {
         const xy = await p.evaluate(([sel, fx]) => { const t = document.querySelector(sel); if (!t) return null; if ($("list").contains(t)) { const sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), q = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (q.top + q.height / 2 - (st.bottom + sr.bottom) / 2) / k; } else t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
@@ -1239,27 +1242,55 @@ module.exports = [
         if (!hit) return { miss: sel, xy: xy2 };
         await p.mouse.move(xy2[0], xy2[1]); await p.mouse.down(); await sleep(450);
         const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
-      const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true, n: liquidSessions.size }; const all = [...liquidSessions].map(x => x.kind.name).join(); const m = s.maps; if (!m || !m.cv) return { kind: s.kind.name, caps: true, all };
-        const cv = m.cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, k = Math.floor(W / 2);
-        // (and how far it bends for its swell: the warp pass's scale over 2 x swell x press x WARP_PX)
-        const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(), sc = (b.width / f.width + b.height / f.height) / 2, dm = s.filter.d, ws = +dm[dm.length === 3 ? 1 : 0].getAttribute("scale");
-        return { kind: s.kind.name, all, w: s.mw, jump: Math.abs(d[(k - 2) * 4] - d[(k + 1) * 4]), bend: +(ws / (2 * sc * Math.max(0, s.p) * WARP_PX)).toFixed(2) }; };
+      const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true }; if (!s.gl) return { kind: s.kind.name, flat: true };
+        const b = s.bub.getBoundingClientRect(), d = s.gl.draw; let u; s.gl.draw = v => { u = v; d(v); }; lqDraw(s); s.gl.draw = d;
+        return { kind: s.kind.name, bend: +(u.shift / (LENS_SHIFT * u.size[1] * Math.max(0, s.p))).toFixed(2) }; };
       const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
-      ok(tg.kind && tg.jump <= 8, `a toggle's held glass bends with a jump at its middle: ${JSON.stringify(tg)}`);
+      ok(tg.kind && !tg.flat, `a toggle's held glass is not drawn by the shader: ${JSON.stringify(tg)}`);
       await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
       const ic = await hold("#btnSearch", .5, mapJump);
-      ok(ic.kind && ic.jump <= 8, `the search button's held glass bends with a jump at its middle: ${JSON.stringify(ic)}`);
-      // the buttons' glass bends 1.5 times as far as a toggle's (Max, Dec 5: pills like buttons and icons, not toggles or tabs)
+      ok(ic.kind && !ic.flat, `the search button's held glass is not drawn by the shader: ${JSON.stringify(ic)}`);
+      const LENS_NOW = await p.evaluate(() => LENS_SHIFT);
+      // the toggles' bend doubled on Dec 28 (Max: "I need the refraction stronger"); a button's, 1.5 times a toggle's since Dec 5, grew only by a fifth: at twice as much its icon melts
       ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
-      ok(Math.abs(ic.bend - 1.5) < .15, `the search button's held glass does not bend 1.5 times as far as a toggle's: ${JSON.stringify(ic)}`);
+      ok(LENS_NOW >= .44 && ic.bend * LENS_NOW > .22 * 1.5, `the search button's held glass bends less than before Dec 28, or a toggle's less than twice Morphe's: ${JSON.stringify(ic)}, ${LENS_NOW}`);
       await p.keyboard.press("Escape"); await sleep(600);
       // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
       const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };
-      const tab = await p.evaluate(() => { const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy")); if (!row) return null; const t = row.querySelector('.tab7[aria-selected="true"]'); t.id = t.id || "rgTabHeld"; return "#" + t.id; });
+      const tab = await p.evaluate(() => { const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth); if (!row) return null; const t = row.querySelector('.tab7[aria-selected="true"]'); t.id = t.id || "rgTabHeld"; return "#" + t.id; });
       ok(tab, "setup: no tab row in view");
       const ts = await hold(tab, .5, swellOf);
       ok(ts && ts.kind === "tabs" && ts.k !== null && Math.abs(ts.k - .3 * .85) < .02, `the tabs' held pill does not swell 15% less than SWELL (.3 x .85 = .255): ${JSON.stringify(ts)}`);
       ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec28-the-glass-never-mirrors-words-at-its-top-and-bottom",
+    report: "Dec 28 (Max, the bend doubled): \"Notice the bottom and top part of the travelling pill, it's mirroring text on the top and bottom edges\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", {});
+      // a picture that only grows stronger downwards: through the glass it must too, from its top edge to its bottom one,
+      // in the middle of every wide glass (tabs, dropdown pills, toggles) and at half and full press
+      const bad = await p.evaluate(() => { const out = [], G = glassGL(), gl = G.cv.getContext("webgl2"), W = 480, H = 160;
+        G.pic.width = W; G.pic.height = H; const rp = G.ink.createLinearGradient(0, 0, 0, H); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, W, H); G.words(); G.fit(W, H);
+        for (const [w, h] of [[180, 120], [240, 120], [420, 120], [420, 80]]) for (const P of [.5, 1]) for (const tier of [2, 1]) {
+          G.draw({ page: [0, 0, 1], origin: [20, 20], size: [w, h], radius: h / 2, shift: LENS_SHIFT * h * P, band: LENS_BAND * h, disp: tier > 1 ? LENS_DISP * h * P : 0, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: 0, split: [0, 0, 0] });
+          const d = new Uint8Array(h * 4); gl.readPixels(20 + w / 2, G.cv.height - 20 - h, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, d); // (from the bottom up)
+          let back = 0; for (let y = 3; y < h - 3; y++) back = Math.max(back, d[y * 4 + 3] - d[(y - 1) * 4 + 3]); // (upwards it may only weaken)
+          const all = d[3 * 4 + 3] - d[(h - 4) * 4 + 3]; if (back > 1 || all < 40) out.push(`${w}x${h} press ${P} tier ${tier}: back ${back}, over all ${all}`); }
+        G.release(); return out; });
+      ok(!errors.length, errors.join("; "));
+      // and the bend of the number wheel and of the unlock doors (a map: blue bends furthest on the wheel, WHEEL_SPLIT)
+      const maps = await p.evaluate(async () => { const out = [];
+        for (const [name, w, h, r, L, most] of [["wheel", 50, 22, 9, LENS_WHEEL, 1 + WHEEL_SPLIT], ["doors", 100, 32, 16, LENS_MOTION, 1]]) {
+          const m = lensMap(w, h, r, L), im = new Image(); im.src = m.href; await im.decode(); const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const cx = cv.getContext("2d"); cx.drawImage(im, 0, 0);
+          const k = im.height / h, d = cx.getImageData(Math.floor(im.width / 2), 0, 1, im.height).data, at = y => y / k + (d[y * 4 + 1] / 255 - .5) * m.S * most; let back = 0, far = 0;
+          for (let y = 1; y < im.height; y++) { back = Math.max(back, at(y - 1) - at(y)); far = Math.max(far, Math.abs(at(y) - y / k)); }
+          if (back > .12 || far < 2) out.push(`${name}: back ${back.toFixed(2)} px, bends ${far.toFixed(1)} px`); }
+        return out; });
+      ok(!maps.length, `numbers or words read backwards by a bend map: ${maps.join(" | ")}`);
+      ok(!bad.length, `words read backwards at the glass's top or bottom edge: ${bad.join(" | ")}`);
       await ctx.close();
     },
   },
@@ -1286,8 +1317,8 @@ module.exports = [
         const shot = async () => (await p.screenshot({ clip: geo.clip })).toString("base64");
         const before = await shot();
         // each frame: the picture, whether the copy draws each word, how pressed the glass is, where it is
-        const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lenscopy.lqcopy"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
-          return { st: ss ? `${ss.zoomed ? "zoomed" : "plain"} p${ss.p.toFixed(2)} copy:${ss.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${c && c.style.filter && c.style.filter !== "none" ? "+filter" : ""}${ss.zc ? ` zoomed copy:${ss.zc.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${ss.zc.el.style.filter && ss.zc.el.style.filter !== "none" ? "+filter" : ""}` : ""}` : "", copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
+        const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lqgl"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
+          return { st: ss ? `p${ss.p.toFixed(2)}` : "", copy: !!c && c.style.visibility !== "hidden", lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
         if (held) {
           const cdp = await ctx.newCDPSession(p);
           await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: geo.tap[0], y: geo.tap[1] }] });
@@ -2212,7 +2243,7 @@ module.exports = [
       await p.evaluate(() => { uiPick("glass"); lastTab.g_player = "player"; }); await sleep(900);
       if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
       await p.evaluate(() => { const ed = document.querySelector(".editor"), w = window.__gl = { held: -1, atEnd: -1, frames: 0 }; let seen = false;
-        const f = () => { const a = ed._grow; if (a) { seen = true; w.held = Math.max(w.held, document.querySelectorAll("#list .growwait").length); } else if (seen) { w.atEnd = document.querySelectorAll("#list .growwait").length; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+        const f = () => { const a = ed._grow; if (a) { seen = true; w.held = Math.max(w.held, document.querySelectorAll("#list .growwait.row, #list .growwait .row").length); } else if (seen) { w.atEnd = document.querySelectorAll("#list .growwait").length; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.locator('#pickGrid [data-group="g_player"]').tap(); await sleep(2200);
       const r = await p.evaluate(() => {
         const sig = () => { const L = $("list"); return [L.querySelectorAll(".ctl.optgrid.tight").length, L.querySelectorAll(".sum.long").length, L.querySelectorAll(".ovf").length, L.querySelectorAll(".one.fit1").length, L.offsetHeight].join(","); };
@@ -2732,22 +2763,10 @@ module.exports = [
       // List pickers (only pick in a menu) and settings with no visible effect (About notes, buttons that open a screen,
       // a key, a provider): nothing to draw, by Max's setting types (Dec 9)
       const NONE = await p.evaluate(() => [...NO_PREVIEW]); // (the list lives in the code now: interactions.js NO_PREVIEW)
-      // Waiting for their previews (ROADMAP.md): the new settings of Morphe 2.7.0-dev.6, which came in with its catalogue on
-      // Dec 19, of 2.7.0 (Dec 23) and of 2.8.0 (the last three lines; "New setting animation generation needs to be reviewed on PC, let's do that later", Max, Dec 25). They are tagged New and say "Preview unsupported yet". A setting leaves this list when its story is drawn;
-      // any other New setting without one still fails here.
-      const WAITING = `
-        auto_export captions_in_miniplayer dearrow_anonymize debug_render_next disable_tv_autoconnect feed_thumbnail_scrub_open_on_release glass_player_control_buttons
-        glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity hide_music_playlists
-        hold_gesture_launcher_actions keyboard_shortcut_fullscreen keyboard_shortcut_hold_speed keyboard_shortcut_miniplayer keyboard_shortcut_mute keyboard_shortcut_next_previous
-        keyboard_shortcut_percentage keyboard_shortcut_play_pause keyboard_shortcut_refresh keyboard_shortcut_search keyboard_shortcut_seek keyboard_shortcut_seek_length
-        keyboard_shortcut_speed keyboard_shortcut_start_end keyboard_shortcut_step keyboard_shortcut_volume keyboard_shortcuts keyboard_shortcuts_hide_controls
-        keyboard_shortcuts_show_list live_chat_translate_text_color music_playlist_words music_playlists_select player_buttons_layout player_top_buttons_background
-        restore_home_feed restore_home_feed_redo save_to_playlist_search sb_player_button shorts_copy_link_flyout_button shorts_view_count sleep_timer_button transcript_search
-        transcript_search_flyout
-        clear_search_on_open dearrow_icon hide_course_cards hide_playlist_cards hide_podcast_cards hide_shorts_header hide_toolbar_settings_button
-        disable_double_tap_seek_pill discord_rpc_animated_artwork glass_player_control_buttons_edge hide_captions_on_fullscreen_drag hide_like_count keep_playlist_panel_position
-        liquid_glass_badges liquid_glass_hold_drag_tabs liquid_glass_menus liquid_glass_miniplayer liquid_glass_player_buttons microg_remote_auth microg_stream_spoofing
-        restore_old_youtube_font shorts_like_photo shorts_seekbar_position show_full_feed_titles watch_page_ambient_colors`.trim().split(/\s+/).map(k => "morphe_" + k);
+      // New settings waiting for their previews (a new Morphe's catalogue brings them; ROADMAP.md): they are tagged New and
+      // say "Preview unsupported yet". A setting leaves this list when its preview is drawn; any other New setting without
+      // one still fails here. (Empty since Dec 27: the 87 of Morphe 2.7 to 2.9 are drawn.)
+      const WAITING = [].map(k => "morphe_" + k);
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       const late = r.filter(k => !WAITING.includes(k)), drawn = WAITING.filter(k => !r.includes(k));
       ok(!late.length, `New settings with no story and no live part: ${late.join(", ")}`);
@@ -2890,7 +2909,7 @@ module.exports = [
         // the Toolbar box holds the Settings button and its action; the Cast button has the 40 px box of the others
         setPicker(false); quickSection("nav"); await w(1200);
         const box = document.querySelector('#list .shared[data-area="Toolbar"]');
-        out.inBox = !!box && !!box.querySelector('[data-row="morphe_show_toolbar_settings_button"]') && !!box.querySelector('[data-kids-of="morphe_show_toolbar_settings_button"] [data-row="morphe_show_toolbar_settings_button_type"]');
+        out.inBox = !!box && !!box.querySelector('[data-row="morphe_toolbar_settings_button"]') && !document.querySelector('#list [data-row^="morphe_show_toolbar_settings_button"]'); // (one list since Morphe 2.9)
         const sz = k => { const e = document.querySelector(`#stage [data-k="${k}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; };
         out.cast = sz("morphe_hide_toolbar_cast_button"); out.bell = sz("morphe_hide_toolbar_notification_button");
         // every shown button on the navigation bar, plain and glass, inside the bar; one pressed into view as well
@@ -2966,6 +2985,7 @@ module.exports = [
         const zoom = () => { const t = [...document.querySelectorAll("#stage .navbar .ntab")].find(e => getComputedStyle(e).display !== "none"); return t ? +(+getComputedStyle(t.firstElementChild).zoom).toFixed(3) : 0; };
         // the buttons' size moves through values between the old and the new one, for a button pressed into view,
         // leaving again, and turned on (the bar is drawn again then), on the plain and the glass bar
+        delete MERGED.morphe_show_settings_button; buildMembers(); // (a Morphe before 2.9: the switch, not the list it became)
         const glide = async () => { const a = zoom(), s = []; const t0 = performance.now(); while (performance.now() - t0 < 500) { s.push(zoom()); await new Promise(res => requestAnimationFrame(res)); } const b = zoom(); return { a, b, mid: s.filter(v => Math.abs(v - a) > .004 && Math.abs(v - b) > .004).length }; };
         for (const glass of [false, true]) {
           setPref("morphe_navigation_bar_glass", glass); setPref("morphe_show_search_button", true); setPref("morphe_show_watch_later_button", true); setPref("morphe_show_settings_button", false); commit(); await w(500);

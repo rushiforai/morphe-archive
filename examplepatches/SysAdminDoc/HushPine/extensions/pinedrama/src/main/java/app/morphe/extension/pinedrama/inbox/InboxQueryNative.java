@@ -453,7 +453,7 @@ final class InboxQueryNative {
 
     /**
      * Hands the rows and the visible (first, last) pair to PineDrama's index helper, the call the
-     * indexed hook replaced. R8 names that method on its own (LIZLLL on 48.2.3 and 48.3.3, next to
+     * indexed hook replaced. R8 names that method on its own (LIZLLL on 48.2.3 and 48.3.4, next to
      * an unrelated one-argument LJFF), so it is found by its shape: void, (List, kotlin.Pair).
      */
     static Object callIndexHelper(Object helper, List<?> models, Object pair) {

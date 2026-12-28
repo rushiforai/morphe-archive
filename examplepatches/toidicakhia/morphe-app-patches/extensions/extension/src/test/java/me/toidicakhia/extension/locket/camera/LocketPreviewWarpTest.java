@@ -15,6 +15,16 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 class LocketPreviewWarpTest {
+    enum FakeMode { PERFORMANCE, COMPATIBLE }
+
+    @Test
+    void previewUsesTheTextureModeOnlyWhenWanted() {
+        assertEquals(FakeMode.COMPATIBLE, LocketPreviewWarp.textureMode(FakeMode.PERFORMANCE, true));
+        assertEquals(FakeMode.COMPATIBLE, LocketPreviewWarp.textureMode(FakeMode.COMPATIBLE, true));
+        assertEquals(FakeMode.PERFORMANCE, LocketPreviewWarp.textureMode(FakeMode.PERFORMANCE, false));
+        assertEquals("other", LocketPreviewWarp.textureMode("other", true));
+    }
+
     @Test
     void toMat3PreservesVerticalFlipTranslationColumn() {
         // Column-major SurfaceTexture vertical flip: y' = -y + 1 (m[5] = -1, m[13] = 1)

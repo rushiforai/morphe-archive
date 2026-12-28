@@ -7,7 +7,7 @@ Usage examples:
   python scripts/rea_query.py --app messenger --methods "onCreate" --limit 25
   python scripts/rea_query.py --app photos --strings "pixel"
   python scripts/rea_query.py --app instagram --resources "settings"
-  python scripts/rea_query.py --app capcut --native
+  python scripts/rea_query.py --app netflix --native
   python scripts/rea_query.py --app zalo --entry-points
   python scripts/rea_query.py --all --stats
 """

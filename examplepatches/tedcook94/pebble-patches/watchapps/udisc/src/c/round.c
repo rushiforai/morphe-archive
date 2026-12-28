@@ -38,7 +38,21 @@ static int tuple_uint(DictionaryIterator *iter, uint32_t key, int fallback) {
   }
 }
 
-int round_apply_scorecard(DictionaryIterator *iter, bool (*keep_local)(int player, int hole)) {
+// Tells the hooks which index each current player has in the new scorecard.
+static void move_players(const int32_t *new_ids, int new_count, ScorecardHooks hooks) {
+  uint8_t new_index[MAX_PLAYERS];
+  bool moved = false;
+  for (int p = 0; p < g_round.player_count; p++) {
+    new_index[p] = PLAYER_GONE;
+    for (int n = 0; n < new_count; n++) {
+      if (new_ids[n] == g_round.player_id[p]) new_index[p] = n;
+    }
+    if (new_index[p] != p) moved = true;
+  }
+  if (moved) hooks.players_moved(new_index);
+}
+
+int round_apply_scorecard(DictionaryIterator *iter, ScorecardHooks hooks) {
   int holes = tuple_uint(iter, MESSAGE_KEY_HOLE_COUNT, 0);
   int players = tuple_uint(iter, MESSAGE_KEY_PLAYER_COUNT, 0);
   Tuple *pars = dict_find(iter, MESSAGE_KEY_PARS);
@@ -48,8 +62,23 @@ int round_apply_scorecard(DictionaryIterator *iter, bool (*keep_local)(int playe
     return -1;
   }
 
-  // A different layout means a different round: local edits don't carry over.
-  bool same_layout = g_round.has_round && g_round.hole_count == holes && g_round.player_count == players;
+  Tuple *id_tuple = dict_find(iter, MESSAGE_KEY_PLAYER_IDS);
+  bool has_ids = id_tuple && id_tuple->length >= players * sizeof(int32_t) && dict_find(iter, MESSAGE_KEY_ROUND_ID);
+  int32_t id = tuple_uint(iter, MESSAGE_KEY_ROUND_ID, 0);
+  int32_t ids[MAX_PLAYERS];
+  if (has_ids) memcpy(ids, id_tuple->value->data, players * sizeof(int32_t));
+
+  // Without IDs, a different layout or number of players is the only sign of a different round.
+  bool same_round = g_round.has_ids == has_ids && g_round.hole_count == holes
+      && (has_ids ? g_round.id == id : g_round.has_round && g_round.player_count == players);
+  if (!same_round) {
+    hooks.round_changed();
+  } else if (has_ids) {
+    move_players(ids, players, hooks);
+  }
+  g_round.has_ids = has_ids;
+  g_round.id = id;
+  if (has_ids) memcpy(g_round.player_id, ids, players * sizeof(int32_t));
 
   g_round.hole_count = holes;
   g_round.player_count = players;
@@ -79,8 +108,7 @@ int round_apply_scorecard(DictionaryIterator *iter, bool (*keep_local)(int playe
   for (int p = 0; p < players; p++) {
     g_round.starting_score[p] = (start_bytes && starts->length > p) ? (int8_t)start_bytes[p] : 0;
     for (int h = 0; h < holes; h++) {
-      if (same_layout && keep_local && keep_local(p, h)) continue;
-      g_round.score[p][h] = score_bytes[p * holes + h];
+      g_round.score[p][h] = hooks.merge_score(p, h, score_bytes[p * holes + h]);
     }
   }
 

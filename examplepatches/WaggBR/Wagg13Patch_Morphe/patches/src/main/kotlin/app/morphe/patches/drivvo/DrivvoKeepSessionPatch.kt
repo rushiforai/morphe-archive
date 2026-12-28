@@ -35,7 +35,7 @@ private object TokenRefreshFingerprint : Fingerprint(
 
 @Suppress("unused")
 val drivvoKeepSessionPatch = bytecodePatch(
-    name = "Keep account BAN on device ",
+    name = "Keep account BAN on device",
     description = "Prevents the server from disconnecting you if your account is banned, by keeping your local account on the device in offline mode.",
     default = true,
 ) {

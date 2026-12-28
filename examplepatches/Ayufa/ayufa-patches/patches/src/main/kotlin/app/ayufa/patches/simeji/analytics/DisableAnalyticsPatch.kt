@@ -7,7 +7,7 @@ import app.ayufa.patches.simeji.shared.returnVoidIfEnabled
 
 private const val APPSFLYER_STATISTIC_CLASS =
     "Ljp/baidu/simeji/ad/statistic/AppsflyerStatistic;"
-private const val NEW_STATISTIC_CLASS = "Lw5/e;"
+private const val NEW_STATISTIC_CLASS = "Lx5/e;"
 
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(
@@ -40,15 +40,16 @@ val disableAnalyticsPatch = bytecodePatch(
         }
 
         // In-house statistic events: StatisticHelper.onEvent overloads
-        // all funnel into W3.e.b, and W3.e.f flushes the queued
-        // real-time logs, so gating these two senders covers the
-        // dispatch. initStatistic must NOT be touched: it also
+        // all funnel into x5.e.b (w5.e in 23.8), and x5.e.f flushes
+        // the queued real-time logs, so gating these two senders covers
+        // the dispatch. initStatistic must NOT be touched: it also
         // installs the statistic module's config object, which the
         // keyboard dereferences in onWindowShown — removing it
         // crashes the keyboard with a NullPointerException (verified
-        // on Simeji 20.7; class layout unchanged in 22.5).
+        // on Simeji 20.7; class layout unchanged in 22.5, class
+        // renamed w5.e -> x5.e in 24.0.1).
         val newStatistic = mutableClassDefByOrNull(NEW_STATISTIC_CLASS)
-            ?: throw PatchException("New statistic class (W3.e) not found")
+            ?: throw PatchException("New statistic class (x5.e) not found")
         val senderMethods = newStatistic.methods.filter { method ->
             method.returnType == "V" &&
                 ((method.name == "b" &&

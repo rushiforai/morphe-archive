@@ -1,5 +1,6 @@
 package app.template.extension.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Scene;
 
@@ -21,7 +22,10 @@ final class ScreenTags {
 	 */
 	static List<ScreenTag> all() {
 		List<ScreenTag> all = new ArrayList<>();
-		if (UndoHistory.isAvailable()) all.add(UndoTags.TAG);
+		if (UndoHistory.isAvailable()) {
+			all.add(UndoTags.TAG);
+			all.add(UndoTags.LAST_TAG);
+		}
 		if (!QolSettings.isAvailable()) return all;
 		all.add(ForceAttack.TAG);
 		all.addAll(CustomItemTags.LIST.tags());
@@ -38,6 +42,20 @@ final class ScreenTags {
 			if (tag.isEnabled()) enabled.add(tag);
 		}
 		return enabled;
+	}
+
+	/**
+	 * A copy of each switched-on tag, placed where it shows in a game and doing nothing when tapped, for editors drawn over the screen.
+	 */
+	static List<IconTag> standIns() {
+		List<IconTag> tags = new ArrayList<>();
+		for (ScreenTag screenTag : enabled()) {
+			IconTag tag = new IconTag(() -> { });
+			tag.camera = PixelScene.uiCamera;
+			screenTag.placement.place(tag, screenTag.rect());
+			tags.add(tag);
+		}
+		return tags;
 	}
 
 	/**

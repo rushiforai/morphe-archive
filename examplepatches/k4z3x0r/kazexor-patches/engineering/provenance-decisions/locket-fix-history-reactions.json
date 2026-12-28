@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Fix History Reactions",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "History reaction delivery fix idea from public feature comparison; implemented independently via ReactToMomentRequest from_memory bytecode hook."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own analysis of ReactToMomentRequest serializer and 3-arg constructor in build 688.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-28",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Patches ReactToMomentRequest 3-arg constructor in LocketHookEngine to set from_memory=true when enabled.",
+    "not_checked": "End-to-end reaction delivery with a second account."
+  }
+}

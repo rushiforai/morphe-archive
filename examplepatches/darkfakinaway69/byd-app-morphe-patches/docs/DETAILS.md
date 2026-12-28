@@ -102,9 +102,29 @@ code, patching stops with a "Saved Home and Work" message.
   they are). If the large card has no room for 0.3 seconds, it turns small; if the small one has none, it closes to
   its bar. It goes back after 0.7 seconds with room. This isn't saved: the chosen size and closed state
   stay. The Patch log says "card: closed for now", "card: small for now" or "card: as chosen again".
+- Portrait is tested on GitHub with the whole card and a stand-in for Maps' screen (branch `check-1.4.6`, its Pictures workflow: `WholeCardShotsTest`,
+  `ArrivalWholeCardShotsTest`; nothing covered, nothing keeps moving, lifted buttons take taps, landscape the same as 1.4.5 to the pixel). Never merge that
+  branch: it switches the cards on by itself. Pages of Maps' over the whole map count too (`MapCentre.page`), only when drawn after the map.
+- Portrait (owner, 2026-12-26): Maps' screen upright, at least 640 x 800 dp, not split, with "Move the map aside" and "Cards at
+  the bottom in portrait" on (`NowPlayingCard.portrait()`; everything of it is only asked then, so landscape is as it was).
+  The cards lie at the bottom (`BottomDock`: the lowest place clear of everything in `MapCentre.taken`: Maps' panels, wide ones
+  too, lists, and whatever on the map can be tapped or shows the speed, Re-center or the logo), 16 dp from all of it, never above 30% of
+  the height. Heights: small = the rows of the music card or Car info, 2/3 = 220 dp, the largest there, with all of Car info: the fuel use is in a tile beside the car from 680 dp of card on (`EconomyTile`), else in the bottom row
+  (owner, 2026-12-27; portrait keeps its own size, `portrait_size`, so landscape's stays) (45% of the screen at most;
+  lower since 2026-12-27, owner: `applyLowLook` for the music card, `LowLayout` for Car info).
+  Two cards: side by side, both small; one above the other where that is too narrow (290 dp each). With a panel of Maps' at the bottom
+  (navigating: the trip card) that panel and the buttons go up, above our cards (`MapsLift`, `findLift`; owner, 2026-12-27), which
+  then have the whole width; with no room for that, or a list open, our cards go above it. The cards have the whole width
+  without a trip card too, one or two: the zoom buttons and the Google logo go above them (owner, 2026-12-27; two cards since 1.5.0; `liftFits`). Maps' search
+  box is in its `scene_card`, which counts as a list: one that stays in the top 40% doesn't stop the lift.
+  The 2/3 music card's lyrics are whole lines (`wideLyrics`: two at the usual text size), so the next one is never cut in half. The page dots are smaller there, in the 12 dp free along the card's top (`PageDots.setSlim`); the map's bottom edge moves up to the cards (`MapCentre.mapBottom`). The Patch log lists "Maps' buttons:" and
+  "map centre: above the cards". NOT tried in the car yet: whether Maps' arrow follows that bottom edge.
 - In split screen (Android's multi-window mode, or a Maps window under 75% of the screen's width or height) the cards
   stay closed: a tap or a pull on the tab doesn't open them. Back in full screen they open again as they were (a card
   closed by hand stays closed). The Patch log says "card: closed for now (split screen)".
+- The small cards across the screen (owner, 2026-12-27): Car info has the fuel use from 600 dp of card on and the tyres' pressure from 760 dp (`SmallEconomyTile`,
+  `SmallTyresTile`); the music card has the line being sung and the next one beside the title from 520 dp (`applySideLyric`), else below it. Their height is the same either way.
+- A song without lyrics for 4 seconds: the music card is at most a third (owner, 2026-12-27; `bare`, `setBare`), the chosen size is kept.
 - The large card is 480 dp tall (less on a shorter screen), never shorter than all it shows plus two lines of lyrics.
   The lyrics are 20 sp where three lines fit, else 18 or 16 sp; the fade above and below them only takes the room past
   two lines, so two whole lines always show. The card is 400 dp wide at most (55% of a wide screen, not under 320 dp).
@@ -260,44 +280,33 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   provider lookup in Maps goes through `EnergyFeed.resolveProvider`, which changes only this one; Maps looks among system
   apps only) and read the model from `EnergyFeed` (Maps' resolver refuses its own package). Every read of the demo
   setting is changed, wherever Maps reads it.
-- **The model** comes from BYD Destroyer Services alone: `get_car_info`'s `battery_energy` and `battery_capacity` (kWh,
-  API 9; the size is set in that app: Dynamic 8.3, Premium 18.3 or your own). Read every 10 s; a reading is fresh for
-  30 s, then the model is withdrawn. Maps must be allowed in BYD Destroyer Services. The choice is made once, when
-  Maps' Application starts, so every hook agrees for the whole run.
-- **The car's other figures** follow the battery size: up to 12 kWh the Dynamic's (1,575 kg with the driver, 132 kW
-  motor, 3.3 kW AC charging), above it the Premium's (1,695 kg, 145 kW, 6.6 kW). Road load from the car's size and
-  weight: rolling resistance 0.009 × weight, drag ½ · 1.2 · Cd 0.28 · 2.33 m². Estimates, not measured.
-- **Hybrid, battery on arrival**: Maps' figure assumes the battery is the car's only power, so on a hybrid it counts down
-  far below 0%. Every battery-on-arrival percentage Maps shows (guidance card, stops, search and place rows) comes from
-  one value (BatteryOnArrivalInfo); at the end of its constructor the text passes through `HybridBattery.arrivalText`:
-  Maps' figure, but never below the level the car keeps, or below the battery now when that is already lower. Sentences
-  such as "Arrive with 79%" don't go through this value: the place card's "Arrive with" and "Return with" sentences
-  are written by one helper (getString with the sentence and the percentage, found by those two string ids), whose
-  result passes through `HybridBattery.arrivalSentence` (same floor, plus the fuel).
-- **The level the car keeps** follows the car's energy mode. In **Save** (the driver sets a level in the car) it is the
-  car's own level, read from BYD Destroyer Services (API 10: `drive_mode` "keep" and `battery_hold`). In **Auto** (the
-  car's own choice), or with an older Services, it is the level chosen in BYD Settings → EV/Hybrid (15 to 50%, 25% at
-  first), until drive logs show what Auto keeps. Not yet checked while driving.
+- **The model** comes from BYD Destroyer Services alone (owner, 2026-12-27: Maps should only read the values Services gives): `get_arrivals`
+  (API 17, from 1.8.2.dev-8), read every 10 s; a reading is fresh for 30 s, then the model is withdrawn. It has the battery and its size, the car's
+  weight, motor and charging power, the learned road load and drains, the A/C and the temperatures, always all of them (`EnergyFeed.NEEDED`).
+  Maps has no figure of the car's and no fallback: with an incomplete answer there is no battery in Maps, and BYD Settings → EV/Hybrid says why.
+  Maps must be allowed in BYD Destroyer Services. The choice is made once, when Maps' Application starts, so every hook agrees for the whole run.
+- **Hybrid, battery and fuel on arrival** (owner, 2026-12-27: nothing about the hybrid is worked out or set in Maps). Maps' figure assumes the
+  battery is the car's only power, so on a hybrid it counts down far below 0%. It is only used for how much energy the trip takes: the
+  battery now minus it. What that leaves comes from BYD Destroyer Services (`get_arrivals`, API 17, read every 10 s): two lists, battery and
+  fuel left by the percent of the battery's size a trip takes, from its Trip estimate and what it learned of this car
+  (`EnergyFeed.arrival` looks it up). The level the car keeps (20%, or the driver's in Save), the engine's help, the fuel per kWh and
+  the starting guess are all in Services. Every battery-on-arrival percentage Maps shows (guidance card, stops, search and place rows) comes
+  from one value (BatteryOnArrivalInfo); at the end of its constructor the text passes through `HybridBattery.arrivalText`. The
+  place card's "Arrive with" and "Return with" sentences are written by one helper (getString with the sentence and the percentage,
+  found by those two string ids), whose result passes through `HybridBattery.arrivalSentence`. The mode the car is in (Auto, or
+  Save with its level) is read by Services, so the lists change with it. Maps is said to show no figure below -99% (fangkampanat's notes; not checked): from there the trip may take more, so the
+  fuel is shown as "≤".
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
   off, Google's own state without automatic stops; chargers can still be searched and added.
-- **Hybrid, fuel on arrival**: in the same battery-on-arrival text, before the battery: "⛽ 62% · 25%" (Maps draws its
-  battery icon right after the text, so the battery comes last; owner's photo, 2026-12-20). The pump is Maps' own
-  local_gas_station icon in the text's colour (`FuelIcon`, a ReplacementSpan over "⛽︎", which shows where spans are lost).
-  Above the kept level the engine still helps at times while the car counts the km as electric (owner's drive log,
-  2026-12-20); with Services' `learned_ev_fuel_use` (API 13) that fuel is taken off too, for the km the battery covers.
-  Older wording: after the battery, " · ⛽ 62%" (BYD Settings →
-  Battery → Fuel on arrival, Show at first). The battery Maps' figure goes below the kept level (or below the battery
-  now, when lower) is what the engine makes. It becomes kilometres at the car's own Wh per km (the battery above the kept
-  level over the car's electric range, `range_electric`; only while that range is 10 km or more) and fuel at the car's
-  own km per fuel percent (`range_fuel` over `fuel`), all from `get_car_info`; the last good figures are kept for
-  readings without them. When Maps' figure stays above the kept level, the fuel on arrival is the fuel now. Assumes
-  the car's electric range counts down to the kept level; check against real trips.
-- **Learned from driving** (BYD Destroyer Services API 12, `Learning.kt` there): `learned_wh_per_km` and
-  `learned_ev_speed` (on electricity, from 20 km), `learned_fuel_use` (L/100 km in hybrid, from 30 km) and `tank`. The
-  model's road load (rolling and drag) is scaled so its Wh per km at the learned average speed (force / 3.6) matches the
-  learned Wh/km (× 0.5 to 3; logged as "road load × …"); Maps may add losses of its own on top. Fuel on arrival uses the
-  learned Wh/km and L/100 km (with the tank) in place of the range-based figures when they are there.
+- **How it is shown**: in the same battery-on-arrival text, after the battery: "🔋 25% · ⛽ 62%" (owner, 2026-12-27: the
+  battery always first). Maps draws its own battery icon right after the text, where it would stand beside the fuel, so the
+  battery has an icon of ours (`BatteryGlyph`, filled to its level) and Maps' is left out (`HybridBattery.arrivalIcon`; the value's
+  hashCode is made null-safe for it). The pump is Maps' own local_gas_station icon in the text's colour (`FuelIcon`, a
+  ReplacementSpan over "⛽︎", which shows where spans are lost). In the place card's sentences Maps shows its battery icon in a view at
+  the row's start, before the words (owner's photo): `ArrivalRows` hides it once the row is on the screen and draws the icon
+  beside the percentage; where it can't find it, the row stays as before.
+  Hidden with BYD Settings → EV/Hybrid → Fuel on arrival.
 - **Google's full model from the learned formula** (Services API 15, `EnergyFeed.Car.model`). Google's
   `VehicleEnergyModel` (the proto BYD's DiCarServer carries, `com.google.maps.automotive.proto`), as Maps 26.11 parses
   it (`afhe`) and sends it to Google with the route request (`dlp`): 1 vehicle {2 mass, 3 battery Wh, 4 capacity Wh,
@@ -306,14 +315,20 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   {1 m/s, 2 per power {1 W, sint32 zigzag, −100…150 kW; 2 loss W}}; 7 drain by outside temperature, −10…45 °C every 5
   {1 °C, 2 HVAC W, 4 total W}. Speeds are **m/s**: MG4Link's model (Cd 0.287 → ~0.4 N per (m/s)²) predicted within a
   few % with Maps, and BYD's own 128 and 420 files agree (their 81, 215 and 251 have ~13× too small a drag).
-  From Services: `road_constant_n` = 3.6 × (ROAD + traffic Wh/km), `road_quadratic_n` = 46.656 × SPEED, `aux_base_w`
-  = BASE, `aux_ac_w_per_c` = AC; HVAC row = AC × max(1, T − set) when the A/C cools (as reported; unknown: from 24 °C up),
-  total = BASE + HVAC. The learned figures are at the battery, so driving loses 0 and braking 30%. Air density
-  101325 / (287.05 · (T + 273.15)) at the sent outside temperature (last known, else 30 °C), so Google's drag stays as
+  From Services: `road_only_n` = 3.6 × ROAD, `road_quadratic_n` = 46.656 × SPEED, `aux_base_w`
+  = BASE, `aux_ac_w_per_c` = AC; HVAC row = AC × max(1, T − set) when the A/C cools (as Services says),
+  total = BASE + HVAC. The learned figures are at the battery, so driving loses 0; braking loses `loss_braking` (learned, goes with the car's
+  regenerative braking setting). Stopping and speeding up again goes by the road's average speed: `loss_watts` at each of `loss_speeds` (0-50 m/s, 12 of
+  them), added to the loss at every power. Until 1.4.6-dev.1 it was in the constant force, the same on every road: highways too thirsty, towns too light. Air density
+  101325 / (287.05 · (T + 273.15)) at the sent outside temperature, so Google's drag stays as
   learned. Force × km / 3.6 + watts × hours equals Services' formula exactly (Services' LearningTest checks it).
-  Older Services: API 14 `road_rolling_n` / `road_drag_n`, or API 12 scaled, both with no drain table. Nothing learned:
-  the published figures with 12% losses, 250 W and 100 W per °C. Fuel on arrival: with `learned_wh_per_litre` (the kept
-  level's), litres = the Wh Maps' figure goes below the floor / that.
+  **Google's figure is checked** (`EnergyFeed.seen`): what Maps says a route takes (battery now minus its figure, from the guidance card, stops and
+  search; not the place card's sentences or the server's alert) goes to Services with the next `get_arrivals` (`route_takes`). Services compares it with what the car then
+  uses and corrects its lists. Maps itself corrects nothing. Whether Google adds stops of its own isn't known; the check covers either.
+  `get_arrivals` always has these parts (a starting guess before 30 km are learned) and the car's weight, motor and charging power.
+- **"Return with" turned off** (owner, 2026-12-27; BYD Settings → EV/Hybrid, on by default): Maps' sentence is recognized by the words of its own text
+  (`CAR_EV_RETURN_WITH_BATTERY_TEXT`, in Maps' language) and gets an invisible mark; `ArrivalRows` hides the row that shows it, before it is drawn: the largest
+  part of the card around it without other text, and its icon. Another text in the same row brings it back. A row that isn't found keeps the sentence. Not tried in a car.
 - **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
   electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
   the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging
@@ -323,7 +338,7 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   regular row), **Charging** yes to the first, **Automatic** (the default) keeps Maps' answers. Nothing else Maps asks
   the vehicle changes. Applies the next time the search card opens or Maps starts.
 - **BYD Settings → EV/Hybrid**: **Off** (stock Maps), **EV** (Maps' planner as it is) or **Hybrid**; Off until you choose, the
-  kept level and the charging stops, and the **Station shortcut** (Automatic, Fuel or Charging, in every mode). On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
+  charging stops, and the **Station shortcut** (Automatic, Fuel or Charging, in every mode). On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
   when it starts).
 - Don't apply it together with another patch that feeds Maps the battery. Logcat tags `MapsEnergyFeed` and
   `MapsHybridBattery`.
@@ -370,23 +385,27 @@ What it does to Maps (`maps/microg/MapsMicroGPatch.kt`, runtime side `maps/MapsS
   Maps). Maps' shared user ID with phone Maps is removed. The names Maps' code uses (its `:horizon` process, those
   providers) are renamed in the code too.
 - **Play services names**: every Play services package, permission, intent action, provider and the `com.google`
-  account type in the manifest and in Maps' code points at MicroG-RE (`app.revanced`). The location service is the
-  exception: MicroG-RE versions answer to Google's action or to their own, so `MapsSupport.locationAction` asks which
-  one the installed MicroG-RE has, each time.
-- **Checks**: Play services' version and availability checks pass. The manifest tells MicroG-RE the original package
+  account type in the manifest and in Maps' code points at Morphe MicroG 8.0 (`app.morphe`; MicroG 7 and
+  older had `app.revanced`, and don't work with this patch). The location service is the
+  exception: MicroG versions answer to Google's action or to their own, so `MapsSupport.locationAction` asks which
+  one the installed MicroG has, each time.
+- **Checks**: Play services' version and availability checks pass. The manifest tells MicroG the original package
   and Google's Maps certificate, which Google's servers accept for Maps' key.
 - **Car service**: Android Automotive's car library (`android.car`) isn't on a BYD's plain Android. Each
   `Car.createCar` call in Maps goes through a bridge in `MapsSupport` that answers "no car service" without it.
 - **System user**: on a device that says it is a car, Maps quits at start as user 0 (which Android Automotive keeps for
   itself). A BYD runs everything as user 0, so that exit is skipped.
-- **Start-up check**: opening Maps says what to do if MicroG-RE is missing or turned off (once per start), and logs
-  under `MapsMicroG` when MicroG-RE may not run in the background.
+- **Which MicroG**: MicroG 8.0 has another package name than 7, so both can be installed. The manifest says which one Maps
+  uses, under a name that stays the same for every MicroG (`app.revanced.MICROG_PACKAGE_NAME`): MicroG 8.0 reads it to
+  list the apps that still need the old one. Opened once, it copies the accounts and settings of MicroG 7.
+- **Start-up check**: opening Maps says what to do if only MicroG 7 is there, if MicroG is missing or turned off (once per start), and logs
+  under `MapsMicroG` when MicroG may not run in the background.
 
 Tested with Maps 26.11 on the Android 17 emulator (map, tiles, onboarding) and Android 10 emulator (start-up,
-onboarding, settings). On the x86_64 Android 10 emulator the map stays empty: MicroG-RE's network library (Cronet)
+onboarding, settings). On the x86_64 Android 10 emulator the map stays empty: MicroG's network library (Cronet)
 exists only for ARM, so Maps there has no connection. ARM head units have it; Android 14 and up use Android's own.
 
-Can't be combined with fangkampanat's Maps patches: nearly all of them depend on his MicroG-RE patch, and the second
+Can't be combined with fangkampanat's Maps patches: nearly all of them depend on his MicroG patch, and the second
 rename fails ("Expected com.google.android.apps.maps, found ...").
 
 ## Android 10 support (Google Maps Automotive)

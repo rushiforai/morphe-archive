@@ -1,0 +1,363 @@
+{
+  "com/sauzask/nicoid/NicoidVideoFragment": [
+    ".class public Lcom/sauzask/nicoid/NicoidVideoFragment;",
+    ".super Landroidx/fragment/app/Fragment;",
+    ".implements Le/e/a/l3/g;",
+    ".implements Le/e/a/l3/l;",
+    ".implements Le/e/a/l3/j;",
+    ".implements Le/e/a/l3/m;",
+    ".implements Le/e/a/l3/c;",
+    ".implements Le/e/a/l3/f;"
+  ],
+  "e/e/a/AccountLists": [
+    ".class public final Le/e/a/AccountLists;",
+    ".super Ljava/lang/Object;",
+    ".method static create(Landroid/app/Activity;Le/e/a/AccountLists$Created;)V",
+    ".method static post265(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z",
+    ".method static runOnWorker265(Ljava/lang/Runnable;)V"
+  ],
+  "e/e/a/AccountLists$Created": [
+    ".class interface abstract Le/e/a/AccountLists$Created;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/BulkVideoActions215": [
+    ".class public final Le/e/a/BulkVideoActions215;",
+    ".super Ljava/lang/Object;",
+    ".method static begin(Landroid/app/Activity;)Z",
+    ".method static finish(Landroid/app/Activity;)V",
+    ".method static toastResult(Landroid/app/Activity;III)V"
+  ],
+  "e/e/a/BulkVideoActions215$Video": [
+    ".class final Le/e/a/BulkVideoActions215$Video;",
+    ".super Ljava/lang/Object;",
+    ".field final id:Ljava/lang/String;"
+  ],
+  "e/e/a/CastControls218": [
+    ".class public final Le/e/a/CastControls218;",
+    ".super Ljava/lang/Object;",
+    ".method public static current(Ljava/lang/Object;)Z"
+  ],
+  "e/e/a/ContentFilter": [
+    ".class public final Le/e/a/ContentFilter;",
+    ".super Ljava/lang/Object;",
+    ".method public static rules(Landroid/content/Context;)Le/e/a/ContentFilter$Rules;"
+  ],
+  "e/e/a/ContentFilter$Rules": [
+    ".class public final Le/e/a/ContentFilter$Rules;",
+    ".super Ljava/lang/Object;",
+    ".method public blocked(Ljava/lang/String;Ljava/lang/String;)Z"
+  ],
+  "e/e/a/ExpressiveControl264": [
+    ".class final Le/e/a/ExpressiveControl264;",
+    ".super Ljava/lang/Object;",
+    ".method static action(Landroid/content/Context;II)Landroid/graphics/drawable/Drawable;"
+  ],
+  "e/e/a/ExpressiveMotion264": [
+    ".class public final Le/e/a/ExpressiveMotion264;",
+    ".super Ljava/lang/Object;",
+    ".implements Landroid/view/animation/Interpolator;",
+    ".method public static duration(Landroid/view/View;J)J",
+    ".method public static fastSpatial()Landroid/view/animation/Interpolator;",
+    ".method public static startEnabled(Landroid/view/View;)Z"
+  ],
+  "e/e/a/FeedbackHud219": [
+    ".class public final Le/e/a/FeedbackHud219;",
+    ".super Ljava/lang/Object;",
+    ".method static activity(Landroid/content/Context;)Landroid/app/Activity;",
+    ".method public static makeText(Landroid/content/Context;II)Landroid/widget/Toast;",
+    ".method public static makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;"
+  ],
+  "e/e/a/FlatUi191": [
+    ".class public final Le/e/a/FlatUi191;",
+    ".super Ljava/lang/Object;",
+    ".method public static button233(Landroid/widget/Button;)V"
+  ],
+  "e/e/a/HistoryRules": [
+    ".class public final Le/e/a/HistoryRules;",
+    ".super Ljava/lang/Object;",
+    ".method public static id(Ljava/lang/String;)Ljava/lang/String;"
+  ],
+  "e/e/a/ListActions": [
+    ".class public final Le/e/a/ListActions;",
+    ".super Ljava/lang/Object;",
+    ".method static value(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;"
+  ],
+  "e/e/a/LoadingMotion314": [
+    ".class public final Le/e/a/LoadingMotion314;",
+    ".super Landroid/graphics/drawable/Drawable;",
+    ".implements Landroid/graphics/drawable/Animatable;",
+    ".implements Landroid/animation/ValueAnimator$AnimatorUpdateListener;",
+    ".implements Landroid/view/View$OnAttachStateChangeListener;",
+    ".implements Landroid/view/ViewTreeObserver$OnGlobalLayoutListener;",
+    ".implements Landroid/text/TextWatcher;",
+    ".implements Ljava/lang/Runnable;",
+    ".method public static create(Landroid/content/Context;)Landroid/widget/ProgressBar;",
+    ".method public static create(Landroid/content/Context;I)Landroid/widget/ProgressBar;"
+  ],
+  "e/e/a/LocalPlaylistData": [
+    ".class public final Le/e/a/LocalPlaylistData;",
+    ".super Ljava/lang/Object;",
+    ".field public final folders:Lorg/json/JSONArray;",
+    ".field public final groups:Lorg/json/JSONArray;",
+    ".field public final videos:Lorg/json/JSONArray;",
+    ".method public folder(Ljava/lang/String;)Ljava/lang/String;",
+    ".method public hasGroup(Ljava/lang/String;)Z",
+    ".method public movePlaylist(Ljava/lang/String;Ljava/lang/String;)V"
+  ],
+  "e/e/a/LocalPlaylists": [
+    ".class public final Le/e/a/LocalPlaylists;",
+    ".super Ljava/lang/Object;",
+    ".implements Landroid/view/View$OnClickListener;",
+    ".method static change(Landroid/content/Context;Le/e/a/LocalPlaylists$Edit;Ljava/util/function/Consumer;)V",
+    ".method static read(Landroid/content/Context;)Le/e/a/LocalPlaylistData;",
+    ".method static tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+    ".method static readOnWorker265(Ljava/lang/Runnable;)V",
+    ".method static editForRegistration265(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Le/e/a/LocalPlaylistData;)V"
+  ],
+  "e/e/a/LocalPlaylists$Edit": [
+    ".class interface abstract Le/e/a/LocalPlaylists$Edit;",
+    ".super Ljava/lang/Object;",
+    ".implements Le/e/a/PlaylistStorage$Edit;"
+  ],
+  "e/e/a/ManualQueue119": [
+    ".class public final Le/e/a/ManualQueue119;",
+    ".super Ljava/lang/Object;",
+    ".field static final pending:Ljava/util/ArrayList;",
+    ".method static id(Ljava/lang/Object;)Ljava/lang/String;"
+  ],
+  "e/e/a/Media3VideoPlayer": [
+    ".class public final Le/e/a/Media3VideoPlayer;",
+    ".super Ljava/lang/Object;",
+    ".implements Landroidx/media3/common/Player$Listener;",
+    ".method public isPlaying()Z"
+  ],
+  "e/e/a/MenuOptions119": [
+    ".class public final Le/e/a/MenuOptions119;",
+    ".super Ljava/lang/Object;",
+    ".method static queueTitleD11(Landroid/content/Context;)Ljava/lang/String;"
+  ],
+  "e/e/a/NetworkTask": [
+    ".class final Le/e/a/NetworkTask;",
+    ".super Ljava/lang/Object;",
+    ".method constructor <init>()V"
+  ],
+  "e/e/a/PanelUi": [
+    ".class final Le/e/a/PanelUi;",
+    ".super Ljava/lang/Object;",
+    ".method static button(Landroid/content/Context;Ljava/lang/String;)Landroid/widget/Button;",
+    ".method static column(Landroid/content/Context;)Landroid/widget/LinearLayout;",
+    ".method static dp(Landroid/content/Context;I)I",
+    ".method static text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;",
+    ".method static tint(Landroid/widget/CompoundButton;)V",
+    ".method static tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+  ],
+  "e/e/a/PlaybackSession": [
+    ".class public final Le/e/a/PlaybackSession;",
+    ".super Ljava/lang/Object;",
+    ".method public static dialogContext(Landroid/content/Context;)Landroid/content/Context;",
+    ".method public static showForm(Landroid/app/AlertDialog;)V"
+  ],
+  "e/e/a/PlaylistCatalogD2": [
+    ".class final Le/e/a/PlaylistCatalogD2;",
+    ".super Ljava/lang/Object;",
+    ".method static normalize(Ljava/lang/String;)Ljava/lang/String;"
+  ],
+  "e/e/a/PlaylistCatalogD2$Cover": [
+    ".class final Le/e/a/PlaylistCatalogD2$Cover;",
+    ".super Landroid/widget/ImageView;",
+    ".implements Ljava/lang/Runnable;",
+    ".method constructor <init>(Landroid/content/Context;Ljava/lang/String;)V"
+  ],
+  "e/e/a/PlaylistDates262": [
+    ".class final Le/e/a/PlaylistDates262;",
+    ".super Ljava/lang/Object;",
+    ".method static bulk(Ljava/util/ArrayList;Ljava/lang/String;[ILe/e/a/LocalPlaylistData;)V"
+  ],
+  "e/e/a/PlaylistQueueD6": [
+    ".class public final Le/e/a/PlaylistQueueD6;",
+    ".super Ljava/lang/Object;",
+    ".field static final owners:Ljava/util/WeakHashMap;",
+    ".method static frame(Ljava/util/ArrayList;I)Le/e/a/PlaylistQueueD6$Frame;",
+    ".method static row(Ljava/lang/String;Ljava/lang/String;)Le/e/a/x1;"
+  ],
+  "e/e/a/PlaylistQueueD6$Frame": [
+    ".class final Le/e/a/PlaylistQueueD6$Frame;",
+    ".super Ljava/lang/Object;",
+    ".field final at:I",
+    ".field final key:Ljava/lang/String;",
+    ".field final rows:Ljava/util/ArrayList;"
+  ],
+  "e/e/a/PlaylistStorage": [
+    ".class final Le/e/a/PlaylistStorage;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/PlaylistStorage$Edit": [
+    ".class interface abstract Le/e/a/PlaylistStorage$Edit;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/PlaylistSummary262": [
+    ".class final Le/e/a/PlaylistSummary262;",
+    ".super Ljava/lang/Object;",
+    ".method static seconds(Ljava/lang/String;)J",
+    ".method static time(J)Ljava/lang/String;"
+  ],
+  "e/e/a/PlaylistTabD5": [
+    ".class public final Le/e/a/PlaylistTabD5;",
+    ".super Ljava/lang/Object;",
+    ".field static final pages:Ljava/util/WeakHashMap;",
+    ".field static final tabs:Ljava/util/WeakHashMap;"
+  ],
+  "e/e/a/PlaylistTabD5$Session": [
+    ".class final Le/e/a/PlaylistTabD5$Session;",
+    ".super Ljava/lang/Object;",
+    ".field at:I",
+    ".field final ids:Ljava/util/ArrayList;",
+    ".field more:Z",
+    ".field final titles:Ljava/util/ArrayList;"
+  ],
+  "e/e/a/PlaylistVisualD2": [
+    ".class final Le/e/a/PlaylistVisualD2;",
+    ".super Ljava/lang/Object;",
+    ".method static ink(I)I",
+    ".method static mix(III)I",
+    ".method static ripple(Landroid/content/Context;II)Landroid/graphics/drawable/Drawable;",
+    ".method static shape(Landroid/content/Context;II)Landroid/graphics/drawable/GradientDrawable;",
+    ".method static surface(Landroid/content/Context;)I"
+  ],
+  "e/e/a/PlaylistVisualD2$Glyph": [
+    ".class final Le/e/a/PlaylistVisualD2$Glyph;",
+    ".super Landroid/graphics/drawable/Drawable;",
+    ".method constructor <init>(Landroid/content/Context;III)V"
+  ],
+  "e/e/a/QueueUi120": [
+    ".class final Le/e/a/QueueUi120;",
+    ".super Ljava/lang/Object;",
+    ".method static varargs first(Ljava/lang/Object;[Ljava/lang/String;)Ljava/lang/String;"
+  ],
+  "e/e/a/Review181": [
+    ".class public final Le/e/a/Review181;",
+    ".super Ljava/lang/Object;",
+    ".method static field(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;"
+  ],
+  "e/e/a/SavedTabs227": [
+    ".class final Le/e/a/SavedTabs227;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/SavedTabs227$Tab": [
+    ".class final Le/e/a/SavedTabs227$Tab;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/SessionCookies194": [
+    ".class public final Le/e/a/SessionCookies194;",
+    ".super Ljava/lang/Object;",
+    ".method public static declared-synchronized generation314(Landroid/content/Context;)J"
+  ],
+  "e/e/a/ShortImages": [
+    ".class final Le/e/a/ShortImages;",
+    ".super Ljava/lang/Object;",
+    ".method static load(Ljava/lang/String;Landroid/widget/ImageView;Landroid/widget/TextView;)V"
+  ],
+  "e/e/a/TabKeepD7": [
+    ".class public final Le/e/a/TabKeepD7;",
+    ".super Ljava/lang/Object;",
+    ".method public static owner(Ljava/lang/Object;)Le/e/a/SavedTabs227$Tab;",
+    ".method public static retired(Ljava/lang/Object;)Z"
+  ],
+  "e/e/a/TabPlayback110": [
+    ".class public final Le/e/a/TabPlayback110;",
+    ".super Ljava/lang/Object;",
+    ".method static get(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;",
+    ".method static set(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)V"
+  ],
+  "e/e/a/TabQueueD7": [
+    ".class public final Le/e/a/TabQueueD7;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/TabQueueD7$Plan": [
+    ".class final Le/e/a/TabQueueD7$Plan;",
+    ".super Ljava/lang/Object;",
+    ".implements Ljava/lang/Runnable;",
+    ".field continuous:Z",
+    ".field final forward:Z",
+    ".field fresh:Ljava/lang/Object;",
+    ".field id:Ljava/lang/String;",
+    ".field manualOwner:Z",
+    ".field final old:Lcom/sauzask/nicoid/NicoidVideoFragment;",
+    ".field rows:Ljava/util/ArrayList;",
+    ".field final s:Le/e/a/PlaylistTabD5$Session;",
+    ".field slot:I",
+    ".field sourceAt:I",
+    ".field final tab:Le/e/a/SavedTabs227$Tab;",
+    ".field title:Ljava/lang/String;"
+  ],
+  "e/e/a/ThumbnailCorners": [
+    ".class public final Le/e/a/ThumbnailCorners;",
+    ".super Ljava/lang/Object;",
+    ".method public static apply(Landroid/view/View;)V"
+  ],
+  "e/e/a/UiDialogs": [
+    ".class public final Le/e/a/UiDialogs;",
+    ".super Ljava/lang/Object;",
+    ".method public static accent(Landroid/content/Context;)I",
+    ".method public static builder(Landroid/content/Context;)Landroid/app/AlertDialog$Builder;",
+    ".method public static insetContent(Landroid/view/View;)V",
+    ".method public static show(Landroid/app/AlertDialog;)V"
+  ],
+  "e/e/a/UiStrings": [
+    ".class public final Le/e/a/UiStrings;",
+    ".super Ljava/lang/Object;",
+    ".method public static translate(Ljava/lang/String;)Ljava/lang/String;",
+    ".method public static translate(Ljava/lang/String;Ljava/util/Locale;)Ljava/lang/String;"
+  ],
+  "e/e/a/VideoDescriptionLinks248": [
+    ".class public final Le/e/a/VideoDescriptionLinks248;",
+    ".super Le/e/a/j3;"
+  ],
+  "e/e/a/VideoDescriptionLinks248$Host": [
+    ".class public interface abstract Le/e/a/VideoDescriptionLinks248$Host;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/VideoDetails": [
+    ".class public final Le/e/a/VideoDetails;",
+    ".super Ljava/lang/Object;",
+    ".method static initializeCookies(Landroid/content/Context;)V",
+    ".method static request(Ljava/lang/String;Ljava/lang/String;ZLe/e/a/NetworkTask;)Lorg/json/JSONObject;",
+    ".method static request(Ljava/lang/String;Ljava/lang/String;ZLe/e/a/NetworkTask;Ljava/lang/String;)Lorg/json/JSONObject;"
+  ],
+  "e/e/a/VideoRows191": [
+    ".class public final Le/e/a/VideoRows191;",
+    ".super Ljava/lang/Object;",
+    ".method static owner(Ljava/lang/Object;)Ljava/lang/String;"
+  ],
+  "e/e/a/VideoTabHistory248": [
+    ".class public final Le/e/a/VideoTabHistory248;",
+    ".super Ljava/lang/Object;",
+    ".method public static isVideoId(Ljava/lang/String;)Z"
+  ],
+  "e/e/a/VideoTabInlineController248": [
+    ".class public final Le/e/a/VideoTabInlineController248;",
+    ".super Ljava/lang/Object;",
+    ".implements Le/e/a/VideoTabMenu248$Navigator;",
+    ".implements Le/e/a/VideoDescriptionLinks248$Host;",
+    ".method static advanceD5(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z",
+    ".method static engineD7(Ljava/lang/Object;)Le/e/a/Media3VideoPlayer;",
+    ".method static ownerD5(Landroid/app/Activity;Ljava/lang/Object;)Le/e/a/SavedTabs227$Tab;"
+  ],
+  "e/e/a/VideoTabMenu248": [
+    ".class final Le/e/a/VideoTabMenu248;",
+    ".super Ljava/lang/Object;",
+    ".implements Ljava/lang/Runnable;"
+  ],
+  "e/e/a/VideoTabMenu248$Navigator": [
+    ".class interface abstract Le/e/a/VideoTabMenu248$Navigator;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/j3": [
+    ".class public Le/e/a/j3;",
+    ".super Landroid/text/method/ScrollingMovementMethod;"
+  ],
+  "e/e/a/x1": [
+    ".class public Le/e/a/x1;",
+    ".super Ljava/lang/Object;"
+  ]
+}

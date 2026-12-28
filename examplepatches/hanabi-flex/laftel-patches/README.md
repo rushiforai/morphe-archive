@@ -32,11 +32,11 @@
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.5.0](https://github.com/hanabi-flex/laftel-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.0](https://github.com/hanabi-flex/laftel-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**19 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**라프텔**](PATCHES.md#라프텔-laftelnetlaftel) | 17 | `3.126.0`, `3.124.0` | [`laftel.net.laftel`](https://play.google.com/store/apps/details?id=laftel.net.laftel) |
+| 1 | [**라프텔**](PATCHES.md#라프텔-laftelnetlaftel) | 19 | `3.126.0`, `3.124.0` | [`laftel.net.laftel`](https://play.google.com/store/apps/details?id=laftel.net.laftel) |
 <!-- PATCHES_END -->
 
 ### 패치 소개
@@ -54,6 +54,8 @@
 | **Subtitle button** | 자막이 있는 에피소드에서 가로 전체 화면 플레이어 오른쪽 위에 자막을 켜고 끄는 스위치를 추가합니다. |
 | **Player bottom buttons** | 가로 전체 화면 플레이어 아래쪽의 에피소드, 다음 화, 모먼트(3.124.0) 버튼을 라벨 없이 아이콘만 보이게 하거나 숨깁니다. 버튼마다 패치 설정에서 표시, 아이콘만, 숨기기 중에 고릅니다. |
 | **Opening and ending skip button** | 플레이어 오른쪽 아래에 나타나는 '오프닝 스킵', '엔딩 스킵' 버튼을 작게 만들거나 숨깁니다. 패치 설정에서 작게, 더 작게, 원래 크기, 숨기기 중에 고릅니다. |
+| **Brightness and volume gestures** | 가로 전체 화면 플레이어의 왼쪽과 오른쪽을 위아래로 쓸어 밝기와 볼륨을 조절합니다. 조절하는 동안 현재 값을 보여 주고 1%마다 짧게 진동합니다. 양쪽에 둘 기능, 제스처 영역, 최소 움직임, 감도, 진동, 값 표시를 패치 설정에서 바꿉니다. 제스처 영역에서는 아래로 쓸어 전체 화면을 나가는 라프텔의 동작이 동작하지 않습니다(화면 가운데에서는 그대로). |
+| **Auto brightness switch** | 가로 전체 화면 플레이어 오른쪽 위에 자동 밝기를 켜고 끄는 스위치를 추가합니다. 끄면 전체 화면으로 보는 동안 밝기를 그대로 유지합니다. 기기의 밝기 설정은 바꾸지 않습니다. |
 | **Moment trim buttons** | 모먼트 만들기 화면에 구간의 시작과 끝을 1초씩 옮기는 버튼과 가장자리 자동 스크롤을 잠시 끄는 스위치를 추가합니다. 끝을 옮기면 미리보기를 끝 1~5초 전부터 재생합니다. 실험적 기능입니다. 라프텔 3.126.0에서 모먼트 기능이 없어져 3.124.0에만 적용됩니다. |
 | **Playback bookmarks** | 플레이어에 끌어서 옮길 수 있는 북마크 버튼을 띄워 지금 재생 위치를 에피소드별로 저장합니다. 세로 플레이어 에피소드 목록 아래의 북마크를 누르면 그 위치로 이동하고, 3.124.0에서는 길게 누르면 그 위치에서 모먼트 만들기를 엽니다. 패치 설정에서 JSON으로 가져오고 내보낼 수 있습니다. |
 | **Comment timestamps** | 플레이어 화면에서 댓글이나 답글을 입력하는 동안 끌어서 옮길 수 있는 작은 도구 창을 띄웁니다. 누르면 현재 재생 시점이나 북마크 시간이 `12:34`처럼 댓글에 들어가고, 1초·1프레임 이동 버튼으로 장면을 맞출 수 있습니다. 북마크는 Playback bookmarks가 함께 적용된 경우에 보입니다. |

@@ -3,10 +3,14 @@ morphe-patcher = "2.5.0"
 #noinspection GradleDependency
 smali = "5eaff5a2c9"
 gson = "2.15.0"
+coroutines = "1.10.2"
+junit = "4.13.2"
 animalsniffer = "2.0.1"
 gummy-bears = "0.16.0"
 
 [libraries]
+junit = { module = "junit:junit", version.ref = "junit" }
+coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.

@@ -175,15 +175,23 @@ basalt, chalk and emery, whose maximum inbox size is about 8 KB.
 | 10 | `COURSE_NAME` | cstring | up to 40 characters |
 | 11 | `PLAYER_COUNT` | uint8 | up to 16 |
 | 12 | `STARTING_HOLE` | uint8 | hole position the round started on (for tee order and round end) |
+| 13 | `ROUND_ID` | int32 | hash of the scorecard id; since v1.2.0 |
+| 24 | `PLAYER_IDS` | bytes | int32 little-endian per player, hash of the entry id; since v1.2.0 |
 
 **Watch → phone** (`MSG_TYPE` 10 = set score, 11 = change hole, 12 = request scorecard, 13 = finish on phone)
 
 | Key | Name | Type | Meaning |
 |---|---|---|---|
 | 0 | `MSG_TYPE` | uint8 | |
-| 20 | `PLAYER` | uint8 | player index; the phone maps it to the entry id |
+| 20 | `PLAYER` | uint8 | player index, for patches before v1.2.0 |
 | 21 | `HOLE` | uint8 | hole position; the phone maps it to UDisc's hole index |
 | 22 | `SCORE` | uint8 | strokes, 0 = clear |
+| 13 | `ROUND_ID` | int32 | the phone ignores changes for another round; since watchapp 1.0.5 |
+| 23 | `PLAYER_ID` | int32 | wins over `PLAYER`; since watchapp 1.0.5 |
+
+IDs exist because a score can wait on the watch while the phone removes a player or opens another round.
+Positions alone then put it on the wrong player or round. Either side can be older than the other: without IDs
+both fall back to positions.
 
 Watchapp notes: send `REQUEST_SCORECARD` on launch. When a scorecard arrives while a local change is
 still waiting to be sent, keep the local value for that cell.

@@ -4784,10 +4784,10 @@
           "description": "Which MicroG / GmsCore app is installed on your device. Check your device's app list for \"MicroG\" or \"GmsCore\" if unsure — most users should leave this as the default.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced.android.gms",
+          "default": "app.morphe.android.gms",
           "values": {
-            "app.revanced.android.gms (default)": "app.revanced.android.gms",
-            "app.morphe.android.gms": "app.morphe.android.gms",
+            "app.morphe.android.gms (default)": "app.morphe.android.gms",
+            "app.revanced.android.gms": "app.revanced.android.gms",
             "app.morphe.manager": "app.morphe.manager",
             "app.revanced.manager": "app.revanced.manager",
             "app.rvx.manager": "app.rvx.manager",

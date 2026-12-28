@@ -1,4 +1,4 @@
-// WCAG contrast gate for the Morphe pink themes. Run: node scripts/joplin/contrast.test.cjs
+// WCAG contrast gate for all Morphe pink themes. Run: node scripts/joplin/contrast.test.cjs
 const assert = require('node:assert');
 const { themes, statusBarThreshold } = require('./pink-themes.cjs');
 

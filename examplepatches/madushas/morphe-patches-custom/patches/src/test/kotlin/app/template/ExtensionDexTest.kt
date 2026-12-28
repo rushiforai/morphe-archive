@@ -12,6 +12,8 @@ class ExtensionDexTest {
 
         assertTrue(methods.contains("checkGmsCore" to "V"))
         assertTrue(methods.contains("getGmsCoreVendorGroupId" to "Ljava/lang/String;"))
+        assertTrue(methods.contains("getGmsCorePackageName" to "Ljava/lang/String;"))
+        assertTrue(methods.contains("getExtendedAccessPermission" to "Ljava/lang/String;"))
         assertTrue(methods.contains("getOriginalPackageName" to "Ljava/lang/String;"))
     }
 }

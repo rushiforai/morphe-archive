@@ -304,13 +304,36 @@ public final class LocketStudioSheets {
         return AuroraI18n.localize("Photo idea", "Gợi ý chụp ảnh") + " · " + AuroraI18n.localize(ideas[index], promptsVi[index]);
     }
 
+    /** One text value with validation; an invalid entry keeps the old value and says so. */
+    static void editValue(Activity activity, String title, String current, String hint,
+            java.util.function.Predicate<String> save, Runnable done) {
+        if (activity == null || activity.isFinishing()) return;
+        EditText input = new EditText(activity);
+        input.setText(current);
+        input.setHint(hint);
+        input.setContentDescription(title);
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(title)
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    if (!save.test(input.getText().toString())) {
+                        android.widget.Toast.makeText(activity, hint, android.widget.Toast.LENGTH_LONG).show();
+                    }
+                    done.run();
+                })
+                .show();
+    }
+
     static String[] captionItems(boolean vi, String now) {
         boolean stamp = LocketSettings.isActive(LocketPatchFeature.TIMESTAMPS_COPY);
         boolean captions = LocketSettings.isActive(LocketPatchFeature.CAPTION_PACKS);
         String[] base = vi ? CAPTION_PRESETS_VI : CAPTION_PRESETS_EN;
-        int offset = stamp ? 1 : 0;
+        String battery = LocketHooks.timeCaption("").replace("·", "").trim();
+        int offset = (stamp ? 1 : 0) + (battery.isEmpty() ? 0 : 1);
         String[] items = new String[offset + (captions ? base.length : 0)];
         if (stamp) items[0] = "◷ " + now;
+        if (!battery.isEmpty()) items[offset - 1] = battery;
         if (captions) System.arraycopy(base, 0, items, offset, base.length);
         return items;
     }

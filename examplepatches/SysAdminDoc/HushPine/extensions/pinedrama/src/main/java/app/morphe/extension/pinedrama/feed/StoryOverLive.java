@@ -131,7 +131,7 @@ public final class StoryOverLive {
         for (Field field : instanceFields(machine.getClass())) {
             Object value = field.get(machine);
             if (!(value instanceof ConcurrentHashMap)) continue;
-            // PineDrama edits the lists under this map's lock (X.0WIj), so they're read under it too.
+            // PineDrama edits the lists under this map's lock, so they're read under it too.
             List<Object> candidates = new ArrayList<>();
             synchronized (value) {
                 for (Object list : ((ConcurrentHashMap<?, ?>) value).values()) {

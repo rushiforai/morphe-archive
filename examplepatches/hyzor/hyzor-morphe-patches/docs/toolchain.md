@@ -12,7 +12,8 @@ setup and the details behind them.
 | `apksigner` | verifying a patched APK's signer | In the SDK's `build-tools/<version>/`, not always on `PATH`. |
 | `adb` and a virtual device | device testing | `tools/check-device.sh` reports the attached emulator. |
 | Morphe CLI | applying and testing the bundle | Installed with Homebrew as `morphe`. |
-| Python 3 | `tools/*.py`, the README generator | Standard library only. |
+| Python 3 | `tools/*.py`, the README generator | Standard library only, except `tools/device_test.py`. |
+| [uv](https://docs.astral.sh/uv/) | `tools/device_test.py` | Installs that script's one library, uiautomator2, outside the repository. |
 | jadx / apktool | re-resolving fingerprints | Optional, but needed to read a new APK version. |
 | Node.js + npm | release tooling | Runs in CI; local builds don't need it. |
 | An ARM Android phone | checks an emulator cannot do | Optional: running an ARM Stockfish engine, for example. |

@@ -20,10 +20,8 @@ public final class HiddenApps {
     private static final String PREFS = "mrcool_hidden_apps";
     private static final String KEY_HIDE_MENU = "hide_menu";
     private static final String TOGGLE_TAG = "mrcool_hidden_apps_toggle";
-    private static final int HIDDEN_APPS_ID = 0x7f13035a;
-    private static final int HIDDEN_APPS_ID_032 = 0x7f13039d;
-    private static final int ALL_APPS_ID = 0x7f130076;
-    private static final int ALL_APPS_ID_032 = 0x7f130078;
+    private static final int HIDDEN_APPS_ID = 0x7f12036b;
+    private static final int ALL_APPS_ID = 0x7f120071;
     private static final int APP_PAGE_TITLE_ID = 0x7f0a004e;
 
     private HiddenApps() {}
@@ -61,36 +59,17 @@ public final class HiddenApps {
     }
 
     public static List<?> filterSection(Context context, List<?> items) {
-        return filterSection(context, items, HIDDEN_APPS_ID);
-    }
-
-    public static List<?> filterSection032(List<?> items) {
-        Context context = application();
-        return context == null ? items : filterSection(context, items, HIDDEN_APPS_ID_032);
-    }
-
-    /** The caller cannot spare a register for the context, so look up the running application. */
-    private static Context application() {
-        try {
-            return (Context) Class.forName("android.app.ActivityThread")
-                    .getMethod("currentApplication").invoke(null);
-        } catch (ReflectiveOperationException e) {
-            return null;
-        }
-    }
-
-    private static List<?> filterSection(Context context, List<?> items, int hiddenAppsId) {
         if (!isEnabled(context)) return items;
         List<?> visible = new ArrayList<>(items);
-        visible.removeIf(item -> isHiddenAppsItem(item, hiddenAppsId));
+        visible.removeIf(HiddenApps::isHiddenAppsItem);
         return visible;
     }
 
-    private static boolean isHiddenAppsItem(Object item, int hiddenAppsId) {
+    private static boolean isHiddenAppsItem(Object item) {
         Object label = readField(item, "f");
         if (label == null) return false;
         Object resource = readField(label, "a");
-        return resource instanceof Integer && (Integer) resource == hiddenAppsId;
+        return resource instanceof Integer && (Integer) resource == HIDDEN_APPS_ID;
     }
 
     private static Object readField(Object target, String name) {
@@ -114,14 +93,6 @@ public final class HiddenApps {
     }
 
     public static void attachTitle(View drawer) {
-        attachTitle(drawer, ALL_APPS_ID);
-    }
-
-    public static void attachTitle032(View drawer) {
-        attachTitle(drawer, ALL_APPS_ID_032);
-    }
-
-    private static void attachTitle(View drawer, int allAppsId) {
         TextView title = drawer.findViewById(APP_PAGE_TITLE_ID);
         if (title == null) return;
         Context context = title.getContext();
@@ -140,7 +111,7 @@ public final class HiddenApps {
                     case MotionEvent.ACTION_DOWN:
                         title.removeCallbacks(launch);
                         tracking = isEnabled(context)
-                                && context.getString(allAppsId).contentEquals(title.getText());
+                                && context.getString(ALL_APPS_ID).contentEquals(title.getText());
                         if (tracking) {
                             downX = event.getX();
                             downY = event.getY();

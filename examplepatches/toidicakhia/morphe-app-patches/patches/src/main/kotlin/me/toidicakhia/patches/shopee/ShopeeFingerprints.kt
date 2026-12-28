@@ -24,7 +24,7 @@ val ShopeeRootCheckFingerprint = Fingerprint(definingClass = "Lcom/shopee/addon/
 
 // Legacy system-path / test-keys check (c() calls a()/b()). Matched by
 // signature plus the unique "test-keys" literal in c(), because the holder
-// class is R8-renamed per release (...infra/utils/t1 in 3.88.15).
+// class is R8-renamed per release (...infra/utils/t1 in 3.88.18).
 val ShopeeLegacyRootCheckFingerprint = Fingerprint(name = "c",
     parameters = emptyList(), returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -188,7 +188,7 @@ val ShopeeLiveAdsRefreshFingerprint = Fingerprint(
 
 /**
  * Facebook LoginClient.Request primary constructor
- * (com.facebook.login.LoginClient$Request in 3.88.15). Stores the supplied
+ * (com.facebook.login.LoginClient$Request in 3.88.18). Stores the supplied
  * LoginBehavior into the request; the Facebook login patch forces the
  * stored value to WEB_ONLY before the original iput runs.
  */
@@ -214,7 +214,7 @@ val ShopeeFacebookLoginRequestFingerprint = Fingerprint(
 
 /**
  * GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)
- * in 3.88.15. GoogleApiAvailability, GoogleSignInClient and the bundled
+ * in 3.88.18. GoogleApiAvailability, GoogleSignInClient and the bundled
  * AndroidX Credential Manager provider all delegate here, so returning
  * SUCCESS (0) makes every caller talk to the MicroG vendor package after
  * the GMS string rewrite instead of requiring stock Google Play services.
@@ -234,7 +234,7 @@ val ShopeeGooglePlayServicesCheckFingerprint = Fingerprint(
 )
 
 /**
- * GoogleSignatureVerifier.zzb(PackageInfo, boolean) in 3.88.15. Validates
+ * GoogleSignatureVerifier.zzb(PackageInfo, boolean) in 3.88.18. Validates
  * the GMS package certificate against Google's known signing certs; the
  * MicroG patch accepts the configured vendor GmsCore package before the
  * original check runs.

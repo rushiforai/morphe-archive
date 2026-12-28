@@ -1,5 +1,6 @@
 package app.morphe.patches.googlephotos.misc.gms
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -98,6 +99,47 @@ internal fun BytecodePatchContext.applyGmsCoreAvatar() {
                 }
             }
         }
+    }
+
+    // OneGoogle resolves the ring separately from disc sizing. Match the two
+    // empty states and the lazy style providers, without relying on obfuscated names.
+    val ringModel = Fingerprint(
+        parameters = listOf("I"),
+        returnType = "L",
+        custom = { method, owner ->
+            val prefix = listOf(
+                Opcode.IF_EQZ, Opcode.CONST_4, Opcode.IF_EQ, Opcode.IGET_BOOLEAN,
+                Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.INVOKE_INTERFACE,
+                Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
+            )
+            method.implementation?.instructions?.take(prefix.size)?.map { it.opcode } == prefix &&
+                owner.methods.any {
+                    it.name == "<init>" && it.parameterTypes.toList() == listOf("Landroid/content/Context;", "Z")
+                }
+        },
+    ).methodOrNull
+    if (ringModel != null) {
+        val owner = mutableClassDefBy(ringModel.definingClass)
+        val constructor = owner.methods.single {
+            it.name == "<init>" && it.parameterTypes.toList() == listOf("Landroid/content/Context;", "Z")
+        }
+        constructor.addInstructions(
+            0,
+            """
+            invoke-static/range {p1 .. p1}, Lapp/morphe/extension/shared/patches/GooglePhotosAccountAvatar;->isBlueRingEnabled(Landroid/content/Context;)Z
+            move-result p2
+            """.trimIndent(),
+        )
+        owner.findMutableMethodOf(ringModel).addInstructions(
+            0,
+            """
+            invoke-static/range {p1 .. p1}, Lapp/morphe/extension/shared/patches/GooglePhotosAccountAvatar;->resolveRingStyle(I)I
+            move-result p1
+            """.trimIndent(),
+        )
+        Logger.getLogger("GmsCoreAvatar").info("Patched OneGoogle ring model: $ringModel")
+    } else {
+        Logger.getLogger("GmsCoreAvatar").warning("OneGoogle ring model not found")
     }
 
     // 2. Google One Bento Badge

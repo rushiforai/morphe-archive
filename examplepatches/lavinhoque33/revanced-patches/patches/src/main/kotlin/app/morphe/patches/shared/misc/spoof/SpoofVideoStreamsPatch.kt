@@ -13,6 +13,7 @@
  *
  * Modified by lavinhoque33, 2026-11-13
  * Modified by lavinhoque33, 2026-11-22
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.shared.misc.spoof
@@ -67,11 +68,6 @@ internal const val EXTENSION_CLASS =
     "Lapp/morphe/extension/shared/spoof/SpoofVideoStreamsPatch;"
 
 internal const val SPOOF_STREAM_OVERRIDE_METHOD = "patch_setStreamingData"
-
-/**
- * Status of the server error a stream response fails with, when it is a SABR error.
- */
-private const val HTTP_STATUS_SERVICE_UNAVAILABLE = 503
 
 context(patchContext: BytecodePatchContext)
 internal fun addMediaSessionOverride(extension: String) {
@@ -507,17 +503,15 @@ internal fun spoofVideoStreamsPatch(
             // like for a task of a higher priority, and the saved video continues from the last byte it got.
             // The response ends when its remaining byte count is zero, or when it is finished.
             //
-            // The server can also answer a range with only a SABR error and no media. The app finds no media
-            // and requests the same range again right away, over and over, until the server sends it, which
-            // freezes playback for seconds or minutes. Instead, the response fails like a response with a
-            // server error status, and the app requests the range from a fallback host.
+            // A successful HTTP response can carry an error instead of media. Report a refused range
+            // separately from a transient SABR error so the player does not count missing media as buffered.
             CronetDataSourceReadFingerprint.takeIf {
                 it.matchOrNull() != null && InvalidResponseCodeExceptionFingerprint.matchOrNull() != null
                         && PriorityTooLowExceptionFingerprint.matchOrNull() != null
             }?.let {
                 val remainingBytesField = it.instructionMatches.last().fieldReference
                 val pauseExceptionType = PriorityTooLowExceptionFingerprint.method.definingClass
-                val serverErrorExceptionConstructor = InvalidResponseCodeExceptionFingerprint.method
+                val responseException = InvalidResponseCodeExceptionFingerprint.method
                 val dataSpecType = it.instructionMatches[1].methodReference!!.parameterTypes[1]
                 val dataSpecField = it.classDef.fields.first { field -> field.type == dataSpecType }
 
@@ -534,20 +528,19 @@ internal fun spoofVideoStreamsPatch(
                     addInstructionsWithLabels(
                         0,
                         """
-                            invoke-static { }, $EXTENSION_CLASS->isStreamSabrErrorResponse()Z
-                            move-result v0
-                            if-eqz v0, :check_range
-                            new-instance v0, ${serverErrorExceptionConstructor.definingClass}
-                            const/16 v1, $HTTP_STATUS_SERVICE_UNAVAILABLE
+                            iget-wide v2, p0, $remainingBytesField
+                            invoke-static { v2, v3 }, $EXTENSION_CLASS->takeStreamResponseError(J)I
+                            move-result v1
+                            if-eqz v1, :check_range
+                            new-instance v0, ${responseException.definingClass}
                             const/4 v2, 0x0
                             invoke-static { }, Ljava/util/Collections;->emptyMap()Ljava/util/Map;
                             move-result-object v3
                             iget-object v4, p0, $dataSpecField
-                            invoke-direct { v0, v1, v2, v3, v4 }, $serverErrorExceptionConstructor
+                            invoke-direct { v0, v1, v2, v3, v4 }, $responseException
                             throw v0
                             :check_range
-                            iget-wide v0, p0, $remainingBytesField
-                            invoke-static { v0, v1 }, $EXTENSION_CLASS->isLimitedStreamRangeFinished(J)Z
+                            invoke-static { v2, v3 }, $EXTENSION_CLASS->isLimitedStreamRangeFinished(J)Z
                             move-result v0
                             if-eqz v0, :keep_reading
                             new-instance v0, $pauseExceptionType

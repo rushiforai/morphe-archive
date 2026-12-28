@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A music widget: the card's ground fills the place exactly; the picture on it keeps its shape, whatever size the launcher really gives. Over it the progress bar (sent by itself every second) and the places to tap. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/byd_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/byd_widget_ground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/byd_widget_ground" />
+    <ImageView
+        android:id="@+id/byd_widget_picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+    <FrameLayout
+        android:id="@+id/byd_widget_bar_place"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ImageView
+            android:id="@+id/byd_widget_bar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
+    </FrameLayout>
+    <FrameLayout
+        android:id="@+id/byd_widget_zones"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

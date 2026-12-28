@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Full Photo Fit",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "public_feature_list",
+      "note": "No-crop square fit idea from public feature comparison; implemented independently via blurred square padding on the picked URI."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "Own analysis of the 688 gallery picker result contract and ImageDecoder/Canvas square padding.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-26",
+    "device": "arm64 Android phone, Locket 2.6.2 (688)",
+    "result": "Hooks the picker result Uri in LocketHookEngine and pads non-square gallery photos onto a blurred square in LocketPhotoFit.",
+    "not_checked": "End-to-end upload of a blurred square photo to a live recipient."
+  }
+}

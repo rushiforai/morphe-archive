@@ -21,14 +21,14 @@ fork to keep in sync.
   * **Capture Instants from** limits capture to the usernames you enter. An empty list includes everyone.
   * **Export vault backup** and **Restore vault backup** move saved Instants between installations.
   * **Licenses** shows the open-source notices.
-* A round **download button over Instagram's Instants viewer**, left of its grid icon, saves the Instant on
-  screen in one tap. It is best effort: where an Instagram build changes the viewer, the patch still applies
-  without it, warns in the patch log, and the menu row says it is unavailable. It can be switched off in the menu.
-* **Gallery button on Instants camera** adds a picker for photos and videos of up to 6.5 seconds.
-  Turn it on in Save Instants, pick your media in the camera, then tap the shutter for a photo
-  or hold it for a video. Long-press the gallery button to clear the selection. The patch finds
-  the camera hooks by their bytecode structure and marks the switch unavailable if they change.
+* The **download arrow in the Instants viewer toolbar** saves the Instant on screen in one tap.
+  You can turn it off in Save Instants.
+* **Gallery button on Instants camera** adds a picker for photos and videos up to 6.5 seconds.
+  Turn it on in Save Instants, pick your media from the camera toolbar, then tap the shutter for a
+  photo or hold it for a video. Long-press the gallery button to clear the selection.
   The feature is adapted from [Meta Patches](https://github.com/hemk651/meta-patches).
+* On builds where a toolbar hook changes, the affected switch shows as unavailable and the patch log
+  identifies the missing hook.
 * While capture is on, an Instant you view is recorded. Nothing is captured from Instants you don't open.
 * **Download** saves to `Pictures/Instants` or `Movies/Instants` in your gallery.
 
@@ -73,7 +73,7 @@ Notes:
   GitHub release carrying `patches-<version>.mpp`; see *Releasing* in [docs/UPDATING.md](docs/UPDATING.md).
   Meanwhile you can build the bundle yourself (below) and load it in Manager as a local bundle.
 
-The newest supported Instagram build is **458.0.0.58.163** (arm64-v8a, build **386421780**).
+The newest supported Instagram build is **460.0.0.45.74** (arm64-v8a, build **386614099**), the same build targeted by [HushGram v0.0.27](https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.27).
 See [patches-list.json](patches-list.json) for all listed builds and [docs/UPDATING.md](docs/UPDATING.md)
 for how to check another build.
 

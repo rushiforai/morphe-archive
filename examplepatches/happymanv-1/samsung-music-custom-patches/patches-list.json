@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "patches": [
     {
       "name": "Dynamic Library Theme",
@@ -33,6 +33,33 @@
       "name": "Mini Player Liquid Glass",
       "description": "Adds a subtle artwork-tinted frosted glass style to the floating Mini Player.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sec.android.app.music",
+          "name": "Samsung Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#202020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.2.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Non-One UI Compatibility",
+      "description": "Adds Samsung framework fallbacks for Samsung Music 16.2.46.0 on non-One UI ROMs.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

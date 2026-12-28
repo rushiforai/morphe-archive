@@ -1,0 +1,51 @@
+{
+  "families": {
+    "DestinationIndex265": "helper",
+    "NeutralHighlight265": "helper",
+    "NicoRepoPrefs265": "helper",
+    "QueueDialog265": "helper",
+    "Registration265": "helper"
+  },
+  "parts": {
+    "helper": {
+      "replace": [
+        "Le/e/a/FollowFeed$Rows;",
+        "Le/e/a/FollowFeed;",
+        "Le/e/a/MorphCommand264;",
+        "Le/e/a/PatchVersion237;",
+        "Le/e/a/PressFeedback;",
+        "Le/e/a/QueueDialog265;",
+        "Le/e/a/Registration265$Tile;",
+        "Le/e/a/Registration265;"
+      ],
+      "add": [
+        "Le/e/a/NeutralHighlight265;",
+        "Le/e/a/NicoRepoPrefs265;"
+      ]
+    },
+    "tls": {
+      "replace": [
+        "Le/e/a/PlayerPanel310;"
+      ],
+      "add": []
+    }
+  },
+  "added": [
+    "Le/e/a/NeutralHighlight265;",
+    "Le/e/a/NicoRepoPrefs265;"
+  ],
+  "material": {
+    "bytes": 332800,
+    "sha256": "77622eba74deee3f4dc5f0d71aa4488ba05ee5ca6c7b0bc907dd42c11715f002"
+  },
+  "members": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/MaterialPilotExtension.class",
+    "classes.dex",
+    "nicoid/helpers.mpe",
+    "nicoid/material-slider.mpe"
+  ],
+  "raw": "cf6393786884eccec0bd56744184d58a706d03da7479556de74ef569103b4a0c",
+  "mpp": "437087b610763b85d57600e002079a5eded5902ca846026eff0dcd9b242e417a"
+}

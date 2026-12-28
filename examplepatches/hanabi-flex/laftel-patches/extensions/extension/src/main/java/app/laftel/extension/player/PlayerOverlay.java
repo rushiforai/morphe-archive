@@ -3,6 +3,7 @@ package app.laftel.extension.player;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.Rect;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -98,6 +99,7 @@ public final class PlayerOverlay {
                     SkipButton.install(v);
                     FullScreenChat.install(v);
                     CommentTimestamps.install(v);
+                    LevelOverlay.install(v);
                 }
 
                 @Override
@@ -106,6 +108,7 @@ public final class PlayerOverlay {
                     if (host != null) host.update();
                     BookmarkFloat.update(v.getRootView());
                     SkipButton.uninstall(v);
+                    LevelOverlay.updateLater(v.getRootView());
                 }
             });
             if (player.isAttachedToWindow()) {
@@ -115,6 +118,7 @@ public final class PlayerOverlay {
                 SkipButton.install(player);
                 FullScreenChat.install(player);
                 CommentTimestamps.install(player);
+                LevelOverlay.install(player);
             }
         } catch (Throwable ex) {
             Utils.logException("Player overlay: track failure", ex);
@@ -124,7 +128,7 @@ public final class PlayerOverlay {
     private static void install(View player) {
         try {
             if (!SeekButtons.isAvailable() && !SpeedBoost.isAvailable() && !MenuButtons.isAvailable()
-                    && !SubtitleButton.isAvailable() && !Bookmarks.isAvailable()) {
+                    && !SubtitleButton.isAvailable() && !Bookmarks.isAvailable() && !AutoBrightness.isAvailable()) {
                 return;
             }
             View root = player.getRootView();
@@ -290,6 +294,8 @@ public final class PlayerOverlay {
         private View holdSwitch;
         /** The bookmark switch in the top row, or null. Hidden first when the row does not fit. */
         private View bookmarkSwitch;
+        /** The auto brightness switch in the top row, or null. Hidden after the bookmark switch. */
+        private View brightnessSwitch;
         /** {@link #lineBounds} cache. */
         private WeakReference<View> lineAnchor = new WeakReference<>(null);
         private long lineAt;
@@ -307,6 +313,10 @@ public final class PlayerOverlay {
         private WeakReference<View> topIcon = new WeakReference<>(null);
         private final int[] topIconAt = new int[2];
         private boolean topMissing;
+        /** The top row is on a line of its own below the top bar: no room beside the title. */
+        private boolean topBelow;
+        /** {@link #topCache} was measured while the top bar was faded out. */
+        private boolean topFaded;
         /** A {@link #retryTop} is posted; retries left before giving up until the top bar is found. */
         private boolean topRetryPosted;
         private int topRetriesLeft = TOP_RETRIES;
@@ -338,7 +348,8 @@ public final class PlayerOverlay {
         private static int layoutKey() {
             int seek = SeekButtons.isAvailable() ? SeekButtons.layoutKey() : 0;
             int menu = MenuButtons.layoutKey() | (SubtitleButton.isShown() ? 4 : 0);
-            return ((seek * 8 + menu) * 2 + (SpeedBoost.isPlayerButtonShown() ? 1 : 0)) * 4 + Bookmarks.layoutKey();
+            return (((seek * 8 + menu) * 2 + (SpeedBoost.isPlayerButtonShown() ? 1 : 0)) * 4 + Bookmarks.layoutKey()) * 2
+                    + (AutoBrightness.isShown() ? 1 : 0);
         }
 
         /** The host whose layer is a child of the window's content view, or null. */
@@ -447,6 +458,11 @@ public final class PlayerOverlay {
                 bookmarkSwitch = BookmarkViews.topSwitch(topRight.getContext());
                 topRight.addView(bookmarkSwitch);
             }
+            brightnessSwitch = null;
+            if (AutoBrightness.isShown()) {
+                brightnessSwitch = AutoBrightness.topSwitch(topRight.getContext());
+                topRight.addView(brightnessSwitch);
+            }
             SubtitleButton.addButton(topRight, this::currentPlayer);
             portraitRow.setVisibility(portraitRow.getChildCount() > 0 ? View.VISIBLE : View.GONE);
             if (Bookmarks.isAvailable() && Bookmarks.isPortraitListOn()) {
@@ -505,6 +521,10 @@ public final class PlayerOverlay {
                     } else {
                         layer.setAlpha(effectiveAlpha(a));
                         followAnchor(a);
+                        if (topFaded && layer.getAlpha() > 0.5f) {
+                            topFaded = false;
+                            placeWhenSettled();
+                        }
                     }
                     // After update() too: it may have placed the row from the cached icon position.
                     if (layer.getVisibility() == View.VISIBLE) followTopIcon();
@@ -581,6 +601,8 @@ public final class PlayerOverlay {
             topIconAt[1] = at[1];
             topCache[1] += dx;
             topCache[2] += dy;
+            topCache[3] += dx;
+            topCache[4] += dy;
             shift(topRight, dx, dy);
             if (dx != 0) placeWhenSettled();
         }
@@ -679,7 +701,7 @@ public final class PlayerOverlay {
         private boolean hasShownChild(LinearLayout row) {
             for (int i = 0; i < row.getChildCount(); i++) {
                 View child = row.getChildAt(i);
-                if (child == holdSwitch || child == bookmarkSwitch || child.getTag() instanceof Runnable
+                if (child == holdSwitch || child == bookmarkSwitch || child == brightnessSwitch || child.getTag() instanceof Runnable
                         || child.getVisibility() != View.GONE) {
                     return true;
                 }
@@ -703,7 +725,7 @@ public final class PlayerOverlay {
             return findFullScreenPlayer(root);
         }
 
-        /** A player in root's window that fills a landscape window, or null. */
+        /** A player in root's window that fills a landscape window (see {@link #barFreeArea}), or null. */
         static View findFullScreenPlayer(View root) {
             int width = root.getWidth();
             int height = root.getHeight();
@@ -711,8 +733,34 @@ public final class PlayerOverlay {
             for (View player : attachedPlayers()) {
                 if (player.getRootView() != root || !player.isShown()) continue;
                 if (player.getWidth() >= width - 2 && player.getHeight() >= height - 2) return player;
+                Rect area = barFreeArea(root);
+                if (player.getWidth() < area.width() - 2 || player.getHeight() < area.height() - 2) continue;
+                // Full screen runs under the status bar. The live TV page of a 16:10 tablet has a player
+                // of nearly this size too, but below the status bar ([0,41][2560,1481] of 2560x1600).
+                int[] at = new int[2];
+                player.getLocationInWindow(at);
+                if (at[1] <= 2) return player;
             }
             return null;
+        }
+
+        /**
+         * The window without the system bars shown over it now. The app hides them in full screen, but
+         * on Android 9 they stay after its cast dialog was closed: the player then ends at the
+         * navigation bar ([0,0][1808,1080] of 1920x1080), and all buttons and gestures were gone until
+         * full screen was entered again (swipe-long-old, finding 1).
+         */
+        static Rect barFreeArea(View root) {
+            Rect area = new Rect(0, 0, root.getWidth(), root.getHeight());
+            android.view.WindowInsets insets = root.getRootWindowInsets();
+            if (insets == null) return area;
+            // System window insets: bars shown now, but also the keyboard and the cutout. Stable
+            // insets: the bars alone, also while hidden.
+            area.left += Math.min(insets.getSystemWindowInsetLeft(), insets.getStableInsetLeft());
+            area.top += Math.min(insets.getSystemWindowInsetTop(), insets.getStableInsetTop());
+            area.right -= Math.min(insets.getSystemWindowInsetRight(), insets.getStableInsetRight());
+            area.bottom -= Math.min(insets.getSystemWindowInsetBottom(), insets.getStableInsetBottom());
+            return area;
         }
 
         /** The controller's "에피소드" button (see {@link #isAnchor}), or null. */
@@ -858,6 +906,7 @@ public final class PlayerOverlay {
 
             if (topRight.getChildCount() > 0) {
                 MenuButtons.refreshLabels(topRight);
+                measure(topRight); // topBounds() looks for free space as high as the row.
                 int[] top = topBounds(player, playerAt);
                 if (top == null) {
                     topRight.setVisibility(View.GONE);
@@ -866,8 +915,16 @@ public final class PlayerOverlay {
                     topRetriesLeft = TOP_RETRIES;
                     float left = top[0] - layerAt[0] + dp(8);
                     float right = top[1] - layerAt[0] - dp(4);
-                    measure(topRight);
-                    shown |= place(topRight, left, right - left, top[2] - layerAt[1], true);
+                    float topY = top[2] - layerAt[1];
+                    // A long episode title takes the line up to the icons: the whole row goes on a line
+                    // of its own below them, nothing is dropped (user decision 2026-12-27).
+                    topBelow = fullWidth(topRight) > right - left;
+                    if (topBelow) {
+                        left = top[5] - layerAt[0] + dp(8);
+                        right = top[3] - layerAt[0] - dp(4);
+                        topY = top[4] - layerAt[1] + topRight.getMeasuredHeight() / 2f;
+                    }
+                    shown |= place(topRight, left, right - left, topY, true);
                 }
             } else {
                 topRight.setVisibility(View.GONE);
@@ -876,21 +933,26 @@ public final class PlayerOverlay {
         }
 
         /**
-         * Shows the row within [x, x + room] (right-aligned if asked), dropping the long press
-         * switch first when the row is too wide.
+         * Shows the row within [x, x + room] (right-aligned if asked). When the row is too wide the
+         * long press switch goes first; in the top row (too wide even for a line of its own) the
+         * bookmark switch, then the auto brightness switch. The last button of a row is not dropped
+         * (the row is hidden instead).
          */
         private boolean place(LinearLayout row, float x, float room, float centerY, boolean alignRight) {
-            View droppable = holdSwitch != null && holdSwitch.getParent() == row ? holdSwitch
-                    : bookmarkSwitch != null && bookmarkSwitch.getParent() == row ? bookmarkSwitch : null;
-            if (droppable != null) {
+            View[] droppables = {holdSwitch, bookmarkSwitch, brightnessSwitch};
+            int all = fullWidth(row);
+            boolean changed = false;
+            for (View droppable : droppables) {
+                if (droppable == null || droppable.getParent() != row) continue;
                 int switchWidth = childWidth(droppable);
-                int others = contentWidth(row) - (droppable.getVisibility() == View.GONE ? 0 : switchWidth);
-                int wanted = others + switchWidth <= room || others == 0 ? View.VISIBLE : View.GONE;
+                int wanted = all <= room || all == switchWidth ? View.VISIBLE : View.GONE;
+                if (wanted == View.GONE) all -= switchWidth;
                 if (droppable.getVisibility() != wanted) {
                     droppable.setVisibility(wanted);
-                    measure(row);
+                    changed = true;
                 }
             }
+            if (changed) measure(row);
             // The laid-out width when the row's layout is current (exact); else the estimate.
             int width = row.getVisibility() == View.VISIBLE && !row.isLayoutRequested() && row.getWidth() > 0
                     ? row.getWidth() : contentWidth(row);
@@ -903,6 +965,31 @@ public final class PlayerOverlay {
             row.setTranslationX(alignRight ? x + room - width : x);
             row.setTranslationY(centerY - row.getMeasuredHeight() / 2f);
             return true;
+        }
+
+        /** {@link #contentWidth} with the switches hidden for lack of room. */
+        private int fullWidth(LinearLayout row) {
+            int width = contentWidth(row);
+            for (View droppable : new View[]{holdSwitch, bookmarkSwitch, brightnessSwitch}) {
+                if (droppable != null && droppable.getParent() == row && droppable.getVisibility() == View.GONE) {
+                    width += childWidth(droppable);
+                }
+            }
+            return width;
+        }
+
+        /**
+         * The window y below the top row if it is on its own line and reaches into [left, right]
+         * (window x), else 0. The brightness and volume slider goes below it, also while the controls
+         * are hidden: they may come up before the slider is gone (review).
+         */
+        static int bottomOfLowTopRow(View root, float left, float right) {
+            Host host = find(root);
+            if (host == null || !host.topBelow || host.topRight.getVisibility() != View.VISIBLE) return 0;
+            int[] at = new int[2];
+            host.topRight.getLocationInWindow(at);
+            if (at[0] >= right || at[0] + host.topRight.getWidth() <= left) return 0;
+            return at[1] + host.topRight.getHeight();
         }
 
         private static void measure(View view) {
@@ -959,7 +1046,14 @@ public final class PlayerOverlay {
                 return false;
             }
             View player = portraitPlayer();
-            if (player == null) return false;
+            if (player == null) {
+                // Tablet page: the app moves the player with the finger while the video is dragged down,
+                // and it slides back without a layout pass. Keep watching, or the strip stayed hidden
+                // until the next layout (swipe-tab-1 D1).
+                portraitWatch = findSidePlayer(root, false) != null;
+                portraitGeometry = portraitGeometry();
+                return false;
+            }
             portraitWatch = true;
             boolean side = isSideLayout();
             View list = portraitList.get();
@@ -1455,17 +1549,30 @@ public final class PlayerOverlay {
             int width = root.getWidth();
             int height = root.getHeight();
             if (width == 0 || height == 0) return null;
-            boolean side = width > height;
+            if (width > height) return findSidePlayer(root, true);
             for (View player : attachedPlayers()) {
                 if (player.getRootView() != root || !player.isShown() || player.getHeight() <= 0) continue;
-                if (!side) {
-                    if (player.getWidth() >= width - 2 && player.getHeight() < height * 0.6f) return player;
-                } else if (player.getWidth() >= width * 0.5f && player.getWidth() < width * 0.85f
-                        && player.getHeight() < height * 0.85f) {
-                    int[] at = new int[2];
-                    player.getLocationInWindow(at);
-                    if (at[0] <= 2) return player;
-                }
+                if (player.getWidth() >= width - 2 && player.getHeight() < height * 0.6f) return player;
+            }
+            return null;
+        }
+
+        /**
+         * The tablet page's player in this landscape window, or null. inPlace: only while it is at the
+         * window's left edge (not while the app drags it).
+         */
+        private static View findSidePlayer(View root, boolean inPlace) {
+            int width = root.getWidth();
+            int height = root.getHeight();
+            if (width <= height) return null;
+            for (View player : attachedPlayers()) {
+                if (player.getRootView() != root || !player.isShown() || player.getHeight() <= 0) continue;
+                if (player.getWidth() < width * 0.5f || player.getWidth() >= width * 0.85f
+                        || player.getHeight() >= height * 0.85f) continue;
+                if (!inPlace) return player;
+                int[] at = new int[2];
+                player.getLocationInWindow(at);
+                if (at[0] <= 2) return player;
             }
             return null;
         }
@@ -1669,6 +1776,23 @@ public final class PlayerOverlay {
             return true;
         }
 
+        /** The views drawn over {@code view}: at each level up, what its parent draws after it. */
+        static List<View> branchesAbove(View view) {
+            List<View> result = new ArrayList<>();
+            View branch = view;
+            for (ViewParent parent = view.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
+                ViewGroup group = (ViewGroup) parent;
+                boolean above = false;
+                for (int index : drawingOrder(group)) {
+                    View child = group.getChildAt(index);
+                    if (above) result.add(child);
+                    if (child == branch) above = true;
+                }
+                branch = group;
+            }
+            return result;
+        }
+
         /** The child of group that contains view, or null if view is not inside group. */
         private static View branchUnder(View view, ViewGroup group) {
             View current = view;
@@ -1723,7 +1847,7 @@ public final class PlayerOverlay {
         /** The topmost view that paints something at window (x, y); (parentX, parentY) as in occupies. */
         private static View hitTest(View root, View view, int x, int y, float parentX, float parentY) {
             if (view.getTag() instanceof Host || view.getTag() instanceof BookmarkFloat.Host || view.getTag() instanceof FullScreenChat.Host
-                    || view.getTag() instanceof CommentTimestamps.Host
+                    || view.getTag() instanceof CommentTimestamps.Host || view.getTag() instanceof LevelOverlay.Host
                     || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0.01f) return null;
             float left = view == root ? 0 : parentX + view.getLeft() + view.getTranslationX();
             float top = view == root ? 0 : parentY + view.getTop() + view.getTranslationY();
@@ -1779,12 +1903,15 @@ public final class PlayerOverlay {
             List<int[]> line = new ArrayList<>();
             List<View> views = new ArrayList<>();
             collectLine(root, top, bottom, line, views);
-            int end = playerRight - dp(56);
+            // While a navigation bar stays on the right, the app leaves its width free a second time inside
+            // the player that already ends at the bar (button at 1584..1696 of a player to 1808).
+            int inset = root.getWidth() - barFreeArea(root).right;
+            int end = playerRight - inset - dp(56);
             int[] fullScreen = null;
             View fullScreenView = null;
             for (int i = 0; i < line.size(); i++) {
                 int[] item = line.get(i);
-                boolean icon = item[2] == 0 && item[1] - item[0] >= dp(32) && item[1] >= playerRight - dp(24);
+                boolean icon = item[2] == 0 && item[1] - item[0] >= dp(32) && item[1] >= playerRight - inset - dp(24);
                 if (icon && (fullScreen == null || item[1] - item[0] > fullScreen[1] - fullScreen[0])) {
                     fullScreen = item;
                     fullScreenView = views.get(i);
@@ -1854,11 +1981,34 @@ public final class PlayerOverlay {
             }
             int centerY = (icon[2] + icon[3]) / 2;
             int start = playerAt[0];
-            for (int[] item : items) {
-                if (item[1] <= icon[0] && item[2] <= centerY && item[3] >= centerY && item[1] > start) start = item[1];
+            // The app keeps its hold-to-speed label ("2배") mounted, faded out, at the top center: its
+            // place is free. While the bar itself fades in, it is told by its place (isBoostLabel):
+            // counted as taken, the row started on the line below and jumped up (review). Measured again
+            // once the bar is shown.
+            topFaded = effectiveAlpha(iconView) <= 0.5f;
+            for (int i = 0; i < items.size(); i++) {
+                int[] item = items.get(i);
+                if (item[1] <= icon[0] && item[2] <= centerY && item[3] >= centerY && item[1] > start
+                        && (topFaded ? !isBoostLabel(item, middle) : effectiveAlpha(views.get(i)) > 0.01f)) start = item[1];
             }
             topMissing = false;
-            int[] result = {start, icon[0], centerY};
+            // The line below, for a row that does not fit beside the title: up to the right edge of the
+            // last icon ("⋮"), from the last thing the app shows on that line.
+            int barRight = icon[1];
+            int below = icon[3];
+            int belowBottom = below + topRight.getMeasuredHeight();
+            int belowStart = playerAt[0];
+            for (int i = 0; i < items.size(); i++) {
+                int[] item = items.get(i);
+                if (item[0] >= icon[0] && item[2] <= centerY && item[3] >= centerY
+                        && item[1] <= playerAt[0] + player.getWidth()) {
+                    barRight = Math.max(barRight, item[1]);
+                } else if (item[2] >= centerY && item[2] < belowBottom && item[3] > below && item[1] > belowStart
+                        && (topFaded ? !isBoostLabel(item, middle) : effectiveAlpha(views.get(i)) > 0.01f)) {
+                    belowStart = item[1];
+                }
+            }
+            int[] result = {start, icon[0], centerY, barRight, below, belowStart};
             if (topCache == null || !java.util.Arrays.equals(topCache, result)) {
                 Utils.logDebug("Player overlay: top row room " + result[0] + ".." + result[1] + " at y " + result[2]);
             }
@@ -1869,6 +2019,11 @@ public final class PlayerOverlay {
             topIconAt[0] = icon[0];
             topIconAt[1] = icon[2];
             return result;
+        }
+
+        /** A narrow item at the player's center: the title is wide there, or ends far left of it. */
+        private boolean isBoostLabel(int[] item, int middle) {
+            return item[1] - item[0] < dp(80) && Math.abs((item[0] + item[1]) / 2 - middle) < dp(60);
         }
 
         /**

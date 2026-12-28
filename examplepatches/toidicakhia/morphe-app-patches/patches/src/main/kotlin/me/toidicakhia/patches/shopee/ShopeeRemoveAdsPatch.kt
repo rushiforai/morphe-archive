@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.returnEarly
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -22,17 +23,95 @@ private const val HOME_FEED_FILTER_METHOD = "filterShopeeAds"
 private const val LIVE_MAPPING_RULES_CLASS = "Lcom/shopee/app/biz/home/ui/home/native_home/ShopeeLiveMappingRules;"
 private const val LIVE_ITEMS_FILTER_METHOD = "filterShopeeLiveAds"
 
+internal const val HOME_FEED_FILTER_SMALI = """
+    if-eqz p0, :null
+    new-instance v0, Lorg/json/JSONArray;
+    invoke-direct {v0}, Lorg/json/JSONArray;-><init>()V
+    invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
+    move-result v1
+    const/4 v2, 0x0
+    :loop
+    if-ge v2, v1, :done
+    invoke-virtual {p0, v2}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
+    move-result-object v3
+    if-eqz v3, :next
+    const-string v4, "isAds"
+    const/4 v5, 0x0
+    invoke-virtual {v3, v4, v5}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
+    move-result v6
+    if-nez v6, :next
+    const-string v4, "data"
+    invoke-virtual {v3, v4}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
+    move-result-object v4
+    if-eqz v4, :keep
+    const-string v5, "isAds"
+    const/4 v6, 0x0
+    invoke-virtual {v4, v5, v6}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
+    move-result v6
+    if-nez v6, :next
+    :keep
+    invoke-virtual {v0, v3}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
+    :next
+    add-int/lit8 v2, v2, 0x1
+    goto :loop
+    :done
+    return-object v0
+    :null
+    return-object p0
+"""
+
+internal const val LIVE_ITEMS_FILTER_SMALI = """
+    if-eqz p0, :null
+    new-instance v0, Lorg/json/JSONArray;
+    invoke-direct {v0}, Lorg/json/JSONArray;-><init>()V
+    invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
+    move-result v1
+    const/4 v2, 0x0
+    :loop
+    if-ge v2, v1, :done
+    invoke-virtual {p0, v2}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
+    move-result-object v3
+    if-eqz v3, :next
+    const-string v4, "ads_reason"
+    invoke-virtual {v3, v4}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
+    move-result-object v4
+    if-nez v4, :next
+    invoke-virtual {v0, v3}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
+    :next
+    add-int/lit8 v2, v2, 0x1
+    goto :loop
+    :done
+    return-object v0
+    :null
+    return-object p0
+"""
+
+internal fun buildStaticFilterHelper(
+    definingClass: String,
+    methodName: String,
+    instructions: String,
+): MutableMethod {
+    val helper = ImmutableMethod(
+        definingClass,
+        methodName,
+        listOf(ImmutableMethodParameter("Lorg/json/JSONArray;", null, null)),
+        "Lorg/json/JSONArray;",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        null,
+        null,
+        MutableMethodImplementation(8),
+    ).toMutable()
+
+    helper.addInstructions(0, instructions.trimIndent())
+    return helper
+}
+
 private fun addStaticFilterHelper(definingClass: String,
     methodName: String, instructions: String) {
     val mutableClass = mutableClassDefBy(definingClass)
     if (mutableClass.methods.any { it.name == methodName }) return
 
-    val helper = ImmutableMethod(mutableClass.type, methodName,
-        listOf(ImmutableMethodParameter("Lorg/json/JSONArray;", null, null)), "Lorg/json/JSONArray;",
-        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(8)).toMutable()
-
-    helper.addInstructions(0, instructions.trimIndent())
-    mutableClass.methods.add(helper)
+    mutableClass.methods.add(buildStaticFilterHelper(definingClass, methodName, instructions))
 }
 
 @Suppress("unused")
@@ -49,42 +128,7 @@ val shopeeRemoveAdsPatch = patch(
         addStaticFilterHelper(
             HOME_JSON_HANDLER_CLASS,
             HOME_FEED_FILTER_METHOD,
-            """
-                if-eqz p0, :null
-                new-instance v0, Lorg/json/JSONArray;
-                invoke-direct {v0}, Lorg/json/JSONArray;-><init>()V
-                invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
-                move-result v1
-                const/4 v2, 0x0
-                :loop
-                if-ge v2, v1, :done
-                invoke-virtual {p0, v2}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
-                move-result-object v3
-                if-nez v3, :next
-                const-string v4, "isAds"
-                const/4 v5, 0x0
-                invoke-virtual {v3, v4, v5}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
-                move-result v6
-                if-eqz v6, :next
-                const-string v4, "data"
-                invoke-virtual {v3, v4}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
-                move-result-object v4
-                if-eqz v4, :keep
-                const-string v5, "isAds"
-                const/4 v6, 0x0
-                invoke-virtual {v4, v5, v6}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
-                move-result v6
-                if-eqz v6, :next
-                :keep
-                invoke-virtual {v0, v3}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
-                :next
-                add-int/lit8 v2, v2, 0x1
-                goto :loop
-                :done
-                return-object v0
-                :null
-                return-object p0
-            """,
+            HOME_FEED_FILTER_SMALI,
         )
         ShopeeHomeFeedTransformFingerprint.matchSingle().method.addInstructions(
             0,
@@ -99,31 +143,7 @@ val shopeeRemoveAdsPatch = patch(
         addStaticFilterHelper(
             LIVE_MAPPING_RULES_CLASS,
             LIVE_ITEMS_FILTER_METHOD,
-            """
-                if-eqz p0, :null
-                new-instance v0, Lorg/json/JSONArray;
-                invoke-direct {v0}, Lorg/json/JSONArray;-><init>()V
-                invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
-                move-result v1
-                const/4 v2, 0x0
-                :loop
-                if-ge v2, v1, :done
-                invoke-virtual {p0, v2}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
-                move-result-object v3
-                if-nez v3, :next
-                const-string v4, "ads_reason"
-                invoke-virtual {v3, v4}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
-                move-result-object v4
-                if-eqz v4, :next
-                invoke-virtual {v0, v3}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
-                :next
-                add-int/lit8 v2, v2, 0x1
-                goto :loop
-                :done
-                return-object v0
-                :null
-                return-object p0
-            """,
+            LIVE_ITEMS_FILTER_SMALI,
         )
         ShopeeLiveItemsFingerprint.matchSingle().method.apply {
             val callIndex = indexOfFirstInstructionOrThrow {

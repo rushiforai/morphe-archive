@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.1.2** (`main`) · **34 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.2.0** (`main`) · **32 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
 ## Blinkit (com.grofers.customerapp)
 
-**Supported versions:** `18.45.1`
+**Supported versions:** `18.49.1`
 
 | Patch | Details |
 |---|---|
@@ -18,7 +18,6 @@
 | **Disable app vibrations** | Disables in-app vibrations and touch haptic feedback. System notifications and keyboard feedback remain unchanged. |
 | **Disable optional update reminders** | Hides optional update reminders. Required updates are unaffected. |
 | **Fix maps** | Displays OpenStreetMap-based maps, smooths delivery tracking, and removes tracking promotions while keeping native controls. |
-| **Fixed Order Again tab** | Shows your grocery order history in the Order Again tab. |
 | **Force highest refresh rate** | Requests the highest supported refresh rate, up to 120 Hz. |
 | **Hide District shortcut** | Hides the District shortcut in the bottom navigation. |
 | **Hide app-rating dialog** | Hides the app rating prompt. |
@@ -32,7 +31,7 @@
 
 ## Blinkit Lit (com.grofers.customerapp.lit)
 
-**Supported versions:** `18.45.1`
+**Supported versions:** `18.49.1`
 
 | Patch | Details |
 |---|---|
@@ -44,7 +43,6 @@
 | **Disable app vibrations (Lit)** | Disables in-app vibrations and touch haptic feedback. System notifications and keyboard feedback remain unchanged. |
 | **Disable optional update reminders (Lit)** | Hides optional update reminders. Required updates are unaffected. |
 | **Fix maps (Lit)** | Displays OpenStreetMap-based maps, smooths delivery tracking, and removes tracking promotions while keeping native controls. |
-| **Fixed Order Again tab (Lit)** | Shows your grocery order history in the Order Again tab. |
 | **Force highest refresh rate (Lit)** | Requests the highest supported refresh rate, up to 120 Hz. |
 | **Hide District shortcut (Lit)** | Hides the District shortcut in the bottom navigation. |
 | **Hide app-rating dialog (Lit)** | Hides the app rating prompt. |

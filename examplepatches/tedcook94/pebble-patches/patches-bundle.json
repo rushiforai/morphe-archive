@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-26T03:35:20",
-  "description": "## [1.1.0](https://github.com/tedcook94/pebble-patches/compare/v1.0.3...v1.1.0) (2026-12-26)\n\n### ✨ New Features\n\n* support morphe microg 8 ([a27f838](https://github.com/tedcook94/pebble-patches/commit/a27f83801ee2ad16e8bcfc2eea1c352614a92adc))\n\n### 🐛 Bug Fixes\n\n* avoid redundant map restyles with microg ([53c75e3](https://github.com/tedcook94/pebble-patches/commit/53c75e35b55a6b24e77c3879a13674ed0a8735f9))\n* restore map styles ([e5bb1aa](https://github.com/tedcook94/pebble-patches/commit/e5bb1aaf365f7f55db0735daa866890263376815)), closes [#440](https://github.com/tedcook94/pebble-patches/issues/440)\n* skip map styles on microg versions that crash ([526e561](https://github.com/tedcook94/pebble-patches/commit/526e561d69d088e78566bad7d8ba7e7f6822d174))\n* tell users when microg or its location permission is missing ([7707da5](https://github.com/tedcook94/pebble-patches/commit/7707da56ee12a41578c6136e1138e67a3d801fff))",
-  "download_url": "https://github.com/tedcook94/pebble-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-27T18:50:46",
+  "description": "## [1.2.0](https://github.com/tedcook94/pebble-patches/compare/v1.1.0...v1.2.0) (2026-12-27)\n\n### ✨ New Features\n\n* **PDGA Live:** add Pebble support ([f2bcf56](https://github.com/tedcook94/pebble-patches/commit/f2bcf569ed7240509e480b6ca83c41b7ede72078))\n* **PDGA Live:** show score conflicts on the watch ([81cfbc7](https://github.com/tedcook94/pebble-patches/commit/81cfbc714f14ff9cdde230849801476c8530d14a))\n\n### 🐛 Bug Fixes\n\n* **UDisc:** keep unsent watch scores with their player and round ([624f0f1](https://github.com/tedcook94/pebble-patches/commit/624f0f19003d04bed5fe72df68ea8c68e993674f))\n* **UDisc:** use a 1-bit menu icon on the original Pebble ([989309e](https://github.com/tedcook94/pebble-patches/commit/989309ea70254351cf824604cfb2d4f5e9e5db24))",
+  "download_url": "https://github.com/tedcook94/pebble-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "public_key": "rb5Wq/I8fQdeNovzccoOnSZBYTj2LUgYxa2IMFClL3U="
 }

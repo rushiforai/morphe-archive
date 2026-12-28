@@ -1,10 +1,8 @@
 # Opera compatibility and open issues
 
-Updated for v1.6.0
+**[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1) remains the stable release.** The [tagged catalog](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.6.1/patches-list.json) lists patch targets. Check [v1.7.0 candidate results](v1.7.0-testing.md) separately. The custom v14 APK follows a separate release track.
 
-**Beta 105 phone patching and startup remain unresolved.** See [the report and reproduction steps](v1.6.0-testing.md).
-
-**[v1.6.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.0) is the latest Morphe bundle.** The [published patch list](../patches-list.json) identifies target versions. A listed version can still fail during installation or launch. The custom v14 APK is a separate project track.
+For Beta 105, keep native library stripping off and [check the export](check-opera.md). The [v1.6.1 workaround](v1.6.1-testing.md) addresses loss of the ARMv7 engine. Phone startup remains unresolved. For [repeated trust prompts](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/14), distinguish a first upgrade from a pre-v1.6.1 key from a repeat prompt after trusting the current key. Verify the [fingerprint](release-signing.md) before accepting an update.
 
 ## Release and source verification
 

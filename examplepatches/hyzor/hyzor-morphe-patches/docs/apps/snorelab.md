@@ -164,6 +164,11 @@ Checked on 2.34.0.8791 and not repeated: a clean install with onboarding, Discov
 Not exercised: a saved overnight session, a premium-only soundscape (`SoundscapeActivity` is not linked from any reachable
 screen) and push delivery.
 
+`tools/device_test.py` on a physical Pixel 9 (Android 17, 2026-12-27, the installed 2.34.1.8988 build) passes:
+**Your Subscription** reports SnoreLab Premium, Analytics reports itself disabled and the ad permissions are
+gone. The flow never starts a recording. The unpatched app was not rerun, because that would erase the app's
+data.
+
 ## Port notes
 
 Port of [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches)' 2.27.3.6291 patch.

@@ -3127,10 +3127,8 @@ Oturum açmak için aşağıdan devam'a basın"</string>
     <string name="morphe_feed_card_layout_entry_2">Kartlar</string>
     <string name="morphe_feed_card_layout_entry_3">Beğeni, yorum ve kaydet düğmeli kartlar</string>
     <string name="morphe_feed_card_layout_title">Akış kartı düzeni</string>
-    <string name="morphe_feed_view_count_summary">
-        Akış küçük resimlerinin sol altında izlenme sayılarını gösterir. Bazı kartlar sayıyı başlığın altında da tutar.
-        Raf küçük resimlerinde sayı görünmeyebilir.
-    </string>
+    <string name="morphe_feed_view_count_summary"
+        >Akış küçük resimlerinin sol altında izlenme sayılarını gösterir. Bazı raflarda sayı görünmeyebilir.</string>
     <string name="morphe_feed_view_count_title">İzlenme sayılarını küçük resimlerde göster</string>
     <string name="morphe_hide_feed_subtitle_views_title">Akış videolarının altındaki izlenme sayılarını gizle</string>
     <string name="morphe_hide_feed_subtitle_views_summary">Videoları süzmeden veya küçük resim rozetini gizlemeden video başlıklarının altındaki tanınan izlenme sayılarını gizler.</string>
@@ -4341,4 +4339,106 @@ Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Aç�
     <string name="revanced_offline_speed_limit_summary">Devam eden indirmeleri etkiler. Sınırsız hız için 0<!--
     --> girin.</string>
     <string name="revanced_offline_speed_limit_title">İndirme hızı sınırı (KB/s)</string>
+    <string name="morphe_playlist_search_failed">Bu oynatma listesinde arama yapılamadı</string>
+    <string name="morphe_playlist_search_hint">Oynatma listesinde ara</string>
+    <string name="morphe_playlist_search_no_results">Bu oynatma listesinde hiçbir şey bulunamadı</string>
+    <string name="morphe_playlist_search_results">Oynatma listesi arama sonuçları</string>
+    <string name="morphe_playlist_search_summary">Oynatma listesi sayfalarında yalnızca o listeyi aramak için ikinci<!--
+    --> bir arama düğmesi ekler</string>
+    <string name="morphe_playlist_search_title">Oynatma listesi içinde arama</string>
+    <string name="morphe_restore_home_feed_redo_description">Ana sayfa akışı yenilemesini yinele</string>
+    <string name="morphe_restore_home_feed_redo_summary">Geri almadan sonra düğmeyi, geldiğiniz akışı geri getirmek<!--
+    --> için korur</string>
+    <string name="morphe_restore_home_feed_redo_title">Yinele düğmesini göster</string>
+    <string name="morphe_restore_home_feed_summary">Ana sayfa yenilendikten sonra araç çubuğundaki geri al düğmesi,<!--
+    --> değiştirdiği akışı kaydırıldığı yere kadar geri getirir</string>
+    <string name="morphe_restore_home_feed_title">Ana sayfa akışını geri yükle</string>
+    <string name="morphe_restore_home_feed_undo_description">Ana sayfa akışı yenilemesini geri al</string>
+    <string name="morphe_save_to_playlist_search_hint">Oynatma listelerinde ara</string>
+    <string name="morphe_save_to_playlist_search_summary">Listeye kaydet menüsüne, bir oynatma listesini adına göre<!--
+    --> bulmak için arama alanı ekler</string>
+    <string name="morphe_save_to_playlist_search_title">Listeye kaydet menüsünde ara</string>
+    <string name="morphe_search_results_show_more">Daha fazla göster</string>
+    <string name="morphe_shorts_auto_captions_style_entry_inherit">Normal videolarla aynı</string>
+    <string name="morphe_shorts_auto_captions_style_title">Shorts\'ta otomatik altyazı görünürlüğü</string>
+    <string name="morphe_transcript_copied">Transkript panoya kopyalandı</string>
+    <string name="morphe_transcript_copy_chapters_summary">Metin, her bölümün başlığını satırlarının önünde<!--
+    --> içerir</string>
+    <string name="morphe_transcript_copy_chapters_title">Bölümleri dahil et</string>
+    <string name="morphe_transcript_copy_setting_summary">Transkript paneline, transkripti kopyalamak veya dosyaya<!--
+    --> kaydetmek için düğmeler ekler. Kopyala düğmesine uzun basarak tek bir kopyanın seçeneklerini ve dilini<!--
+    --> değiştirin</string>
+    <string name="morphe_transcript_copy_setting_title">Transkripti kopyala ve kaydet</string>
+    <string name="morphe_transcript_copy_shorts_flyout_summary">Shorts menülerine Transkripti kopyala öğesi<!--
+    --> ekler</string>
+    <string name="morphe_transcript_copy_shorts_flyout_title">Shorts menülerinde göster</string>
+    <string name="morphe_transcript_copy_timestamps_summary">Metnin her satırı zamanıyla başlar</string>
+    <string name="morphe_transcript_copy_timestamps_title">Zaman damgalarını dahil et</string>
+    <string name="morphe_transcript_copy_title">Transkripti kopyala</string>
+    <string name="morphe_transcript_copy_too_large">Transkript kopyalanamayacak kadar büyük. Bunun yerine dosyaya<!--
+    --> kaydedin</string>
+    <string name="morphe_transcript_empty">Bu video için transkript yok</string>
+    <string name="morphe_transcript_error">Transkript yüklenemedi</string>
+    <string name="morphe_transcript_language_title">Dil</string>
+    <string name="morphe_transcript_save_error">Transkript kaydedilemedi</string>
+    <string name="morphe_transcript_save_title">Transkripti kaydet</string>
+    <string name="morphe_transcript_saved">%s konumuna kaydedildi</string>
+    <string name="morphe_transcript_screen_summary">Bir videoda söylenenleri arayın, kopyalayın ve kaydedin</string>
+    <string name="morphe_transcript_screen_title">Transkript</string>
+    <string name="morphe_transcript_search_close">Transkript aramasını kapat</string>
+    <string name="morphe_transcript_search_counter">%1$s / %2$s</string>
+    <string name="morphe_transcript_search_flyout_summary">Video oynatıcı menüsüne Transkripte ara öğesi ekler</string>
+    <string name="morphe_transcript_search_flyout_title">Oynatıcı menüsünde göster</string>
+    <string name="morphe_transcript_search_hint">Söylenen kelimeleri ara</string>
+    <string name="morphe_transcript_search_line_many">%s satır</string>
+    <string name="morphe_transcript_search_line_one">1 satır</string>
+    <string name="morphe_transcript_search_match_many">%s eşleşme</string>
+    <string name="morphe_transcript_search_match_one">1 eşleşme</string>
+    <string name="morphe_transcript_search_menu_title">Transkripte ara</string>
+    <string name="morphe_transcript_search_next">Sonraki eşleşme</string>
+    <string name="morphe_transcript_search_no_matches">Eşleşme bulunamadı</string>
+    <string name="morphe_transcript_search_open_list">Eşleşme listesini göster</string>
+    <string name="morphe_transcript_search_previous">Önceki eşleşme</string>
+    <string name="morphe_transcript_search_summary">Transkript paneline, söylenen kelimeleri bulmak, eşleşmeleri<!--
+    --> zaman çubuğunda vurgulamak ve eşleşmeler arasında atlamak için arama düğmesi ekler</string>
+    <string name="morphe_transcript_search_title">Transkript aramasını etkinleştir</string>
+    <string name="morphe_transcript_search_truncated">İlk %s dakikadaki eşleşmeler gösteriliyor (transkript boyut<!--
+    --> sınırına ulaşıldı)</string>
+    <string name="morphe_transcript_translation">%1$s (%2$s dilinden çevrildi)</string>
+    <string name="morphe_disable_double_tap_seek_pill_summary">Zaman çubuğu tutamağının üzerindeki atlanan<!--
+    --> saniyeleri, çift dokunuşla atlamayı değiştirmeden gizler.</string>
+    <string name="morphe_disable_double_tap_seek_pill_title">Çift dokunuş atlama baloncuğunu devre dışı bırak</string>
+    <string name="morphe_hide_captions_on_fullscreen_drag_summary">Tam ekran oynatıcıyı sürüklerken altyazıları<!--
+    --> gizler; seçili parçayı değiştirmez.</string>
+    <string name="morphe_hide_captions_on_fullscreen_drag_title">Sürüklerken altyazıları gizle</string>
+    <string name="morphe_keep_playlist_panel_position_summary">Oynatıcının altındaki listede görünen bir videoya<!--
+    --> dokunduğunuzda listeyi yerinde tutar.</string>
+    <string name="morphe_keep_playlist_panel_position_title">Oynatma listesi panelinin konumunu koru</string>
+    <string name="morphe_move_you_button_to_toolbar_summary">Sen\'i gezinme çubuğu yerine araç çubuğunda<!--
+    --> gösterir</string>
+    <string name="morphe_move_you_button_to_toolbar_title">Sen\'i araç çubuğuna taşı</string>
+    <string name="morphe_restore_old_youtube_font_summary">YouTube Marquee yerine önceki yazı tipini kullanır</string>
+    <string name="morphe_restore_old_youtube_font_title">Eski YouTube yazı tipi</string>
+    <string name="morphe_show_full_feed_titles_summary">Uzun başlıkları kesmek yerine daha fazla satırda<!--
+    --> gösterir</string>
+    <string name="morphe_show_full_feed_titles_title">Akışlarda video başlıklarının tamamını göster</string>
+    <string name="revanced_overlay_buttons_order_item_dearrow">DeArrow</string>
+    <string name="revanced_overlay_buttons_order_item_pip">Resim içinde resim</string>
+    <string name="revanced_overlay_buttons_order_item_reload">Videoyu yeniden yükle</string>
+    <string name="revanced_overlay_buttons_order_item_sb_create">Bölüm oluştur</string>
+    <string name="revanced_overlay_buttons_order_item_sb_vote">Bölümlere oy ver</string>
+    <string name="revanced_overlay_buttons_order_item_video_delay">Video gecikmesi</string>
+    <string name="revanced_overlay_buttons_order_item_watch_later">Sonra izle</string>
+    <string name="revanced_overlay_order_bottom">Alt</string>
+    <string name="revanced_overlay_order_top">Üst</string>
+    <string name="gms_core_dialog_not_installed_message">%1$s (%2$s) yüklü değil. Bu uygulama onsuz<!--
+    --> çalışamaz.\n\nYükleyin, ardından bu uygulamayı tekrar açın.</string>
+    <string name="gms_core_dialog_other_installed_message">%1$s (%2$s) yüklü ancak bu uygulama farklı bir GmsCore<!--
+    --> için yamalandı. Yukarıda belirtilen GmsCore\'u yükleyin veya uygulamayı yeniden yamalayıp \"GmsCore vendor<!--
+    --> group ID\" seçeneğinden yüklü olanı seçin.</string>
+    <string name="morphe_hide_playlist_shorts_hashtags_summary">3 dakikaya kadar uzunluktaki etiketli videolar için<!--
+    --> oynatma listesi Shorts\'ları belirtmediğinde YouTube\'u anonim olarak denetler. Tamamen hashtag\'lerden<!--
+    --> oluşan başlıkları korur.</string>
+    <string name="morphe_hide_playlist_shorts_hashtags_title">Oynatma listesindeki Shorts\'larda hashtag\'leri<!--
+    --> gizle</string>
 </resources>

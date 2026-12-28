@@ -3,6 +3,8 @@ package dev.abotmaker.ramblerenhancements;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
 
 import java.util.Set;
 
@@ -13,6 +15,10 @@ import java.util.Set;
  * keeps what they had and sees the "Rambler is off" card instead, unless they have used Rambler
  * here before. With GboardWu, another pack or a root install, nothing here changes a flag until
  * the user taps "Turn on" on that card, and then only the ones Rambler itself needs.</p>
+ *
+ * <p>Someone can also add just a few GboardWu patches, without its "Package Rename". Then these
+ * patches set the app name and ID, and fill in for the GboardWu patches that were not picked:
+ * Rambler without "Advanced Voice Typing" and AI Rewrite without "AI Writing Tools".</p>
  */
 final class RamblerBaseFeatures {
     static final String PACK_GBOARDWU = "gboardwu";
@@ -26,6 +32,16 @@ final class RamblerBaseFeatures {
 
     private static final String GBOARDWU_OFFICIAL_CHOICE_CLASS =
             "dev.jason.gboardpatches.extension.rambler.GboardRamblerOfficialSelectionRuntime";
+
+    /** Written by "App Name & ID" when GboardWu is there without its "Package Rename". */
+    static final String META_FILLS_IN = "dev.abotmaker.ramblerenhancements.fills_in_for_gboardwu";
+    /** GboardWu leaves one of these for every patch that was picked. */
+    static final String META_GBOARDWU_VOICE =
+            "dev.jason.gboardpatches.feature.advanced_voice_typing";
+    static final String META_GBOARDWU_REWRITE = "dev.jason.gboardpatches.feature.ai_writing_tools";
+    private static final int FILLS_IN_VOICE = 1;
+    private static final int FILLS_IN_REWRITE = 2;
+    private static final int FILLS_IN_UNKNOWN = -1;
 
     enum StartCard { NONE, RAMBLER_OFF, WELCOME }
 
@@ -73,6 +89,7 @@ final class RamblerBaseFeatures {
     private static final String REWRITE_BACKEND_FLAG = "writing_tools_v2_backend_type";
 
     private static volatile boolean knownTurnedOn;
+    private static volatile int fillsIn = FILLS_IN_UNKNOWN;
     static Boolean gboardWuUsesGboardsChoiceForTesting;
 
     private RamblerBaseFeatures() {
@@ -80,6 +97,7 @@ final class RamblerBaseFeatures {
 
     static void clearForTesting() {
         knownTurnedOn = false;
+        fillsIn = FILLS_IN_UNKNOWN;
         gboardWuUsesGboardsChoiceForTesting = null;
     }
 
@@ -91,21 +109,58 @@ final class RamblerBaseFeatures {
         return PACK_STANDALONE.equals(RamblerDynamicConfig.BASE_PACK);
     }
 
-    static boolean isBaseFlag(String flagName) {
+    /** Whether Rambler is ours to turn on: GboardWu is not there, or its voice patch is not. */
+    static boolean leadsVoice(Context context) {
+        return isStandalone() || hasGboardWu() && (fillsIn(context) & FILLS_IN_VOICE) != 0;
+    }
+
+    /** The same for AI Rewrite. */
+    static boolean leadsRewrite(Context context) {
+        return isStandalone() || hasGboardWu() && (fillsIn(context) & FILLS_IN_REWRITE) != 0;
+    }
+
+    private static int fillsIn(Context context) {
+        int known = fillsIn;
+        if (known != FILLS_IN_UNKNOWN) {
+            return known;
+        }
+        if (context == null) {
+            return 0;
+        }
+        try {
+            Bundle marks = context.getPackageManager().getApplicationInfo(
+                    context.getPackageName(), PackageManager.GET_META_DATA).metaData;
+            known = 0;
+            if (marks != null && marks.containsKey(META_FILLS_IN)) {
+                known |= marks.containsKey(META_GBOARDWU_VOICE) ? 0 : FILLS_IN_VOICE;
+                known |= marks.containsKey(META_GBOARDWU_REWRITE) ? 0 : FILLS_IN_REWRITE;
+            }
+            fillsIn = known;
+            return known;
+        } catch (Throwable unavailable) {
+            return 0;
+        }
+    }
+
+    static boolean isBaseFlag(Context context, String flagName) {
         if (RAMBLER_ON.contains(flagName)
                 || ACTIVATION_TYPE_FLAG.equals(flagName)
                 || DEACTIVATION_DELAY_FLAG.equals(flagName)) {
             return true;
         }
         // The rest is another pack's business, for example which AI service GboardWu was told to use.
-        return isStandalone()
-                && (RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY && DICTIONARY_ON.contains(flagName)
-                        || RamblerDynamicConfig.FEATURE_WRITING_TOOLS
-                                && (REWRITE_ON.contains(flagName)
-                                        || REWRITE_OFF.contains(flagName)
-                                        || REWRITE_LANGUAGES.contains(flagName)
-                                        || REWRITE_MODELS.contains(flagName)
-                                        || REWRITE_BACKEND_FLAG.equals(flagName)));
+        return RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && DICTIONARY_ON.contains(flagName) && leadsVoice(context)
+                || RamblerDynamicConfig.FEATURE_WRITING_TOOLS
+                        && isRewriteFlag(flagName) && leadsRewrite(context);
+    }
+
+    private static boolean isRewriteFlag(String flagName) {
+        return REWRITE_ON.contains(flagName)
+                || REWRITE_OFF.contains(flagName)
+                || REWRITE_LANGUAGES.contains(flagName)
+                || REWRITE_MODELS.contains(flagName)
+                || REWRITE_BACKEND_FLAG.equals(flagName);
     }
 
     /** The value of a base flag while Rambler and AI Rewrite are turned on. */
@@ -136,12 +191,20 @@ final class RamblerBaseFeatures {
         return handler == REWRITE_HANDLER_NONE ? REWRITE_HANDLER_SERVER : handler;
     }
 
-    static boolean shouldUnlock(Context context) {
+    static boolean shouldUnlock(Context context, String flagName) {
+        return isRewriteFlag(flagName) ? shouldUnlockRewrite(context) : shouldUnlockVoice(context);
+    }
+
+    static boolean shouldUnlockVoice(Context context) {
         if (!isTurnedOn(context)) {
             return false;
         }
         // GboardWu needs these flags off while its own voice typing is the selected one.
-        return !hasGboardWu() || readVoiceChoice(context);
+        return !hasGboardWu() || leadsVoice(context) || readVoiceChoice(context);
+    }
+
+    static boolean shouldUnlockRewrite(Context context) {
+        return leadsRewrite(context) && isTurnedOn(context);
     }
 
     private static boolean isTurnedOn(Context context) {
@@ -153,8 +216,8 @@ final class RamblerBaseFeatures {
             return false;
         }
         boolean on = preferences.getBoolean(PREF_KEY_TURNED_ON, false);
-        if (!on && startsTurnedOn(
-                RamblerDynamicConfig.BASE_PACK, isFreshInstall(context), hasUsedRambler(context))) {
+        if (!on && startsTurnedOn(leadsVoice(context) || leadsRewrite(context),
+                isFreshInstall(context), hasUsedRambler(context))) {
             // Remembered, because the first update makes a new install look like an old one.
             preferences.edit().putBoolean(PREF_KEY_TURNED_ON, true).apply();
             on = true;
@@ -176,8 +239,8 @@ final class RamblerBaseFeatures {
         }
     }
 
-    static boolean startsTurnedOn(String basePack, boolean freshInstall, boolean hasUsedRambler) {
-        return PACK_STANDALONE.equals(basePack) && (freshInstall || hasUsedRambler);
+    static boolean startsTurnedOn(boolean leads, boolean freshInstall, boolean hasUsedRambler) {
+        return leads && (freshInstall || hasUsedRambler);
     }
 
     private static boolean isFreshInstall(Context context) {
@@ -209,13 +272,14 @@ final class RamblerBaseFeatures {
     static Boolean isRamblerOn(Context context) {
         Boolean choice = RamblerEnhancementsSettings.readGboardBooleanOrNull(
                 context, GBOARD_VOICE_CHOICE_KEY);
-        if (hasGboardWu() && !usesGboardsOwnChoice()) {
+        boolean leads = leadsVoice(context);
+        if (!leads && hasGboardWu() && !usesGboardsOwnChoice()) {
             return null;
         }
         if (Boolean.FALSE.equals(choice)) {
             return false;
         }
-        if (isStandalone()) {
+        if (leads) {
             // Gboard selects Rambler by itself the first time the keyboard opens.
             return isTurnedOn(context);
         }

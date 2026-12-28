@@ -37,13 +37,13 @@ private const val CW_VM = "Lcom/blinkit/commonwidgetized/ui/ui/viewmodel/CwViewM
 private const val CW_PAGE = "Lcom/blinkit/commonwidgetized/ui/models/page/response/CwPageResponse;"
 private const val REQUEST = "Lcom/blinkit/commons/core/loadingoverlays/ApiRequestType;"
 private const val PROMO_POLICY = "Ldev/vtsal/blinkit/extension/DeliveryPromotionPolicy;"
-private object CwTrackResponse : Fingerprint(definingClass = CW_VM, name = "kA",
-    parameters = listOf(REQUEST, "Lcom/blinkit/commons/core/models/ApiParams;", CW_PAGE, "Lkotlin/coroutines/e;"),
+private object CwTrackResponse : Fingerprint(definingClass = CW_VM, name = "FA",
+    parameters = listOf(REQUEST, "Lcom/blinkit/commons/core/models/ApiParams;", CW_PAGE, "Lkotlin/coroutines/d;"),
     returnType = "Ljava/lang/Object;")
-private object CwTrackCachedResponse : Fingerprint(definingClass = CW_VM, name = "rA",
+private object CwTrackCachedResponse : Fingerprint(definingClass = CW_VM, name = "MA",
     parameters = listOf("Lcom/blinkit/commons/core/services/api/interfaces/d;", REQUEST, CW_PAGE),
     returnType = "V")
-private object CwTrackViewResponse : Fingerprint(definingClass = CW_VM, name = "vA",
+private object CwTrackViewResponse : Fingerprint(definingClass = CW_VM, name = "QA",
     parameters = listOf(CW_PAGE, REQUEST, "Lcom/blinkit/commons/core/viewmodel/b;"),
     returnType = "Lkotlin/Unit;")
 
@@ -51,22 +51,22 @@ private const val LEGACY = "Lcom/blinkit/consumerapp/ui/screens/address/map/MapF
 private object LegacyMapReady : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/base/gms/e;", name = "a",
     parameters = listOf(GOOGLE), returnType = "V")
-private object LegacyMapBind : Fingerprint(definingClass = LEGACY, name = "S3",
+private object LegacyMapBind : Fingerprint(definingClass = LEGACY, name = "f4",
     parameters = listOf("Landroid/os/Bundle;"), returnType = "V")
 private object LegacyMapCreate : Fingerprint(
-    definingClass = LEGACY, name = "Y2",
+    definingClass = LEGACY, name = "l3",
     parameters = listOf("Landroid/os/Bundle;"), returnType = "V")
 
 private const val LATLNG = "Lcom/google/android/gms/maps/model/LatLng;"
 private const val CAMERA = "Lcom/google/android/gms/maps/model/CameraPosition;"
-private object LegacyCameraMove : Fingerprint(definingClass = LEGACY, name = "i4",
+private object LegacyCameraMove : Fingerprint(definingClass = LEGACY, name = "v4",
     parameters = listOf(LATLNG, "F"), returnType = "V")
-private object LegacyCameraRead : Fingerprint(definingClass = LEGACY, name = "b4",
+private object LegacyCameraRead : Fingerprint(definingClass = LEGACY, name = "o4",
     parameters = listOf("I"), returnType = CAMERA)
 private object LegacyCameraIdle : Fingerprint(
-    definingClass = "Lcom/blinkit/consumerapp/ui/screens/address/map/g;", name = "d",
+    definingClass = "Lcom/blinkit/consumerapp/ui/screens/address/map/f;", name = "f",
     parameters = emptyList(), returnType = "V")
-private object LegacyConfirm : Fingerprint(definingClass = LEGACY, name = "Z3",
+private object LegacyConfirm : Fingerprint(definingClass = LEGACY, name = "m4",
     parameters = emptyList(), returnType = "V")
 
 private const val SNIPPET = "Lcom/blinkit/commons/ui/ui/snippets/mapSnippet/MapSnippetVH;"
@@ -74,16 +74,16 @@ private const val SNIPPET_DATA = "Lcom/blinkit/commons/ui/ui/snippets/mapSnippet
 private const val MODERN = "Lcom/blinkit/commons/ui/ui/customviews/AddressMapView;"
 private const val MARKER = "Lcom/blinkit/commons/ui/base/data/MarkerData;"
 private const val ADDRESS_CW = "Lcom/blinkit/quickdelivery/ui/screens/address/map/views/AddressMapCwFragment;"
-private object AddressPageAction : Fingerprint(definingClass = ADDRESS_CW, name = "J4",
+private object AddressPageAction : Fingerprint(definingClass = ADDRESS_CW, name = "X4",
     parameters = listOf("Ljava/lang/Object;"), returnType = "Z")
-private object AddressPageBind : Fingerprint(definingClass = ADDRESS_CW, name = "A4",
+private object AddressPageBind : Fingerprint(definingClass = ADDRESS_CW, name = "P4",
     parameters = listOf("Landroid/os/Bundle;"), returnType = "V")
-private object AddressPageChildren : Fingerprint(definingClass = ADDRESS_CW, name = "t4",
+private object AddressPageChildren : Fingerprint(definingClass = ADDRESS_CW, name = "G4",
     parameters = listOf("Landroid/os/Bundle;"), returnType = "V")
 private object ModernMove : Fingerprint(definingClass = MODERN, name = "g",
     parameters = listOf("Ljava/lang/Double;", "Ljava/lang/Double;", "F"), returnType = "V")
 private object ModernMoveWithAction : Fingerprint(definingClass = MODERN, name = "c",
-    parameters = listOf("Ljava/lang/Double;", "Ljava/lang/Double;", "F", "Lcom/blinkit/features/remoteconfig/d;"), returnType = "F")
+    parameters = listOf("Ljava/lang/Double;", "Ljava/lang/Double;", "F", "Lcom/blinkit/commonwidgetized/ui/ui/view/pagelevel/toolbar/b;"), returnType = "F")
 private object ModernPin : Fingerprint(definingClass = MODERN, name = "setPinMarker",
     parameters = listOf(MARKER), returnType = "V")
 private object ModernListener : Fingerprint(definingClass = MODERN, name = "setDragListener",
@@ -103,7 +103,10 @@ private object NativeMapAttached : Fingerprint(definingClass = BMAP, name = "onA
     parameters = emptyList(), returnType = "V")
 private object NativeMapData : Fingerprint(definingClass = BMAP, name = "setData",
     parameters = listOf("Lcom/blinkit/commons/ui/base/data/MapData;"), returnType = "V")
-private object NativeMapReady : Fingerprint(definingClass = BMAP, name = "T0",
+private object ChatMapReady : Fingerprint(
+    definingClass = "Lcom/zomato/chatsdk/location/ui/a;", name = "a",
+    parameters = listOf(GOOGLE), returnType = "V")
+private object NativeMapReady : Fingerprint(definingClass = BMAP, name = "U0",
     parameters = listOf(BMAP, GOOGLE), returnType = "V")
 private object CrystalReady : Fingerprint(definingClass = CRYSTAL, name = "a",
     parameters = listOf(GOOGLE), returnType = "V")
@@ -130,13 +133,23 @@ val openStreetMap = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.45.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.49.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))))
     extendWith("extensions/extension.mpe")
     execute {
+        // Chat owns a MapView subclass. Pass the exact view and native map
+        // after its own initialization, without touching the send operation.
+        val chat = ChatMapReady.method
+        val slot = checkNotNull(chat.implementation).instructions.withIndex().single { (_, ins) ->
+            val f = (ins as? ReferenceInstruction)?.reference as? FieldReference
+            ins.opcode == Opcode.IPUT_OBJECT && f?.definingClass ==
+                "Lcom/zomato/chatsdk/location/ui/ChatCustomMapView;" && f.type == GOOGLE
+        }
+        val pair = slot.value as TwoRegisterInstruction
+        chat.addInstructions(slot.index + 1, "invoke-static {v${pair.registerB}, v${pair.registerA}}, $BRIDGE->attachChat(Ljava/lang/Object;Ljava/lang/Object;)V")
         val view = NativeMapReady.method
         val fragment = CrystalReady.method
-        // Exact classes, method descriptors, flags and registers from build 280180451.
+        // Exact classes, method descriptors, flags and registers from build 280180491.
         check(view.accessFlags == 0x19 && view.implementation?.registerCount == 6)
         check(fragment.accessFlags == 0x11 && fragment.implementation?.registerCount == 7)
         view.addInstructions(0, "invoke-static/range {p0 .. p1}, $BRIDGE->attachView(Ljava/lang/Object;Ljava/lang/Object;)V")
@@ -214,7 +227,7 @@ val openStreetMap = patch(
             "invoke-static/range {p0 .. p1}, $BRIDGE->bindMapData(Ljava/lang/Object;Ljava/lang/Object;)V")
         // MapSnippetData includes a separate draggable marker not present in MapData.
         val snippet = MapSnippetBind.method
-        check(snippet.accessFlags == 1 && snippet.implementation?.registerCount == 51)
+        check(snippet.accessFlags == 1 && snippet.implementation?.registerCount == 52)
         snippet.addInstructions(0,
             "invoke-static/range {p0 .. p1}, $BRIDGE->bindMapSnippet(Ljava/lang/Object;Ljava/lang/Object;)V")
         // CrystalMapFragment creates a view before a Google map may be ready.
@@ -262,7 +275,7 @@ val openStreetMap = patch(
         // Original idle reads the native camera only after the GoogleMap
         // null check. Supply the actual settled OSM camera before that check,
         // keeping the stock listener, drag-end actions and model validation.
-        // In build 280180451 the binding read at code unit 5 follows h==1;
+        // In build 280180491 the binding read at code unit 5 follows h==1;
         // the camera result joins at the IF_EQZ at unit 22.
         val idleImpl = checkNotNull(modernIdle.implementation)
         val idleCode = idleImpl.instructions.toList()

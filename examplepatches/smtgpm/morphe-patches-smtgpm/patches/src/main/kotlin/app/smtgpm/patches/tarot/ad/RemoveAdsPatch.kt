@@ -10,6 +10,7 @@ package app.smtgpm.patches.tarot.ad
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.smtgpm.patches.coinche.shared.Constants.COMPATIBILITY_COINCHE
 import app.smtgpm.patches.tarot.shared.Constants.COMPATIBILITY_TAROT
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -26,7 +27,7 @@ val removeAdsPatch = bytecodePatch(
     description = "Removes banners, full-screen ads and reward videos, like the paid version.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_TAROT)
+    compatibleWith(COMPATIBILITY_TAROT, COMPATIBILITY_COINCHE)
 
     execute {
         FullVersionCheckFingerprint.let {

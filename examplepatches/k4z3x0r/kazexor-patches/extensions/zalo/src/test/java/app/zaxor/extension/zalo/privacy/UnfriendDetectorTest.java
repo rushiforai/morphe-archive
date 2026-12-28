@@ -45,6 +45,22 @@ public class UnfriendDetectorTest {
         assertTrue(UnfriendDetector.apply(context, "b", friends(20, 30)).isEmpty());
     }
 
+    @Test public void reportsASuspiciousDropOnceItHolds() {
+        Context context = RuntimeEnvironment.getApplication();
+        UnfriendDetector.apply(context, "only", friends(0, 1), 0);
+        assertTrue(UnfriendDetector.apply(context, "only", new HashMap<>(), 1_000).isEmpty());
+        assertTrue(UnfriendDetector.apply(context, "only", new HashMap<>(), 30_000).isEmpty());
+        assertEquals("[Name 0]", UnfriendDetector.apply(context, "only", new HashMap<>(), 61_000).toString());
+
+        UnfriendDetector.apply(context, "bulk", friends(0, 20), 0);
+        assertTrue(UnfriendDetector.apply(context, "bulk", friends(0, 5), 1_000).isEmpty());
+        // A sync that recovers clears the pending reading, and later removals still report.
+        assertTrue(UnfriendDetector.apply(context, "bulk", friends(0, 20), 2_000).isEmpty());
+        assertTrue(UnfriendDetector.apply(context, "bulk", friends(0, 5), 90_000).isEmpty());
+        assertEquals(15, UnfriendDetector.apply(context, "bulk", friends(0, 5), 160_000).size());
+        assertEquals("[Name 4]", UnfriendDetector.apply(context, "bulk", friends(0, 4), 170_000).toString());
+    }
+
     @Test public void picksOnlyThisAccountsFriendTable() {
         List<String> two = java.util.Arrays.asList("contact_profile_friend_1", "contact_profile_friend_2");
         assertEquals("contact_profile_friend_2", UnfriendDetector.friendTable(two, "2"));

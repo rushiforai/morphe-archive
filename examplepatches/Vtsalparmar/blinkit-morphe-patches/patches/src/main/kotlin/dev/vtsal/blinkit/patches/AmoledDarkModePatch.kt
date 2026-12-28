@@ -60,7 +60,7 @@ private const val COLOR = "Landroidx/compose/ui/graphics/u;"
 private const val SPEC = "Lcom/blinkit/blink/config/core/color/spec/d;"
 private object AddressPickerLifecycle : Fingerprint(
     definingClass = "Lcom/blinkit/consumerapp/ui/base/ViewBindingBottomSheetFragment;",
-    name = "l3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V")
+    name = "y3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V")
 private object AmoledStartup : Fingerprint(
     definingClass = "Lcom/blinkit/BlinkitApplication;",
     name = "f", parameters = emptyList(), returnType = "V")
@@ -76,11 +76,11 @@ private const val NAV_OWNER="Lcom/blinkit/consumerapp/ui/bottomnavbar/BottomNavB
 private object ThemeBarDraw : Fingerprint(definingClass=NAV_OWNER,name="onDraw",
     parameters=listOf("Landroid/graphics/Canvas;"),returnType="V")
 private object NavBackground : Fingerprint(
-    definingClass = "Lcom/blinkit/consumerapp/ui/bottomnavbar/j;",
+    definingClass = "Lcom/blinkit/consumerapp/ui/bottomnavbar/i;",
     name = "y", parameters = emptyList(), returnType = "V")
 private object HomeHeader : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/ui/snippets/typeHeaderV4/HeaderType4View;",
-    name = "P0", parameters = emptyList(), returnType = "V")
+    name = "Q0", parameters = emptyList(), returnType = "V")
 private object PageHeader : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/ui/snippets/typeHeaderLite/ImageTextSnippetTypeHeaderLiteVH;",
     name = "setData", parameters = listOf("Lcom/blinkit/commons/ui/ui/snippets/typeHeaderLite/ImageTextSnippetDataTypeHeaderLite;"), returnType = "V")
@@ -92,7 +92,7 @@ private fun refineHeaderAndNav() {
     val navCode=checkNotNull(nav.implementation).instructions.toList()
     val paints=navCode.indices.filter { i ->
         val field=(navCode[i] as? ReferenceInstruction)?.reference as? FieldReference
-        field?.definingClass=="Lcom/blinkit/consumerapp/ui/bottomnavbar/BottomNavBar;"&&field.name=="Q0"
+        field?.definingClass=="Lcom/blinkit/consumerapp/ui/bottomnavbar/BottomNavBar;"&&field.name=="z"
     }
     check(paints.size==1)
     val paint=paints.single()
@@ -166,8 +166,8 @@ val amoledDarkMode = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.45.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.49.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {
@@ -194,7 +194,7 @@ val amoledDarkMode = patch(
         val compose = ComposeThemeColor.method
         val initial = checkNotNull(compose.implementation).instructions.first()
         val first = (initial as? ReferenceInstruction)?.reference as? MethodReference
-        check(compose.accessFlags == 17 && compose.implementation?.registerCount == 9)
+        check(compose.accessFlags == 17 && compose.implementation?.registerCount == 3)
         check(initial.opcode == Opcode.INVOKE_VIRTUAL && first?.definingClass == "Ljava/lang/Object;" && first.name == "getClass")
         // v0 is a free local at entry. Unknown, explicit-opacity, and non-dark
         // specs all continue into the original resolver.
@@ -211,8 +211,8 @@ val amoledDarkMode = patch(
         // Read the opt-in before the app builds any cached theme palettes.
         // Separate startup method, so existing onCreate callback fingerprints remain unchanged.
         val startup = AmoledStartup.method
-        check(startup.accessFlags == 17 && startup.implementation?.registerCount == 20)
-        check(checkNotNull(startup.implementation).instructions.first().opcode == Opcode.MOVE_OBJECT_FROM16)
+        check(startup.accessFlags == 17 && startup.implementation?.registerCount == 16)
+        check(checkNotNull(startup.implementation).instructions.first().opcode == Opcode.SGET_OBJECT)
         startup.addInstructions(0, "invoke-static/range {p0 .. p0}, $HELPER->install(Landroid/app/Application;)V")
         patchPanels()
     }

@@ -1,3 +1,8 @@
+## [1.25.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-27)
+### 🏗️ Build / Compatibility
+
+* Upgrade Morphe Patcher to 2.9.2 ([b8ea3b7](https://github.com/rahul9999xda/morphe-patches/commit/b8ea3b73444165526425c57aa87e1ba278551884))
+
 ## [1.24.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-20)
 ### 🔧 Improvements
 

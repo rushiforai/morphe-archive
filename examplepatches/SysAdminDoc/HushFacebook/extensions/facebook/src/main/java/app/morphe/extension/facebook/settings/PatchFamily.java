@@ -363,7 +363,7 @@ public enum PatchFamily {
     BOTTOM_TAB_BAR(FamilyNames.BOTTOM_TAB_BAR, "bottomTabBar", null,
             Settings.BOTTOM_TAB_BAR, Settings.TOP_TAB_BAR, Settings.TAB_BAR_SCROLL_AWAY, Settings.KEEP_TAB_BAR,
             Settings.KEEP_TOP_BAR,
-            Settings.PHONE_LAYOUT_ON_BIG_SCREENS, Settings.TRANSLUCENT_BARS, Settings.FEED_BEHIND_STATUS_BAR,
+            Settings.PHONE_LAYOUT_ON_BIG_SCREENS, Settings.TABLET_LAYOUT_ON_BIG_SCREENS, Settings.TRANSLUCENT_BARS, Settings.FEED_BEHIND_STATUS_BAR,
             Settings.ROUNDED_TAB_BAR, Settings.GLASS_TAB_BAR, Settings.SLIDE_TAB_BAR,
             Settings.HIDE_STATUS_BAR, Settings.REELS_BELOW_CAMERA,
             Settings.CENTER_FEED_ON_BIG_SCREENS, Settings.LIGHT_REELS_TAB_BARS, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
@@ -518,7 +518,7 @@ public enum PatchFamily {
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.BREAK_DAILY, Settings.BREAK_NIGHT,
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.BREAK_FADE, Settings.BREAK_DAILY, Settings.BREAK_NIGHT,
                     Settings.HIDE_BLOCKED_LIST_PICTURES,
                     Settings.CANCEL_SENT_REQUESTS,
                     Settings.BLOCKED_LIST_COUNT));

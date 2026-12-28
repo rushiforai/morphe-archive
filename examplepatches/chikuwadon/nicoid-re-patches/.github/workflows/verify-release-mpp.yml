@@ -1,6 +1,11 @@
 name: Verify immutable release MPP gate
 
 on:
+  # Hosted scheduled runs only activate after an authorized default-branch merge.
+  # Do not trigger any release, branch change, skill synchronization, or upload.
+  schedule:
+    - cron: '19 19 * * 3'
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -111,16 +116,19 @@ on:
       - '.github/scripts/prepare-v2.6.2-mpp.sh'
       - '.github/scripts/prepare-v2.6.3-mpp.sh'
       - '.github/scripts/prepare-v2.6.4-mpp.sh'
+      - '.github/scripts/prepare-v2.6.5-mpp.sh'
       - '.github/release-notes/v2.6.0.md'
       - '.github/release-notes/v2.6.1.md'
       - '.github/release-notes/v2.6.2.md'
       - '.github/release-notes/v2.6.3.md'
       - '.github/release-notes/v2.6.4.md'
+      - '.github/release-notes/v2.6.5.md'
       - 'porting/revisions/v2.6.0-release/**'
       - 'porting/revisions/v2.6.1-release/**'
       - 'porting/revisions/v2.6.2-release/**'
       - 'porting/revisions/v2.6.3-release/**'
       - 'porting/revisions/v2.6.4-release/**'
+      - 'porting/revisions/v2.6.5-release/**'
       - 'porting/revisions/v2.6.3-dev.*/**'
       - '.github/scripts/prepare-v2.5.6-mpp.sh'
       - '.github/release-notes/v2.5.5.md'
@@ -237,16 +245,19 @@ on:
       - '.github/scripts/prepare-v2.6.2-mpp.sh'
       - '.github/scripts/prepare-v2.6.3-mpp.sh'
       - '.github/scripts/prepare-v2.6.4-mpp.sh'
+      - '.github/scripts/prepare-v2.6.5-mpp.sh'
       - '.github/release-notes/v2.6.0.md'
       - '.github/release-notes/v2.6.1.md'
       - '.github/release-notes/v2.6.2.md'
       - '.github/release-notes/v2.6.3.md'
       - '.github/release-notes/v2.6.4.md'
+      - '.github/release-notes/v2.6.5.md'
       - 'porting/revisions/v2.6.0-release/**'
       - 'porting/revisions/v2.6.1-release/**'
       - 'porting/revisions/v2.6.2-release/**'
       - 'porting/revisions/v2.6.3-release/**'
       - 'porting/revisions/v2.6.4-release/**'
+      - 'porting/revisions/v2.6.5-release/**'
       - 'porting/revisions/v2.6.3-dev.*/**'
       - '.github/scripts/prepare-v2.5.6-mpp.sh'
       - '.github/release-notes/v2.5.5.md'
@@ -259,6 +270,7 @@ permissions:
 
 jobs:
   test:
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -300,7 +312,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]4[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.6.5-mpp.sh
+            python3 -m py_compile porting/revisions/v2.6.5-release/verify.py porting/revisions/v2.6.5-release/reproduce.py porting/revisions/v2.6.5-release/online-metadata.py
+            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.5-mpp.sh
+            fi
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]4[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.6.4-mpp.sh
             python3 -m py_compile porting/revisions/v2.6.4-release/verify.py porting/revisions/v2.6.4-release/reproduce.py porting/revisions/v2.6.4-release/online-metadata.py
             if [[ "$GITHUB_REF" == refs/heads/main ]]; then
@@ -471,3 +489,27 @@ jobs:
           python3 .github/scripts/verify_android_mpp.py "$RUNNER_TEMP/stable-v2.1.4.mpp" 2.1.4
           python3 .github/scripts/verify-release-mpp.py record 2.1.4 "$RUNNER_TEMP/stable-v2.1.4.mpp"
           python3 .github/scripts/verify-release-mpp.py check 2.1.4 "$RUNNER_TEMP/stable-v2.1.4.mpp"
+
+  upstream-patcher-canary:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 12
+    concurrency:
+      group: upstream-patcher-canary-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise latest stable and preview against the published MPP only
+        shell: bash
+        env:
+          NICOID_PATCHER_METADATA_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="${JAVA_HOME_21_X64:?JDK 21 required}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          python3 -B porting/patcher-compat/ci/canary.py --mode watch \
+            --cache "$RUNNER_TEMP/public-inputs" --work "$RUNNER_TEMP/public-patcher-canary"

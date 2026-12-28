@@ -32,7 +32,7 @@ private val installedApkOnly = AvailabilityResolver { installer, _ ->
     if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.DISABLED
 }
 
-// MicroG-RE 7.4.0 exports these actions under its own namespace.
+// MicroG-RE 8.0.0 exports these actions under its own namespace.
 private val serviceActions = mapOf(
     "com.google.android.gms.auth.GOOGLE_SIGN_IN" to "${MicrogRe.PACKAGE}.auth.GOOGLE_SIGN_IN",
     "com.google.android.gms.auth.api.signin.service.START" to "${MicrogRe.PACKAGE}.auth.api.signin.service.START",
@@ -106,7 +106,7 @@ private fun BytecodePatchContext.gmsMethod(type: String, name: String, arguments
 @Suppress("unused")
 val wynMicrogReSupportPatch = bytecodePatch(
     name = "Add microG-RE support for WYN",
-    description = "Uses official MicroG-RE for Google sign-in, location and Firebase push. Requires MicroG-RE 7.4.0 or newer signed by Morphe.",
+    description = "Uses official MicroG-RE for Google sign-in, location and Firebase push. Requires MicroG-RE 8.0.0 or newer signed by Morphe.",
     default = false,
 ) {
     compatibleWith(wynCompatibility)

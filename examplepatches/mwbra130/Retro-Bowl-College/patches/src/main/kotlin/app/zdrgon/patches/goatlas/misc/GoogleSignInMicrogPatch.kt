@@ -48,13 +48,13 @@ private val microgManifestPatch = resourcePatch(
                 val attrs = element.attributes
                 for (j in 0 until attrs.length) {
                     val attr = attrs.item(j)
-                    if (attr.nodeValue.contains("com.google.android.c2dm")) {
-                        attr.nodeValue = attr.nodeValue.replace("com.google.android.c2dm", "app.revanced.android.c2dm")
+                    if (attr.nodeValue.contains(Strings.MICROG_C2DM_PREFIX)) {
+                        attr.nodeValue = attr.nodeValue.replace(Strings.MICROG_C2DM_PREFIX, Strings.MICROG_C2DM_PREFIX_ROUTED)
                         retargeted++
                     }
                 }
             }
-            logger.info("GoAtlas microG: $retargeted c2dm attribute(s) retargeted.")
+            logger.info(Strings.MICROG_C2DM_LOG.format(retargeted.toString()))
             val queries = all("queries").firstOrNull { it.parentNode == root }
                 ?: manifest.createElement("queries").also { root.insertBefore(it, root.firstChild) }
             val visible = queries.getElementsByTagName("package").let { nodes ->
@@ -78,8 +78,6 @@ private val microgManifestPatch = resourcePatch(
             }
             meta(Strings.MICROG_SPOOFED_PACKAGE_NAME, Strings.MICROG_STOCK_PACKAGE)
             meta(Strings.MICROG_SPOOFED_PACKAGE_SIGNATURE, Strings.MICROG_STOCK_CERT_SHA1)
-            meta(Strings.MICROG_PACKAGE_NAME_VENDOR, Strings.MICROG_PACKAGE)
-            meta(Strings.MICROG_PACKAGE_NAME_GMS, Strings.MICROG_PACKAGE)
             logger.info(Strings.MICROG_MANIFEST_LOG)
         }
     }
@@ -160,14 +158,14 @@ val googleSignInMicrogPatch = bytecodePatch(
             """,
         )
         val replacements = mapOf(
-            "com.google.android.gms" to "app.revanced.android.gms",
-            "com.google.android.c2dm.permission.RECEIVE" to "app.revanced.android.c2dm.permission.RECEIVE",
-            "com.google.android.c2dm.permission.SEND" to "app.revanced.android.c2dm.permission.SEND",
-            "com.google.android.c2dm.intent.RECEIVE" to "app.revanced.android.c2dm.intent.RECEIVE",
-            "com.google.android.c2dm.intent.REGISTER" to "app.revanced.android.c2dm.intent.REGISTER",
-            "com.google.android.c2dm.intent.UNREGISTER" to "app.revanced.android.c2dm.intent.UNREGISTER",
-            "com.google.android.gcm.intent.SEND" to "app.revanced.android.gcm.intent.SEND",
-            "com.google.iid.TOKEN_REQUEST" to "app.revanced.iid.TOKEN_REQUEST",
+            Strings.MICROG_GMS_PACKAGE to Strings.MICROG_PACKAGE,
+            Strings.MICROG_C2DM_RECEIVE_PERMISSION to Strings.MICROG_C2DM_RECEIVE_PERMISSION_ROUTED,
+            Strings.MICROG_C2DM_SEND_PERMISSION to Strings.MICROG_C2DM_SEND_PERMISSION_ROUTED,
+            Strings.MICROG_C2DM_RECEIVE_INTENT to Strings.MICROG_C2DM_RECEIVE_INTENT_ROUTED,
+            Strings.MICROG_C2DM_REGISTER_INTENT to Strings.MICROG_C2DM_REGISTER_INTENT_ROUTED,
+            Strings.MICROG_C2DM_UNREGISTER_INTENT to Strings.MICROG_C2DM_UNREGISTER_INTENT_ROUTED,
+            Strings.MICROG_GCM_SEND_INTENT to Strings.MICROG_GCM_SEND_INTENT_ROUTED,
+            Strings.MICROG_IID_TOKEN_REQUEST to Strings.MICROG_IID_TOKEN_REQUEST_ROUTED,
         )
         var rewritten = 0
         classDefForEach { classDef ->
@@ -193,7 +191,7 @@ val googleSignInMicrogPatch = bytecodePatch(
                 }
             }
         }
-        logger.info("GoAtlas microG: rewrote $rewritten Google services string(s) to MicroG-RE.")
+        logger.info(Strings.MICROG_REWRITTEN_LOG.format(rewritten.toString()))
         logger.info(Strings.MICROG_LOG_INSTALLED)
     }
 }

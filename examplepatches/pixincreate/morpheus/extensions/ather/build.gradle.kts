@@ -4,12 +4,6 @@ extension {
     name = "extensions/ather.mpe"
 }
 
-dependencies {
-    // Compile time only. The Ather app ships com.ather.maps.a0 itself, so the stub
-    // must never reach the extension dex.
-    compileOnly(project(":extensions:ather:stub"))
-}
-
 configure<ApplicationExtension> {
     namespace = "app.morphe.extension.ather"
     compileSdk = 37

@@ -1889,6 +1889,140 @@ public final class RamblerEnhancementsTest {
         }
     }
 
+    /** Mirrors GboardSamsung's GboardSpacebarGestureRuntime reflection surface. */
+    public static final class FakeSamsungSpacebarRuntime {
+        public static java.lang.ref.WeakReference<Object> activeSessionRef;
+        public static int cancelLongPressCount;
+        public static Object lastCancelledSession;
+        public static int resetCount;
+
+        static void clear() {
+            activeSessionRef = null;
+            cancelLongPressCount = 0;
+            lastCancelledSession = null;
+            resetCount = 0;
+        }
+
+        private static void cancelPendingLongPress(Object session) {
+            cancelLongPressCount++;
+            lastCancelledSession = session;
+        }
+
+        public static void reset() {
+            resetCount++;
+            activeSessionRef = null;
+        }
+    }
+
+    /** Fallback shape if a future GboardSamsung renames private members but keeps reset(). */
+    public static final class FakeSamsungSpacebarResetOnlyRuntime {
+        public static int resetCount;
+
+        public static void reset() {
+            resetCount++;
+        }
+    }
+
+    @Test
+    public void spacebarHoldSuppressesGboardSamsungCursorVeilWithoutBreakingOtherTouches() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerEnhancementsSettings.preferencesOrNull(context).edit().clear().commit();
+        RamblerEnhancementsSettings.writeSpacebarLongPressRamblerEnabled(context, true);
+
+        String prevCtxField = RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD;
+        String prevGetKeyData = RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD;
+        String prevActionField = RamblerDynamicConfig.SPACEBAR_LP_EVENT_ACTION_FIELD;
+        String prevCodeField = RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD;
+        String prevDataField = RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD;
+        String prevExtCtx = RamblerDynamicConfig.SPACEBAR_LP_EXT_GET_CONTEXT_METHOD;
+        String prevIsActive = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_IS_ACTIVE_METHOD;
+        String prevTrigger = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_TRIGGER_METHOD;
+        String prevAgenticClass = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_CLASS;
+        String prevUiMgrField = RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD;
+        String prevUiGetState = RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD;
+
+        android.widget.FrameLayout keyboardView = new android.widget.FrameLayout(context);
+        android.view.MotionEvent downEvent = android.view.MotionEvent.obtain(
+                0L, 10L, android.view.MotionEvent.ACTION_DOWN, 50f, 50f, 0);
+        try {
+            RamblerSpacebarTrigger.resetForTesting();
+            FakeSamsungSpacebarRuntime.clear();
+            FakeSamsungSpacebarResetOnlyRuntime.resetCount = 0;
+            RamblerSpacebarTrigger.setSamsungSpacebarClassNameForTesting(
+                    FakeSamsungSpacebarRuntime.class.getName());
+
+            RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = "b";
+            RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD = "g";
+            RamblerDynamicConfig.SPACEBAR_LP_EVENT_ACTION_FIELD = "a";
+            RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD = "c";
+            RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD = "e";
+            RamblerDynamicConfig.SPACEBAR_LP_EXT_GET_CONTEXT_METHOD = "ac";
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_IS_ACTIVE_METHOD = "ag";
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_TRIGGER_METHOD = "C";
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_CLASS = FakeSpacebarAgentic.class.getName();
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD = "c";
+            RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD = "h";
+
+            // 1. Touch on a non-spacebar key (no active Samsung session): untouched.
+            RamblerSpacebarTrigger.onKeyboardTouchEvent(keyboardView, downEvent);
+            assertEquals(0, FakeSamsungSpacebarRuntime.cancelLongPressCount);
+            assertEquals(0, FakeSamsungSpacebarRuntime.resetCount);
+
+            // 2. Touch on spacebar with Hold-spacebar ON: cancels only the 300ms veil timer,
+            //    without calling reset() so horizontal language swipe keeps working.
+            Object fakeSession = new Object();
+            FakeSamsungSpacebarRuntime.activeSessionRef =
+                    new java.lang.ref.WeakReference<Object>(fakeSession);
+            RamblerSpacebarTrigger.onKeyboardTouchEvent(keyboardView, downEvent);
+            assertEquals(1, FakeSamsungSpacebarRuntime.cancelLongPressCount);
+            assertTrue(fakeSession == FakeSamsungSpacebarRuntime.lastCancelledSession);
+            assertEquals(0, FakeSamsungSpacebarRuntime.resetCount);
+
+            // 3. Once Rambler triggers from spacebar long-press, reset() clears SPACE_TRACKING
+            //    so sliding up/left/right for lock/cancel/pause is never hijacked.
+            FakeSpacebarLangPicker langPicker = new FakeSpacebarLangPicker(context);
+            FakeSpacebarAgentic agentic = new FakeSpacebarAgentic(context);
+            agentic.c.state = FakeRamblerUiState.IDLING;
+            RamblerSpacebarTrigger.onAgenticExtensionCreated(agentic);
+            FakeSpacebarEvent spaceLongPress = new FakeSpacebarEvent(
+                    new FakeSpacebarKeyData(-10022, "space"), FakeSpacebarAction.LONG_PRESS);
+            assertTrue(RamblerSpacebarTrigger.maybeHandleSpaceLongPress(langPicker, spaceLongPress));
+            assertEquals(1, FakeSamsungSpacebarRuntime.resetCount);
+            assertNull(FakeSamsungSpacebarRuntime.activeSessionRef);
+
+            // 4. With Hold-spacebar OFF, GboardSamsung's 300ms cursor veil timer is left alone.
+            RamblerEnhancementsSettings.writeSpacebarLongPressRamblerEnabled(context, false);
+            FakeSamsungSpacebarRuntime.activeSessionRef =
+                    new java.lang.ref.WeakReference<Object>(fakeSession);
+            RamblerSpacebarTrigger.onKeyboardTouchEvent(keyboardView, downEvent);
+            assertEquals(1, FakeSamsungSpacebarRuntime.cancelLongPressCount);
+            assertEquals(1, FakeSamsungSpacebarRuntime.resetCount);
+
+            // 5. Fallback: if private members aren't found, ACTION_DOWN falls back to public reset().
+            RamblerEnhancementsSettings.writeSpacebarLongPressRamblerEnabled(context, true);
+            RamblerSpacebarTrigger.setSamsungSpacebarClassNameForTesting(
+                    FakeSamsungSpacebarResetOnlyRuntime.class.getName());
+            RamblerSpacebarTrigger.onKeyboardTouchEvent(keyboardView, downEvent);
+            assertEquals(1, FakeSamsungSpacebarResetOnlyRuntime.resetCount);
+        } finally {
+            downEvent.recycle();
+            FakeSamsungSpacebarRuntime.clear();
+            FakeSamsungSpacebarResetOnlyRuntime.resetCount = 0;
+            RamblerSpacebarTrigger.resetForTesting();
+            RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = prevCtxField;
+            RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD = prevGetKeyData;
+            RamblerDynamicConfig.SPACEBAR_LP_EVENT_ACTION_FIELD = prevActionField;
+            RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD = prevCodeField;
+            RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD = prevDataField;
+            RamblerDynamicConfig.SPACEBAR_LP_EXT_GET_CONTEXT_METHOD = prevExtCtx;
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_IS_ACTIVE_METHOD = prevIsActive;
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_TRIGGER_METHOD = prevTrigger;
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_CLASS = prevAgenticClass;
+            RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD = prevUiMgrField;
+            RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD = prevUiGetState;
+        }
+    }
+
     @Test
     public void searchBarStripPeriodAndAppScopedAutoSearchWorkSafely() {
         Context context = RuntimeEnvironment.getApplication();

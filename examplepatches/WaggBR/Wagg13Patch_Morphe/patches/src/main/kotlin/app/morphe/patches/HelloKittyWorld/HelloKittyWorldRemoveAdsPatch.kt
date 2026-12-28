@@ -33,6 +33,7 @@ val helloKittyWorldRemoveAdsPatch = rawResourcePatch(
     description = "Skips interstitials, rewarded videos and banners; the game follows its own no-ad flow.",
     default = true,
 ) {
+    dependsOn(helloKittyWorldDisableLicenseCheckPatch)
     compatibleWith(HELLO_KITTY_WORLD_COMPATIBILITY)
 
     execute {

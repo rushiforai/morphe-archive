@@ -48,7 +48,16 @@ val batteryGuruUnlockPremiumPatch = bytecodePatch(
         // Anchored by "last_product_id" — a stable SharedPreferences key.
         // Play:      hm5  (v2.5.0.6)
         // Community: ub1  (v2.5.0.5)
-        val billingRepo = classDefByStrings("last_product_id").singleOrNull()
+        // v2.5.1.5 adds a settings backup/restore helper that also mentions
+        // "last_product_id" (in a string list), so pick the billing class that
+        // also holds the subscription product IDs.
+        val billingRepo = classDefByStrings("last_product_id")
+            .singleOrNull { classDef ->
+                val strings = classDef.methods.flatMap { it.stringLiterals() }.toSet()
+                "one_week_subscription" in strings &&
+                    "one_month_subscription" in strings &&
+                    "one_year_subscription" in strings
+            }
             ?: throw PatchException("Battery Guru: billing repository not found or ambiguous.")
         val billingStrings = billingRepo.methods.flatMap { it.stringLiterals() }.toSet()
         if ("video_time" !in billingStrings || "rewarded_ad_count" !in billingStrings) {

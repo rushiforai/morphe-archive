@@ -54,6 +54,22 @@ object NovalyticsRawUploadFingerprint : Fingerprint(
 )
 
 /**
+ * `sx0.p0.b(Activity)V` — starts the Novalytics recorder, which logs app launches, screen changes and Wi-Fi changes into
+ * the batches that [NovalyticsRawUploadFingerprint] would upload.
+ *
+ * Anchor: these two calls, in this order, in a method that takes only an `Activity`. It empties the event queue, then
+ * checks the permissions each of its event sources asks for.
+ */
+object NovalyticsRecorderStartFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;"),
+    filters = listOf(
+        methodCall(definingClass = "Lkotlin/collections/ArrayDeque;", name = "clear"),
+        methodCall(name = "checkCallingPermission"),
+    ),
+)
+
+/**
  * `bf0.d.a()Lbf0/n;` — the ad-mediation configuration fetch (`AdUnitMappingFetcher`).
  *
  * Anchor: the `mediationconfig.json` URL, unique in the APK. The only caller skips caching

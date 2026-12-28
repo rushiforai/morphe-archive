@@ -20,18 +20,15 @@ import app.mapsvoice.extension.settings.SettingsPage;
  * BYD Settings → EV/Hybrid chooses Off (stock Maps: no electric car, no battery shown), EV (Maps' planner as it is, with
  * the car's battery from BYD Destroyer Services: {@link EnergyFeed}) or Hybrid (the same, with two changes for a DM-i):
  * <ul>
- * <li>battery on arrival: Maps' figure assumes the battery is the car's only power, so it is right until the battery
- * reaches the level the car keeps in hybrid mode; from there the engine holds that level. The figure is Maps', never
- * below that level (or below the battery now, when it is already lower). Maps shows every battery-on-arrival percentage
- * (guidance card, stops, search) through one constructor; the patch passes its text through {@link #arrivalText};</li>
+ * <li>battery and fuel on arrival: Maps' figure assumes the battery is the car's only power. Here it only says how much energy the trip
+ * takes; what that leaves of the battery and the fuel is worked out by BYD Destroyer Services, from what it learned of this car
+ * ({@link EnergyFeed#arrival}; owner, 2026-12-27: nothing about the hybrid is worked out or set in Maps). Maps shows every
+ * battery-on-arrival percentage (guidance card, stops, search) through one constructor; the patch passes its text through
+ * {@link #arrivalText};</li>
  * <li>charging stops: Maps adds them by itself on a route longer than the battery. With "Don't add" (the default) Google's
  * flag for that is off ({@link #daisyChain}), so Maps plans without them; a charger can still be added by search.</li>
  * </ul>
- * Hybrid, fuel on arrival (owner, 2026-12-20: fuel and charge percentages in place of the battery estimate): Maps'
- * figure, read as an electric car's, says how much battery the trip needs; what it needs below the level the car keeps,
- * the engine makes, from fuel. That energy becomes kilometres through the car's own electric range, and the kilometres
- * fuel through the car's own fuel range, so the text reads "25% · ⛽ 62%" ({@link #fuelOnArrival}). Off in BYD Settings →
- * Battery → Fuel on arrival.
+ * The text reads "🔋 25% · ⛽ 62%"; the fuel can be hidden in BYD Settings → EV/Hybrid → Fuel on arrival.
  * <p>
  * The search card's station shortcut (owner, 2026-12-20): Maps shows charging stations there for an electric car, which
  * it thinks this is once the planner is on, and fuel stations otherwise. BYD Settings → EV/Hybrid → Station shortcut
@@ -45,8 +42,8 @@ public final class HybridBattery {
     /** The page name (owner, 2026-12-20: "EV/Hybrid"; it was "Battery"). */
     public static final String TITLE = "EV/Hybrid";
     private static final String PREFS = "byd_hybrid_battery";
-    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_HOLD = "hold", KEY_STOPS = "maps_adds_stops",
-            KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival";
+    private static final String KEY_MODE = "mode", KEY_OLD_ON = "on", KEY_STOPS = "maps_adds_stops",
+            KEY_SHORTCUT = "station_shortcut", KEY_FUEL = "fuel_on_arrival", KEY_RETURN = "return_with";
     static final int OFF = 0, EV = 1, HYBRID = 2;
     private static final String[] MODE_LABELS = {"Off", "EV", "Hybrid"};
     private static final String[] STOP_LABELS = {"Don't add", "Maps adds them"};
@@ -54,14 +51,8 @@ public final class HybridBattery {
     private static final String[] SHORTCUT_LABELS = {"Automatic", "Fuel", "Charging"};
     private static volatile int lastShortcut = -1;
     private static final String[] FUEL_LABELS = {"Hide", "Show"};
-    /** The car's last good figures, for when a reading lacks one (no electric range at the kept level, say). */
-    private static volatile double whPerKm = Double.NaN, kmPerFuelPercent = Double.NaN;
-    /** The levels to choose from (%), and the one before a choice. */
-    static final int[] HOLDS = {15, 20, 25, 30, 40, 50};
-    /** The Destroyer 05 keeps 20% in Auto (owner, 2026-12-20; standing it may dip to 18% before the engine charges). */
-    private static final int DEFAULT_HOLD = 20;
-    /** Before anything is learned: Services' starting guess (Wh of driving per litre at the kept level), the 05's tank. */
-    private static final double GUESS_WH_PER_LITRE = 2900, DEFAULT_TANK = 48;
+    /** Maps shows no figure below this: a trip that takes more leaves less fuel than can be told. */
+    private static final int MAPS_LOWEST = -99;
     /** A percentage in Maps' text: "66%", "-12 %", "−12%". */
     private static final Pattern PERCENT = Pattern.compile("([-−]?)(\\d+)(\\s*%)");
 
@@ -101,26 +92,6 @@ public final class HybridBattery {
         return m >= OFF && m <= HYBRID ? m : OFF;
     }
 
-    static int hold() {
-        SharedPreferences p = prefs();
-        return p == null ? DEFAULT_HOLD : p.getInt(KEY_HOLD, DEFAULT_HOLD);
-    }
-
-    /**
-     * The level the car keeps now (owner, 2026-12-19: the car has Auto, its own choice, and Save, a level the driver
-     * sets). In Save the car's own level, read from BYD Destroyer Services (API 10: drive_mode "keep", battery_hold);
-     * in Auto, or with an older Services, the level chosen here, until drive logs show what Auto keeps.
-     */
-    static int levelKept() {
-        int car = EnergyFeed.carHold();
-        return "keep".equals(EnergyFeed.driveMode()) && car >= 0 ? car : hold();
-    }
-
-    /** Whether {@link #levelKept} is the car's own Save level now. */
-    static boolean carSaveLevel() {
-        return "keep".equals(EnergyFeed.driveMode()) && EnergyFeed.carHold() >= 0;
-    }
-
     /** The stored choice: whether Maps adds charging stops by itself (default: no). */
     static boolean mapsAddsStops() {
         SharedPreferences p = prefs();
@@ -140,55 +111,21 @@ public final class HybridBattery {
         return p == null || p.getBoolean(KEY_FUEL, true);
     }
 
-    /**
-     * The fuel on arrival (%), or -1 when it can't be worked out. [maps]: Maps' battery on arrival as for an electric car;
-     * [now]: the battery now; [kept]: the level the car keeps. The battery Maps' figure goes below that level (or below the
-     * battery now, when that is lower) is made by the engine. It becomes kilometres at the car's own Wh per km (its battery
-     * above the kept level over its electric range) and fuel at the car's own km per fuel percent (its fuel range over
-     * its fuel). Both from BYD Destroyer Services; the last good ones are kept for readings without them.
-     */
-    static int fuelOnArrival(int maps, int now, int kept) {
-        int fuel = EnergyFeed.fuel();
-        if (fuel < 0) return -1;
-        int energy = EnergyFeed.energyWh(), capacity = EnergyFeed.capacityWh();
-        int electric = EnergyFeed.rangeElectric(), rangeFuel = EnergyFeed.rangeFuel();
-        if (energy >= 0 && capacity > 0 && electric >= 10) {
-            double above = energy - capacity * kept / 100.0;
-            if (above > 0) whPerKm = above / electric;
-        }
-        if (rangeFuel > 0 && fuel > 0) kmPerFuelPercent = (double) rangeFuel / fuel;
-        int floor = now >= 0 ? Math.min(now, kept) : kept;
-        double wh = whPerKm, km = kmPerFuelPercent;
-        // What Services learned while driving comes first (API 12): Wh/km on electricity, and L/100 km with the tank.
-        double learnedWh = EnergyFeed.learnedWhPerKm(), learnedFuel = EnergyFeed.learnedFuelUse(), tank = EnergyFeed.tank();
-        if (learnedWh > 0) wh = learnedWh;
-        if (learnedFuel > 0 && tank > 0) km = tank / 100 / (learnedFuel / 100);   // km per 1% of the tank
-        // Above the kept level the car drives on the battery, but its engine still helps at times (owner's drive log,
-        // 2026-12-20: 1% of fuel over 5 "electric" km): the fuel Services learned for those km (API 13), when it has.
-        double help = 0;
-        double evFuel = EnergyFeed.learnedEvFuelUse();
-        if (evFuel > 0 && capacity > 0 && wh > 0 && tank > 0 && now >= 0) {
-            double electricKm = Math.max(0, now - Math.max(maps, floor)) / 100.0 * capacity / wh;
-            help = electricKm * evFuel / 100 / tank * 100;                         // percent of the tank
-        }
-        if (maps >= floor) return (int) Math.max(0, Math.round(fuel - help));   // the battery covers the rest
-        // Services 1.5.0.dev-8 (API 14) learned how much driving a litre gives with the battery at the kept level: the
-        // energy Maps' figure goes below that level (it already holds the speed, the A/C and the hills) over that.
-        double perLitre = EnergyFeed.learnedWhPerLitre();
-        if (perLitre > 0 && capacity > 0 && tank > 0) {
-            double litres = (floor - maps) / 100.0 * capacity / perLitre;
-            return (int) Math.max(0, Math.min(100, Math.round(fuel - help - litres / tank * 100)));
-        }
-        if (!(capacity > 0)) return -1;
-        if (!(wh > 0) || !(km > 0)) {
-            // Nothing learned yet and no electric range to work from (the car shows 0 km near the kept level, owner's
-            // photo 2026-12-21): BYD Destroyer Services' starting guess, 2.9 kWh of driving per litre at the kept level.
-            if (!(tank > 0)) tank = DEFAULT_TANK;
-            double litres = (floor - maps) / 100.0 * capacity / GUESS_WH_PER_LITRE;
-            return (int) Math.max(0, Math.min(100, Math.round(fuel - help - litres / tank * 100)));
-        }
-        double neededKm = (floor - maps) / 100.0 * capacity / wh;
-        return (int) Math.max(0, Math.min(100, Math.round(fuel - help - neededKm / km)));
+    /** Whether the place card has its "Return with" row (owner, 2026-12-27: to be turned off; default: yes, as Maps has it). */
+    static boolean showReturn() {
+        SharedPreferences p = prefs();
+        return p == null || p.getBoolean(KEY_RETURN, true);
+    }
+
+    /** {battery, fuel} on arrival (%) for Maps' figure [maps], as Services says; the fuel -1 when hidden or not known. Null: Services said nothing. */
+    private static int[] arrival(int maps) {
+        int[] left = EnergyFeed.arrival(maps);
+        return left == null ? null : new int[]{Math.min(100, left[0]), showFuel() ? left[1] : -1};
+    }
+
+    /** "46%", or "≤46%" on a trip too long for Maps' figure. */
+    private static String fuelText(int maps, int fuel, String percent) {
+        return (maps <= MAPS_LOWEST ? "\u2264" : "") + fuel + percent;
     }
 
     // ---- Injection points ----
@@ -223,58 +160,86 @@ public final class HybridBattery {
         }
     }
 
-    /** The end of Maps' battery-on-arrival constructor: its percentage text, in Hybrid never below the kept level. */
+    /** The end of Maps' battery-on-arrival constructor: its percentage text, in Hybrid with Services' figures. */
     public static CharSequence arrivalText(Object icon, CharSequence text) {
+        return arrivalText(text, true);
+    }
+
+    /** [route]: a figure of Maps' own for a route, which Services compares with what the car really uses (not the alert's, from Google's server). */
+    private static CharSequence arrivalText(CharSequence text, boolean route) {
         try {
             if (text == null || mode() != HYBRID) return text;
             String s = text.toString();
             Matcher m = PERCENT.matcher(s);
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
-            int now = EnergyFeed.percent();
-            int kept = levelKept();
-            int estimate = estimate(maps, now, kept);
-            int fuel = showFuel() ? fuelOnArrival(maps, now, kept) : -1;
+            if (route && maps > MAPS_LOWEST) EnergyFeed.seen(maps);
+            int[] left = arrival(maps);
+            if (left == null) return text;
+            int estimate = left[0], fuel = left[1];
             if (estimate == maps && fuel < 0) return text;
-            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + now + "%, kept " + kept + "%"
-                    + (carSaveLevel() ? ", the car's Save level)" : ")") + (fuel < 0 ? "" : ", fuel " + fuel + "%");
+            String note = "Maps " + maps + "% -> " + estimate + "% (battery now " + EnergyFeed.percent() + "%)"
+                    + (fuel < 0 ? "" : ", fuel " + fuel + "%");
             if (!note.equals(lastLog)) {
                 lastLog = note;
                 Log.i(TAG, note);
             }
-            // Fuel first, then the battery: Maps draws its battery icon right after the text (owner's photo, 2026-12-20:
-            // "35% · ⛽ 53% 🔋" read as a 53% battery). The fuel gets a plain pump in the text's colour ([FuelIcon]).
+            // The battery first, then the fuel (owner, 2026-12-27), each with its icon before its number. Maps' own battery icon
+            // comes right after the text, where it would now stand beside the fuel: it is left out then ({@link #arrivalIcon}).
             if (fuel < 0) return s.substring(0, m.start()) + estimate + m.group(3) + s.substring(m.end());
             android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s.substring(0, m.start()));
-            int at = b.length();
-            b.append(FuelIcon.FALLBACK);
-            b.setSpan(new FuelIcon(), at, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            b.append(" ").append(String.valueOf(fuel)).append(m.group(3)).append(" \u00B7 ")
-                    .append(String.valueOf(estimate)).append(m.group(3)).append(s.substring(m.end()));
+            icon(b, BatteryGlyph.FALLBACK, new BatteryGlyph(estimate));
+            b.append(" ").append(String.valueOf(estimate)).append(m.group(3)).append(s.substring(m.end())).append(" \u00B7 ");
+            icon(b, FuelIcon.FALLBACK, new FuelIcon());
+            b.append(" ").append(fuelText(maps, fuel, m.group(3)));
             return b;
         } catch (Throwable t) {
             return text;
         }
     }
 
+    private static void icon(android.text.SpannableStringBuilder b, String character, Object drawn) {
+        int at = b.length();
+        b.append(character);
+        b.setSpan(drawn, at, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** After {@link #arrivalText}: Maps' battery icon, or none where the text has one beside its battery percentage. */
+    public static Object arrivalIcon(Object icon, CharSequence text) {
+        try {
+            if (text instanceof android.text.Spanned
+                    && ((android.text.Spanned) text).getSpans(0, text.length(), BatteryGlyph.class).length > 0) return null;
+        } catch (Throwable ignored) {
+        }
+        return icon;
+    }
+
     /**
      * The place card's sentences, "Arrive with 20%" and "Return with 9%" (owner's photo, 2026-12-20: on a hybrid the
-     * engine keeps the battery, so 9% never happens): in Hybrid the same as [arrivalText], never below the kept level,
-     * with the fuel after it ("Arrive with 25% · ⛽ 52%"). Plain text: these are Strings.
+     * engine keeps the battery, so 9% never happens): in Hybrid the same figures as [arrivalText],
+     * with the fuel after it ("Arrive with 25% · ⛽ 52%"). Plain text: these are Strings; {@link ArrivalRows} draws the
+     * icons, with the battery's beside its percentage instead of before the words. With "Return with" turned off, that sentence is
+     * marked, and {@link ArrivalRows} takes its row away.
      */
     public static String arrivalSentence(String text) {
         try {
-            if (text == null || mode() != HYBRID) return text;
+            if (text == null || mode() == OFF) return text;
+            if (!showReturn() && ArrivalRows.on() && ArrivalRows.isReturn(text)) {
+                ArrivalRows.written();
+                return ArrivalRows.HIDDEN + text;
+            }
+            if (mode() != HYBRID) return text;
             Matcher m = PERCENT.matcher(text);
             if (!m.find()) return text;
             int maps = Integer.parseInt(m.group(2)) * (m.group(1).isEmpty() ? 1 : -1);
-            int now = EnergyFeed.percent();
-            int kept = levelKept();
-            int estimate = estimate(maps, now, kept);
-            int fuel = showFuel() ? fuelOnArrival(maps, now, kept) : -1;
+            int[] left = arrival(maps);
+            if (left == null) return text;
+            int estimate = left[0], fuel = left[1];
             if (estimate == maps && fuel < 0) return text;
-            return text.substring(0, m.start()) + estimate + m.group(3)
-                    + (fuel < 0 ? "" : " \u00B7 " + FuelIcon.FALLBACK + " " + fuel + "%") + text.substring(m.end());
+            boolean drawn = fuel >= 0 && ArrivalRows.on();
+            if (drawn) ArrivalRows.written();
+            return text.substring(0, m.start()) + (drawn ? BatteryGlyph.FALLBACK + " " : "") + estimate + m.group(3)
+                    + (fuel < 0 ? "" : " \u00B7 " + FuelIcon.FALLBACK + " " + fuelText(maps, fuel, "%")) + text.substring(m.end());
         } catch (Throwable t) {
             return text;
         }
@@ -282,26 +247,26 @@ public final class HybridBattery {
 
     /**
      * The low-battery alert's text, from Google's server ("Arriving with 6% battery", owner's photo 2026-12-21, with
-     * "Add charging stop"): in Hybrid the same as the other figures, never below the kept level, with the fuel first
-     * ("Arriving with ⛽ 49% · 20% battery"). Only a text with a percentage changes; the alert's other texts pass as they are.
+     * "Add charging stop"): in Hybrid the same as the other figures, with the fuel after it
+     * ("Arriving with 20% battery · ⛽ 49%"). Only a text with a percentage changes; the alert's other texts pass as they are.
      */
     public static CharSequence alertText(CharSequence text) {
         try {
             if (text == null || mode() != HYBRID || text.toString().indexOf('%') < 0) return text;
-            return arrivalText(null, text);
+            // A sentence, without an icon: the battery, the words after it, then the fuel.
+            CharSequence changed = arrivalText(text, false);
+            if (!(changed instanceof android.text.SpannableStringBuilder)) return changed;
+            android.text.SpannableStringBuilder b = (android.text.SpannableStringBuilder) changed;
+            BatteryGlyph[] glyph = b.getSpans(0, b.length(), BatteryGlyph.class);
+            if (glyph.length == 1) {
+                int at = b.getSpanStart(glyph[0]), end = b.getSpanEnd(glyph[0]) + 1;
+                b.removeSpan(glyph[0]);
+                b.delete(at, end);
+            }
+            return b;
         } catch (Throwable t) {
             return text;
         }
-    }
-
-    /**
-     * [maps]: Maps' battery on arrival as for an electric car; [now]: the battery now (-1 unknown); [hold]: the level the
-     * car keeps in hybrid mode. Maps' figure until it reaches that level, then that level; already below it, about where
-     * it is now.
-     */
-    static int estimate(int maps, int now, int hold) {
-        int floor = now >= 0 ? Math.min(now, hold) : hold;
-        return Math.min(100, Math.max(maps, floor));
     }
 
     /** Google's "add charging stops" flag at each of its returns: off in Hybrid with "Don't add", else Google's. */
@@ -345,8 +310,7 @@ public final class HybridBattery {
             case EV:
                 return "EV: Maps' own planner";
             default:
-                return "Hybrid: never below " + (carSaveLevel() ? levelKept() + "% (car's Save)" : hold() + "%")
-                        + (mapsAddsStops() ? "" : ", no charging stops");
+                return "Hybrid" + (mapsAddsStops() ? "" : ", no charging stops");
         }
     }
 
@@ -357,7 +321,7 @@ public final class HybridBattery {
             case EV:
                 return "Maps' electric-car planner with the car's battery. On a hybrid it can go below 0%";
             default:
-                return "Maps' planner, but the battery on arrival stops at the level the car keeps";
+                return "Maps' planner, with the battery and fuel on arrival worked out by BYD Destroyer Services";
         }
     }
 
@@ -382,18 +346,8 @@ public final class HybridBattery {
                 p.edit().putInt(KEY_MODE, i).commit();
                 RestartPrompt.ask(host, TITLE, "Maps uses " + MODE_LABELS[i] + " after it restarts.");
             }));
+            if (mode() != OFF) rows.add(SettingsPage.Row.info("From BYD Destroyer Services", EnergyFeed.source()));
             if (mode() == HYBRID) {
-                String[] labels = new String[HOLDS.length];
-                int chosen = 0;
-                for (int i = 0; i < HOLDS.length; i++) {
-                    labels[i] = HOLDS[i] + "%";
-                    if (HOLDS[i] == hold()) chosen = i;
-                }
-                rows.add(SettingsPage.Row.segmented("Battery the car keeps in Auto",
-                        carSaveLevel() ? "The car is in Save now: its own " + levelKept() + "% is used instead"
-                                : "In the car's Auto energy mode the engine keeps the battery at about this level. "
-                                + "In Save mode the level set in the car is used", labels, chosen,
-                        i -> { if (p != null) p.edit().putInt(KEY_HOLD, HOLDS[i]).apply(); }));
                 rows.add(SettingsPage.Row.segmented("Charging stops",
                         mapsAddsStops() ? "Maps adds charging stops on long routes, as for an electric car"
                                 : "Maps doesn't add charging stops: the engine takes over. Chargers can still be searched",
@@ -403,10 +357,15 @@ public final class HybridBattery {
                             RestartPrompt.ask(host, "Charging stops", "Maps reads this when it starts.");
                         }));
                 rows.add(SettingsPage.Row.segmented("Fuel on arrival",
-                        showFuel() ? "Before the battery on arrival, the fuel left, as \"\u26FD 62% \u00B7 25%\": the engine makes "
-                                + "what the trip needs below the kept level, at the car's own electric and fuel ranges"
+                        showFuel() ? "After the battery on arrival, the fuel left, as \"25% \u00B7 \u26FD 62%\""
                                 : "Only the battery on arrival", FUEL_LABELS, showFuel() ? 1 : 0,
                         i -> { if (p != null) p.edit().putBoolean(KEY_FUEL, i == 1).apply(); }));
+            }
+            if (mode() != OFF) {
+                rows.add(SettingsPage.Row.segmented("\u201CReturn with\u201D on a place",
+                        showReturn() ? "What is left if you drive there and back, under \"Arrive with\"" : "Only \"Arrive with\"",
+                        FUEL_LABELS, showReturn() ? 1 : 0,
+                        i -> { if (p != null) p.edit().putBoolean(KEY_RETURN, i == 1).apply(); }));
             }
             int shortcut = shortcut();
             rows.add(SettingsPage.Row.segmented("Station shortcut", shortcutText(shortcut), SHORTCUT_LABELS, shortcut, i -> {

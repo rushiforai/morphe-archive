@@ -8,6 +8,7 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLDecoder;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,6 +44,7 @@ public final class TwitchTurboProxy {
     public static final int ROUTE_PRIMARY = 1;
     public static final int ROUTE_TTV_FALLBACK = 2;
     public static final int ROUTE_DIRECT = 3;
+    public static final int ROUTE_LOCAL_AD_SWAP = 4;
 
     // Fallback relay state.
     public static final int TTV_UNKNOWN = 0;
@@ -140,6 +142,29 @@ public final class TwitchTurboProxy {
     }
 
     private static void performHealthCheck(String server, final HealthCallback callback) {
+        if (server == null || server.isEmpty()) {
+            // Default mode (same as upstream VideoAdBlockForTwitch v6.1+): no external server.
+            // Ads are swapped on-device, so the "primary" path is always ready.
+            healthStatus = STATUS_ACTIVE;
+            lastHttpCode = 200;
+            lastLatencyMs = 0L;
+            lastCheckTimeMs = System.currentTimeMillis();
+            lastCheckedServer = "";
+            try {
+                if (TwitchSettings.isProxyEnabled()
+                        && (TwitchSettings.isAutoFallbackEnabled() || TwitchSettings.isAdSwitchEnabled())) {
+                    TwitchTurboFallback.ProbeResult probe = TwitchTurboFallback.probeProxy();
+                    reportFallbackProxy(probe.ok, probe.latencyMs, probe.host, probe.ok ? 200 : 0);
+                } else {
+                    ttvStatus = TTV_DISABLED;
+                    ttvLatencyMs = -1L;
+                    ttvEndpoint = "";
+                }
+            } catch (Throwable ignored) {
+            }
+            notifyCallback(callback, healthStatus, lastHttpCode, lastLatencyMs);
+            return;
+        }
         if (!isValidServerUrl(server)) {
             healthStatus = STATUS_UNREACHABLE;
             lastHttpCode = 0;
@@ -282,6 +307,7 @@ public final class TwitchTurboProxy {
      */
     static boolean isPrimaryHealthyForReturn() {
         return TwitchSettings.isProxyEnabled()
+                && !TwitchSettings.isLocalAdSwap()
                 && healthStatus == STATUS_ACTIVE
                 && !lastCheckedServer.isEmpty()
                 && lastCheckedServer.equals(TwitchSettings.getServerUrl());
@@ -294,6 +320,7 @@ public final class TwitchTurboProxy {
 
     /** True when the primary proxy is known to be unhealthy/unreachable for the current server URL. */
     static boolean isPrimaryKnownDown() {
+        if (TwitchSettings.isLocalAdSwap()) return true;
         String server = TwitchSettings.getServerUrl();
         int status = healthStatus;
         return server.equals(lastCheckedServer)
@@ -301,7 +328,16 @@ public final class TwitchTurboProxy {
     }
 
     static void markGuardPrimary(String channel) {
-        setRoute(ROUTE_PRIMARY, channel, "");
+        setRoute(TwitchSettings.isLocalAdSwap() ? ROUTE_LOCAL_AD_SWAP : ROUTE_PRIMARY, channel, "");
+    }
+
+    static void markLocalAdSwap(String channel) {
+        setRoute(ROUTE_LOCAL_AD_SWAP, channel, "on-device");
+    }
+
+    /** True when no external Turbo server is configured and the on-device swap handles ads. */
+    static boolean isLocalAdSwapMode() {
+        return TwitchSettings.isLocalAdSwap();
     }
 
     /** Called when the guard relay detects ads in the primary playlist and switches to the local ad-swap path. */
@@ -334,18 +370,46 @@ public final class TwitchTurboProxy {
         }
     }
 
+    static String codecsFromUsherUrl(String url) {
+        if (url == null || url.isEmpty()) return "";
+        Matcher m = Pattern.compile("[?&](?:supported_codecs|codecs)=([^&#]+)").matcher(url);
+        return m.find() ? m.group(1) : "";
+    }
+
+    /** Decodes a query parameter value (e.g. supported_codecs%2C... -> supported_codecs,...). */
+    static String decodeQueryValue(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        try {
+            return URLDecoder.decode(raw, "UTF-8");
+        } catch (Throwable ignored) {
+            return raw;
+        }
+    }
+
     /** Master playlist URL for the configured primary proxy (VAFT /master or luminous /live). */
     static String primaryMasterUrl(String server, String channel) {
+        return primaryMasterUrl(server, channel, "");
+    }
+
+    static String primaryMasterUrl(String server, String channel, String codecs) {
         String base = TwitchSettings.normalizeServer(server);
+        String c = codecs == null ? "" : codecs;
         if (isLuminousStyleServer(base)) {
             return base + "/live/" + channel
-                    + "?allow_source=true&allow_audio_only=true&fast_bread=true&type=any&player=twitchweb";
+                    + "?allow_source=true&allow_audio_only=true&fast_bread=true&type=any&player=twitchweb"
+                    + (c.isEmpty() ? "" : "&supported_codecs=" + c);
         }
-        return base + "/master/" + channel + ".m3u8";
+        return base + "/master/" + channel + ".m3u8" + (c.isEmpty() ? "" : "?codecs=" + c);
     }
 
     static String primaryMediaUrl(String server, String channel, int index) {
-        return TwitchSettings.normalizeServer(server) + "/media/" + channel + "/" + index + ".m3u8";
+        return primaryMediaUrl(server, channel, index, "");
+    }
+
+    static String primaryMediaUrl(String server, String channel, int index, String codecs) {
+        String c = codecs == null ? "" : codecs;
+        return TwitchSettings.normalizeServer(server) + "/media/" + channel + "/" + index + ".m3u8"
+                + (c.isEmpty() ? "" : "?codecs=" + c);
     }
 
     /** True while the fallback relay is permitted to fetch Twitch playlists. */
@@ -429,7 +493,8 @@ public final class TwitchTurboProxy {
         if (!TwitchSettings.isProxyEnabled()) return url;
 
         String server = TwitchSettings.getServerUrl();
-        if (!isValidServerUrl(server)) return url;
+        boolean localOnly = server == null || server.isEmpty();
+        if (!localOnly && !isValidServerUrl(server)) return url;
 
         // Trigger async health refresh if stale.
         maybeRefreshHealth();
@@ -459,6 +524,21 @@ public final class TwitchTurboProxy {
                 }
             }
 
+            // Default on-device mode: no external proxy. If the guard relay is unavailable
+            // (Auto fallback relay patch not applied), play directly from Twitch.
+            if (localOnly) {
+                if (TwitchSettings.isAutoFallbackEnabled()) {
+                    String relay = TwitchTurboFallback.createSession(channel, url);
+                    if (relay != null) {
+                        setRoute(ROUTE_LOCAL_AD_SWAP, channel, "on-device");
+                        REDIRECTED_COUNT.incrementAndGet();
+                        return relay;
+                    }
+                }
+                setRoute(ROUTE_DIRECT, channel, "on-device relay unavailable");
+                return url;
+            }
+
             // Auto-fallback: if primary is known to be unhealthy/unreachable, relay through the fallback proxies
             // (on-device ad-swap relay), and only if that cannot start, play directly from Twitch.
             if (TwitchSettings.isAutoFallbackEnabled() && isPrimaryKnownDown()) {
@@ -479,7 +559,7 @@ public final class TwitchTurboProxy {
 
             setRoute(ROUTE_PRIMARY, channel, "");
             REDIRECTED_COUNT.incrementAndGet();
-            return primaryMasterUrl(server, channel);
+            return primaryMasterUrl(server, channel, codecsFromUsherUrl(url));
         } catch (Throwable ignored) {
             return url;
         }

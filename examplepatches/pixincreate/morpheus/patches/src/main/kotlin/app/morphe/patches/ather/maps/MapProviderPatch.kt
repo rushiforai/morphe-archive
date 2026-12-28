@@ -8,6 +8,7 @@ package app.morphe.patches.ather.maps
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -19,6 +20,10 @@ private const val MAP_PROVIDER_USECASE = "Lcom/ather/maps/usecase/b;"
 // Ather 13.6.0 moved the resolver to usecase.c and the provider enum to maps.x.
 private const val MAP_PROVIDER_1360 = "Lcom/ather/maps/x;"
 private const val MAP_PROVIDER_USECASE_1360 = "Lcom/ather/maps/usecase/c;"
+
+// Ather 14.0.0 moved the resolver to usecase.e and the provider enum to maps.d0.
+private const val MAP_PROVIDER_1400 = "Lcom/ather/maps/d0;"
+private const val MAP_PROVIDER_USECASE_1400 = "Lcom/ather/maps/usecase/e;"
 
 private const val MAP_PREF = "Lapp/morphe/ather/MapPref;"
 
@@ -97,6 +102,33 @@ internal object ScooterShadowMapProvider1360Fingerprint : Fingerprint( // keywat
     parameters = listOf(SCOOTER_SHADOW),
 )
 
+/** Matches the 14.0.0 provider lookup for the selected scooter. */
+internal object SelectedScooterMapProvider1400Fingerprint : Fingerprint(
+    definingClass = MAP_PROVIDER_USECASE_1400,
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = MAP_PROVIDER_1400,
+    parameters = emptyList(),
+)
+
+/** Matches the 14.0.0 provider lookup that reads `BasicScooterInfo`. */
+internal object BasicScooterMapProvider1400Fingerprint : Fingerprint(
+    definingClass = MAP_PROVIDER_USECASE_1400,
+    name = "b",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = MAP_PROVIDER_1400,
+    parameters = listOf(BASIC_SCOOTER_INFO),
+)
+
+/** Matches the 14.0.0 provider lookup that reads `ScooterShadow`. */
+internal object ScooterShadowMapProvider1400Fingerprint : Fingerprint(
+    definingClass = MAP_PROVIDER_USECASE_1400,
+    name = "c",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = MAP_PROVIDER_1400,
+    parameters = listOf(SCOOTER_SHADOW),
+)
+
 /**
  * Honours the map provider chosen in the Morphe settings row.
  *
@@ -123,11 +155,24 @@ val mapProviderPatch = bytecodePatch(
     description = "Uses the map provider chosen in the Morphe settings row and falls back to " +
         "OpenStreetMap when Google Maps or Mappls cannot load.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     extendWith("extensions/ather.mpe")
 
     execute {
+        val current = listOf(
+            SelectedScooterMapProvider1400Fingerprint,
+            BasicScooterMapProvider1400Fingerprint,
+            ScooterShadowMapProvider1400Fingerprint,
+        ).map { it to it.matchOrNull() }
+
+        if (current.all { it.second != null }) {
+            current.forEach { (_, match) ->
+                match!!.method.applyMapPreference(MAP_PROVIDER_1400)
+            }
+            return@execute
+        }
+
         val modern = listOf(
             SelectedScooterMapProvider1360Fingerprint,
             BasicScooterMapProvider1360Fingerprint, // keywatch:ignore

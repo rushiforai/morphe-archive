@@ -11,3 +11,11 @@
 -keep class !kotlin.**,!kotlinx.**,** {
     *;
 }
+
+# LiteRT 2.x (PixelCamera AI enhance): optional classes not shipped with the extension.
+-dontwarn com.google.common.**
+-dontwarn com.google.android.play.**
+-dontwarn com.google.android.gms.**
+-dontwarn androidx.lifecycle.**
+-dontwarn kotlinx.coroutines.**
+-dontwarn org.jetbrains.annotations.**

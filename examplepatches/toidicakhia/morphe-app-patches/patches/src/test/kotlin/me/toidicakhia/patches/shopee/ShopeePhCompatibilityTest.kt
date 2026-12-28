@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class ShopeePhCompatibilityTest {
     @Test
-    fun `SHOPEE_PH_COMPATIBILITY pins verified com shopee ph 3 88 15 APKM build`() {
+    fun `SHOPEE_PH_COMPATIBILITY pins verified com shopee ph 3 88 18 APKM build`() {
         val compat = Constants.SHOPEE_PH_COMPATIBILITY
         assertEquals("com.shopee.ph", compat.packageName)
         assertEquals("Shopee PH", compat.name)
@@ -22,10 +22,10 @@ class ShopeePhCompatibilityTest {
         )
         assertEquals(1, compat.targets.size)
         val target = compat.targets.single()
-        assertEquals("3.88.15", target.version)
+        assertEquals("3.88.18", target.version)
         assertEquals(23, target.minSdk)
         val versionCodes = assertNotNull(target.versionCodes)
-        assertTrue(versionCodes.values.all { it == 38815 })
+        assertTrue(versionCodes.values.all { it == 38818 })
     }
 
     @Test

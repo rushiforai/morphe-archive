@@ -17,7 +17,7 @@ SCENES.shorts = (base => () => {
   // speedmaster_indicator_chip, ShortsFilter.hideGestureHints, YouTube 21.17+), not a "Swipe up" tip.
   const chip = (k, icon, t) => C(k, `<span class="chip" style="height:26px;font-size:11.5px;background:rgba(0,0,0,.5)">${icon ? I(icon) + " " : ""}${t}</span>`);
   const paused = C("hide_shorts_paused_overlay_buttons", `<div style="display:flex;gap:10px">${[["search", "Search"], ["remix", "Remix"]].map(([ic, t]) => `<span class="chip" style="height:30px;background:rgba(0,0,0,.55)">${I(ic)} ${t}</span>`).join("")}</div>`, { style: "position:absolute;left:50%;top:39%;translate:-50% 0;z-index:3" });
-  const top = `<div style="position:absolute;left:10px;top:8px;display:flex;gap:6px;align-items:center">
+  const top = `<div style="position:absolute;left:42px;top:9px;display:flex;gap:6px;align-items:center">
     ${C("hide_shorts_auto_dubbed_label", `<span class="chip" style="height:22px;font-size:10.5px;background:rgba(0,0,0,.5)">Auto-dubbed</span>`, { tag: "span" })}</div>`;
   const hint = C("hide_shorts_gesture_hints", `<div class="toastin shint7" style="position:static;transform:none">${I("speed")}Press and hold for 2x speed</div>`, { style: "position:absolute;left:50%;top:16%;translate:-50% 0;z-index:3" });
   const sugg = chip("hide_shorts_save_sound_button", "bookmark", "Save music") + chip("hide_shorts_new_posts_button", "pencil", "New posts") + chip("hide_shorts_upcoming_button", "bell", "Upcoming");

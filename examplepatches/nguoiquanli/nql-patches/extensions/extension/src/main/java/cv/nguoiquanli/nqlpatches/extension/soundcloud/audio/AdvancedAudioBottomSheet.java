@@ -53,7 +53,27 @@ import cv.nguoiquanli.nqlpatches.extension.soundcloud.PatchStrings;
 /**
  * Edge-to-edge AMOLED Bottom Sheet for Advanced Audio Settings.
  */
-final class AdvancedAudioBottomSheet {
+public final class AdvancedAudioBottomSheet {
+    private Runnable closePage;
+    private android.widget.Toolbar pageToolbar;
+
+    public AdvancedAudioBottomSheet(Activity host, Runnable close) {
+        this(host,null,null,null);
+        closePage=close;
+    }
+    public View buildPage(android.widget.Toolbar toolbar) {
+        pageToolbar=toolbar;
+        display();
+        return sheetRoot;
+    }
+    public void back() { requestClose(); }
+    public void destroyPage() {
+        rollback();
+        AudioProfileStore.setAbBypass(false);
+        AbLoopController.removeUiListener(abLoopListener);
+        FftSpectrumTap.setVisualizerVisible(false);
+    }
+
 
     private final int ACCENT;
     private final int ACCENT_TEXT;
@@ -176,7 +196,7 @@ final class AdvancedAudioBottomSheet {
             AudioProfileStore.updateLiveSettings(before,true);
     }
     private void commitChanges() {
-        if (!sameTrack()) { dialog.dismiss(); return; }
+        if (!sameTrack()) { dismissAnimated(); return; }
         AudioSettingsSnapshot next = getEditingSettings();
         if (removeProfile) AudioProfileStore.clearProfileForTrack(editingUrn);
         else if (trackOnly) {
@@ -286,7 +306,7 @@ final class AdvancedAudioBottomSheet {
         sheetRoot = new FrameLayout(activity);
         GradientDrawable rootBg = new GradientDrawable();
         rootBg.setColor(bgSurface);
-        float rTop = dp(22);
+        float rTop = closePage==null ? dp(22) : 0;
         rootBg.setCornerRadii(new float[]{rTop, rTop, rTop, rTop, 0f, 0f, 0f, 0f});
         sheetRoot.setBackground(rootBg);
         sheetRoot.setClipToOutline(true);
@@ -303,7 +323,7 @@ final class AdvancedAudioBottomSheet {
         sheetRoot.addView(tabPager, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        DraggableHeaderLayout headerOverlay = new DraggableHeaderLayout(activity);
+        LinearLayout headerOverlay = closePage==null ? new DraggableHeaderLayout(activity) : new LinearLayout(activity);
         headerOverlay.setClipChildren(false);
         headerOverlay.setClipToPadding(false);
         headerOverlay.setOrientation(LinearLayout.VERTICAL);
@@ -325,7 +345,7 @@ final class AdvancedAudioBottomSheet {
         LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(dp(42), dp(4));
         pillLp.gravity = Gravity.CENTER_HORIZONTAL;
         pillLp.bottomMargin = dp(10);
-        headerOverlay.addView(dragPill, pillLp);
+        if (closePage==null) headerOverlay.addView(dragPill, pillLp);
 
         headerOverlay.addView(buildTopBar(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -338,6 +358,12 @@ final class AdvancedAudioBottomSheet {
         sheetRoot.addView(headerOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
+        if (closePage!=null) {
+            syncUiFromSnapshot(getEditingSettings(), true);
+            animateToTab(0,false);
+            AbLoopController.addUiListener(abLoopListener);
+            return;
+        }
         FrameLayout outer = new FrameLayout(activity);
         outer.addView(sheetRoot, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, maxSheetHeight));
@@ -404,7 +430,7 @@ final class AdvancedAudioBottomSheet {
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             requestClose();
         });
-        bar.addView(closeBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        if (closePage==null) bar.addView(closeBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
 
         bar.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
 
@@ -456,7 +482,15 @@ final class AdvancedAudioBottomSheet {
             v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
             commitChanges();
         });
-        bar.addView(globalBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        if (pageToolbar!=null) {
+            FrameLayout action = new FrameLayout(activity);
+            action.setMinimumWidth(dp(48));
+            action.setMinimumHeight(dp(48));
+            action.addView(globalBtn,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
+            action.setOnClickListener(v->commitChanges());
+            pageToolbar.getMenu().add(globalBtn.getContentDescription()).setActionView(action)
+                    .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS);
+        } else bar.addView(globalBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
 
         return bar;
     }
@@ -1987,6 +2021,7 @@ abCard.addView(abLoopOnlyRow);
     }
 
     private void dismissAnimated() {
+        if (closePage!=null) { closePage.run(); return; }
         if (dialog == null || !dialog.isShowing()) return;
         sheetRoot.animate()
                 .translationY(dp(280))
@@ -2306,10 +2341,31 @@ abCard.addView(abLoopOnlyRow);
     }
 
     static void download(Activity activity,Object urn,String title) {
-        new AdvancedAudioBottomSheet(activity,urn,urn.toString(),title).downloadOptions();
+        AdvancedAudioBottomSheet sheet=new AdvancedAudioBottomSheet(activity,urn,urn.toString(),title);
+        android.content.SharedPreferences prefs=activity.getSharedPreferences("nql_soundcloud",0);
+        String fmt=prefs.getString("saveFormat","");
+        if (fmt.isEmpty()) sheet.downloadOptions(-1);
+        else sheet.startDownload(new AudioExportEngine.Options(fmt.equals("Original")?null:AudioExportEngine.Format.valueOf(fmt),
+                prefs.getInt("saveDepth",16),prefs.getInt("saveRate",320)));
     }
 
-    private void downloadOptions() {
+    public static void configure(Activity host,int preset) {
+        new AdvancedAudioBottomSheet(host,null,null,null).downloadOptions(preset);
+    }
+    private void startDownload(AudioExportEngine.Options options) {
+                    AudioExportEngine.TrackSnapshot snap = AudioExportEngine.captureForTargetTrack(
+                            targetUrnObj,targetTrackTitle,AudioSettingsSnapshot.defaults());
+                    AudioExportEngine.verifyTrackReadyAsync(activity,snap,new AudioExportEngine.PrepareCallback(){
+                        public void onReady(AudioExportEngine.TrackSnapshot track,AudioExportEngine.PreparedSource source) {
+                            if (activity.isFinishing() || activity.isDestroyed()) return;
+                            toast(vi() ? "Đã bắt đầu tải tệp" : "Download started");
+                            if (options.format == null) AudioExportEngine.runOriginalExport(activity,track,source);
+                            else AudioExportEngine.runConvertedExport(activity,track,source,options);
+                        }
+                        public void onError(String message) { toast(message); }
+                    });
+    }
+    private void downloadOptions(int preset) {
         final AudioExportEngine.Format[] selFormat = {null};
         final int[] selBitDepth = {16};
         final int[] selBitrate = {320};
@@ -2323,11 +2379,19 @@ abCard.addView(abLoopOnlyRow);
         LinearLayout fmtRow = makeChipRow();
         TextView[] fmtChips = new TextView[4];
         AudioExportEngine.Format[] fmts = {null, AudioExportEngine.Format.WAV, AudioExportEngine.Format.FLAC, AudioExportEngine.Format.MP3};
-        String[] fmtLabels = {"Original", "WAV", "FLAC", "MP3"};
+        if (preset>=0) {
+            selFormat[0]=fmts[preset];
+            android.content.SharedPreferences settings=activity.getSharedPreferences("nql_soundcloud",0);
+            selBitDepth[0]=settings.getInt("saveDepth",16);
+            selBitrate[0]=settings.getInt("saveRate",320);
+        }
+        String[] fmtLabels = {vi()?"Bản gốc":"Original", "WAV", "FLAC", "MP3"};
 
         // Bit depth section (WAV: 16/24/32f, FLAC: 16/24)
         TextView depthLabel = makeDialogSectionLabel(s("morphe_audio_export_bit_depth", "Bit Depth"));
-        root.addView(fmtRow);
+        LinearLayout.LayoutParams formatParams = new LinearLayout.LayoutParams(-1,-2);
+        formatParams.topMargin = dp(10);
+        root.addView(fmtRow,formatParams);
         root.addView(depthLabel);
         LinearLayout depthRow = makeChipRow();
         root.addView(depthRow);
@@ -2366,7 +2430,7 @@ abCard.addView(abLoopOnlyRow);
                 selFormat[0] = fmts[idx];
                 refreshStyles.run();
             });
-            if (i == 0) root.addView(fmtChips[i],1,new LinearLayout.LayoutParams(-1,dp(40)));
+            if (i == 0) root.addView(fmtChips[i],1,new LinearLayout.LayoutParams(-1,-2));
             else fmtRow.addView(fmtChips[i], chipLp(i == 1 ? 0 : dp(6)));
         }
         for (int i = 0; i < 3; i++) {
@@ -2387,30 +2451,38 @@ abCard.addView(abLoopOnlyRow);
         }
         refreshStyles.run();
 
-        int theme = dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert
-                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
-        AlertDialog dlg = new AlertDialog.Builder(activity, theme)
-                .setTitle(vi()?"Tải tệp":"Download file")
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel,null)
-                .setPositiveButton(vi()?"Lưu":"Save",(d,w) -> {
+        Dialog dlg = new Dialog(activity,android.R.style.Theme_Material_Dialog);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        root.addView(makeText(vi()?"Tải tệp":"Download file",20,textPrimary,true),0);
+        LinearLayout actions=makeChipRow();
+        LinearLayout.LayoutParams actionsLp=new LinearLayout.LayoutParams(-1,-2);
+        actionsLp.setMargins(0,dp(22),0,dp(10));
+        root.addView(actions,actionsLp);
+        TextView cancel=makeExportChip(vi()?"Hủy":"Cancel",v->dlg.dismiss());
+        styleExportChip(cancel,false);
+        actions.addView(cancel,chipLp(0));
+        TextView save=makeExportChip(vi()?"Lưu":"Save",v->{
+                    dlg.dismiss();
                     AudioExportEngine.Options options = new AudioExportEngine.Options(
                             selFormat[0],selBitDepth[0],selBitrate[0]);
-                    AudioExportEngine.TrackSnapshot snap = AudioExportEngine.captureForTargetTrack(
-                            targetUrnObj,targetTrackTitle,AudioSettingsSnapshot.defaults());
-                    AudioExportEngine.verifyTrackReadyAsync(activity,snap,new AudioExportEngine.PrepareCallback(){
-                        public void onReady(AudioExportEngine.TrackSnapshot track,AudioExportEngine.PreparedSource source) {
-                            if (activity.isFinishing() || activity.isDestroyed()) return;
-                            if (options.format == null) AudioExportEngine.runOriginalExport(activity,track,source);
-                            else AudioExportEngine.runConvertedExport(activity,track,source,options);
-                        }
-                        public void onError(String message) { toast(message); }
-                    });
-                }).create();
+                    if (preset>=0) {
+                        activity.getSharedPreferences("nql_soundcloud",0).edit()
+                            .putString("saveFormat",options.format==null?"Original":options.format.name())
+                            .putInt("saveDepth",options.bitDepth).putInt("saveRate",options.mp3BitrateKbps).apply();
+                        activity.recreate();
+                    } else startDownload(options);
+        });
+        styleExportChip(save,true);
+        actions.addView(save,chipLp(dp(12)));
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(root);
+        dlg.setContentView(scroll);
+        dlg.setCanceledOnTouchOutside(true);
+        Window win = dlg.getWindow();
+        win.setBackgroundDrawable(rounded(bgSurface,22));
         dlg.show();
-        dlg.getWindow().setBackgroundDrawable(rounded(bgSurface,20));
-        dlg.getButton(-1).setTextColor(ACCENT);
-        dlg.getButton(-2).setTextColor(textPrimary);
+        int width=activity.getResources().getDisplayMetrics().widthPixels;
+        win.setLayout(Math.min(dp(440),width-dp(36)),ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     private TextView makeDialogSectionLabel(String title) {
@@ -2432,21 +2504,23 @@ abCard.addView(abLoopOnlyRow);
     private TextView makeExportChip(String label, View.OnClickListener l) {
         TextView tv = makeText(label, 12f, textPrimary, true);
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(dp(4), dp(8), dp(4), dp(8));
+        tv.setPadding(dp(4),dp(10),dp(4),dp(10));
+        tv.setMinHeight(dp(46));
         tv.setOnClickListener(l);
         return tv;
     }
 
     private LinearLayout.LayoutParams chipLp(int leftMarginPx) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.leftMargin = leftMarginPx;
         return lp;
     }
 
     private void styleExportChip(TextView chip, boolean selected) {
-        GradientDrawable bg = rounded(selected ? (blendArgb(bgCard, ACCENT, .12f)) : bgButton, 12);
+        GradientDrawable bg = rounded(selected ? ACCENT : bgButton, 12);
         bg.setStroke(dp(1), selected ? ((ACCENT & 0xffffff) | 0xB8000000) : btnStroke);
         chip.setBackground(bg);
-        chip.setTextColor(selected ? ACCENT_TEXT : textPrimary);
+        chip.setSelected(selected);
+        chip.setTextColor(selected ? (Color.luminance(ACCENT)>.18 ? Color.BLACK : Color.WHITE) : textPrimary);
     }
 }

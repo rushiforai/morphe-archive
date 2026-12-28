@@ -3,6 +3,7 @@
 import "./nav.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, esc, VIDEOS, thumb, av, PREF, selected, slid, V, C } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL, videoFrame } from "./shared.js";
 import { CAP_LINE } from "../stories/version.js";
 
@@ -21,13 +22,13 @@ SCENES.comments = () => {
       <div style="width:36px;height:4px;border-radius:2px;background:#555;margin:8px auto"></div>
       <div style="display:flex;align-items:center;padding:0 12px 6px;gap:8px"><b style="font-size:16px">Comments</b><span class="t2">1.2K</span><div style="flex:1"></div>
         ${C("hide_comments_info_button", I("info", "ico", 'style="width:20px;height:20px"'))}${I("sort", "ico", 'style="width:20px;height:20px"')}${V("morphe_comment_search") ? C("comment_search", I("search", "ico", 'style="width:20px;height:20px"')) : ""}${I("close", "ico", 'style="width:20px;height:20px"')}</div>
-      ${C("hide_comments_filter_bar_options", `<div style="display:flex;gap:8px;padding:2px 12px 8px">${["Top", "Newest", "Timed"].map((t, i) => `<span class="chip" style="height:28px;${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : "background:#3a3a3a"}">${t}</span>`).join("")}</div>`, { blk: 1 })}
+      ${C(PARTS.comments.filter, `<div style="display:flex;gap:8px;padding:2px 12px 8px">${["Top", "Newest", "Timed"].map((t, i) => `<span class="chip" style="height:28px;${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : "background:#3a3a3a"}">${t}</span>`).join("")}</div>`, { blk: 1 })}
       ${C("hide_live_chat_timed_reactions", `<div style="display:flex;gap:10px;align-items:center;padding:0 12px 8px;font-size:17px">❤️ 😂 🔥 😮<span class="t2" style="font-size:12px">React at this moment</span></div>`, { blk: 1 })}
       ${C("hide_live_chat_ai_chat_summary", `<div style="margin:0 12px 8px;padding:8px 10px;border-radius:10px;background:#2c2c3a;font-size:12.5px;line-height:1.4">${I("spark", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-2px;fill:#b9a3ff"')} Viewers love the wood stove and want a follow-up on the roof.</div>`, { blk: 1 })}
       ${C("hide_comments_community_guidelines", `<div class="t2" style="padding:0 12px 6px">Remember to keep comments respectful and to follow our Community Guidelines</div>`, { blk: 1 })}
       ${C("hide_comments_channel_guidelines", `<div class="t2" style="padding:0 12px 6px">Channel guidelines: no spoilers please</div>`, { blk: 1 })}
       <div style="display:flex;align-items:center;gap:8px;padding:6px 12px 8px">${av(6, 26)}<div style="flex:1;color:#aaa;font-size:13px">Add a comment...</div>
-        ${C("hide_comments_emoji_button", I("emoji", "ico", 'style="width:20px;height:20px"'))}${C("hide_comments_timestamp_button", I("clock", "ico", 'style="width:20px;height:20px"'))}
+        ${C(PARTS.comments.emoji, I("emoji", "ico", 'style="width:20px;height:20px"'))}${C("hide_comments_timestamp_button", I("clock", "ico", 'style="width:20px;height:20px"'))}
         ${C("hide_comments_gif_button", `<span class="badge-txt">GIF</span>`)}${C("hide_comments_thanks_button", I("dollar", "ico", 'style="width:20px;height:20px"'))}</div>
       ${C("hide_comments_create_a_short_button", `<div style="margin:0 12px 6px"><span class="chip" style="height:28px;background:#3a3a3a">${I("shorts")} Create a Short</span></div>`, { blk: 1 })}
       ${cm(2, "nordiclight", 'The wood stove at <span style="color:#3ea6ff">12:04</span> is pure cosiness', "2.4K")}
@@ -51,14 +52,14 @@ SCENES.flyout = () => {
     ${sheetBackdrop(4)}
     <div class="inner-scroll" style="position:absolute;left:0;right:0;top:56px;bottom:0;background:#212121;border-radius:14px 14px 0 0;overflow-y:auto;scrollbar-width:thin;padding-bottom:8px">
       <div style="width:36px;height:4px;border-radius:2px;background:#555;margin:8px auto 4px"></div>
-      ${row("hide_player_flyout_quality", "tune", "Quality", "Auto (1080p)")}${row("hide_player_flyout_captions", "cc", "Captions", "Off")}
-      ${row("hide_player_flyout_speed", "speed", "Playback speed", "Normal")}${row("hide_player_flyout_sleep_timer", "timer", "Sleep timer", "Off")}
-      ${row("hide_player_flyout_loop_video", "loop", "Loop video", "Off")}${row("hide_player_flyout_ambient_mode", "bright", "Ambient mode", "On")}
-      ${row("hide_player_flyout_lock_screen", "lock", "Lock screen")}${row("hide_player_flyout_stable_volume", "vol", "Stable volume", "On")}
-      ${row("hide_player_flyout_audio_track", "music", "Audio track", "English (original)")}${row("pip_button_flyout", "pip", "Picture-in-picture")}${row("save_to_watch_later_flyout_button", "clock", "Save to Watch later")}
-      ${row("video_delay_button_flyout", "clock", "Video delay", "0 ms")}${row("hide_player_flyout_listen_with_youtube_music", "music", "Listen with YouTube Music")}
-      ${row("hide_player_flyout_watch_in_vr", "vr", "Watch in VR")}${row("hide_player_flyout_on_the_go", "gesture", "On the go")}
-      ${row("hide_player_flyout_additional_settings", "gear", "Additional settings")}${row("hide_player_flyout_help", "help", "Help & feedback")}
+      ${row(PARTS.menu.tune, "tune", "Quality", "Auto (1080p)")}${row(PARTS.menu.cc, "cc", "Captions", "Off")}
+      ${row(PARTS.menu.speed, "speed", "Playback speed", "Normal")}${row(PARTS.menu.timer, "timer", "Sleep timer", "Off")}
+      ${row(PARTS.menu.loop, "loop", "Loop video", "Off")}${row(PARTS.menu.bright, "bright", "Ambient mode", "On")}
+      ${row(PARTS.menu.lock, "lock", "Lock screen")}${row(PARTS.menu.vol, "vol", "Stable volume", "On")}
+      ${row(PARTS.menu.audio, "music", "Audio track", "English (original)")}${row("pip_button_flyout", "pip", "Picture-in-picture")}${row("save_to_watch_later_flyout_button", "clock", "Save to Watch later")}${row("transcript_search_flyout", "trsearch", "Search transcript")}
+      ${row("video_delay_button_flyout", "clock", "Video delay", "0 ms")}${row(PARTS.menu.listen, "music", "Listen with YouTube Music")}
+      ${row(PARTS.menu.vr, "vr", "Watch in VR")}${row(PARTS.menu.gesture, "gesture", "On the go")}
+      ${row(PARTS.menu.gear, "gear", "Additional settings")}${row(PARTS.menu.help, "help", "Help & feedback")}
     </div>
   </div>`;
 };

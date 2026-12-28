@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -242,8 +243,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writeVoiceTranslateEnabled(context, true);
         RamblerEnhancementsSettings.writeVoiceTranslateDefaultLang(context, "English");
 
@@ -319,7 +319,7 @@ public class RamblerPostDictationAndGesturesTest {
         assertTrue(failedCalled.get());
         assertEquals(0, deleted.get());
         assertEquals(0, actionFired.get());
-        assertTrue(toasted.get().startsWith("Rate limit reached"));
+        assertTrue(toasted.get().startsWith("Groq limit reached"));
 
         // 4. Same-field reactivation does not bump generation; trailing space mismatch still matches.
         assertEquals("hello".length(), RamblerPostDictationByok.matchTailDeleteLength("say hello", "hello"));
@@ -489,8 +489,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
         RamblerEnhancementsSettings.writePostActionChipsMode(
                 context, RamblerEnhancementsSettings.POST_ACTION_CHIPS_MODE_AUTO);
@@ -580,20 +579,20 @@ public class RamblerPostDictationAndGesturesTest {
         assertEquals(1, runnerCalls.get());
         assertEquals("Hi, hello everyone", userMessages.get(0));
         assertEquals("Bonjour tout le monde", buffer.get());
-        assertEquals("Applied French", lastToast.get());
+        assertNull("The new text speaks for itself", lastToast.get());
         assertTrue(RamblerPostDictationByok.hasPendingUndo());
 
         // 5. Revert to Original -> 0 calls, restores exact original including trailing space.
         assertTrue(RamblerPostDictationByok.triggerActionChip(context, null));
         assertEquals(1, runnerCalls.get());
         assertEquals("Hi, hello everyone ", buffer.get());
-        assertEquals("Restored original", lastToast.get());
+        assertNull("The new text speaks for itself", lastToast.get());
 
         // 6. Re-trigger French -> 0 calls (cache hit).
         assertTrue(RamblerPostDictationByok.triggerActionChip(context, "tr_french"));
         assertEquals(1, runnerCalls.get());
         assertEquals("Bonjour tout le monde", buffer.get());
-        assertEquals("Applied French", lastToast.get());
+        assertNull("The new text speaks for itself", lastToast.get());
 
         // 7. Trigger Shorten -> transforms original whole box (NOT French).
         assertTrue(RamblerPostDictationByok.triggerActionChip(
@@ -601,23 +600,24 @@ public class RamblerPostDictationAndGesturesTest {
         assertEquals(2, runnerCalls.get());
         assertEquals("Hi, hello everyone", userMessages.get(1));
         assertEquals("Hi all", buffer.get());
-        assertEquals("Applied Shorten", lastToast.get());
+        assertNull("The new text speaks for itself", lastToast.get());
 
         // 8. Revert restores exact original again.
         assertTrue(RamblerPostDictationByok.triggerActionChip(context, null));
         assertEquals("Hi, hello everyone ", buffer.get());
-        assertEquals("Restored original", lastToast.get());
+        assertNull("The new text speaks for itself", lastToast.get());
 
         // 9. Re-apply Shorten, then manual edit -> refuses overwrite and clears session.
         assertTrue(RamblerPostDictationByok.triggerActionChip(
                 context, RamblerPostDictationByok.CHIP_BUILTIN_SHORTEN));
         assertEquals(2, runnerCalls.get());
         assertEquals("Hi all", buffer.get());
-        assertEquals("Applied Shorten", lastToast.get());
+        assertNull("The new text speaks for itself", lastToast.get());
         buffer.set("Hi all folks");
         assertFalse(RamblerPostDictationByok.triggerActionChip(context, "tr_french"));
         assertEquals("Hi all folks", buffer.get());
         assertFalse(RamblerPostDictationByok.hasActiveActionBar());
+        assertEquals("Not changed, because you edited the text or moved the cursor.", lastToast.get());
 
         // 10. Unchanged output shows "No changes needed".
         buffer.set("hello everyone");
@@ -657,8 +657,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
         assertFalse(RamblerEnhancementsSettings.isPostActionChipsAutoAfterDictation(context));
 
@@ -724,8 +723,7 @@ public class RamblerPostDictationAndGesturesTest {
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                 "sk-test-secret",
                 RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                true);
+                RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL);
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
         RamblerEnhancementsSettings.writePostActionChipsMode(
                 context, RamblerEnhancementsSettings.POST_ACTION_CHIPS_MODE_TOOLBAR);
@@ -829,7 +827,7 @@ public class RamblerPostDictationAndGesturesTest {
         // 1. Guards: unconfigured BYOK, password field, empty box, too long.
         RamblerWritingToolsByokClient.setConfigOverrideForTesting(
                 new RamblerWritingToolsByokClient.Config(
-                        false, RamblerWritingToolsByokClient.PROVIDER_OPENAI, "", "", "", false));
+                        false, RamblerWritingToolsByokClient.PROVIDER_OPENAI, "", "", ""));
         assertFalse(RamblerPostDictationByok.toggleFromToolbar(context));
         assertEquals("Set up an AI service in Rambler settings first.", lastToast.get());
 
@@ -901,8 +899,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
         RamblerEnhancementsSettings.writePostActionChipsMode(
                 context, RamblerEnhancementsSettings.POST_ACTION_CHIPS_MODE_TOOLBAR);
@@ -1217,8 +1214,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
 
         EditorInfo editor = new EditorInfo();
@@ -1287,8 +1283,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
         RamblerEnhancementsSettings.writePostActionChipsMode(
                 context, RamblerEnhancementsSettings.POST_ACTION_CHIPS_MODE_TOOLBAR);
@@ -1423,8 +1418,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
         RamblerEnhancementsSettings.writePostActionChipsMode(
                 context, RamblerEnhancementsSettings.POST_ACTION_CHIPS_MODE_TOOLBAR);
@@ -1819,8 +1813,7 @@ public class RamblerPostDictationAndGesturesTest {
                             RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                             "sk-test-secret",
                             RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                            RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                            true));
+                            RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
             RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
             RamblerEnhancementsSettings.writePostActionChipsMode(
                     context, RamblerEnhancementsSettings.POST_ACTION_CHIPS_MODE_TOOLBAR);
@@ -2555,8 +2548,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
         RamblerEnhancementsSettings.writePostActionChipsEnabled(context, true);
         RamblerEnhancementsSettings.writePostActionChipsMode(
                 context, RamblerEnhancementsSettings.POST_ACTION_CHIPS_MODE_AUTO);
@@ -2698,8 +2690,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-secret-do-not-export",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
 
         String backup = RamblerBackupManager.exportJson(context);
         assertFalse(backup.contains("sk-secret-do-not-export"));
@@ -2742,8 +2733,7 @@ public class RamblerPostDictationAndGesturesTest {
                         RamblerWritingToolsByokClient.PROVIDER_OPENAI,
                         "sk-test-secret",
                         RamblerWritingToolsByokClient.GROQ_BASE_URL,
-                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL,
-                        true));
+                        RamblerWritingToolsByokClient.GROQ_DEFAULT_MODEL));
 
         EditorInfo editor = new EditorInfo();
         editor.packageName = "com.whatsapp";
@@ -2980,6 +2970,114 @@ public class RamblerPostDictationAndGesturesTest {
         RamblerPauseResumeRuntime.cancelAndDiscard();
         assertEquals(RamblerPauseResumeRuntime.State.IDLE, RamblerPauseResumeRuntime.getState());
         assertFalse(RamblerPauseResumeRuntime.hasPendingJoinSegments());
+    }
+
+    private enum VoiceError {
+        RECOGNITION_NETWORK_ERROR,
+        EMPTY_RESULT
+    }
+
+    private static void voiceError(VoiceError reason) {
+        RamblerDictationStats.onVoiceErrorBegin(reason);
+        RamblerDictationStats.onVoiceErrorFinished();
+    }
+
+    private FakeHostAgentic pausedAfter(String words) {
+        RamblerPauseResumeRuntime.resetForTesting();
+        RamblerDictationStats.clearForTesting();
+        FakeHostAgentic host = new FakeHostAgentic();
+        RamblerDictationStats.onVoiceStart();
+        assertTrue(RamblerPauseResumeRuntime.pauseFromHost(context, host));
+        if (words != null) {
+            assertTrue(RamblerRotationRuntime.onVoiceText(host, words, null, null));
+        }
+        return host;
+    }
+
+    private static void runDelayed() {
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(
+                2 * RamblerPauseResumeRuntime.RETURN_TO_PAUSED_DELAY_MS, TimeUnit.MILLISECONDS);
+    }
+
+    @Test
+    public void pausedWordsSurviveAnotherTextField() {
+        pausedAfter("First part.");
+        RamblerPauseResumeRuntime.onFieldLeft();
+        RamblerPauseResumeRuntime.onFieldChanged();
+        assertEquals(RamblerPauseResumeRuntime.State.PAUSED, RamblerPauseResumeRuntime.getState());
+
+        // Resumed there, then left again before saying anything that could be used.
+        assertTrue(RamblerPauseResumeRuntime.prepareResumeForExternalTrigger());
+        RamblerDictationStats.onVoiceStart();
+        RamblerPauseResumeRuntime.onFieldLeft();
+        RamblerDictationStats.onVoiceAbort();
+        runDelayed();
+        assertEquals(RamblerPauseResumeRuntime.State.PAUSED, RamblerPauseResumeRuntime.getState());
+
+        // Gboard's own cancel button drops everything, so nothing turns up in the next dictation.
+        assertTrue(RamblerPauseResumeRuntime.prepareResumeForExternalTrigger());
+        RamblerPauseResumeRuntime.onListeningStarted();
+        RamblerDictationStats.onVoiceAbort();
+        runDelayed();
+        assertEquals(RamblerPauseResumeRuntime.State.IDLE, RamblerPauseResumeRuntime.getState());
+        assertFalse(RamblerPauseResumeRuntime.hasPendingJoinSegments());
+    }
+
+    @Test
+    public void failedPauseLeavesTheRetryToGboardAndJoinsItsWords() {
+        // Nothing earlier: Gboard's retry inserts the words like any other dictation.
+        pausedAfter(null);
+        voiceError(VoiceError.RECOGNITION_NETWORK_ERROR);
+        assertEquals(RamblerPauseResumeRuntime.State.IDLE, RamblerPauseResumeRuntime.getState());
+
+        FakeHostAgentic host = pausedAfter("First part.");
+        assertTrue(RamblerPauseResumeRuntime.prepareResumeForExternalTrigger());
+        RamblerDictationStats.onVoiceStart();
+        assertTrue(RamblerPauseResumeRuntime.pauseFromHost(context, host));
+        voiceError(VoiceError.RECOGNITION_NETWORK_ERROR);
+        assertFalse(RamblerPauseResumeRuntime.isPausedOrPausing());
+        assertEquals("First part. Second part.",
+                RamblerPauseResumeRuntime.consumeAndJoinWithFinal("Second part.", null));
+        assertEquals(RamblerPauseResumeRuntime.State.IDLE, RamblerPauseResumeRuntime.getState());
+    }
+
+    @Test
+    public void sayingNothingAfterResumingGoesBackToPaused() {
+        pausedAfter("First part.");
+        assertTrue(RamblerPauseResumeRuntime.prepareResumeForExternalTrigger());
+        RamblerDictationStats.onVoiceStart();
+        voiceError(VoiceError.EMPTY_RESULT);
+        assertEquals(RamblerPauseResumeRuntime.State.PAUSED, RamblerPauseResumeRuntime.getState());
+
+        assertTrue(RamblerPauseResumeRuntime.prepareResumeForExternalTrigger());
+        RamblerDictationStats.onVoiceStart();
+        RamblerDictationStats.onVoiceStop();
+        runDelayed();
+        assertEquals(RamblerPauseResumeRuntime.State.PAUSED, RamblerPauseResumeRuntime.getState());
+    }
+
+    @Test
+    public void slowPausedPartIsStillAdded() {
+        FakeHostAgentic host = pausedAfter(null);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(
+                RamblerPauseResumeRuntime.PAUSE_CAPTURE_TIMEOUT_MS + 1, TimeUnit.MILLISECONDS);
+        assertEquals(RamblerPauseResumeRuntime.State.PAUSED, RamblerPauseResumeRuntime.getState());
+        assertTrue(RamblerRotationRuntime.onVoiceText(host, "Slow part.", null, null));
+        assertFalse(RamblerRotationRuntime.onVoiceText(host, "Something else.", null, null));
+        RamblerPauseResumeRuntime.finishAndCommit(context);
+        assertEquals("Slow part.", host.deliveredJoined);
+    }
+
+    @Test
+    public void wordsGboardDidNotInsertStayPaused() {
+        FakeHostAgentic host = pausedAfter("First part.");
+        host.refuseDelivery = true;
+        RamblerPauseResumeRuntime.finishAndCommit(context);
+        assertEquals(RamblerPauseResumeRuntime.State.PAUSED, RamblerPauseResumeRuntime.getState());
+        host.refuseDelivery = false;
+        RamblerPauseResumeRuntime.finishAndCommit(context);
+        assertEquals("First part.", host.deliveredJoined);
+        assertEquals(RamblerPauseResumeRuntime.State.IDLE, RamblerPauseResumeRuntime.getState());
     }
 
     @Test
@@ -3282,6 +3380,7 @@ public class RamblerPostDictationAndGesturesTest {
     }
 
     private static final class FakeHostAgentic implements RamblerRotationRuntime.Host {
+        boolean refuseDelivery;
         String deliveredJoined;
 
         @Override
@@ -3305,6 +3404,9 @@ public class RamblerPostDictationAndGesturesTest {
 
         @Override
         public void ramblerRotationDeliver(Object result, Object mode, String extra) {
+            if (refuseDelivery) {
+                return;
+            }
             deliveredJoined = RamblerPauseResumeRuntime.consumeAndJoinWithFinal(
                     result == null ? null : result.toString(), null);
         }

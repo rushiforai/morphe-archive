@@ -25,7 +25,8 @@ public final class PatchMenu {
 
     // Each selected bytecode patch enables its own capability in the merged extension.
     public static void observePlayer(android.media.session.MediaSession session) {
-        MiniDismiss.observe(session);
+        if (hasDismiss()) MiniDismiss.observe(session);
+        if (hasCover()) DynamicCoverThemeManager.observePlayback(session);
     }
     public static boolean hasDismiss() { return false; }
     static boolean dismissEnabled() { return hasDismiss() && enabled("dismissMini"); }
@@ -125,10 +126,10 @@ public final class PatchMenu {
     }
 
     private static int background() {
-        return night && hasTheme() ? prefs.getInt("dark",0xff171717) : night ? 0xff171717 : Color.WHITE;
+        return night ? baseSurface(0xff171717) : Color.WHITE;
     }
     private static int ink() { return night ? Color.WHITE : 0xff161616; }
-    private static TextView row(Context c, String text) {
+    private static TextView row(Context c, CharSequence text) {
         TextView v = new TextView(c);
         v.setText(text);
         v.setTextColor(ink());
@@ -139,6 +140,9 @@ public final class PatchMenu {
         v.setBackground(press());
         return v;
     }
+    private static final Set<View> settingsGroups=Collections.newSetFromMap(new WeakHashMap<View,Boolean>());
+    static void followSurface(View group) { settingsGroups.add(group); }
+    static boolean settingsGroup(View view) { return settingsGroups.contains(view); }
     public static View wrap(View original) {
         if (original == null) return null;
         Context c = original.getContext();
@@ -146,6 +150,7 @@ public final class PatchMenu {
         LinearLayout group = new LinearLayout(c);
         group.setOrientation(LinearLayout.VERTICAL);
         group.setBackgroundColor(background());
+        followSurface(group);
         TextView entry = row(c, title());
         entry.setPaddingRelative(dp(c,16),0,dp(c,16),0);
         entry.setTypeface(Typeface.DEFAULT_BOLD);
@@ -215,6 +220,50 @@ public final class PatchMenu {
         list.addView(s,-1,-2);
         return s;
     }
+    static int fixedSurface(int fallback) {
+        return hasTheme() && prefs!=null ? prefs.getInt("dark",fallback) : fallback;
+    }
+    static int baseSurface(int fallback) {
+        int color = DynamicCoverThemeManager.surfaceOverride();
+        return color != 0 ? color : hasTheme() && prefs != null ? prefs.getInt("dark", fallback) : fallback;
+    }
+    private static void coverRows(LinearLayout list, int first, boolean on) {
+        for (int i=first;i<list.getChildCount();i++) {
+            View child=list.getChildAt(i);
+            child.setEnabled(on);
+            child.setAlpha(on?1f:.38f);
+        }
+    }
+    private static void folder(Context c,String value) {
+        String old=prefs.getString("saveTree","");
+        prefs.edit().putString("saveTree",value).apply();
+        if (!old.isEmpty() && !old.equals(value)) try {
+            c.getContentResolver().releasePersistableUriPermission(android.net.Uri.parse(old),Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (RuntimeException ignored) {}
+    }
+    private static void downloads(LinearLayout list) {
+        Activity a=(Activity)list.getContext();
+        String ask=tr("Ask every time","Hỏi mỗi lần tải");
+        String format=prefs.getString("saveFormat","");
+        String label=format.isEmpty()?ask:format.equals("Original")?tr("Original","Bản gốc"):
+            format.equals("MP3")?"MP3 "+prefs.getInt("saveRate",320)+" kbps":format+" "+prefs.getInt("saveDepth",16)+" bit";
+        TextView fmt=row(a,summary(tr("Format","Định dạng"),label));
+        list.addView(fmt);
+        fmt.setOnClickListener(v->show(dialog(a,tr("Format","Định dạng")).setItems(
+            new String[]{ask,tr("Custom","Tùy chỉnh")},(d,i)->{
+                if (i==0) { prefs.edit().remove("saveFormat").apply(); a.recreate(); return; }
+                cv.nguoiquanli.nqlpatches.extension.soundcloud.audio.AdvancedAudioBottomSheet.configure(a,Math.max(0,Arrays.asList("Original","WAV","FLAC","MP3").indexOf(format)));
+            })));
+        String tree=prefs.getString("saveTree","");
+        TextView loc=row(a,summary(tr("Location","Vị trí lưu"),tree.isEmpty()?ask:android.net.Uri.parse(tree).getLastPathSegment()));
+        list.addView(loc);
+        loc.setOnClickListener(v->show(dialog(a,tr("Location","Vị trí lưu")).setItems(
+            new String[]{ask,tr("Choose folder","Chọn thư mục")},(d,i)->{
+                if (i==0) {folder(a,""); a.recreate(); return;}
+                a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),427);
+            })));
+    }
     private static void toggle(LinearLayout list, String key, String text, View... dependents) {
         Context c = list.getContext();
         Switch s = switchRow(list,text,enabled(key));
@@ -223,7 +272,12 @@ public final class PatchMenu {
             if (key.startsWith("cover")) MorphePrefs.putBoolean(key,on);
             else prefs.edit().putBoolean(key,on).apply();
             for (View v : dependents) setAvailable(v,on);
-            if (key.startsWith("cover")) restart(c);
+            if ("dismissMini".equals(key) && !on) MiniDismiss.clear();
+            if ("cover".equals(key)) {
+                coverRows(list,list.indexOfChild(s)+1,on);
+                DynamicCoverThemeManager.refreshSettings((android.app.Application)c.getApplicationContext());
+            } else if ("cover_wait".equals(key)) DynamicCoverThemeManager.syncPlayback();
+            else if (key.startsWith("cover")) restart(c);
             else if ("home".equals(key)) refreshHome();
             else MenuBridge.refreshControls();
         });
@@ -270,10 +324,30 @@ public final class PatchMenu {
     }
 
     public static final class OptionsActivity extends Activity {
+        private cv.nguoiquanli.nqlpatches.extension.soundcloud.audio.AdvancedAudioBottomSheet audio;
+        private boolean leavingAudio;
+        private void closeAudio() { leavingAudio=true; finish(); }
+        @Override protected void onDestroy() {
+            if (audio!=null) audio.destroyPage();
+            super.onDestroy();
+        }
+        @Override protected void onActivityResult(int request,int result,Intent data) {
+            super.onActivityResult(request,result,data);
+            if (request!=427 || result!=RESULT_OK || data==null || data.getData()==null) return;
+            android.net.Uri uri=data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                folder(this,uri.toString());
+                recreate();
+            } catch (RuntimeException e) {
+                android.widget.Toast.makeText(this,tr("Cannot use this folder","Không thể dùng thư mục này"),0).show();
+            }
+        }
         private String groupKey;
         private Set<String> initial;
         private boolean asked;
         @Override public void finish() {
+            if (audio!=null && !leavingAudio) { audio.back(); return; }
             if (!asked && groupKey != null) {
                 asked = true;
                 Set<String> now = hidden(groupKey);
@@ -331,6 +405,12 @@ public final class PatchMenu {
             toolbar.setTitle(groupTitle(page));
             toolbar.setTitleTextColor(ink());
             screen.addView(toolbar,-1,dp(c,56));
+            if (page==12) {
+                audio = new cv.nguoiquanli.nqlpatches.extension.soundcloud.audio.AdvancedAudioBottomSheet(this,this::closeAudio);
+                screen.addView(audio.buildPage(toolbar),new LinearLayout.LayoutParams(-1,0,1));
+                setContentView(screen);
+                return;
+            }
             boolean editor = page == 10 || page == 11;
             if (editor) {
                 String reset = tr("Reset","Khôi phục");
@@ -374,10 +454,17 @@ public final class PatchMenu {
         row.setText(titleLabel());
         refreshHome();
     }
-    private static String titleLabel() {
+    private static CharSequence summary(String title,String value) {
+        android.text.SpannableString text=new android.text.SpannableString(title+"\n"+value);
+        int start=title.length()+1;
+        text.setSpan(new android.text.style.RelativeSizeSpan(.85f),start,text.length(),33);
+        text.setSpan(new android.text.style.ForegroundColorSpan(night?0xb3ffffff:0xa6000000),start,text.length(),33);
+        return text;
+    }
+    private static CharSequence titleLabel() {
         String value = prefs.getString("homeTitle","");
-        return tr("Home title","Tiêu đề trang chủ") + "\n" +
-                (value.isEmpty() ? tr("Default","Mặc định") : value);
+        return summary(tr("Home title","Tiêu đề trang chủ"),
+                (value.isEmpty() ? tr("Default","Mặc định") : value));
     }
     private static Map<String,String> playerOptions(Context c) {
         Map<String,String> map = new LinkedHashMap<>();
@@ -470,7 +557,7 @@ public final class PatchMenu {
             case 1: return tr("Appearance","Giao diện");
             case 2: return tr("Background color","Màu nền");
             case 3: return tr("Playback","Phát nhạc");
-            case 4: return tr("Navigation and controls","Điều hướng và điều khiển");
+            case 4: return tr("Navigation","Điều hướng");
             case 5: return tr("Menus","Trình đơn");
             case 6: return tr("Hide player menu items","Ẩn mục trong menu trình phát");
             case 7: return tr("Hide library items","Ẩn mục trong Thư viện");
@@ -478,6 +565,9 @@ public final class PatchMenu {
             case 9: return tr("Hide navigation tabs","Ẩn thẻ điều hướng");
             case 10: return "Liquid Glass";
             case 11: return tr("Audio visualizer","Phổ âm thanh");
+            case 13: return tr("Downloads","Tải xuống");
+            case 14: return tr("Hide toolbar items","Ẩn thành phần trên thanh công cụ");
+            case 12: return tr("Advanced audio settings","Cài đặt âm thanh nâng cao");
             default: return title();
         }
     }
@@ -497,6 +587,7 @@ public final class PatchMenu {
         if (page == 0) {
             if (hasTheme() || hasCover() || hasHome() || hasGlass() || hasVisualizer()) group(list,1);
             if (hasAudio() || hasDismiss()) group(list,3);
+            if (id(c,"string","menu_download_file_lucida")!=0) group(list,13);
             if (hasCast() || hasInbox() || hasNotifications() || hasTabs()) group(list,4);
             if (hasPlayerMenu() || hasLibrary() || hasSettings()) group(list,5);
         } else if (page == 1) {
@@ -528,27 +619,28 @@ public final class PatchMenu {
             if (hasCover()) {
                 section(list,tr("Dynamic cover theme","Màu theo ảnh bìa"));
                 toggle(list,"cover",tr("Use cover colors","Dùng màu ảnh bìa"));
+                int firstCoverRow=list.getChildCount();
                 choose(list,"cover_style",tr("Gradient","Chuyển sắc"),
                     new String[]{"full","amoled","subtle"},new String[]{tr("Full","Toàn phần"),"AMOLED",tr("Subtle","Nhẹ")});
                 choose(list,"cover_duration",tr("Transition","Thời gian chuyển màu"),
                     new String[]{"650","300","1000"},new String[]{"650 ms","300 ms","1000 ms"});
                 toggle(list,"cover_light",tr("Tint light mode","Áp dụng cho giao diện sáng"));
                 toggle(list,"cover_wait",tr("Wait for playback","Chờ bắt đầu phát"));
+                coverRows(list,firstCoverRow,enabled("cover"));
             }
         } else if (page == 3) {
-            if (hasAudio()) {
-                TextView audio = row(c,tr("Advanced audio settings","Cài đặt âm thanh nâng cao"));
-                audio.setCompoundDrawablesRelativeWithIntrinsicBounds(null,null,arrow(c,false),null);
-                audio.setOnClickListener(v -> cv.nguoiquanli.nqlpatches.extension.soundcloud.audio.PlaybackBridge
-                        .showSettings(MorpheSettingsMenu.findActivity(c)));
-                list.addView(audio,-1,-2);
-            }
+            if (hasAudio()) group(list,12);
             if (hasDismiss()) toggle(list,"dismissMini",tr("Swipe down to dismiss the miniplayer and stop playback","Vuốt xuống để đóng thanh phát nhạc và dừng phát"));
         } else if (page == 4) {
-            if (hasCast()) toggle(list,"cast",tr("Hide Cast controls","Ẩn điều khiển truyền phát"));
-            if (hasInbox()) toggle(list,"inbox",tr("Hide Inbox toolbar icon","Ẩn Hộp thư trên thanh công cụ"));
-            if (hasNotifications()) toggle(list,"notifications",tr("Hide Notifications icon","Ẩn biểu tượng thông báo"));
             if (hasTabs()) group(list,9);
+            if (hasCast() || hasInbox() || hasNotifications()) group(list,14);
+        } else if (page == 13) {
+            downloads(list);
+        } else if (page == 14) {
+            if (hasCast()) toggle(list,"cast",tr("Cast controls","Điều khiển truyền phát"));
+            if (hasInbox()) toggle(list,"inbox",tr("Inbox","Hộp thư"));
+            if (hasNotifications()) toggle(list,"notifications",tr("Notifications","Thông báo"));
+
         } else if (page == 5) {
             if (hasPlayerMenu()) group(list,6);
             if (hasLibrary()) group(list,7);
@@ -614,7 +706,7 @@ public final class PatchMenu {
         if (value==0) edit.remove(key); else edit.putInt(key,value);
         edit.apply();
         if (android.os.Build.VERSION.SDK_INT >= 30)
-            SurfaceColors.install(c.getApplicationContext(),prefs.getInt("dark",0));
+            SurfaceColors.install(c.getApplicationContext(),baseSurface(0));
         restart(c);
     }
 
@@ -781,11 +873,12 @@ public final class PatchMenu {
 
     public static void startup(Application app) {
         prefs = app.getSharedPreferences("nql_soundcloud", 0);
+        if (hasDismiss()) MiniDismiss.initialize(app);
         if (hasTheme() && android.os.Build.VERSION.SDK_INT >= 30) {
-            SurfaceColors.install(app,prefs.getInt("dark",0));
+            SurfaceColors.install(app,baseSurface(0));
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 public void onActivityPreCreated(Activity a, android.os.Bundle b) {
-                    SurfaceColors.install(a,prefs.getInt("dark",0));
+                    SurfaceColors.install(a,baseSurface(0));
                 }
                 public void onActivityCreated(Activity a, android.os.Bundle b) {}
                 public void onActivityStarted(Activity a) {}
@@ -802,8 +895,10 @@ public final class PatchMenu {
         if (prefs==null || (original & 0xffffffffL)!=0) return original;
         int argb = (int)(original>>>32);
         if (Color.luminance(argb)>=0.4f) return original;
-        String key = "dark";
-        return ((long)prefs.getInt(key,argb))<<32;
+        // The resource loader already holds the destination color. Compose screens
+        // must subscribe to the same animated state as ThemeKt, even before play.
+        long base=((long)fixedSurface(argb))<<32;
+        return hasCover() ? DynamicCoverThemeManager.resolveComposeSurfaceColor(base) : base;
     }
     static boolean active(String key) {
         return prefs==null || enabled(key);

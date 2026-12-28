@@ -46,7 +46,7 @@ internal object FeedAdInsertionFingerprint : Fingerprint(
     filters = listOf(
         string("instagram_ad_async_ad_controller_action_success"),
         string("timeline_request"),
-        methodCall(definingClass = MEDIA_CLASS_NAME, parameters = listOf(), returnType = "Z"),
+        methodCall(parameters = listOf("LX/08uI;"), returnType = "Z", opcode = Opcode.INVOKE_STATIC),
     ),
 )
 
@@ -93,7 +93,7 @@ val disableAdsPatch =
                     invoke-virtual/range {p1 .. p1}, $getMedia
                     move-result-object v0
                     if-eqz v0, :piko_original
-                    invoke-virtual {v0}, $isAd
+                    invoke-static {v0}, $isAd
                     move-result v0
                     if-eqz v0, :piko_original
                     const/4 v0, 0x0

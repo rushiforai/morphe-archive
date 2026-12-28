@@ -3,7 +3,7 @@ package app.orangetree.ytmaitag.patches.music.aitag
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.orangetree.ytmaitag.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import com.android.tools.smali.dexlib2.Opcode
@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 private const val EXTENSION_CLASS = "Lapp/orangetree/ytmaitag/extension/AiTagPatch;"
 
 @Suppress("unused")
-val aiTagPatch = bytecodePatch(
+val aiTagPatch = patch(
     name = "YouTube Music AI Tagger",
     description = "Adds a blue \"AI\" tag to songs by artists on the community AI-artist list " +
             "(github.com/CennoxX/spotify-ai-blocker), in song rows, cards, the mini player and Now Playing.",

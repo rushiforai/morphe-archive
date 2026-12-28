@@ -27,7 +27,7 @@ import java.util.List;
 
 /** Exact approved artwork, previewed from the same launcher component that will be enabled. */
 public final class ProfileIconPicker {
-    // Preserve old preference indices for upgrades, but never display the
+    // Lit keeps the official launcher namespace. Preserve old preference indices for upgrades, but never display the
     // duplicate patch-selected DEFAULT or synthetic seasonal aliases.
     private static final String[] LEGACY={"DEFAULT","DEFAULT","HFS","DIWALI",
         "PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE"};

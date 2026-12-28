@@ -45,11 +45,9 @@ public final class SiteBoardSettingsActivity extends Activity {
                 authenticate(activity, gateway, "bakusai.com", SiteAuthenticationPolicy.BAKUSAI_LOGIN));
         rows.addView(login);
 
-        Switch blockCookies = new Switch(activity);
+        LiveSettings.Toggle blockCookies = new LiveSettings.Toggle(activity);
         blockCookies.setText("爆サイのCookieをブロックする");
         blockCookies.setChecked(gateway.prefs.getBoolean(SiteBoardGateway.BLOCK_BAKUSAI_COOKIES, false));
-        blockCookies.setOnCheckedChangeListener((button, checked) ->
-                gateway.prefs.edit().putBoolean(SiteBoardGateway.BLOCK_BAKUSAI_COOKIES, checked).apply());
         rows.addView(blockCookies);
 
         addBakusaiHelp(activity, rows,
@@ -57,6 +55,7 @@ public final class SiteBoardSettingsActivity extends Activity {
                 + "閲覧や返信でログイン状態を使う場合はオフにします。初期設定はオフです。");
 
         LiveSettings live = new LiveSettings(gateway.prefs, () -> {});
+        live.toggle(blockCookies,SiteBoardGateway.BLOCK_BAKUSAI_COOKIES);
         addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.EXTEND_BAKUSAI_LIST_TIMEOUT,
                 "爆サイのスレ一覧のタイムアウトを延長", false);
         addBakusaiHelp(activity, rows,

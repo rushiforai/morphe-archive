@@ -60,7 +60,7 @@ private const val COLOR = "Landroidx/compose/ui/graphics/u;"
 private const val SPEC = "Lcom/blinkit/blink/config/core/color/spec/d;"
 private object AddressPickerLifecycle : Fingerprint(
     definingClass = "Lcom/blinkit/consumerapp/ui/base/ViewBindingBottomSheetFragment;",
-    name = "m3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V")
+    name = "y3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V")
 private object AmoledStartup : Fingerprint(
     definingClass = "Lcom/blinkit/BlinkitApplication;",
     name = "f", parameters = emptyList(), returnType = "V")
@@ -71,40 +71,29 @@ private object ComposeThemeColor : Fingerprint(
     definingClass = "Lcom/blinkit/blink/config/compose/theme/context/a;",
     name = "a", parameters = listOf(SPEC), returnType = COLOR)
 
-private fun isNavBasePaint(ins: com.android.tools.smali.dexlib2.iface.instruction.Instruction): Boolean {
-    val field=(ins as? ReferenceInstruction)?.reference as? FieldReference
-    return ins.opcode==Opcode.IGET_OBJECT&&field?.definingClass=="Lcom/blinkit/consumerapp/ui/bottomnavbar/BottomNavBar;"&&
-        field.type=="Landroid/graphics/Paint;"&&field.name!="y"
-}
-private fun headerBuilder(ins: com.android.tools.smali.dexlib2.iface.instruction.Instruction): MethodReference? {
-    val ref=(ins as? ReferenceInstruction)?.reference as? MethodReference ?: return null
-    return ref.takeIf { ref.definingClass.startsWith("Lcom/blinkit/commons/ui/ui/customdrawable/") &&
-        ref.returnType=="V"&&ref.parameterTypes.map { it.toString() }==listOf("Ljava/util/List;") }
-}
+private const val DRAWABLE = "Lcom/blinkit/commons/ui/ui/customdrawable/k;"
 private const val NAV_OWNER="Lcom/blinkit/consumerapp/ui/bottomnavbar/BottomNavBar;"
 private object ThemeBarDraw : Fingerprint(definingClass=NAV_OWNER,name="onDraw",
     parameters=listOf("Landroid/graphics/Canvas;"),returnType="V")
-private object NavBackground : Fingerprint(custom={method,clazz ->
-    clazz.type.startsWith("Lcom/blinkit/consumerapp/ui/bottomnavbar/")&&
-        method.implementation?.instructions?.any { isNavBasePaint(it) }==true&&
-        method.implementation?.instructions?.any {
-            val ref=(it as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass=="Landroid/graphics/Paint;"&&ref.name=="setColor"
-        }==true
-})
+private object NavBackground : Fingerprint(
+    definingClass = "Lcom/blinkit/consumerapp/ui/bottomnavbar/i;",
+    name = "y", parameters = emptyList(), returnType = "V")
 private object HomeHeader : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/ui/snippets/typeHeaderV4/HeaderType4View;",
-    parameters = emptyList(), returnType = "V", custom={method,_ ->
-        method.implementation?.instructions?.any { headerBuilder(it)!=null }==true
-    })
+    name = "Q0", parameters = emptyList(), returnType = "V")
 private object PageHeader : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/ui/snippets/typeHeaderLite/ImageTextSnippetTypeHeaderLiteVH;",
     name = "setData", parameters = listOf("Lcom/blinkit/commons/ui/ui/snippets/typeHeaderLite/ImageTextSnippetDataTypeHeaderLite;"), returnType = "V")
+private object HeaderGradient : Fingerprint(
+    definingClass = DRAWABLE, name = "m", parameters = listOf("Ljava/util/List;"), returnType = "V")
 
 private fun refineHeaderAndNav() {
     val nav=NavBackground.method
     val navCode=checkNotNull(nav.implementation).instructions.toList()
-    val paints=navCode.indices.filter { i -> isNavBasePaint(navCode[i]) }
+    val paints=navCode.indices.filter { i ->
+        val field=(navCode[i] as? ReferenceInstruction)?.reference as? FieldReference
+        field?.definingClass=="Lcom/blinkit/consumerapp/ui/bottomnavbar/BottomNavBar;"&&field.name=="z"
+    }
     check(paints.size==1)
     val paint=paints.single()
     val baseField=(navCode[paint] as ReferenceInstruction).reference as FieldReference
@@ -128,21 +117,18 @@ private fun refineHeaderAndNav() {
         invoke-static {v$colorReg}, $HELPER->navBackground(I)I
         move-result v$colorReg
     """.trimIndent())
-    // Resolve the Lit builder from the actual header method rather than the regular app obfuscation.
-    val homeMethod=HomeHeader.method
-    val builder=checkNotNull(homeMethod.implementation).instructions.mapNotNull { headerBuilder(it) }.distinct().single()
     // Mark only background builders from the two known header views, never card or border builders.
-    for ((header,home) in listOf(homeMethod to true,PageHeader.method to false)) {
+    for ((header,home) in listOf(HomeHeader.method to true,PageHeader.method to false)) {
         val code=checkNotNull(header.implementation).instructions.toList()
         val matches=code.indices.filter { i ->
             val ref=(code[i] as? ReferenceInstruction)?.reference as? MethodReference
-            ref?.definingClass==builder.definingClass&&ref.name==builder.name&&ref.parameterTypes.map { it.toString() }==listOf("Ljava/util/List;")
+            ref?.definingClass==DRAWABLE&&ref.name=="m"&&ref.parameterTypes.map { it.toString() }==listOf("Ljava/util/List;")
         }
         check(matches.isNotEmpty())
-        val direct=if(home) code.indices.singleOrNull { i ->
+        val direct=if(home) code.indices.single { i ->
             val ref=(code[i] as? ReferenceInstruction)?.reference as? MethodReference
             ref?.definingClass=="Lcom/zomato/ui/atomiclib/utils/u0;"&&ref.returnType=="V"&&ref.parameterTypes.map { it.toString() }==listOf("Landroid/view/View;","Lcom/zomato/ui/atomiclib/data/ColorData;","Lcom/zomato/ui/atomiclib/data/GradientColorData;","F","Ljava/lang/Integer;","Ljava/lang/Integer;","Ljava/lang/Integer;","[F","I")
-        } ?: -1 else -1
+        } else -1
         val edits=mutableListOf<Pair<Int,String>>()
         for(i in matches){
             val receiver=(code[i] as FiveRegisterInstruction).registerC
@@ -155,7 +141,7 @@ private fun refineHeaderAndNav() {
         }
         edits.sortedByDescending { it.first }.forEach { (i,smali)->header.addInstructions(i,smali) }
     }
-    val gradient=Fingerprint(definingClass=builder.definingClass,name=builder.name,parameters=listOf("Ljava/util/List;"),returnType="V").method
+    val gradient=HeaderGradient.method
     val code=checkNotNull(gradient.implementation).instructions.toList()
     val linear=code.indices.filter { i ->
         val ref=(code[i] as? ReferenceInstruction)?.reference as? MethodReference
@@ -180,8 +166,8 @@ val amoledDarkMode = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit Lit", packageName = "com.grofers.customerapp.lit",
         apkFileType = ApkFileType.APK, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.45.1",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.49.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180491), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {
@@ -208,7 +194,7 @@ val amoledDarkMode = patch(
         val compose = ComposeThemeColor.method
         val initial = checkNotNull(compose.implementation).instructions.first()
         val first = (initial as? ReferenceInstruction)?.reference as? MethodReference
-        check(compose.accessFlags == 17 && compose.implementation?.registerCount == 9)
+        check(compose.accessFlags == 17 && compose.implementation?.registerCount == 3)
         check(initial.opcode == Opcode.INVOKE_VIRTUAL && first?.definingClass == "Ljava/lang/Object;" && first.name == "getClass")
         // v0 is a free local at entry. Unknown, explicit-opacity, and non-dark
         // specs all continue into the original resolver.
@@ -225,8 +211,8 @@ val amoledDarkMode = patch(
         // Read the opt-in before the app builds any cached theme palettes.
         // Separate startup method, so existing onCreate callback fingerprints remain unchanged.
         val startup = AmoledStartup.method
-        check(startup.accessFlags == 17 && startup.implementation?.registerCount == 20)
-        check(checkNotNull(startup.implementation).instructions.first().opcode == Opcode.MOVE_OBJECT_FROM16)
+        check(startup.accessFlags == 17 && startup.implementation?.registerCount == 16)
+        check(checkNotNull(startup.implementation).instructions.first().opcode == Opcode.SGET_OBJECT)
         startup.addInstructions(0, "invoke-static/range {p0 .. p0}, $HELPER->install(Landroid/app/Application;)V")
         patchPanels()
     }

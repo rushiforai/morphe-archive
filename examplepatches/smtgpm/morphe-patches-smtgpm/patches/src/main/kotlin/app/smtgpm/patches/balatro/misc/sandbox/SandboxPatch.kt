@@ -12,7 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.smtgpm.patches.balatro.misc.offline.playOfflinePatch
-import app.smtgpm.patches.balatro.shared.Constants.COMPATIBILITY_BALATRO_AN1
+import app.smtgpm.patches.balatro.shared.Constants.COMPATIBILITY_BALATRO_REPACK
 import app.smtgpm.patches.balatro.shared.Constants.PACKAGE_NAME
 import org.w3c.dom.Element
 
@@ -91,7 +91,7 @@ val sandboxPatch = bytecodePatch(
         "Removes network access and keeps only vibration and the app’s private receiver permission.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_BALATRO_AN1)
+    compatibleWith(COMPATIBILITY_BALATRO_REPACK)
 
     dependsOn(sandboxManifestPatch, playOfflinePatch)
 

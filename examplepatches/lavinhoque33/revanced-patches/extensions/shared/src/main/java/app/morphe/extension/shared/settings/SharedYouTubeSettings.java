@@ -23,9 +23,11 @@ import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch.JavaScriptClient
 import app.morphe.extension.shared.spoof.js.JavaScriptVariant;
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.AppRefreshType;
 import app.morphe.extension.shared.patches.BaseAppRefreshRatePatch.RefreshRateType;
+import app.morphe.extension.shared.patches.CommentTranslatePatch;
 import app.morphe.extension.shared.patches.CustomBrandingPatch;
 import app.morphe.extension.shared.patches.CustomBrandingSplashSelection;
 import app.morphe.extension.shared.patches.font.CustomFontPatch.FontSource;
+import app.morphe.extension.shared.translation.ChatTranslator.TranslationProvider;
 
 /**
  * Settings shared by YouTube and YouTube Music.
@@ -169,6 +171,22 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final EnumSetting<GlassVideoRate> GLASS_MENUS_VIDEO_RATE = new EnumSetting<>(
             "morphe_glass_menus_video_rate", GlassVideoRate.SMOOTH, false,
             parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
+
+    // Comment translation. YouTube Music has no settings for the excluded languages and the provider.
+    public static final BooleanSetting COMMENT_TRANSLATE = new BooleanSetting(
+            "morphe_comment_translate", FALSE);
+    public static final EnumSetting<CommentTranslatePatch.TranslationStyle> COMMENT_TRANSLATE_STYLE =
+            new EnumSetting<>("morphe_comment_translate_style",
+                    CommentTranslatePatch.TranslationStyle.ORIGINAL_AND_TRANSLATED, parent(COMMENT_TRANSLATE));
+    public static final StringSetting COMMENT_TRANSLATE_LANGUAGE = new StringSetting(
+            "morphe_comment_translate_language", "default", parent(COMMENT_TRANSLATE));
+    public static final StringSetting COMMENT_TRANSLATE_EXCLUDE = new StringSetting(
+            "morphe_comment_translate_exclude", "", parent(COMMENT_TRANSLATE));
+    public static final EnumSetting<TranslationProvider> COMMENT_TRANSLATE_PROVIDER = new EnumSetting<>(
+            "morphe_comment_translate_provider", TranslationProvider.GOOGLE, parent(COMMENT_TRANSLATE));
+    public static final StringSetting COMMENT_TRANSLATE_DEEPL_API_KEY = new StringSetting(
+            "morphe_comment_translate_deepl_api_key", "", parentsAll(parent(COMMENT_TRANSLATE),
+            COMMENT_TRANSLATE_PROVIDER.availability(TranslationProvider.DEEPL)));
 
     // Font. Both settings apply when the app starts.
     public static final EnumSetting<FontSource> FONT_SOURCE = new EnumSetting<>(

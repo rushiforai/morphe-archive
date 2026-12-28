@@ -1,0 +1,23 @@
+{
+  "patch": "Locket Widget Friend Filter",
+  "package": "com.locket.Locket",
+  "classification": "ORIGINAL",
+  "inspiration": [
+    {
+      "kind": "user_request",
+      "note": "Locket 2.6.2 camera, History and widget controls."
+    }
+  ],
+  "implementation": {
+    "author": "KazeXor contributors",
+    "basis": "The widget renderer hides unselected or unidentified owners behind a placeholder.",
+    "third_party_source_viewed": false
+  },
+  "upstream": [],
+  "verification": {
+    "date": "2026-12-27",
+    "device": "Static analysis of ARM64 build 688",
+    "result": "Inspected stock DEX and local source.",
+    "not_checked": "Runtime behavior on device."
+  }
+}

@@ -1,5 +1,39 @@
 ## Unreleased
 
+### Features
+
+* **YouTube and YouTube Music – GmsCore support:** Choose RVX GmsCore when patching.
+  ReVanced MicroG remains the default.
+* **YouTube – Overlay buttons:** Optionally show the current speed, such as 1.25x, instead of the speed icon.
+* **YouTube – Search:** Animate the cursor in YouTube and RVX settings search on Android 10 and newer.
+* **YouTube – Shorts:** Adjust the seekbar height and side margins with a draggable preview.
+* **YouTube – Liquid Glass:** Choose where to use Liquid Glass and adjust its tint. Options include the
+  navigation bar, minimal miniplayer, menus and popups, thumbnail badges, player controls and snack bars.
+  The full effect requires Android 13 or newer. Frosted glass stays the default.
+* **YouTube – Player:** Add a glass background to player buttons and the heatmap shown while seeking.
+* **YouTube and YouTube Music – Translate comments:** Optionally translate comments as you read them.
+
+### Bug Fixes
+
+* **YouTube – Home:** Show live and collaboration avatars in the Classic layout and use the available channel
+  names instead of handles when "Show channel names on Home" is enabled.
+* **YouTube – Feed:** Show view counts on thumbnails independently of hiding them below videos.
+  Align the setting description with the other rows.
+* **YouTube – Video quality:** Scroll through the entire quality list in landscape fullscreen.
+* **YouTube – Player icon style:** Apply the selected style to Play and Pause in the main player on 21.49.
+* **YouTube – Playback speed:** Align the Normal button with the other speed presets.
+* **YouTube – Settings:** Keep the row highlight and switch animation visible when changing a setting.
+* **YouTube – Ghost mode:** Keep anonymous searches and playback requests from asking YouTube to sign in.
+* **YouTube Music – Crossfade:** Keep the outgoing song playing through the fade on native and SABR streams.
+  If the next song takes more than ten seconds to load, switch tracks without a fade.
+* **YouTube – Playback:** On 20.05.46, show a playback error instead of buffering indefinitely when
+  YouTube refuses the next part of a video.
+
+### Translations
+
+* **YouTube and YouTube Music – Turkish:** Translate transcript and playlist search, overlay button order,
+  offline mixes, saved lyrics, start times and the GmsCore dialogs. Thanks to BlackDamage-Plugin (#249).
+
 ## [1.76.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.75.0...v1.76.0) (2026-12-25)
 
 ### Bug Fixes

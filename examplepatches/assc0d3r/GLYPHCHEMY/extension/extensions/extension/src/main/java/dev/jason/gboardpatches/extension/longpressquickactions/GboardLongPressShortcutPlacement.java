@@ -60,6 +60,12 @@ public final class GboardLongPressShortcutPlacement {
 
     /** Returns labels for {@code existingCount + 1} entries; the shortcut slot is null. */
     public static String[] labels(String[] existing, int existingCount, boolean first) {
+        return labels(existing, existingCount, null, first);
+    }
+
+    /** Returns labels for {@code existingCount + 1} entries with the shortcut label placed. */
+    public static String[] labels(String[] existing, int existingCount,
+            String shortcutLabel, boolean first) {
         int count = Math.max(existingCount, 0);
         String[] result = new String[count + 1];
         int offset = first ? 1 : 0;
@@ -70,7 +76,7 @@ public final class GboardLongPressShortcutPlacement {
         } else if (existing != null) {
             System.arraycopy(existing, 0, result, offset, Math.min(existing.length, count));
         }
-        result[shortcutIndex(count, first)] = null;
+        result[shortcutIndex(count, first)] = shortcutLabel;
         return result;
     }
 

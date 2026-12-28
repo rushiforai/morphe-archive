@@ -241,6 +241,7 @@ object Constants {
     const val VULCAN_26_08_00 = "26.08.00 (G)"
     const val VULCAN_26_09_00 = "26.09.00 (G)"
     const val VULCAN_26_09_01 = "26.09.01 (G)"
+    const val VULCAN_26_09_02 = "26.09.02 (G)"
 
     val COMPATIBILITY_VULCAN = Compatibility(
         name = "eduVULCAN",
@@ -259,6 +260,10 @@ object Constants {
             AppTarget(
                 version = VULCAN_26_09_01,
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1037),
+            ),
+            AppTarget(
+                version = VULCAN_26_09_02,
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1042),
             ),
         ),
     )
@@ -289,5 +294,48 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0xE30613,
         targets = listOf(AppTarget(version = BIEDRONKA_2_27_0, versionCode = 8411)),
+    )
+
+    const val GG_4_39_18 = "4.39.18.20779"
+
+    /**
+     * GG (Gadu-Gadu) is a native Kotlin app with a Flutter module for payments, distributed by APKMirror as
+     * an APKM bundle (base + ABI + language + density). R8 renames most classes, so the patches find their
+     * targets by strings and shapes.
+     */
+    val COMPATIBILITY_GG = Compatibility(
+        name = "GG",
+        packageName = "pl.gadugadu",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xE42028,
+        targets = listOf(AppTarget(version = GG_4_39_18, versionCode = 20779)),
+    )
+
+    const val BLIX_5_63_1 = "5.63.1"
+
+    /**
+     * Blix is a native Kotlin / Compose app, distributed as an XAPK bundle (base + arm64 + density). R8 renames
+     * most classes, so the patches find their targets by strings and shapes.
+     */
+    val COMPATIBILITY_BLIX = Compatibility(
+        name = "Blix",
+        packageName = "com.gazetki.gazetki",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xE2001A,
+        targets = listOf(AppTarget(version = BLIX_5_63_1, versionCode = 1377)),
+    )
+
+    const val POLOMARKET_2_3_3 = "2.3.3"
+
+    /**
+     * POLOmarket is a Flutter app, distributed as an XAPK bundle (base + arm64 + language + density). The app's
+     * own code is in `libapp.so`; the DEX files hold only plugins and SDKs.
+     */
+    val COMPATIBILITY_POLOMARKET = Compatibility(
+        name = "POLOmarket",
+        packageName = "pl.polomarket.android",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xED1C24,
+        targets = listOf(AppTarget(version = POLOMARKET_2_3_3, versionCode = 919)),
     )
 }

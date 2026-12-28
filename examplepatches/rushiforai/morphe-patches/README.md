@@ -93,7 +93,7 @@ Bug reports must include:
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.24.0](https://github.com/rushiforai/morphe-patches/releases/tag/v1.24.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**316 patches** across **226 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.25.0](https://github.com/rushiforai/morphe-patches/releases/tag/v1.25.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**316 patches** across **226 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ Bug reports must include:
 | 26 | [**Automate**](PATCHES.md#automate-comllamalabautomate) | 1 | `1.53.2` | [`com.llamalab.automate`](https://play.google.com/store/apps/details?id=com.llamalab.automate) |
 | 27 | [**Aviate**](PATCHES.md#aviate-mehighestaviate) | 1 | `1.1.0-beta.1` | [`me.highest.aviate`](https://play.google.com/store/apps/details?id=me.highest.aviate) |
 | 28 | [**Awake**](PATCHES.md#awake-commkawake) | 1 | `1.10.3` | [`com.mk.awake`](https://play.google.com/store/apps/details?id=com.mk.awake) |
-| 29 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 1 | `2.5.0.9` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
+| 29 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 1 | `2.5.1.5` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
 | 30 | [**BatteryPods**](PATCHES.md#batterypods-comsumyapplicationsbluetoothearphone) | 1 | `8.32` | [`com.sumyapplications.bluetooth.earphone`](https://play.google.com/store/apps/details?id=com.sumyapplications.bluetooth.earphone) |
 | 31 | [**Beta Maniac**](PATCHES.md#beta-maniac-itmirkobeta) | 1 | `0.11.0` | [`it.mirko.beta`](https://play.google.com/store/apps/details?id=it.mirko.beta) |
 | 32 | [**Block Blast!**](PATCHES.md#block-blast-comblockjuggle) | 1 | `10.4.5` | [`com.block.juggle`](https://play.google.com/store/apps/details?id=com.block.juggle) |
@@ -199,7 +199,7 @@ Bug reports must include:
 | 100 | [**komoot**](PATCHES.md#komoot-dekomootandroid) | 1 | `2026.37.5` | [`de.komoot.android`](https://play.google.com/store/apps/details?id=de.komoot.android) |
 | 101 | [**Lark Player**](PATCHES.md#lark-player-comdywxlarkplayer) | 1 | `2026.12.5` | [`com.dywx.larkplayer`](https://play.google.com/store/apps/details?id=com.dywx.larkplayer) |
 | 102 | [**Lawfully**](PATCHES.md#lawfully-comlawfullylawfully_ai_tracker) | 1 | `6.8.2` | [`com.lawfully.lawfully_ai_tracker`](https://play.google.com/store/apps/details?id=com.lawfully.lawfully_ai_tracker) |
-| 103 | [**Life360**](PATCHES.md#life360-comlife360androidsafetymapd) | 2 | `26.45.0` | [`com.life360.android.safetymapd`](https://play.google.com/store/apps/details?id=com.life360.android.safetymapd) |
+| 103 | [**Life360**](PATCHES.md#life360-comlife360androidsafetymapd) | 2 | `26.48.0` | [`com.life360.android.safetymapd`](https://play.google.com/store/apps/details?id=com.life360.android.safetymapd) |
 | 104 | [**LiveScore**](PATCHES.md#livescore-comlivescore) | 1 | `10.3.2` | [`com.livescore`](https://play.google.com/store/apps/details?id=com.livescore) |
 | 105 | [**Lose Weight App for Women**](PATCHES.md#lose-weight-app-for-women-loseweightapploseweightappforwomenwomenworkoutathome) | 1 | `2.4.0` | [`loseweightapp.loseweightappforwomen.womenworkoutathome`](https://play.google.com/store/apps/details?id=loseweightapp.loseweightappforwomen.womenworkoutathome) |
 | 106 | [**m-Indicator**](PATCHES.md#m-indicator-commobondmindicator) | 1 | `18.0.365` | [`com.mobond.mindicator`](https://play.google.com/store/apps/details?id=com.mobond.mindicator) |
@@ -349,6 +349,7 @@ Refer to [Morphe Documentation](https://github.com/MorpheApp/morphe-documentatio
 
 ### Help, why can't I log in with my Google account? Why doesn't Google Drive work?
 MicroG integration is needed for features that require Google Play Services.
+Patches use [Morphe MicroG](https://morphe.software/microg) 8.0 or newer (`app.morphe.android.gms`). Apps patched for MicroG 7 or older must be patched again.
 Patched apps are re-signed, which breaks Google Play Services authentication. This is a known limitation for all patched apps.
 
 ### What APK version or format should I use?

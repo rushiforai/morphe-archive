@@ -437,6 +437,7 @@ hook unsent_recall LX/9uJ;->A00(Lcom/facebook/auth/usersession/FbUserSession;Lja
 hook view_once_anywhere LX/93A;->render(LX/756;LX/c9F;Lcom/facebook/xapp/messaging/capability/vector/Capabilities;)V
 hook voice_autoplay LX/cNa;->FTK()V
 hook voice_keep_playing LX/79w;->A04()V
+hook voice_keep_playing LX/79w;->A05()V
 hook voice_keep_playing LX/96K;->A04()V
 hook wifi_identity LX/1gQ;->A02()LX/h8B;
 hook wifi_identity LX/3EI;->A09(Landroid/net/NetworkInfo;)Ljava/lang/String;

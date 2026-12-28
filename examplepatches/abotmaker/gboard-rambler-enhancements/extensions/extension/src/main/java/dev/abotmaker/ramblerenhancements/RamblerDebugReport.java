@@ -46,6 +46,9 @@ final class RamblerDebugReport {
             return context.getPackageName() + " " + info.versionName;
         });
         line(out, "patched together with", () -> RamblerDynamicConfig.BASE_PACK);
+        line(out, "fills in for GboardWu", () -> !RamblerBaseFeatures.hasGboardWu() ? "no"
+                : "Rambler " + yesNo(RamblerBaseFeatures.leadsVoice(context))
+                        + ", AI Rewrite " + yesNo(RamblerBaseFeatures.leadsRewrite(context)));
         line(out, "Rambler", () -> {
             Boolean on = RamblerBaseFeatures.isRamblerOn(context);
             return on == null ? "unknown" : on ? "on" : "off";
@@ -55,8 +58,11 @@ final class RamblerDebugReport {
                 () -> orNone(RamblerDynamicConfig.DEFAULTED_BINDINGS));
         line(out, "pause and resume hook", () -> found(RamblerDynamicConfig.FEATURE_PAUSE_RESUME));
         line(out, "rotation hook", () -> found(RamblerDynamicConfig.FEATURE_ROTATION_GRACE));
+        line(out, "live preview hook", () -> found(RamblerDynamicConfig.FEATURE_LIVE_PREVIEW));
         line(out, "minimize button hook",
                 () -> found(RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON));
+        line(out, "minimize animation hook",
+                () -> found(RamblerDynamicConfig.FEATURE_MINIMIZE_MOTION));
         line(out, "custom prompt keyboard hook", () -> found(
                 !RamblerDynamicConfig.IME_SET_INPUT_CONNECTION_PROVIDER_METHOD.isEmpty()));
     }
@@ -73,6 +79,11 @@ final class RamblerDebugReport {
         flag(out, "keep transcript on undo", () -> RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(c));
         flag(out, "strict name guard", () -> RamblerEnhancementsSettings.readStrictBiasingGuardEnabled(c));
         flag(out, "dual stream arbitration", () -> RamblerEnhancementsSettings.readDualStreamArbitrationEnabled(c));
+        flag(out, "live transcription preview", () -> RamblerEnhancementsSettings.readLivePreviewEnabled(c));
+        line(out, "live preview style", () -> RamblerEnhancementsSettings.readLivePreviewStyle(c));
+        line(out, "live preview language", () -> RamblerEnhancementsSettings.readLivePreviewLanguageMode(c));
+        flag(out, "live preview compact", () -> RamblerEnhancementsSettings.readLivePreviewCompact(c));
+        flag(out, "live preview show while waiting", () -> RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(c));
         flag(out, "app context", () -> RamblerEnhancementsSettings.readAppContextEnabled(c));
         flag(out, "auto retry", () -> RamblerEnhancementsSettings.readAutoParallelRetryEnabled(c));
         line(out, "max session seconds", () -> RamblerEnhancementsSettings.readMaxSessionSeconds(c));
@@ -125,11 +136,22 @@ final class RamblerDebugReport {
                     + " model=" + token(config.model)
                     + " key=" + set(config.apiKey)
                     + " server=" + server(config.baseUrl)
-                    + " fallback=" + (config.fallbackToGboard ? "on" : "off")
-                    + " backup=" + (config.backup == null
-                            ? "none"
-                            : server(config.backup.baseUrl) + "/" + token(config.backup.model));
+                    + " extraKeys=" + config.extraKeys.size()
+                    + " backup=" + backups(config);
         });
+    }
+
+    private static String backups(RamblerWritingToolsByokClient.Config config) {
+        if (config.backup == null) {
+            return "none";
+        }
+        StringBuilder all = new StringBuilder();
+        for (RamblerWritingToolsByokClient.Config next = config.backup;
+                next != null; next = next.backup) {
+            all.append(all.length() == 0 ? "" : ",")
+                    .append(server(next.baseUrl)).append('/').append(token(next.model));
+        }
+        return all.toString();
     }
 
     private static void content(Context c, StringBuilder out) {
@@ -220,6 +242,10 @@ final class RamblerDebugReport {
 
     private static String set(String value) {
         return value == null || value.isEmpty() ? "not set" : "set";
+    }
+
+    private static String yesNo(boolean value) {
+        return value ? "yes" : "no";
     }
 
     private static String found(boolean hooked) {

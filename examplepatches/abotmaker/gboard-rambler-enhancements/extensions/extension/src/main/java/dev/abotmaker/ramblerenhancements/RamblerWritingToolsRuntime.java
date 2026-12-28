@@ -27,7 +27,6 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -68,6 +67,11 @@ public final class RamblerWritingToolsRuntime {
             new WeakHashMap<Object, MainPanelAdapterPlan>();
     private static final WeakHashMap<Object, MainPanelRequestState> MAIN_REQUEST_STATES =
             new WeakHashMap<Object, MainPanelRequestState>();
+    /** The button list used last. Gboard's older panel only tells us "suggest" was tapped. */
+    private static volatile WeakReference<MainPanelAdapterPlan> latestPlan =
+            new WeakReference<MainPanelAdapterPlan>(null);
+    /** The saved prompt that panel sent last, or null when it sent one of Gboard's own styles. */
+    private static volatile String olderPanelInstruction;
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static volatile ExecutorService promptExecutor;
     private static volatile Method cachedSubmitMethod;
@@ -145,7 +149,9 @@ public final class RamblerWritingToolsRuntime {
 
     public static String prepareServerPrompt(String prompt) {
         try {
-            String repaired = RamblerWritingToolsPrompts.prepareServerPrompt(prompt);
+            String repaired = RamblerWritingToolsPrompts.prepareServerPrompt(
+                    RamblerWritingToolsPrompts.withoutEarlierInstructions(
+                            prompt, olderPanelInstruction));
             int inLen = prompt == null ? -1 : prompt.length();
             int outLen = repaired == null ? -1 : repaired.length();
             boolean changed = prompt != null ? !prompt.equals(repaired) : repaired != null;
@@ -208,8 +214,10 @@ public final class RamblerWritingToolsRuntime {
                 || messages.isEmpty()) {
             return null;
         }
+        Context appContext = null;
+        RamblerWritingToolsByokClient.Config readyConfig = null;
         try {
-            Context appContext = context != null ? context.getApplicationContext() : null;
+            appContext = context != null ? context.getApplicationContext() : null;
             if (appContext == null) {
                 appContext = context != null ? context : RamblerFlagRuntime.resolveContext();
             }
@@ -217,23 +225,36 @@ public final class RamblerWritingToolsRuntime {
                 return null;
             }
             RamblerFlagRuntime.seedAndRefreshIfNeeded(appContext);
-            final RamblerWritingToolsByokClient.Config config =
+            final RamblerWritingToolsByokClient.Config usual =
                     RamblerWritingToolsByokClient.readConfig(appContext);
-            if (!config.isReady()) {
-                return null;
-            }
-            final String rawPrompt = extractPromptTextFromMessages(messages);
+            final String rawPrompt = RamblerWritingToolsPrompts.withoutEarlierInstructions(
+                    extractPromptTextFromMessages(messages), olderPanelInstruction);
             if (rawPrompt == null || rawPrompt.isEmpty()) {
                 return null;
             }
+            if (!usual.isReady()) {
+                showGoogleHint(appContext, usual, rawPrompt);
+                return null;
+            }
+            final RamblerWritingToolsByokClient.Config config =
+                    RamblerWritingToolsByokClient.forService(
+                            appContext,
+                            usual,
+                            RamblerWritingToolsPrompts.serviceForInstruction(
+                                    appContext,
+                                    RamblerWritingToolsByokClient.extractRequestFromGboardPrompt(
+                                            rawPrompt).instruction));
+            readyConfig = config;
             Object executor = resolveGrpcClientExecutor(grpcClient);
             if (executor == null) {
                 RamblerLog.w(TAG, "WT BYOK: could not resolve GenAiGrpcClient executor; falling back");
+                showNotSent(appContext, config);
                 return null;
             }
             Method scheduleMethod = findScheduleCallableMethod(executor.getClass());
             if (scheduleMethod == null) {
                 RamblerLog.w(TAG, "WT BYOK: could not resolve schedule(Callable,long,TimeUnit); falling back");
+                showNotSent(appContext, config);
                 return null;
             }
 
@@ -249,12 +270,8 @@ public final class RamblerWritingToolsRuntime {
                             + " outLen=" + result.text.length()
                             + " backup=" + result.viaBackup);
                     if (result.viaBackup) {
-                        final String notice = RamblerText.format(
-                                toastContext,
-                                R.string.rambler_byok_via_backup,
-                                config.backup.providerLabel(toastContext));
-                        MAIN_HANDLER.post(() -> Toast.makeText(
-                                toastContext, notice, Toast.LENGTH_SHORT).show());
+                        RamblerKeyboardMessage.show(
+                                toastContext, result.backupNotice(toastContext));
                     }
                     Object responseList = buildGboardPromptResponseList(
                             gboardLoader, result.text, null);
@@ -268,32 +285,10 @@ public final class RamblerWritingToolsRuntime {
                             + " ms=" + result.elapsedMs);
                 }
 
-                if (config.fallbackToGboard) {
-                    final String providerLabel = config.providerLabel(toastContext);
-                    final String fallbackToast = RamblerText.format(
-                            toastContext,
-                            R.string.rambler_err_fallback,
-                            RamblerByokError.message(toastContext, result));
-                    MAIN_HANDLER.post(() -> Toast.makeText(
-                            toastContext,
-                            fallbackToast,
-                            Toast.LENGTH_SHORT).show());
-                    Object fallback = invokeOriginalGboardPromptRequest(
-                            grpcClient, context, messages, editorInfo, options);
-                    if (fallback != null) {
-                        return fallback;
-                    }
-                }
-                final String errMsg = RamblerByokError.message(toastContext, result);
-                final String providerLabel = config.providerLabel(toastContext);
-                MAIN_HANDLER.post(() -> Toast.makeText(
+                showToast(toastContext, RamblerText.format(
                         toastContext,
-                        RamblerText.format(
-                                toastContext,
-                                R.string.rambler_wt_runtime_byok_error,
-                                providerLabel,
-                                errMsg),
-                        Toast.LENGTH_LONG).show());
+                        R.string.rambler_err_kept,
+                        RamblerByokError.message(toastContext, result, config)));
                 return buildGboardPromptResponseList(gboardLoader, "", "OTHER");
             };
 
@@ -301,8 +296,39 @@ public final class RamblerWritingToolsRuntime {
                     executor, task, Long.valueOf(0L), TimeUnit.MILLISECONDS);
         } catch (Throwable err) {
             RamblerLog.w(TAG, "maybeExecuteCustomLlmPrompt failed; falling back to Gboard Server", err);
+            if (readyConfig != null) {
+                showNotSent(appContext, readyConfig);
+            }
             return null;
         }
+    }
+
+    /** Now and then says that Google does this edit, so a weak result isn't a mystery. */
+    private static void showGoogleHint(
+            Context context, RamblerWritingToolsByokClient.Config config, String rawPrompt) {
+        if (RamblerWritingToolsByokClient.extractRequestFromGboardPrompt(rawPrompt)
+                .instruction.isEmpty()) {
+            return;
+        }
+        String hint = RamblerAiServiceHint.takeGoogleHint(
+                context, config, System.currentTimeMillis());
+        if (hint != null) {
+            showToast(context, hint);
+        }
+    }
+
+    /** The service is on, but the text never left for it and Google does the edit. */
+    private static void showNotSent(
+            Context context, RamblerWritingToolsByokClient.Config config) {
+        showToast(context, RamblerText.format(
+                context,
+                R.string.rambler_err_fallback,
+                RamblerText.format(
+                        context, R.string.rambler_err_not_sent, config.serviceName())));
+    }
+
+    private static void showToast(Context context, String message) {
+        RamblerKeyboardMessage.showLong(context, message);
     }
 
     private static String extractPromptTextFromMessages(List<?> messages) {
@@ -454,28 +480,6 @@ public final class RamblerWritingToolsRuntime {
         }
     }
 
-    private static Object invokeOriginalGboardPromptRequest(
-            Object grpcClient,
-            Context context,
-            List<?> messages,
-            Object editorInfo,
-            Object options) {
-        try {
-            Method orig = findMethodByNameAndArity(
-                    grpcClient.getClass(), "rambler$origPromptRequest", 4);
-            if (orig == null) {
-                return null;
-            }
-            Object futureObj = orig.invoke(grpcClient, context, messages, editorInfo, options);
-            if (futureObj instanceof Future<?>) {
-                return ((Future<?>) futureObj).get(20, TimeUnit.SECONDS);
-            }
-        } catch (Throwable err) {
-            RamblerLog.w(TAG, "Fallback to Gboard Server failed", err);
-        }
-        return null;
-    }
-
     // =========================================================================
     // Writing Tools V2 main panel ("AI Rewrite" toolbar button) hooks
     // =========================================================================
@@ -597,6 +601,7 @@ public final class RamblerWritingToolsRuntime {
             synchronized (ADAPTER_PLANS) {
                 ADAPTER_PLANS.put(adapter, plan);
             }
+            latestPlan = new WeakReference<MainPanelAdapterPlan>(plan);
             return newImmutableList;
         } catch (Throwable err) {
             RamblerLog.w(TAG, "customizeMainPanelStyles failed", err);
@@ -725,6 +730,7 @@ public final class RamblerWritingToolsRuntime {
             if (plan == null || position >= plan.slots.size()) {
                 return false;
             }
+            latestPlan = new WeakReference<MainPanelAdapterPlan>(plan);
             ChipSlot slot = plan.slots.get(position);
             if (slot.kind == SLOT_MANAGE) {
                 openWritingToolsManager(plan.context);
@@ -796,6 +802,44 @@ public final class RamblerWritingToolsRuntime {
         } catch (Throwable err) {
             RamblerLog.w(TAG, "onMainPanelRequestStyle failed", err);
             return false;
+        }
+    }
+
+    /**
+     * Called where Gboard reads the fixed instruction of its built-in "suggest" style.
+     *
+     * <p>Saved prompts borrow that style. The newer panel runs them in
+     * {@link #onMainPanelRequestStyle}, but the older one (used when Writing Tools V2 is off, as
+     * GboardSamsung does by default) goes straight to Gboard, which would send its own "make it
+     * more polished" text instead of the user's prompt.
+     */
+    public static String resolveSuggestInstruction(String builtInInstruction) {
+        olderPanelInstruction = null;
+        try {
+            MainPanelAdapterPlan plan = latestPlan.get();
+            if (plan == null || !RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
+                return builtInInstruction;
+            }
+            int slotIdx = plan.pendingClickSlotIndex >= 0
+                    ? plan.pendingClickSlotIndex
+                    : plan.selectedSlotIndex;
+            if (slotIdx < 0 || slotIdx >= plan.slots.size()) {
+                return builtInInstruction;
+            }
+            ChipSlot slot = plan.slots.get(slotIdx);
+            if (slot.kind != SLOT_SAVED_PROMPT || slot.savedPrompt == null
+                    || slot.savedPrompt.instruction.isEmpty()) {
+                return builtInInstruction;
+            }
+            plan.pendingClickSlotIndex = -1;
+            plan.selectedSlotIndex = slotIdx;
+            olderPanelInstruction = slot.savedPrompt.instruction;
+            RamblerLog.i(TAG, "WT saved prompt sent through the older panel: instrLen="
+                    + slot.savedPrompt.instruction.length());
+            return slot.savedPrompt.instruction;
+        } catch (Throwable err) {
+            RamblerLog.w(TAG, "resolveSuggestInstruction failed", err);
+            return builtInInstruction;
         }
     }
 
@@ -1640,10 +1684,8 @@ public final class RamblerWritingToolsRuntime {
                     et.setSelection(prompt.instruction.length());
                     et.requestFocus();
                 }
-                Toast.makeText(
-                        context.getApplicationContext(),
-                        RamblerText.get(context, R.string.rambler_wt_runtime_loaded_editor),
-                        Toast.LENGTH_SHORT).show();
+                RamblerKeyboardMessage.show(
+                        context, RamblerText.get(context, R.string.rambler_wt_runtime_loaded_editor));
                 return true;
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1684,14 +1726,13 @@ public final class RamblerWritingToolsRuntime {
         boolean nowSaved = RamblerWritingToolsPrompts.toggleSaveInstruction(context, instruction);
         updateSaveButtonState(session);
         rebuildChips(session);
-        Toast.makeText(
-                context.getApplicationContext(),
+        RamblerKeyboardMessage.show(
+                context,
                 RamblerText.get(
                         context,
                         nowSaved
                                 ? R.string.rambler_wt_runtime_saved_toast
-                                : R.string.rambler_wt_runtime_removed_toast),
-                Toast.LENGTH_SHORT).show();
+                                : R.string.rambler_wt_runtime_removed_toast));
     }
 
     private static void updateSaveButtonState(PanelSession session) {

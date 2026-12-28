@@ -76,6 +76,22 @@ public class CallMuteTest {
         ticket.reset(true);
         assertNotEquals(token, ticket.claim());
     }
+    enum Lane { MIC }
+    static Object submitted;
+    static void send(Runnable command) { submitted = "plain"; }
+    static void send(Lane lane, Runnable command, int flag) { submitted = lane + ":" + flag; }
+    @Test public void submitFollowsTheRouteShape() throws Exception {
+        String[] path = route.clone();
+        path[4] = CallMuteTest.class.getName();
+        path[5] = "send";
+        CallMute.submit(path, () -> {});
+        assertEquals("plain", submitted);
+        String[] queued = java.util.Arrays.copyOf(path, 16);
+        queued[14] = Lane.class.getName();
+        queued[15] = "MIC";
+        CallMute.submit(queued, () -> {});
+        assertEquals("MIC:0", submitted);
+    }
     private boolean attempt() throws Exception { return CallMute.execute(route, model, peer, 123, () -> true); }
     @Test public void activeDirectCallGetsOneMuteAndNeverAnUnmute() throws Exception {
         assertTrue(attempt());

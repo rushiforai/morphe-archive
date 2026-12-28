@@ -5,6 +5,7 @@ versions in Constants.kt, the app handbook, verify_fingerprints.py's TARGETS, an
 extension class descriptors embedded in patch sources.
 """
 
+import json
 import re
 import sys
 import unittest
@@ -302,6 +303,21 @@ class MutableClassGuardTest(unittest.TestCase):
                         "(collect the class first, then make only that class mutable)"
                     )
         self.assertTrue(not failures, "\n".join(failures))
+
+
+class GeneratedDocsTest(unittest.TestCase):
+    def test_patches_md_lists_every_supported_version(self):
+        sections = (ROOT / "PATCHES.md").read_text(encoding="utf-8").split("\n## ")
+        patches = json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))["patches"]
+        for package in (p for patch in patches for p in patch.get("compatiblePackages") or []):
+            name = package["packageName"]
+            listed = "".join(s for s in sections if s.partition("\n")[0].endswith(f"({name})"))
+            for version in (target["version"] for target in package["targets"]):
+                with self.subTest(package=name, version=version):
+                    self.assertTrue(
+                        version is None or f"{version}`" in listed,
+                        f"{name} {version} is missing from PATCHES.md",
+                    )
 
 
 if __name__ == "__main__":

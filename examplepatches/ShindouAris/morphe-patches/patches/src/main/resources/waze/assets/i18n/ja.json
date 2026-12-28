@@ -749,6 +749,8 @@
   "settings.packages_only_your_self_recorded_audio": "自作録音のみをパッケージ化します。内蔵音声や選択したファイルは含まれません。",
   "settings.packaging_the_report": "レポートを作成中…",
   "settings.paused": "一時停止中",
+  "settings.permanent_hazard_alerts": "常設ハザード警告",
+  "settings.permanent_hazard_sound_on_familiar_routes": "慣れたルートでも常に音声で警告する",
   "settings.permission_granted_no_camera_image_yet": "許可済み。カメラ映像はまだありません",
   "settings.permission_needed": "権限が必要です",
   "settings.pill": "カプセル型",

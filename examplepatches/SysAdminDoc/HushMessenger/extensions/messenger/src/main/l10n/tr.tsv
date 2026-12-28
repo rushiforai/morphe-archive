@@ -148,9 +148,16 @@ call_recording_folder_refused	O klasör kullanılamadı. Yazabileceğin bir klas
 call_recording_format	Aramaları şu biçimde kaydet
 call_recording_format_wav	WAV, en iyi kalite
 call_recording_format_ogg	OGG Opus, onda biri kadar yer
-call_recording_format_help	Bir saatlik arama WAV olarak yaklaşık 115 MB, Opus olarak 10 MB civarı tutar ve sesler neredeyse aynı duyulur. WAV her yerde çalar, bazı eski oynatıcılar ise Opus'u tanımaz.
+call_recording_format_m4a	M4A (AAC), her yerde çalar
+call_recording_format_help	Bir saatlik arama WAV olarak yaklaşık 115 MB, Opus olarak 10 MB civarı, M4A olarak yaklaşık 30 MB tutar ve sesler neredeyse aynı duyulur. WAV ve M4A her yerde çalar, bazı eski oynatıcılar ise Opus'u tanımaz.
 call_recording_format_picked	Aramaları şu biçimde kaydet: %1$s
-call_recording_format_unavailable	Bu telefonda Opus kodlayıcı yok, bu yüzden hangisini seçersen seç aramalar WAV olarak kaydedilir.
+call_recording_format_unavailable	Bu telefonda Opus kodlayıcı yok, bu yüzden OGG Opus WAV olarak kaydedilir.
+call_recording_bitrate	Opus ve M4A kalitesi
+call_recording_bitrate_auto	Otomatik
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s, dakikada yaklaşık %2$s MB
+call_recording_bitrate_help	Yüksek olan biraz daha net duyulur ve dosyaları büyütür. Aramalar 16 kHz konuşma olarak gelir, bu yüzden 64 kbps'nin üstü duyulan bir şey katmaz. Otomatik, Opus'a 24 kbps ve M4A'ya 64 kbps verir. Her taraf ayrı kanaldaysa her taraf bu kadar alır. WAV sıkıştırılmaz, bu yüzden bu onu değiştirmez. Ekranı da kaydet bunu videonun sesi için kullanır; Otomatik'te 32 kbps'dir.
+call_recording_bitrate_picked	Opus ve M4A kalitesi: %1$s
 call_recording_tracks	İki taraf
 call_recording_tracks_mixed	Tek kanalda birlikte
 call_recording_tracks_sides	Ayrı ayrı, siz solda
@@ -165,9 +172,18 @@ call_recording_notify	Bir arama kaydedilince bildir
 call_recording_notify_help	Kayıt yazılır yazılmaz dosya adıyla bir bildirim. Dinlemek için dokunun, kendi sohbetinize bırakmak için Bir sohbete gönder'e, başka bir yere göndermek için Paylaş'a basın.
 call_recording_hide_buttons	Kayıt sırasında Duraklat ve Durdur'u gizle
 call_recording_hide_buttons_help	Bir arama kaydedilirken Duraklat ve Durdur arama ekranında görünmez. Kaydı bildiriminden ya da aramayı kapatarak durdurun. Messenger bildirim gösteremiyorsa veya o bildirimi kaydırıp kapatırsanız düğmeler geri gelir.
+call_recording_fold_buttons	Duraklat ve Durdur'u katla
+call_recording_fold_buttons_help	Arama kaydedilirken Duraklat ve Durdur, nokta ve süre gösteren tek bir küçük düğmeye katlanır. Duraklat ve Durdur için ona dokun; 5 saniye sonra yeniden katlanırlar. Kayıt sırasında Duraklat ve Durdur'u gizle de açıksa o geçerli olur.
+call_recording_folded_open	Kaydediliyor, %1$s. Duraklat ve Durdur için dokun
 call_recording_video	Ekranı da kaydet
 call_recording_video_help	Bir kayıt başladığında Android'den ekranı da kaydetmesi istenir. Kabul ederseniz arama, ses dosyasının yerine her iki tarafın sesiyle tek bir video olarak Movies/Messenger Calls klasörüne veya seçtiğiniz klasöre kaydedilir. Android her seferinde sorar ve Android 14'ten itibaren bu soruyu hiçbir şey atlayamaz. Reddederseniz veya video oluşturulamazsa her zamanki gibi ses dosyasını alırsınız. Ekrandaki her şey kayda girer, bildirimler de. Messenger arka plandayken kendiliğinden kaydedilen bir arama yalnızca ses olarak kalır.
 call_recording_video_on	Ekran kaydediliyor
+call_recording_video_quality	Ekran videosu kalitesi
+call_recording_video_quality_size	%1$dp, saniyede %2$d kare
+call_recording_video_quality_help	Ekranı da kaydet için. Otomatik, uzun kenarı 1280'de ve saniyede 30 karede tutar. Boyut ekranın kısa kenarıdır; ekranın kendisinden ya da telefonun kodlayıcısının aldığından büyük olmaz. Daha çok piksel ve kare daha büyük dosya demektir.
+call_recording_video_quality_picked	Ekran videosu: %1$s
+call_recording_video_hevc	Daha küçük ekran videoları (H.265)
+call_recording_video_hevc_help	Ekranı H.265 olarak kaydeder; aynı görüntüyü daha küçük bir dosyada tutar. Bazı eski telefonlar, tarayıcılar ve bilgisayarlar H.265 oynatamaz. H.265 kodlayıcısı olmayan bir telefon eskisi gibi H.264 kaydeder.
 call_recording_saved_channel	Kaydedilmiş arama kayıtları
 call_recording_saved_title	Arama kaydı kaydedildi
 call_recording_share	Paylaş
@@ -1037,7 +1053,7 @@ mark_read	Okundu olarak işaretle
 mark_read_done	Okundu olarak işaretlendi
 mark_read_nothing	Okundu olarak işaretlenecek yeni bir şey yok
 save_view_once	Tek seferlik medyada Kaydet düğmesi
-save_view_once_help	Ekran görüntüsüne izin ver açıkken tek seferlik fotoğraflara ve Quicksnap'e bir Kaydet düğmesi ekler. Tek dokunuş, ekranda olanı Pictures/Messenger altındaki resimlerine kaydeder, böylece fotoğraf kapandığında veya geri alındığında onu kaybetmezsin. Videoda baktığın kareyi kaydeder.
+save_view_once_help	Ekran görüntüsüne izin ver açıkken tek seferlik fotoğraflara ve Quicksnap'e bir Kaydet düğmesi ekler. Tek dokunuş, fotoğrafın kendisini Messenger'ın düğmeleri ve mesaj kutusu olmadan Pictures/Messenger altındaki resimlerine kaydeder, böylece fotoğraf kapandığında veya geri alındığında onu kaybetmezsin. Videoda baktığın kareyi kaydeder.
 save_view_once_button	Kaydet
 save_view_once_saved	%1$s konumuna kaydedildi
 save_view_once_failed	Bu kaydedilemedi.

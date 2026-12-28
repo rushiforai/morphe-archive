@@ -16,14 +16,6 @@ internal object SignatureCertCheckFingerprint : Fingerprint(
     ),
 )
 
-internal object InvalidInstallGateFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = "Z",
-    custom = { method, _ ->
-        method.parameterTypes.size == 1 && method.referencesDescriptorSubstring("InvalidInstallActivity;")
-    },
-)
-
 internal object PhoneSigningCertDerFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "[B",

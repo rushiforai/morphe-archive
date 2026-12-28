@@ -92,8 +92,8 @@ private const val MESSAGING_AUTO_INIT = "firebase_messaging_auto_init_enabled"
  *
  * On by default: it is an OS-enforced offline mode. The launcher itself keeps working (home
  * screen, drawer, gestures, widgets, local backup/restore, local search), but weather, Nova Now
- * promo cards, Sesame integrations, Nova AI and update checks cannot reach their servers. Users
- * who need those online features can deselect this patch.
+ * promo cards, Sesame integrations and update checks cannot reach their servers. Users who need
+ * those online features can deselect this patch. Nova AI also needs *Remove AI and promotions* off.
  */
 @Suppress("unused")
 val removeInternetPatch = patch(

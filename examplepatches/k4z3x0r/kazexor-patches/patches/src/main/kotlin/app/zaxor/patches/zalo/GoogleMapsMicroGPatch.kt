@@ -81,31 +81,20 @@ internal val googleMapsMicroGPatch = patch {
     execute {
         registerApplied(PatchId.GOOGLE_MAPS_VIA_MICROG)
 
-        val loaderMethod = MapsDynamiteLoaderFingerprint.methodOrNull
-        val mapCtor = EmbeddedMapCtorFingerprint.methodOrNull
-        val myLocMethod = EmbeddedMapMyLocationFingerprint.methodOrNull
-
-        if (loaderMethod != null) {
-            bindMicroGMapsContainer(loaderMethod)
-        }
-        if (mapCtor != null) {
-            attachLocationSourceBridge(mapCtor)
-        }
-        if (myLocMethod != null) {
-            guardMyLocationRuntimeFault(myLocMethod)
-            registerTouched(PatchId.GOOGLE_MAPS_VIA_MICROG, myLocMethod)
-        }
-
-        val hooked = listOfNotNull(loaderMethod, mapCtor).toTypedArray()
-        if (hooked.isNotEmpty()) {
-            registerHooks(PatchId.GOOGLE_MAPS_VIA_MICROG, *hooked)
-        }
+        val loaderMethod = MapsDynamiteLoaderFingerprint.method
+        val mapCtor = EmbeddedMapCtorFingerprint.method
+        val myLocMethod = EmbeddedMapMyLocationFingerprint.method
+        bindMicroGMapsContainer(loaderMethod)
+        attachLocationSourceBridge(mapCtor)
+        guardMyLocationRuntimeFault(myLocMethod)
+        registerTouched(PatchId.GOOGLE_MAPS_VIA_MICROG, myLocMethod)
+        registerHooks(PatchId.GOOGLE_MAPS_VIA_MICROG, loaderMethod, mapCtor)
         attachZaxorSettings("attachGoogleMapsMicroG")
     }
 }
 
 private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
-    val impl = loaderMethod.implementation ?: return
+    val impl = loaderMethod.implementation ?: error("Maps: required bytecode anchor missing")
     val insns = impl.instructions
     if (insns.any {
             val ref = (it as? ReferenceInstruction)?.reference
@@ -118,11 +107,11 @@ private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
         if (insn.opcode != Opcode.SGET_OBJECT) return@firstOrNull false
         val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstOrNull false
         ref.definingClass == loaderMethod.definingClass && ref.type == "Landroid/content/Context;"
-    } ?: return
+    } ?: error("Maps: required bytecode anchor missing")
     val cacheFieldRef = (entryInsn as ReferenceInstruction).reference as FieldReference
 
-    val reg = (entryInsn as? OneRegisterInstruction)?.registerA ?: return
-    if (reg >= 16) return
+    val reg = (entryInsn as? OneRegisterInstruction)?.registerA ?: error("Maps: required bytecode anchor missing")
+    check(reg < 16) { "Maps: unsupported cache register" }
 
     val errIndex = insns.indexOfFirst {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == MAPS_CONTAINER_ERR
@@ -133,7 +122,7 @@ private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
         ref.definingClass == cacheFieldRef.definingClass && ref.name == cacheFieldRef.name && ref.type == cacheFieldRef.type
     }
     if (cacheStores.isEmpty() || (errIndex >= 0 && cacheStores.first().index >= errIndex)) {
-        return
+        error("Maps: no cache write before loader failure")
     }
 
     val fieldSpec = "${cacheFieldRef.definingClass}->${cacheFieldRef.name}:${cacheFieldRef.type}"
@@ -153,12 +142,12 @@ private fun bindMicroGMapsContainer(loaderMethod: MutableMethod) {
 }
 
 private fun attachLocationSourceBridge(mapCtor: MutableMethod) {
-    val owner = classDefByOrNull(mapCtor.definingClass) ?: return
-    if (mapCtor.parameterTypes.size != 1) return
+    val owner = classDefByOrNull(mapCtor.definingClass) ?: error("Maps: required bytecode anchor missing")
+    check(mapCtor.parameterTypes.size == 1)
     val delegateDesc = mapCtor.parameterTypes.single().toString()
-    if (!implementsBinderInterface(delegateDesc)) return
+    check(implementsBinderInterface(delegateDesc))
 
-    val impl = mapCtor.implementation ?: return
+    val impl = mapCtor.implementation ?: error("Maps: required bytecode anchor missing")
     if (impl.instructions.any {
             val ref = (it as? ReferenceInstruction)?.reference
             ref != null && ref.toString().contains(MAPS_LOCATION_SOURCE)
@@ -172,7 +161,7 @@ private fun attachLocationSourceBridge(mapCtor: MutableMethod) {
         val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: return@firstOrNull false
         ref.definingClass == owner.type && ref.type == delegateDesc && two.registerA == delegateParamReg
     }
-    if (fieldWrite == null) return
+    checkNotNull(fieldWrite) { "Maps: missing delegate write" }
 
     insertSafeReturnVoidHook(
         mapCtor,
@@ -194,15 +183,15 @@ private fun implementsBinderInterface(typeDesc: String): Boolean {
 }
 
 private fun guardMyLocationRuntimeFault(myLocMethod: MutableMethod) {
-    val impl = myLocMethod.implementation ?: return
+    val impl = myLocMethod.implementation ?: error("Maps: required bytecode anchor missing")
     val blocks = impl.tryBlocks
     if (blocks.any { it.exceptionHandler.exceptionType == "Ljava/lang/RuntimeException;" }) {
         return
     }
     val remoteTry = blocks.firstOrNull {
         it.exceptionHandler.exceptionType == "Landroid/os/RemoteException;"
-    } ?: return
-    if (impl.registerCount < 1) return
+    } ?: error("Maps: required bytecode anchor missing")
+    check(impl.registerCount >= 1)
     val catchIndex = impl.instructions.size
     myLocMethod.addInstructions(catchIndex, "const/4 v0, 0x0\nreturn-object v0")
     impl.addCatch(

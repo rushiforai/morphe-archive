@@ -18,7 +18,7 @@ import java.lang.reflect.Method;
 
 /**
  * Coloured skip-segment marks on the player's progress bar (Stremio Enhanced idea 4).
- * Intro and recap share one colour, credits and previews have their own. Only segments that would
+ * Intro, recap, credits, and preview each have their own distinct colour. Only segments that would
  * be offered under the current settings are drawn, never on movies. Vimu's player has the same bar
  * and uses this class too (VIMU-1). The bar is the stock leanback
  * SeekBar (TV 1.6.12): the marks live in that view's ViewOverlay, so they follow its bounds, alpha
@@ -31,6 +31,8 @@ public final class SeekMarks {
     // intro was 0xE6FFC107, credits were 0xE62196F3, preview was 0xE64CAF50 (see REPORT.md for the table).
     // Passed ranges keep the same muted colour (2026-11-14 follow-up removed the darker passed shade).
     static final int COLOR_INTRO = 0xFFF2C849;
+    /** Vivid muted coral-red (hue ~354 deg) so recaps stand out clearly from yellow intros and purple progress. */
+    static final int COLOR_RECAP = 0xFFEB5E6B;
     static final int COLOR_CREDITS = 0xFF57A7E7;
     static final int COLOR_PREVIEW = 0xFF63A665;
 
@@ -71,7 +73,8 @@ public final class SeekMarks {
             if ("credits".equals(l) && creditsOff) continue;
             if ("preview".equals(l) && !previews) continue;
             int color;
-            if ("OP".equals(l) || "recap".equals(l)) color = COLOR_INTRO;
+            if ("OP".equals(l)) color = COLOR_INTRO;
+            else if ("recap".equals(l)) color = COLOR_RECAP;
             else if ("credits".equals(l)) color = COLOR_CREDITS;
             else if ("preview".equals(l)) color = COLOR_PREVIEW;
             else continue;

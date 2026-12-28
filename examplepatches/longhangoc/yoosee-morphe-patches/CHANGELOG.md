@@ -1,0 +1,26 @@
+## [1.3.0](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-27)
+
+### ✨ New Features
+
+* **i18n:** follow app locale with Vietnamese and English translations for Mod Settings and MicroG prompt (v1.3.0) ([96a2a82](https://github.com/longhangoc/yoosee-morphe-patches/commit/96a2a822759f2b4a778b609e574f40b8ebcb2520))
+
+## [1.2.0](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-27)
+
+### ✨ New Features
+
+* **gms:** prompt user to download Morphe MicroG-RE when tapping Google Sign-In without MicroG installed ([716cb69](https://github.com/longhangoc/yoosee-morphe-patches/commit/716cb690355e2d6f91ff9fa007c493c62d7cac71))
+* **ui:** match Mod Settings row to native Yoosee Settings style and display current mod version (v1.2.0) ([bc2dab8](https://github.com/longhangoc/yoosee-morphe-patches/commit/bc2dab856324585705f1195faf32fda46cd75648))
+
+## [1.1.0](https://github.com/longhangoc/yoosee-morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-27)
+
+### ✨ New Features
+
+* **camera:** remove Yoosee logo watermark, keep screen awake on live/playback, and unlock FLAG_SECURE screenshots ([5054ec7](https://github.com/longhangoc/yoosee-morphe-patches/commit/5054ec732ef3f5affba9c168d6806f28b5ee614d))
+* **system:** disable in-app update checks and dialogs so patched app is not overwritten ([70faa63](https://github.com/longhangoc/yoosee-morphe-patches/commit/70faa63ea6c63f445494663f1cc4e90b2c6229ce))
+* **ui:** hide expired/inactive Cloud & 4G badges and clean up My tab cards (Equity Services, Orders, SVIP, Coins, Support icon) ([6984674](https://github.com/longhangoc/yoosee-morphe-patches/commit/6984674b805af7e576c21e3552d1a99332141c78))
+
+## 1.0.0 (2026-12-27)
+
+### ✨ New Features
+
+* Yoosee 6.48.1 Morphe patches with modern Mod Settings UI and MicroG-RE Google Sign-In ([00803cd](https://github.com/longhangoc/yoosee-morphe-patches/commit/00803cde1ca7413d5873eee936b0940d1bad3d0d))

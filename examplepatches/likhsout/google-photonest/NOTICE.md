@@ -60,7 +60,7 @@ RookieEnough/De-Vanced                      original patching foundation
 - **Changed in this repository (likhsout), after `be5ea19`:** project name, repository links and
   this notice; Morphe Settings regrouped into seven categories with search, a Settings / Toolkit /
   Queue switcher and a Storage & Library card (the search bar, switcher and dynamic-colour switch
-  restore behaviour MGP v1.20.0 had); a free-text custom package name option on GmsCore support; and
+  restore behaviour MGP v1.20.0 had); a free-text custom package name option on MicroG support (named GmsCore support before v1.9.0); and
   a fix so only the running timed-boost chip is highlighted. Everything else is unchanged upstream
   work. `git log be5ea19..` lists these changes exactly.
 

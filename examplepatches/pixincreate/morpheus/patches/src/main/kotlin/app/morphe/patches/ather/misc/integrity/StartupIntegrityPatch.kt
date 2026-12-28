@@ -8,6 +8,7 @@ package app.morphe.patches.ather.misc.integrity
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -95,6 +96,51 @@ internal object NativeRuntimeGuardFingerprint : Fingerprint(
     returnType = "Z",
 )
 
+/** Matches the 14.0.0 verifier cold-start method, renamed to `c`. */
+internal object StartupVerdict1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/athermobileapp/startupintegrity/c;",
+    name = "c",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Enum;",
+    parameters = listOf("Lkotlin/coroutines/jvm/internal/d;"),
+)
+
+/** Matches the 14.0.0 verifier re-check, renamed to `d`. */
+internal object StartupVerdictWhenOnline1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/athermobileapp/startupintegrity/c;",
+    name = "d",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Enum;",
+    parameters = listOf("Lkotlin/coroutines/jvm/internal/d;"),
+)
+
+/** Matches the 14.0.0 native guard entry point, which now takes the singleton. */
+internal object NativeRuntimeGuard1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/ather/common/security/NativeRuntimeGuard;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = listOf("Lcom/ather/common/security/NativeRuntimeGuard;"),
+)
+
+/** Matches the 14.0.0 native guard quick check. */
+internal object NativeRuntimeGuard1400QuickFingerprint : Fingerprint(
+    definingClass = "Lcom/ather/common/security/NativeRuntimeGuard;",
+    name = "c",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = listOf("Lcom/ather/common/security/NativeRuntimeGuard;"),
+)
+
+/** Matches the continuous monitor in Ather 14.0.0, where it moved to `integrity.f`. */
+internal object DeviceIntegrityMonitor1400Fingerprint : Fingerprint(
+    definingClass = "Lcom/athermobileapp/integrity/f;",
+    name = "invokeSuspend",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+)
+
 /**
  * Matches the continuous device-integrity monitor added in Ather 13.6.0.
  *
@@ -157,19 +203,29 @@ val startupIntegrityPatch = bytecodePatch(
     description = "Stops the startup integrity gate that closes the app with a " +
         "'modified operating system' message on custom ROMs such as GrapheneOS.",
 ) {
-    compatibleWith("com.athermobileapp")
+    compatibleWith(Compatibility(name = "Ather", packageName = "com.athermobileapp"))
 
     execute {
         StartupVerdictFingerprint.matchOrNull()?.method?.patchVerdict("Lcom/athermobileapp/startupintegrity/a;")
         StartupVerdict1360Fingerprint.matchOrNull()?.method?.patchVerdict("Lcom/athermobileapp/startupintegrity/b;")
         StartupVerdictWhenOnline1360Fingerprint.matchOrNull()?.method
             ?.patchVerdict("Lcom/athermobileapp/startupintegrity/b;")
+        StartupVerdict1400Fingerprint.matchOrNull()?.method?.patchVerdict("Lcom/athermobileapp/startupintegrity/b;")
+        StartupVerdictWhenOnline1400Fingerprint.matchOrNull()?.method
+            ?.patchVerdict("Lcom/athermobileapp/startupintegrity/b;")
 
         NativeRuntimeGuardFingerprint.matchOrNull()?.method?.addInstructions(0, "const/4 p0, 0x1\nreturn p0")
+        NativeRuntimeGuard1400Fingerprint.matchOrNull()?.method?.addInstructions(0, "const/4 p0, 0x1\nreturn p0")
+        NativeRuntimeGuard1400QuickFingerprint.matchOrNull()?.method
+            ?.addInstructions(0, "const/4 p0, 0x1\nreturn p0")
 
         DeviceIntegrityMonitorFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             "sget-object v0, Lkotlin/b0;->a:Lkotlin/b0;\nreturn-object v0",
+        )
+        DeviceIntegrityMonitor1400Fingerprint.matchOrNull()?.method?.addInstructions(
+            0,
+            "sget-object v0, Lkotlin/d0;->a:Lkotlin/d0;\nreturn-object v0",
         )
         IntegrityRejectedUiFingerprint.matchOrNull()?.method?.addInstructions(0, "return-void")
     }

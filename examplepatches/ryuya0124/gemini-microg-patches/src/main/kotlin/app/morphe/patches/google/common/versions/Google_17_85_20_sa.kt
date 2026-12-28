@@ -191,7 +191,7 @@ val google178520Sa = google178219Ve.copy(
             className = "Lefzg;",
         ),
         HookId.GEMINI_HAPTICS to google178219Ve.hooks.getValue(HookId.GEMINI_HAPTICS).copy(
-            values = google178215Sa.hooks.getValue(HookId.GEMINI_HAPTICS).values,
+            values = satinHapticsValues,
             className = "Lcosn;",
             methodName = "z",
             methodDescriptor = "(Landroidx/preference/PreferenceGroup;Limdz;)Ljava/lang/Object;",

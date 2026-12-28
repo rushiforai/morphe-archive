@@ -9,6 +9,10 @@ public final class FastUiAnimations {
     }
 
     public static float finiteScale(float original) {
+        android.app.Activity activity = Haiagaru.toolbarActivity(null);
+        // Finite Compose animations also drive lazy-list scrolling and fling settling.
+        // Standard settings must keep their normal scroll physics.
+        if (activity == null || activity.getClass().getName().contains("SettingActivity")) return original;
         return enabled() ? 0f : original;
     }
 

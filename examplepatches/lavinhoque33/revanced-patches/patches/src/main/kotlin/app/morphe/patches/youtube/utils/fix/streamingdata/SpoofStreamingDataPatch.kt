@@ -19,6 +19,8 @@ import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
+import app.morphe.util.Utils.printWarn
+import app.morphe.util.setExtensionIsPatchIncluded
 
 @Suppress("unused")
 val spoofStreamingDataPatch = spoofVideoStreamsPatch(
@@ -57,6 +59,19 @@ val spoofStreamingDataPatch = spoofVideoStreamsPatch(
         )
     },
     executeBlock = {
+        // This player otherwise counts a refused range as buffered and retries it indefinitely.
+        if (packageMetadata.versionName == "20.05.46") {
+            val loader = planDeniedRangeLoader()
+            val player = planDeniedRangePlayer()
+            if (loader != null && player != null) {
+                loader()
+                player()
+                setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/spoof/StreamAccessDeniedException;")
+            } else {
+                printWarn("YouTube 20.05.46: cannot identify the stream error handlers. Keeping native retries.")
+            }
+        }
+
         addPreference(
             arrayOf(
                 "SETTINGS: SPOOF_VIDEO_STREAMS"
