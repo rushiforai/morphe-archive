@@ -4699,14 +4699,6 @@
                 "updatedAt": 1794633445342
             },
             {
-                "name": "HoiTruyenChu-patches",
-                "source": "https://raw.githubusercontent.com/CozyCode890/HoiTruyenChu-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 720,
-                "createdAt": 1794719161654,
-                "updatedAt": 1794719161654
-            },
-            {
                 "name": "relay-morphe-patches",
                 "source": "https://raw.githubusercontent.com/DrBushyTop/relay-morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7963,14 +7955,6 @@
                 "updatedAt": 1797653889948
             },
             {
-                "name": "Rainbow-Condo-Patches",
-                "source": "https://raw.githubusercontent.com/SharkyA7/Rainbow-Condo-Patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1160,
-                "createdAt": 1797653890131,
-                "updatedAt": 1797653890131
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/TRESPSSR/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8427,14 +8411,6 @@
                 "updatedAt": 1798089131344
             },
             {
-                "name": "hogwarts-mystery-morphe-patches",
-                "source": "https://raw.githubusercontent.com/Asphali0n/hogwarts-mystery-morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1222,
-                "createdAt": 1798089131602,
-                "updatedAt": 1798089131602
-            },
-            {
                 "name": "Banphimmode",
                 "source": "https://raw.githubusercontent.com/Blaise0707/Banphimmode/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -8537,14 +8513,6 @@
                 "sortOrder": 1236,
                 "createdAt": 1798089146840,
                 "updatedAt": 1798089146840
-            },
-            {
-                "name": "zboard-gboard-patches",
-                "source": "https://raw.githubusercontent.com/ZarakiTweaks/zboard-gboard-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1238,
-                "createdAt": 1798089149040,
-                "updatedAt": 1798089149040
             },
             {
                 "name": "meitu-morphe-patches",
@@ -9057,6 +9025,110 @@
                 "sortOrder": 1306,
                 "createdAt": 1798435358051,
                 "updatedAt": 1798435358051
+            },
+            {
+                "name": "AW3090-patches",
+                "source": "https://raw.githubusercontent.com/AW3090/AW3090-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1307,
+                "createdAt": 1798526265832,
+                "updatedAt": 1798526265832
+            },
+            {
+                "name": "De-Vanced",
+                "source": "https://raw.githubusercontent.com/Akash-Sriram/De-Vanced/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1308,
+                "createdAt": 1798526266587,
+                "updatedAt": 1798526266587
+            },
+            {
+                "name": "VibeGram-Patches",
+                "source": "https://raw.githubusercontent.com/AlexRahvalov/VibeGram-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1309,
+                "createdAt": 1798526267504,
+                "updatedAt": 1798526267504
+            },
+            {
+                "name": "nuvio-in-youtube",
+                "source": "https://raw.githubusercontent.com/Rashedul0103/nuvio-in-youtube/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1310,
+                "createdAt": 1798526281210,
+                "updatedAt": 1798526281210
+            },
+            {
+                "name": "morphe-russian-music-archive",
+                "source": "https://raw.githubusercontent.com/ReduxHubDev/morphe-russian-music-archive/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1311,
+                "createdAt": 1798526281515,
+                "updatedAt": 1798526281515
+            },
+            {
+                "name": "larry",
+                "source": "https://raw.githubusercontent.com/dunkedtoast/larry/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1312,
+                "createdAt": 1798526291181,
+                "updatedAt": 1798526291181
+            },
+            {
+                "name": "facebook-lite-morphe",
+                "source": "https://raw.githubusercontent.com/israfilbd/facebook-lite-morphe/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1313,
+                "createdAt": 1798526298167,
+                "updatedAt": 1798526298167
+            },
+            {
+                "name": "morphy",
+                "source": "https://raw.githubusercontent.com/rukh-debug/morphy/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1314,
+                "createdAt": 1798526306862,
+                "updatedAt": 1798526306862
+            },
+            {
+                "name": "gautam-patches",
+                "source": "https://raw.githubusercontent.com/siddharthagautam/gautam-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1315,
+                "createdAt": 1798526307509,
+                "updatedAt": 1798526307509
+            },
+            {
+                "name": "pdalife-banner-remover",
+                "source": "https://raw.githubusercontent.com/steeepaaaan/pdalife-banner-remover/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1316,
+                "createdAt": 1798526308902,
+                "updatedAt": 1798526308902
+            },
+            {
+                "name": "agc-clean",
+                "source": "https://raw.githubusercontent.com/tyanochkuby/agc-clean/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1317,
+                "createdAt": 1798526311321,
+                "updatedAt": 1798526311321
+            },
+            {
+                "name": "waze-patches",
+                "source": "https://raw.githubusercontent.com/ursus-lv/waze-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1318,
+                "createdAt": 1798526311617,
+                "updatedAt": 1798526311617
+            },
+            {
+                "name": "Yairs-Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/yair-654/Yairs-Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1319,
+                "createdAt": 1798526313044,
+                "updatedAt": 1798526313044
             }
         ]
     }
